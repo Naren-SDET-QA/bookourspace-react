@@ -8,6 +8,7 @@ readonly EXPECTED_REF='obkfgxjzlscungkhbyvq'
 readonly BASELINE='supabase/schema_and_rls.sql'
 readonly MIGRATION_DIR='supabase/migrations'
 readonly MANIFEST='supabase/MIGRATION_MANIFEST.json'
+readonly ELIGIBILITY_GATE='supabase/tests/migration_eligibility_gate.mjs'
 readonly PROFILE_BACKFILL='supabase/backfill_existing_google_profiles.sql'
 readonly HISTORY_TABLE='supabase_migrations.schema_migrations'
 readonly MIGRATION_LOCK_TIMEOUT='5s'
@@ -57,27 +58,28 @@ node supabase/tests/migration_manifest.mjs || fail 'Migration manifest check fai
 LINKED_REF="$(tr -d '\r\n' < supabase/.temp/project-ref)"
 [[ "$LINKED_REF" == "$EXPECTED_REF" ]] || fail 'Local Supabase CLI project reference is not the approved Mumbai project.'
 
-# Use the verified manifest as the single source of truth for count and order.
-# The verifier above rejects inventory/hash drift and duplicate versions before
-# any plan is printed or any database connection can be attempted.
+# Use the verified manifest as the reviewed inventory, but let the deployment
+# eligibility policy decide what may enter a hosted plan. A migration classified
+# local-only stays in the manifest (local runs still apply it) and is excluded
+# here by an explicit, fail-closed rule. Unknown targets and unclassified
+# migrations are refused rather than defaulted to Production.
+GATE_SUMMARY="$(node "$ELIGIBILITY_GATE" --target production --mode plan --emit summary)" \
+  || fail 'Migration deployment eligibility gate refused the hosted plan.'
+printf '%s\n' "$GATE_SUMMARY"
 MANIFEST_MIGRATIONS=()
 while IFS= read -r manifest_file; do
-  [[ "$manifest_file" == "$MIGRATION_DIR/"*.sql ]] || fail "Invalid migration path in manifest: $manifest_file"
-  [[ -f "$manifest_file" ]] || fail "Manifest migration file is missing: $manifest_file"
+  [[ "$manifest_file" == "$MIGRATION_DIR/"*.sql ]] || fail "Invalid migration path in eligibility gate output: $manifest_file"
+  [[ -f "$manifest_file" ]] || fail "Eligible migration file is missing: $manifest_file"
   MANIFEST_MIGRATIONS+=("$manifest_file")
-done < <(node -e '
-  const fs = require("node:fs");
-  const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-  for (const migration of manifest.migrations) console.log(migration.file);
-' "$MANIFEST")
+done < <(node "$ELIGIBILITY_GATE" --target production --mode plan --emit files)
 COUNT="${#MANIFEST_MIGRATIONS[@]}"
-EXPECTED_HISTORY_COUNT=$((COUNT + 1)) # baseline marker plus each manifest migration
+EXPECTED_HISTORY_COUNT=$((COUNT + 1)) # baseline marker plus each hosted-eligible migration
 [[ "$COUNT" -gt 0 ]] || fail 'Manifest contains no migrations; refusing an empty installation.'
 
 printf 'BookOurSpace Mumbai migration plan\n'
 printf 'target project : %s (verified local Supabase CLI link)\n' "$EXPECTED_REF"
 printf 'baseline       : %s (first-install only)\n' "$BASELINE"
-printf 'migration files: %s (manifest order; baseline marker + migration history entries: %s)\n' "$COUNT" "$EXPECTED_HISTORY_COUNT"
+printf 'migration files: %s (hosted-eligible, manifest order; baseline marker + migration history entries: %s)\n' "$COUNT" "$EXPECTED_HISTORY_COUNT"
 printf 'history table  : %s (checksums verified by the pinned SHA-256 manifest)\n' "$HISTORY_TABLE"
 printf 'profile backfill: %s (separate approval required; insert missing Google profiles as customers)\n' "$PROFILE_BACKFILL"
 printf 'pre-change backup: encrypted .gpg; Auth users + identities; external owner key required\n'
@@ -199,6 +201,13 @@ export PGSERVICE=bos-mumbai-apply
 export PGSSLMODE=require
 export PGCONNECT_TIMEOUT=15
 unset PGDATABASE PGHOST PGHOSTADDR PGPORT PGUSER PGPASSWORD
+
+# Owner-authorization gate: this runs after local target and credential
+# validation, and immediately before the first connection. An unsigned
+# Production designation must never authorize hosted execution, and no implicit
+# fallback from an unknown or missing target is permitted.
+GATE_APPLY="$(node "$ELIGIBILITY_GATE" --target production --mode apply --emit summary 2>&1)" \
+  || fail "Hosted apply blocked by the deployment eligibility gate: ${GATE_APPLY}"
 
 # Confirm the connection is PostgreSQL and capture only non-sensitive identity
 # fields before the first write. The host reference is independently checked above.

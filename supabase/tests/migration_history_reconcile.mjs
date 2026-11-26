@@ -22,8 +22,10 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadPolicy, evaluateClassification } from './lib/migration_deployment_policy.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(HERE, '../..');
 const MANIFEST_PATH = path.join(HERE, '..', 'MIGRATION_MANIFEST.json');
 
 function parseArgs(argv) {
@@ -58,25 +60,34 @@ function normalise(history) {
   });
 }
 
-export function reconcile(manifest, history) {
-  const localOrder = manifest.migrations.map((migration) => migration.version);
-  const localSet = new Set(localOrder);
+export function reconcile(manifest, history, { localOnlyVersions = [] } = {}) {
+  const allVersions = manifest.migrations.map((migration) => migration.version);
+  const localOnlySet = new Set(localOnlyVersions);
+  // A hosted ledger is compared only with the hosted-eligible order: a
+  // local-only migration is never pending on Production, and finding one there
+  // is itself drift rather than an invitation to apply it.
+  const hostedOrder = allVersions.filter((version) => !localOnlySet.has(version));
+  const localSet = new Set(allVersions);
   const remoteVersions = normalise(history).map((entry) => entry.version);
 
   const duplicates = remoteVersions.filter((version, index) => remoteVersions.indexOf(version) !== index);
   const unknown = remoteVersions.filter((version) => !localSet.has(version));
-  const remotePrefix = remoteVersions.filter((version) => localSet.has(version));
-  const expectedPrefix = localOrder.slice(0, remotePrefix.length);
+  const localOnlyOnRemote = remoteVersions.filter((version) => localOnlySet.has(version));
+  const hostedSet = new Set(hostedOrder);
+  const remotePrefix = remoteVersions.filter((version) => hostedSet.has(version));
+  const expectedPrefix = hostedOrder.slice(0, remotePrefix.length);
   const outOfOrder = remotePrefix.filter((version, index) => version !== expectedPrefix[index]);
   const applied = new Set(remotePrefix);
-  const missingOnRemote = localOrder.filter((version) => !applied.has(version));
+  const missingOnRemote = hostedOrder.filter((version) => !applied.has(version));
 
-  const drift = duplicates.length + unknown.length + outOfOrder.length > 0;
+  const drift = duplicates.length + unknown.length + outOfOrder.length + localOnlyOnRemote.length > 0;
   return {
     ok: !drift,
     drift,
     duplicates: [...new Set(duplicates)],
     unknown: [...new Set(unknown)],
+    localOnlyOnRemote: [...new Set(localOnlyOnRemote)],
+    excludedLocalOnly: [...localOnlySet],
     outOfOrder: [...new Set(outOfOrder)],
     appliedCount: applied.size,
     pending: missingOnRemote,
@@ -97,6 +108,12 @@ async function selfTest() {
   const unknown = reconcile(manifest, ['20260101000000', '20260109000000']);
   const reordered = reconcile(manifest, ['20260102000000', '20260101000000']);
   const duplicate = reconcile(manifest, ['20260101000000', '20260101000000']);
+  const localOnlyExcluded = reconcile(manifest, ['20260101000000', '20260102000000'], {
+    localOnlyVersions: ['20260103000000'],
+  });
+  const localOnlyOnRemote = reconcile(manifest, ['20260101000000', '20260103000000'], {
+    localOnlyVersions: ['20260103000000'],
+  });
 
   const cases = [
     ['clean prefix', clean.ok && clean.pendingCount === 1 && clean.nextVersion === '20260103000000'],
@@ -104,6 +121,8 @@ async function selfTest() {
     ['unknown remote version is drift', !unknown.ok && unknown.unknown.length === 1],
     ['out-of-order remote history is drift', !reordered.ok && reordered.outOfOrder.length > 0],
     ['duplicate remote version is drift', !duplicate.ok && duplicate.duplicates.length === 1],
+    ['local-only migration is never pending on hosted', localOnlyExcluded.ok && localOnlyExcluded.pendingCount === 0],
+    ['local-only migration on hosted is drift', !localOnlyOnRemote.ok && localOnlyOnRemote.localOnlyOnRemote.length === 1],
   ];
   let failed = 0;
   for (const [label, passed] of cases) {
@@ -123,10 +142,14 @@ async function main() {
   }
   const manifest = JSON.parse(await readFile(MANIFEST_PATH, 'utf8'));
   const history = JSON.parse(await readFile(args.remote, 'utf8'));
-  const result = reconcile(manifest, history);
+  const policy = loadPolicy(REPO_ROOT);
+  const classified = evaluateClassification({ manifest, policy, enforceReviewedSet: true });
+  const result = reconcile(manifest, history, { localOnlyVersions: classified.localOnlyVersions });
 
   console.log(`manifest: ${manifest.migrations.length} migrations (sha256 pinned)`);
+  console.log(`hosted:   ${classified.hostedVersions.length} eligible, ${classified.localOnlyVersions.length} local-only excluded`);
   console.log(`remote:   ${result.appliedCount} applied, ${result.pendingCount} pending`);
+  if (result.localOnlyOnRemote.length) console.log(`local-only on hosted: ${result.localOnlyOnRemote.join(', ')}`);
   if (result.duplicates.length) console.log(`duplicates:  ${result.duplicates.join(', ')}`);
   if (result.unknown.length) console.log(`unknown:     ${result.unknown.join(', ')}`);
   if (result.outOfOrder.length) console.log(`out of order: ${result.outOfOrder.join(', ')}`);

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "policy": "migration-deployment-eligibility",
+  "reviewedOn": "2026-11-27",
+  "targetProfile": "supabase/backup/react-target.conf",
+  "hostedTarget": {
+    "environment": "production",
+    "ref": "obkfgxjzlscungkhbyvq",
+    "designationRecord": "B5_OWNER_DECISION_RECORD_20261122.md",
+    "designationStatus": "recorded-unsigned",
+    "authorization": {
+      "status": "unsigned",
+      "decisionId": null,
+      "envVar": "BOS_MIGRATION_OWNER_AUTHORIZATION",
+      "note": "Hosted execution stays blocked until the release owner signs the Production designation and the signed decision id is recorded here. Do not set status=signed without that record."
+    }
+  },
+  "localTargets": [
+    "local"
+  ],
+  "classification": {
+    "reviewedVersionDigest": "041fee5bdcfc470876d6eb39195669a46d395b034ad4af7867bba35f590f1430",
+    "hostedEligibleCount": 127,
+    "localOnlyCount": 1
+  },
+  "localOnly": [
+    {
+      "version": "20261125180000",
+      "name": "local_security_search_path_hardening",
+      "file": "supabase/migrations/20261125180000_local_security_search_path_hardening.sql",
+      "reason": "The migration header declares local/non-production security remediation only and requires a separately approved migration before any hosted apply. It remains in the global manifest so local runs still apply it; it is excluded from every hosted apply set.",
+      "keepInManifest": true
+    }
+  ],
+  "supersededAllowlists": [
+    {
+      "path": "supabase/migration-allowlists/hosted-dev-20261122.json",
+      "supersededOn": "2026-11-26",
+      "reason": "The allowlist targets a hosted DEV project (target.kind=hosted-dev). The 2026-11-26 owner designation makes obkfgxjzlscungkhbyvq the single hosted Production project with no hosted DEV, so this file cannot authorize any hosted apply. It remains usable only as an explicitly local, loopback prototype input."
+    }
+  ]
+}
