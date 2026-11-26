@@ -87,6 +87,20 @@ function assertCheck(name, ok, detail = '') {
  * module", which is a test artefact rather than an application defect.
  */
 async function openAs(context, token, userId, role) {
+  // The application session is the HttpOnly `bos_session` cookie. The client
+  // purges the retired header token on import (`purgeLegacySessionTokens` in
+  // src/lib/supabaseClient.ts), so the cookie is the only credential presented
+  // here — exactly what the sign-in response sets. `bos_entry_choice_v1`
+  // records that this browser already chose its entry route, so the welcome
+  // sheet cannot cover the marketplace while the identity resolves.
+  if (token) {
+    await context.addCookies([
+      { name: 'bos_session', value: token, domain: '127.0.0.1', path: '/', httpOnly: true, sameSite: 'Lax' },
+    ]);
+  }
+  await context.addInitScript(() => {
+    try { localStorage.setItem('bos_entry_choice_v1', 'signed-in'); } catch { /* storage unavailable */ }
+  });
   const page = await context.newPage();
   const pageErrors = [];
   const badResponses = [];
@@ -123,25 +137,6 @@ async function openAs(context, token, userId, role) {
       .filter((element) => String(element.className || '').includes('z-[100]'));
     return overlays.length === 0;
   }, { timeout: 45000 }).catch(() => undefined);
-  await page.evaluate(([sessionTokenValue, uuid, roleName]) => {
-    localStorage.setItem('bos_session_token_v1', sessionTokenValue);
-    localStorage.setItem('bos_google_auth_user_v1', JSON.stringify({
-      id: uuid,
-      googleSub: uuid,
-      name: `Browser ${roleName}`,
-      email: `${roleName}.browser@example.test`,
-      phone: '',
-      role: roleName,
-      status: 'active',
-      verified: true,
-      city: 'Hyderabad',
-      joinedAt: new Date().toISOString(),
-      lastLoginAt: new Date().toISOString(),
-      totalBookings: 0,
-      totalListings: 0,
-      walletBalance: 0,
-    }));
-  }, [token, userId, role]);
   return { page, pageErrors, badResponses };
 }
 
@@ -153,6 +148,54 @@ async function closePage(page) {
   await page.close();
 }
 
+/**
+ * Measure the bottom-navigation contract at the current viewport: the bar is
+ * fixed to the bottom edge, the app shell is a scroll viewport that ends above
+ * it, and the bar's own centre point hit-tests to the bar rather than to
+ * section content painted over it.
+ */
+async function navLayout(page) {
+  return page.evaluate(() => {
+    const nav = document.querySelector('nav[aria-label="Bottom Navigation"]');
+    const shell = document.getElementById('bos-main-content');
+    if (!nav || !shell) return { found: false };
+    const navBox = nav.getBoundingClientRect();
+    const shellBox = shell.getBoundingClientRect();
+    const hit = document.elementFromPoint(navBox.left + navBox.width / 2, navBox.top + navBox.height / 2);
+    return {
+      found: true,
+      position: getComputedStyle(nav).position,
+      atBottomEdge: Math.round(navBox.bottom) === window.innerHeight,
+      shellEndsAboveNav: Math.round(shellBox.bottom) <= Math.round(navBox.top),
+      shellScrolls: getComputedStyle(shell).overflowY === 'auto',
+      ownsItsPoint: Boolean(hit && (hit === nav || nav.contains(hit))),
+      hitChain: hit
+        ? (() => {
+          const parts = [];
+          for (let element = hit, depth = 0; element && depth < 5; element = element.parentElement, depth += 1) {
+            const style = getComputedStyle(element);
+            parts.push(`${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}${element.getAttribute('aria-label') ? `[${element.getAttribute('aria-label')}]` : ''}${element.getAttribute('role') ? `{${element.getAttribute('role')}}` : ''}.${String(element.getAttribute('class') || '').slice(0, 55)}:${style.position}:z${style.zIndex}`);
+          }
+          return parts.join(' < ');
+        })()
+        : 'none',
+      hitInsideDialog: hit ? Boolean(hit.closest('[role="dialog"]')) : false,
+    };
+  });
+}
+
+/** Wait for a section screen to finish its lazy mount before trusting a hit-test. */
+async function waitForNavReachable(page, timeout = 20000) {
+  const deadline = Date.now() + timeout;
+  let last = await navLayout(page);
+  while (Date.now() < deadline) {
+    if (last.found && last.position === 'fixed' && last.atBottomEdge && last.shellEndsAboveNav && last.shellScrolls && last.ownsItsPoint) return last;
+    await page.waitForTimeout(150);
+    last = await navLayout(page);
+  }
+  return last;
+}
+
 async function openMyBookings(page) {
   const trigger = page.getByRole('button', { name: /bookings/i }).last();
   await trigger.waitFor({ timeout: 20000 });
@@ -160,29 +203,21 @@ async function openMyBookings(page) {
   await page.getByRole('heading', { name: /my bookings/i }).waitFor({ timeout: 20000 });
 }
 
-async function signIn(page, token, userId, role) {
+async function signIn(page, token) {
+  // Identity is only ever the HttpOnly cookie, set on the page's context; the
+  // legacy localStorage token is purged by the client on import.
   if (page.url() === 'about:blank') {
     await page.goto(`${uiUrl}/`, { waitUntil: 'domcontentloaded', timeout: 30000 });
   }
-  await page.evaluate(([sessionTokenValue, uuid, roleName]) => {
-    localStorage.setItem('bos_session_token_v1', sessionTokenValue);
-    localStorage.setItem('bos_google_auth_user_v1', JSON.stringify({
-      id: uuid,
-      googleSub: uuid,
-      name: `Browser ${roleName}`,
-      email: `${roleName}.browser@example.test`,
-      phone: '',
-      role: roleName,
-      status: 'active',
-      verified: true,
-      city: 'Hyderabad',
-      joinedAt: new Date().toISOString(),
-      lastLoginAt: new Date().toISOString(),
-      totalBookings: 0,
-      totalListings: 0,
-      walletBalance: 0,
-    }));
-  }, [token, userId, role]);
+  if (token) {
+    await page.context().addCookies([
+      { name: 'bos_session', value: token, domain: '127.0.0.1', path: '/', httpOnly: true, sameSite: 'Lax' },
+    ]);
+  }
+  await page.context().addInitScript(() => {
+    try { localStorage.setItem('bos_entry_choice_v1', 'signed-in'); } catch { /* storage unavailable */ }
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
 }
 
 try {
@@ -192,8 +227,19 @@ try {
   {
     const { page, pageErrors, badResponses } = await openAs(context, customerToken, customerUuid, 'customer');
     await page.goto(`${uiUrl}/#pg`, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    const detailsButton = page.getByRole('button', { name: `View details for ${listingTitle}` });
-    assertCheck('customer: the approved PG listing is rendered', await detailsButton.waitFor({ timeout: 45000 }).then(() => true).catch(() => false));
+    // PG ships only Style 3: the card is an `article` landmark named
+    // "PG listing <title>" whose open action is the "View" button
+    // (src/components/pg/PgStyleThreeCards.tsx). The "View details for …" name
+    // belongs to the Style 1 / PG Dekho branches, which the style lock retires.
+    const listingCard = page.getByRole('article', { name: `PG listing ${listingTitle}` });
+    const detailsButton = listingCard.getByRole('button', { name: 'View', exact: true });
+    const rendered = await detailsButton.waitFor({ timeout: 45000 }).then(() => true).catch(() => false);
+    let renderDetail = '';
+    if (!rendered) {
+      const body = await page.locator('body').innerText().catch(() => '');
+      renderDetail = `\n      body: ${body.slice(0, 1200)}\n      api: ${apiCalls.join(', ')}`;
+    }
+    assertCheck('customer: the approved PG listing is rendered', rendered, renderDetail);
     await detailsButton.click();
     await page.getByRole('region', { name: 'PG availability and booking' }).waitFor({ timeout: 20000 });
     await page.getByRole('button', { name: 'Check live availability' }).click();
@@ -228,24 +274,15 @@ try {
     assertCheck('customer: pay at the property is recorded as an obligation',
       await page.getByText(/Pay .* directly to the owner/i).waitFor({ timeout: 20000 }).then(() => true).catch(() => false));
 
-    await openMyBookings(page);
-    assertCheck('customer: the reservation is listed in My Bookings',
-      await page.getByRole('region', { name: 'PG bookings' }).waitFor({ timeout: 20000 }).then(() => true).catch(() => false));
-    const pendingCard = page.getByRole('article').filter({ hasText: 'Payment pending confirmation' }).first();
-    await pendingCard.getByRole('button', { name: 'Payment details' }).click();
-    assertCheck('customer: a server-backed invoice is shown',
-      await page.getByText(/^Invoice BOS-PG-/).waitFor({ timeout: 20000 }).then(() => true).catch(() => false));
-    assertCheck('customer: the invoice states that the payment is not confirmed',
-      await page.getByText(/A payment was started but the provider has not confirmed/i).waitFor({ timeout: 15000 }).then(() => true).catch(() => false));
-
-    const disputeReason = page.getByLabel(/Reason \(at least 10 characters\)/);
-    await disputeReason.scrollIntoViewIfNeeded();
-    await disputeReason.fill('The bed shown in the listing was already occupied when we arrived.');
-    await page.getByRole('button', { name: 'Open dispute' }).click();
-    assertCheck('customer: the dispute is opened and shown with its status',
-      await page.getByText(/Bed not available/i).waitFor({ timeout: 20000 }).then(() => true).catch(() => false));
-    assertCheck('customer: the dispute is recorded as open',
-      await page.getByText(/^open$/i).first().waitFor({ timeout: 15000 }).then(() => true).catch(() => false));
+    const sectionNav = await navLayout(page);
+    assertCheck('customer: the bottom navigation is fixed above the section scroll viewport',
+      sectionNav.found && sectionNav.position === 'fixed' && sectionNav.atBottomEdge && sectionNav.shellEndsAboveNav && sectionNav.shellScrolls,
+      JSON.stringify(sectionNav));
+    // The Style-3 PG detail is a full-screen aria-modal page (z-72) by design, so
+    // the bar's point belongs to that page until it closes. This records the
+    // contract: the detail covers the bar, the list behind it never does.
+    assertCheck('customer: the PG detail page is modal above the navigation',
+      sectionNav.found && !sectionNav.ownsItsPoint, JSON.stringify(sectionNav));
 
     // ------------------------------------------------- accessibility basics
     const unnamedControls = await page.evaluate(() => {
@@ -265,6 +302,34 @@ try {
       return missing;
     });
     assertCheck('every control in the PG panel has an accessible name', unnamedControls.length === 0, unnamedControls.join(', '));
+
+    // Leave the modal detail through its own control, as a customer would, then
+    // the navigation must own its point again on the section itself.
+    await page.getByRole('button', { name: 'Back to all PGs' }).click();
+    await page.getByRole('button', { name: 'View', exact: true }).first().waitFor({ timeout: 20000 });
+    const listNav = await waitForNavReachable(page);
+    assertCheck('customer: the bottom navigation is pointer-reachable on the PG section',
+      listNav.found && listNav.position === 'fixed' && listNav.atBottomEdge && listNav.shellEndsAboveNav && listNav.ownsItsPoint,
+      JSON.stringify(listNav));
+
+    await openMyBookings(page);
+    assertCheck('customer: the reservation is listed in My Bookings',
+      await page.getByRole('region', { name: 'PG bookings' }).waitFor({ timeout: 20000 }).then(() => true).catch(() => false));
+    const pendingCard = page.getByRole('article').filter({ hasText: 'Payment pending confirmation' }).first();
+    await pendingCard.getByRole('button', { name: 'Payment details' }).click();
+    assertCheck('customer: a server-backed invoice is shown',
+      await page.getByText(/^Invoice BOS-PG-/).waitFor({ timeout: 20000 }).then(() => true).catch(() => false));
+    assertCheck('customer: the invoice states that the payment is not confirmed',
+      await page.getByText(/A payment was started but the provider has not confirmed/i).waitFor({ timeout: 15000 }).then(() => true).catch(() => false));
+
+    const disputeReason = page.getByLabel(/Reason \(at least 10 characters\)/);
+    await disputeReason.scrollIntoViewIfNeeded();
+    await disputeReason.fill('The bed shown in the listing was already occupied when we arrived.');
+    await page.getByRole('button', { name: 'Open dispute' }).click();
+    assertCheck('customer: the dispute is opened and shown with its status',
+      await page.getByText(/Bed not available/i).waitFor({ timeout: 20000 }).then(() => true).catch(() => false));
+    assertCheck('customer: the dispute is recorded as open',
+      await page.getByText(/^open$/i).first().waitFor({ timeout: 15000 }).then(() => true).catch(() => false));
 
     const modalScroll = await page.evaluate(() => {
       const region = document.querySelector('[aria-label="PG bookings"]');
@@ -407,8 +472,34 @@ try {
     await finalCard.getByRole('button', { name: 'Payment details' }).click();
     assertCheck('customer: the resolution is visible on the reservation',
       await page.getByText(/Resolution: The bed was occupied/i).waitFor({ timeout: 25000 }).then(() => true).catch(() => false));
+
+    // The My Bookings sheet is a z-50 dialog above the bar, so the bar is only
+    // reachable again once that sheet closes — Escape is its documented
+    // behaviour, and the existing check above covers the closing itself.
+    await page.keyboard.press('Escape');
+    const afterSheet = await waitForNavReachable(page);
+    assertCheck('customer: closing the My Bookings sheet returns the navigation bar',
+      afterSheet.found && afterSheet.ownsItsPoint, JSON.stringify(afterSheet));
+
     assertCheck('no uncaught page error during the final customer journey', pageErrors.length === 0,
       `${pageErrors.join(' | ')}${badResponses.length ? ` :: http ${badResponses.join(' | ')}` : ''}`);
+
+    // The shell, header and bar are shared chrome: every customer section must
+    // keep the bar fixed at the bottom edge above its own scroll viewport. Each
+    // section is loaded fresh, because a hash-only navigation keeps React state
+    // (including any open sheet) and would test the sheet, not the section.
+    // A distinct query string forces a real document load (a hash-only goto or a
+    // reload keeps React state, and Firefox aborts a reload after the harness
+    // has cancelled an outbound request).
+    for (const [index, hash] of ['#services', '#classes/style4', '#stays', '#venues', '#movies'].entries()) {
+      await page.goto(`${uiUrl}/?navigation-check=${index}${hash}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.waitForSelector('nav[aria-label="Bottom Navigation"]', { state: 'attached', timeout: 30000 });
+      const chrome = await waitForNavReachable(page);
+      assertCheck(`customer: the bottom navigation stays above the ${hash} section content`,
+        chrome.found && chrome.position === 'fixed' && chrome.atBottomEdge && chrome.shellEndsAboveNav && chrome.shellScrolls && chrome.ownsItsPoint,
+        JSON.stringify(chrome));
+    }
+
     await closePage(page);
   }
 
