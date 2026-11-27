@@ -208,11 +208,20 @@ async function seedUsers() {
 }
 
 async function seedListingsAndCredentials() {
-  // Customer module access is an allow-list: no rows means no modules.
+  // Customer module access is an allow-list and the signup default is VIEW only
+  // (private.seed_default_customer_access writes ["view"] when the profile is
+  // created), so this journey states the actions it needs. An empty
+  // allowed_actions means "every action", but the signup row is already
+  // present, so it has to be upgraded rather than skipped with `do nothing`.
   await pool.query(
-    `insert into public.customer_module_access (user_id, module_key)
-     select id, 'services' from public.profiles where id = any($1::uuid[])
-     on conflict (user_id, module_key) do nothing`,
+    `insert into public.customer_module_access
+       (user_id, module_key, allowed_sections, allowed_actions, grant_source)
+     select id, 'services', '[]'::jsonb, '["view","create","edit","delete"]'::jsonb, 'manual'
+       from public.profiles where id = any($1::uuid[])
+     on conflict (user_id, module_key) do update
+       set allowed_actions = excluded.allowed_actions,
+           grant_source = 'manual',
+           expires_at = null`,
     [[customer, otherCustomer]],
   );
   // Every provider now operates inside an approved services business.
