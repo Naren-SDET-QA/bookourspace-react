@@ -205,6 +205,12 @@ Read-only authenticated Supabase discovery returned organizations `Babu` (`xmdpl
 
 The repository contains no production project identifier; production templates remain placeholders and `BOS_PRODUCTION_SUPABASE_PROJECT_ID` is unset. The LOGIN outcome document records a non-secret development-project catalog finding for `cli_login_postgres` (expired, zero table grants, cleanup not performed), but no production provider audit evidence. The standing release incident remains **POSSIBLE WRITE — UNRESOLVED**. No hosted changes occurred. Production remains **NO-GO**; owner must provide the exact production organization/project and approved read-only metadata/audit access before any privileged operation.
 
+## Phase 52C.20 identity and security blocker update — 2026-12-01
+
+Authenticated read-only Supabase inventory confirmed owner-selected ref `obkfgxjzlscungkhbyvq`, project `React`, organization `xmdplhsezwoxmoxkciow` (Babu), region `ap-south-1`, status `ACTIVE_HEALTHY`, PostgreSQL 17.11, and linked state. This resolves project identity only. It does not establish that the shared/development project is safe for production or verify hosted schema, ledger, Auth, RLS, Storage, Edge Functions, plan, recovery, users, or data.
+
+Repository guards intentionally reject this ref as production because it is designated development/shared and production requires a separate explicit ref. The guard was not bypassed. LOGIN remains **POSSIBLE WRITE — UNRESOLVED** because provider audit evidence for the v2.117.0 `createLoginRole(..., read_only:false)` path is unavailable. No hosted settings, data, roles, credentials, migrations, backups, IAM, secrets, or deployments were changed. Production remains **NO-GO**.
+
 ## Phase 52C.19 production readiness execution update — 2026-12-01
 
 Local verification completed without source changes: npm 556 total / 536 passed / 0 failed / 20 skipped in 36.465 seconds; TypeScript and Vite build passed; pending migration validation and reconciliation self-test passed; Cloud Run static configuration audit passed; and git diff --check passed. Full Playwright was not rerun because no application or test files changed after the established Phase 52C.10 baseline of 555 scheduled / 461 passed / 0 failed / 94 skipped over 26.4 minutes.
