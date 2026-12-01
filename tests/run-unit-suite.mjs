@@ -43,9 +43,28 @@ async function main() {
   }
 
   const env = { ...process.env, NODE_ENV: 'test', BOS_PG_URL: '' };
+  const hostedMarkers = ['obkfgxjzlscungkhbyvq', '.supabase.co', 'pooler.supabase.com'];
+  for (const [name, value] of Object.entries(env)) {
+    if (typeof value !== 'string') continue;
+    if (hostedMarkers.some((marker) => value.includes(marker))) {
+      delete env[name];
+    }
+  }
+  env.VITE_SUPABASE_PROJECT_ID = 'local';
+  env.VITE_SUPABASE_URL = 'http://127.0.0.1:55421';
+  env.VITE_SUPABASE_DEVELOPMENT_PROJECT_ID = 'local';
+  env.BOS_ALLOW_REMOTE_DEVELOPMENT_DATABASE = '0';
+  env.BOS_DEVELOPMENT_DATABASE_PROJECT_ID = 'local';
+  delete env.VITE_SUPABASE_PRODUCTION_PROJECT_ID;
+  delete env.BOS_PRODUCTION_SUPABASE_PROJECT_ID;
+  delete env.SUPABASE_SECRET_KEY;
+  delete env.SUPABASE_SERVICE_ROLE_KEY;
   if (database) {
     env.BOS_LISTINGS_DATABASE_URL = database.url;
     env.BOS_TEST_DATABASE_URL = database.url;
+    // This runner creates the cluster it just handed to the suites, so the
+    // destructive integration tests may use it.
+    env.BOS_TEST_DATABASE_DISPOSABLE = '1';
     env.BOS_LOCATION_TEST_DATABASE_URL = database.url;
     // Lets a test build its own database inside this cluster (migration stop
     // points) without needing a second cluster or a developer database.

@@ -9,12 +9,10 @@
 //      reference; opaque publishable keys cannot encode a project reference.
 //      Anything invalid fails
 //      closed with an empty project URL - it never switches to production.
-//   3. A hosted project must be explicitly declared, either as the development
-//      project (`VITE_SUPABASE_DEVELOPMENT_PROJECT_ID`) or as the production
-//      project (`VITE_SUPABASE_PRODUCTION_PROJECT_ID`). This is a deployment
-//      decision, not inferred from a hard-coded project ref, and a project
-//      cannot be declared as both. Local Supabase loopback remains available
-//      for local development.
+//   3. Local development must use an explicit loopback URL with project ID
+//      `local`; it never falls back to a hosted project. A hosted project must
+//      be explicitly declared as Production. Missing local service
+//      configuration leaves the client disabled rather than switching targets.
 //   4. Only public (publishable/anon) keys are accepted. Service-role secrets,
 //      sb_secret_ keys and PostgreSQL connection strings are refused.
 //
@@ -23,6 +21,9 @@
 // same way and the behaviour is unit-testable.
 
 const PUBLISHABLE_KEY_PATTERN = /^sb_publishable_[A-Za-z0-9_-]{22}_[A-Za-z0-9_-]{8}$/;
+
+/** Owner-designated hosted production project. Never a development allowlist. */
+export const OWNER_PRODUCTION_SUPABASE_PROJECT_ID = 'obkfgxjzlscungkhbyvq';
 
 /** Placeholder shipped in .env.example; treated as "not configured". */
 const PLACEHOLDER_KEY_VALUES = new Set([
@@ -228,6 +229,16 @@ export function resolveSupabaseConfig(input: SupabaseConfigInput = {}): Resolved
       if (!explicitProjectId) {
         errors.push('MISSING_SUPABASE_PROJECT_ID: hosted configuration requires an explicit VITE_SUPABASE_PROJECT_ID.');
       }
+      if (developmentProjectId === OWNER_PRODUCTION_SUPABASE_PROJECT_ID) {
+        errors.push(
+          'PRODUCTION_PROJECT_CANNOT_BE_DEVELOPMENT_ALLOWLIST: obkfgxjzlscungkhbyvq is production; local development must use project ID "local".',
+        );
+      }
+      if (urlRef === OWNER_PRODUCTION_SUPABASE_PROJECT_ID && !productionProjectId) {
+        errors.push(
+          'HOSTED_PRODUCTION_REQUIRES_PRODUCTION_DECLARATION: set VITE_SUPABASE_PRODUCTION_PROJECT_ID to obkfgxjzlscungkhbyvq; this project is not a development target.',
+        );
+      }
       if (productionProjectId) {
         // A production build declares its own project. It is never also the
         // development project, and it must be the project the URL points at.
@@ -323,9 +334,10 @@ export function resolveSupabaseEnvironment(env: SupabaseEnvironment = {}): Resol
 }
 
 /**
- * Strict, offline preflight for a dedicated hosted development project.
- * Unlike the runtime resolver, this also requires the project ref to be
- * explicitly supplied. It never makes a network request or prints a key.
+ * Strict, offline preflight for local development. It never makes a network
+ * request or prints a key. Runtime health checks must separately confirm that
+ * local Auth/Storage/Realtime services are listening; this function never
+ * treats a hosted Production URL as a development fallback.
  */
 export function preflightDevelopmentSupabaseConfig(
   input: SupabaseConfigInput = {},
@@ -333,16 +345,14 @@ export function preflightDevelopmentSupabaseConfig(
   const errors: string[] = [];
   if (!clean(input.url)) errors.push('MISSING_SUPABASE_URL: set VITE_SUPABASE_URL in .env.local.');
   if (!clean(input.projectId)) errors.push('MISSING_SUPABASE_PROJECT_ID: set VITE_SUPABASE_PROJECT_ID in .env.local.');
-  if (!clean(input.developmentProjectId)) errors.push('MISSING_SUPABASE_DEVELOPMENT_PROJECT_ID: explicitly allowlist the development project in .env.local.');
-  if (!clean(input.developmentProjectId)) errors.push('MISSING_SUPABASE_DEVELOPMENT_PROJECT_ID: explicitly allowlist the development project in .env.local.');
   if (!clean(input.publishableKey) && !clean(input.anonKey)) {
     errors.push('MISSING_SUPABASE_PUBLISHABLE_KEY: set a publishable or legacy anon key in .env.local.');
   }
 
   const resolved = resolveSupabaseConfig(input);
   errors.push(...resolved.errors);
-  if (resolved.projectId === 'local') {
-    errors.push('HOSTED_DEVELOPMENT_PROJECT_REQUIRED: this preflight is for a dedicated hosted project, not a local stack.');
+  if (resolved.projectId !== 'local') {
+    errors.push('LOCAL_DEVELOPMENT_PROJECT_REQUIRED: local development must use the loopback Supabase project.');
   }
 
   const uniqueErrors = [...new Set(errors)];

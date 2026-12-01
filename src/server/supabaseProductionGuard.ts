@@ -1,10 +1,8 @@
 /**
  * Development / production Supabase separation.
  *
- * One hosted project is designated for development (see
- * `DEVELOPMENT_SUPABASE_PROJECT_REFS`). A production process must therefore
- * declare its own dedicated project instead of inheriting the development
- * one:
+ * Development uses local Supabase/local PostgreSQL. Production declares the
+ * owner-approved hosted project explicitly:
  *
  *   - production requires an explicit `BOS_PRODUCTION_SUPABASE_PROJECT_ID`;
  *   - no Supabase variable in the process may name a development reference;
@@ -18,10 +16,12 @@
  */
 
 export const DEVELOPMENT_SUPABASE_PROJECT_REFS = [
-  'obkfgxjzlscungkhbyvq', // designated development project (ap-south-1 / Mumbai)
-  'ezrxykyocgbolpaebnqx', // legacy development project (eu-north-1 / Stockholm)
+  'ezrxykyocgbolpaebnqx', // retired Stockholm project
   'sfoizxarbljhldmkgsma', // retired Mumbai project
 ] as const;
+
+/** Owner-designated hosted production project. Local development never uses this ref. */
+export const OWNER_PRODUCTION_SUPABASE_PROJECT_ID = 'obkfgxjzlscungkhbyvq';
 
 /** The variable that makes a production Supabase target explicit. */
 export const PRODUCTION_SUPABASE_PROJECT_ID_VAR = 'BOS_PRODUCTION_SUPABASE_PROJECT_ID';
@@ -101,11 +101,16 @@ export function assertProductionSupabaseEnvironment(
 
   if (!declared) {
     throw new Error(
-      `${SUPABASE_SEPARATION_ERRORS.refRequired}: set ${PRODUCTION_SUPABASE_PROJECT_ID_VAR} to the dedicated production Supabase project reference; production never falls back to the development project.`,
+      `${SUPABASE_SEPARATION_ERRORS.refRequired}: set ${PRODUCTION_SUPABASE_PROJECT_ID_VAR} to ${OWNER_PRODUCTION_SUPABASE_PROJECT_ID}; production never falls back to local development.`,
     );
   }
   if (!PROJECT_REF_PATTERN.test(declared)) {
     throw new Error(`${SUPABASE_SEPARATION_ERRORS.refInvalid}:${declared}`);
+  }
+  if (declared !== OWNER_PRODUCTION_SUPABASE_PROJECT_ID) {
+    throw new Error(
+      `${SUPABASE_SEPARATION_ERRORS.refConflict}:${PRODUCTION_SUPABASE_PROJECT_ID_VAR}=${declared},expected=${OWNER_PRODUCTION_SUPABASE_PROJECT_ID}`,
+    );
   }
 
   const conflicting = observations

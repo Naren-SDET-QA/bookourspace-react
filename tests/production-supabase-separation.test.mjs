@@ -6,11 +6,12 @@ import {
   assertProductionSupabaseEnvironment,
   DEVELOPMENT_SUPABASE_PROJECT_REFS,
   isDevelopmentSupabaseProjectRef,
+  OWNER_PRODUCTION_SUPABASE_PROJECT_ID,
   PRODUCTION_SUPABASE_PROJECT_ID_VAR,
 } from '../src/server/supabaseProductionGuard.ts';
 
-const DEV_REF = 'obkfgxjzlscungkhbyvq';
-const PROD_REF = 'productionreferenc01';
+const PROD_REF = OWNER_PRODUCTION_SUPABASE_PROJECT_ID;
+const RETIRED_REFS = ['ezrxykyocgbolpaebnqx', 'sfoizxarbljhldmkgsma'];
 
 const productionEnvironment = (overrides = {}) => ({
   NODE_ENV: 'production',
@@ -31,13 +32,13 @@ test('the designated development projects are recognised as development', () => 
   assert.equal(isDevelopmentSupabaseProjectRef(''), false);
 });
 
-test('development and test environments are unaffected by the production guard', () => {
+test('local development and test environments are unaffected by the production guard', () => {
   assert.doesNotThrow(() =>
     assertProductionSupabaseEnvironment({
       NODE_ENV: 'development',
-      VITE_SUPABASE_PROJECT_ID: DEV_REF,
-      VITE_SUPABASE_URL: `https://${DEV_REF}.supabase.co`,
-      VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: DEV_REF,
+      VITE_SUPABASE_PROJECT_ID: 'local',
+      VITE_SUPABASE_URL: 'http://127.0.0.1:55421',
+      VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: 'local',
     }),
   );
   assert.equal(assertProductionSupabaseEnvironment({ NODE_ENV: 'test' }).projectId, '');
@@ -59,39 +60,43 @@ test('production fails closed without an explicit production project reference',
   );
 });
 
-test('production refuses the development project declared as its target', () => {
+test('production accepts the owner-approved Production project', () => {
+  assert.doesNotThrow(() => assertProductionSupabaseEnvironment(productionEnvironment()));
+  assert.equal(assertProductionSupabaseEnvironment(productionEnvironment()).projectId, PROD_REF);
+});
+
+test('production refuses a different hosted project even when variables agree', () => {
+  const other = 'otherprodref0000000000';
   assert.throws(
     () =>
-      assertProductionSupabaseEnvironment(
-        productionEnvironment({
-          [PRODUCTION_SUPABASE_PROJECT_ID_VAR]: DEV_REF,
-          SUPABASE_PROJECT_ID: DEV_REF,
-          SUPABASE_URL: `https://${DEV_REF}.supabase.co`,
-          VITE_SUPABASE_PROJECT_ID: DEV_REF,
-          VITE_SUPABASE_URL: `https://${DEV_REF}.supabase.co`,
-        }),
-      ),
-    /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT:obkfgxjzlscungkhbyvq/,
+      assertProductionSupabaseEnvironment({
+        NODE_ENV: 'production',
+        [PRODUCTION_SUPABASE_PROJECT_ID_VAR]: other,
+        SUPABASE_PROJECT_ID: other,
+        SUPABASE_URL: `https://${other}.supabase.co`,
+        VITE_SUPABASE_PROJECT_ID: other,
+        VITE_SUPABASE_URL: `https://${other}.supabase.co`,
+      }),
+    /PRODUCTION_SUPABASE_PROJECT_ID_CONFLICT:BOS_PRODUCTION_SUPABASE_PROJECT_ID=otherprodref0000000000,expected=obkfgxjzlscungkhbyvq/,
   );
 });
 
-test('production refuses a development project reference in any single variable', () => {
-  for (const variable of ['SUPABASE_PROJECT_ID', 'VITE_SUPABASE_PROJECT_ID']) {
-    assert.throws(
-      () => assertProductionSupabaseEnvironment(productionEnvironment({ [variable]: DEV_REF })),
-      /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT/,
-      `${variable} must not name the development project`,
-    );
-  }
-  for (const variable of ['SUPABASE_URL', 'VITE_SUPABASE_URL']) {
-    assert.throws(
-      () =>
-        assertProductionSupabaseEnvironment(
-          productionEnvironment({ [variable]: `https://${DEV_REF}.supabase.co` }),
-        ),
-      /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT/,
-      `${variable} must not point at the development project`,
-    );
+test('production refuses retired project references in any single variable', () => {
+  for (const retiredRef of RETIRED_REFS) {
+    for (const variable of ['SUPABASE_PROJECT_ID', 'VITE_SUPABASE_PROJECT_ID']) {
+      assert.throws(
+        () => assertProductionSupabaseEnvironment(productionEnvironment({ [variable]: retiredRef })),
+        /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT/,
+        `${variable} must not name retired project ${retiredRef}`,
+      );
+    }
+    for (const variable of ['SUPABASE_URL', 'VITE_SUPABASE_URL']) {
+      assert.throws(
+        () => assertProductionSupabaseEnvironment(productionEnvironment({ [variable]: `https://${retiredRef}.supabase.co` })),
+        /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT/,
+        `${variable} must not point at retired project ${retiredRef}`,
+      );
+    }
   }
 });
 
@@ -101,7 +106,7 @@ test('production refuses a target also designated for development in the same pr
       assertProductionSupabaseEnvironment(
         productionEnvironment({ VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: PROD_REF }),
       ),
-    /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT:productionreferenc01/,
+    /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT:obkfgxjzlscungkhbyvq/,
   );
 });
 
@@ -192,12 +197,14 @@ test('the client production declaration must agree with the production target', 
       VITE_SUPABASE_PRODUCTION_PROJECT_ID: PROD_REF,
     })),
   );
-  assert.throws(
-    () => assertProductionSupabaseEnvironment(productionEnvironment({
-      VITE_SUPABASE_PRODUCTION_PROJECT_ID: DEV_REF,
-    })),
-    /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT/,
-  );
+  for (const retiredRef of RETIRED_REFS) {
+    assert.throws(
+      () => assertProductionSupabaseEnvironment(productionEnvironment({
+        VITE_SUPABASE_PRODUCTION_PROJECT_ID: retiredRef,
+      })),
+      /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT/,
+    );
+  }
   assert.throws(
     () => assertProductionSupabaseEnvironment(productionEnvironment({
       VITE_SUPABASE_PRODUCTION_PROJECT_ID: 'otherprodref0000000000000',

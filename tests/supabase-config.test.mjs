@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
+  OWNER_PRODUCTION_SUPABASE_PROJECT_ID,
   preflightDevelopmentSupabaseConfig,
   resolveSupabaseEnvironment,
   resolveSupabaseConfig as resolveRawSupabaseConfig,
@@ -377,41 +378,41 @@ test('loopback over https is refused', () => {
   assert.ok(hasError(result, 'INVALID_SUPABASE_URL'));
 });
 
-test('development preflight requires URL, project ID, development allowlist, and key', () => {
+test('local development preflight requires URL, project ID and key', () => {
   const result = preflightDevelopmentSupabaseConfig({
-    url: 'https://abcdefghijklmnopqrst.supabase.co',
+    url: 'http://127.0.0.1:54321',
     publishableKey,
   });
   assert.equal(result.ok, false);
   assert.ok(hasError(result, 'MISSING_SUPABASE_PROJECT_ID'));
-  assert.ok(hasError(result, 'MISSING_SUPABASE_DEVELOPMENT_PROJECT_ID'));
   assert.equal(result.projectUrl, '');
   assert.equal(result.projectId, '');
 });
 
-test('development preflight accepts a well-formed hosted dev target without exposing its key', () => {
+test('local development preflight accepts loopback without exposing its key', () => {
   const result = preflightDevelopmentSupabaseConfig({
+    url: 'http://127.0.0.1:54321',
+    projectId: 'local',
+    publishableKey,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.projectId, 'local');
+  assert.equal(result.projectUrl, 'http://127.0.0.1:54321');
+  assert.equal(JSON.stringify(result).includes(publishableKey), false);
+});
+
+test('local development preflight rejects hosted targets and mismatched local identity', () => {
+  const local = preflightDevelopmentSupabaseConfig({
     url: 'https://abcdefghijklmnopqrst.supabase.co',
     projectId: 'abcdefghijklmnopqrst',
     developmentProjectId: 'abcdefghijklmnopqrst',
     publishableKey,
   });
-  assert.equal(result.ok, true);
-  assert.equal(result.projectId, 'abcdefghijklmnopqrst');
-  assert.equal(result.projectUrl, 'https://abcdefghijklmnopqrst.supabase.co');
-  assert.equal(JSON.stringify(result).includes(publishableKey), false);
-});
-
-test('development preflight rejects a local stack and mismatched project identity', () => {
-  const local = preflightDevelopmentSupabaseConfig({
-    url: 'http://127.0.0.1:54321', projectId: 'local', publishableKey,
-  });
   const mismatch = preflightDevelopmentSupabaseConfig({
-    url: 'https://abcdefghijklmnopqrst.supabase.co',
+    url: 'http://127.0.0.1:54321',
     projectId: 'zyxwvutsrqponmlkjihg', publishableKey,
-    developmentProjectId: 'abcdefghijklmnopqrst',
   });
-  assert.ok(hasError(local, 'HOSTED_DEVELOPMENT_PROJECT_REQUIRED'));
+  assert.ok(hasError(local, 'LOCAL_DEVELOPMENT_PROJECT_REQUIRED'));
   assert.ok(hasError(mismatch, 'SUPABASE_PROJECT_REFERENCE_MISMATCH'));
   assert.equal(local.ok, false);
   assert.equal(mismatch.ok, false);
@@ -454,6 +455,28 @@ test('the same hosted project cannot be declared as both development and product
   });
   assert.equal(result.isConfigured, false);
   assert.ok(hasError(result, 'SUPABASE_TARGET_DECLARED_AS_BOTH'));
+});
+
+test('the owner production project cannot be allowlisted as development', () => {
+  const asDevelopment = resolveRawSupabaseConfig({
+    url: `https://${OWNER_PRODUCTION_SUPABASE_PROJECT_ID}.supabase.co`,
+    projectId: OWNER_PRODUCTION_SUPABASE_PROJECT_ID,
+    developmentProjectId: OWNER_PRODUCTION_SUPABASE_PROJECT_ID,
+    publishableKey: anonKeyFor(OWNER_PRODUCTION_SUPABASE_PROJECT_ID),
+  });
+  assert.equal(asDevelopment.isConfigured, false);
+  assert.ok(hasError(asDevelopment, 'PRODUCTION_PROJECT_CANNOT_BE_DEVELOPMENT_ALLOWLIST'));
+  assert.ok(hasError(asDevelopment, 'HOSTED_PRODUCTION_REQUIRES_PRODUCTION_DECLARATION'));
+
+  const asProduction = resolveRawSupabaseConfig({
+    url: `https://${OWNER_PRODUCTION_SUPABASE_PROJECT_ID}.supabase.co`,
+    projectId: OWNER_PRODUCTION_SUPABASE_PROJECT_ID,
+    productionProjectId: OWNER_PRODUCTION_SUPABASE_PROJECT_ID,
+    publishableKey: anonKeyFor(OWNER_PRODUCTION_SUPABASE_PROJECT_ID),
+  });
+  assert.equal(asProduction.isConfigured, true);
+  assert.equal(asProduction.projectId, OWNER_PRODUCTION_SUPABASE_PROJECT_ID);
+  assert.deepEqual(asProduction.errors, []);
 });
 
 test('the browser environment resolver reads VITE_SUPABASE_PRODUCTION_PROJECT_ID', () => {

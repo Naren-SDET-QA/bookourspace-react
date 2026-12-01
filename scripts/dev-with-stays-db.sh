@@ -51,10 +51,73 @@ fi
 [ -n "$CLI_BOS_STAY_ALLOW_DEMO_BOOKING" ] && export BOS_STAY_ALLOW_DEMO_BOOKING="$CLI_BOS_STAY_ALLOW_DEMO_BOOKING"
 
 DATA_DIR="${BOS_DEV_DB_DATA_DIR:-$ROOT/.local/stays-db}"
-DB_NAME="bookourspace_dev"
-DB_PORT="${BOS_DEV_DB_PORT:-55440}"
-DB_URL="postgres://postgres@127.0.0.1:${DB_PORT}/${DB_NAME}?sslmode=disable"
+# The host and database name are fixed. An explicit override is refused rather
+# than silently ignored, so a caller can never believe development is pointed at
+# another server or database.
+CANONICAL_DEV_DB_HOST="127.0.0.1"
+CANONICAL_DEV_DB_NAME="bookourspace_dev"
+if [ -n "${BOS_DEV_DB_HOST:-}" ] && [ "$BOS_DEV_DB_HOST" != "$CANONICAL_DEV_DB_HOST" ]; then
+  echo "REFUSED: BOS_DEV_DB_HOST is not the loopback development host ${CANONICAL_DEV_DB_HOST}." >&2
+  exit 1
+fi
+if [ -n "${BOS_DEV_DB_NAME:-}" ] && [ "$BOS_DEV_DB_NAME" != "$CANONICAL_DEV_DB_NAME" ]; then
+  echo "REFUSED: BOS_DEV_DB_NAME is not the development database ${CANONICAL_DEV_DB_NAME}." >&2
+  exit 1
+fi
+DB_HOST="$CANONICAL_DEV_DB_HOST"
+DB_NAME="$CANONICAL_DEV_DB_NAME"
+# Canonical React development database. Port 55440 is the regression fixture:
+# it is never selected implicitly and requires an explicit opt-in below.
+DEFAULT_DEV_DB_PORT="55442"
+REGRESSION_FIXTURE_DB_PORT="55440"
+DB_PORT="${BOS_DEV_DB_PORT:-$DEFAULT_DEV_DB_PORT}"
 MODE="${1:-serve}"
+
+case "$DB_PORT" in
+  ''|*[!0-9]*)
+    echo "REFUSED: BOS_DEV_DB_PORT must be a decimal TCP port." >&2
+    exit 1
+    ;;
+esac
+
+if [ "$DB_PORT" = "$REGRESSION_FIXTURE_DB_PORT" ]; then
+  if [ "${BOS_ALLOW_REGRESSION_FIXTURE_DB:-0}" != "1" ]; then
+    echo "REFUSED: port ${REGRESSION_FIXTURE_DB_PORT} is the regression fixture, not the React development database." >&2
+    echo "         Start development on ${DEFAULT_DEV_DB_PORT}, or set BOS_ALLOW_REGRESSION_FIXTURE_DB=1 for an explicit fixture run." >&2
+    exit 1
+  fi
+elif [ "$DB_PORT" != "$DEFAULT_DEV_DB_PORT" ]; then
+  if [ "${BOS_DEV_DB_DISPOSABLE:-0}" != "1" ]; then
+    echo "REFUSED: unexpected development database port ${DB_PORT}." >&2
+    echo "         Allowed: ${DEFAULT_DEV_DB_PORT} (development), ${REGRESSION_FIXTURE_DB_PORT} (explicit fixture), or a throwaway port with BOS_DEV_DB_DISPOSABLE=1." >&2
+    exit 1
+  fi
+  if [ "$DATA_DIR" = "$ROOT/.local/stays-db" ]; then
+    echo "REFUSED: a disposable database must not use the persistent development data directory." >&2
+    exit 1
+  fi
+fi
+
+if [ "$DB_HOST" != "127.0.0.1" ] || [ "$DB_NAME" != "bookourspace_dev" ]; then
+  echo "REFUSED: development database target must be ${DB_HOST}:${DB_PORT}/${DB_NAME}." >&2
+  exit 1
+fi
+
+DB_URL="postgres://postgres@${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=disable"
+
+# A caller that owns a throwaway cluster must name that exact loopback target;
+# a remote or mismatched URL is refused rather than silently replaced.
+if [ -n "$CLI_BOS_LISTINGS_DATABASE_URL" ]; then
+  case "$CLI_BOS_LISTINGS_DATABASE_URL" in
+    "postgres://"*"@${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=disable"|\
+    "postgres://"*"@localhost:${DB_PORT}/${DB_NAME}?sslmode=disable"|\
+    "postgres://"*"@[::1]:${DB_PORT}/${DB_NAME}?sslmode=disable") ;;
+    *)
+      echo "REFUSED: caller BOS_LISTINGS_DATABASE_URL must target ${DB_HOST}:${DB_PORT}/${DB_NAME} (loopback only)." >&2
+      exit 1
+      ;;
+  esac
+fi
 
 for bin in initdb pg_ctl psql; do
   command -v "$bin" >/dev/null 2>&1 || { echo "[stays-dev] $bin is required (PostgreSQL 15+)." >&2; exit 1; }

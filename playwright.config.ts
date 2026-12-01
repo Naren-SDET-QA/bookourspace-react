@@ -45,6 +45,9 @@ const aiStudioPreview = process.env.BOS_E2E_AI_STUDIO === '1';
 const localDatabaseUrl = `postgres://postgres@127.0.0.1:${localDbPort}/bookourspace_dev?sslmode=disable`;
 if (!externalBaseURL && !process.env.BOS_TEST_DATABASE_URL) {
   process.env.BOS_TEST_DATABASE_URL = localDatabaseUrl;
+  // This run provisions and owns the throwaway cluster above, so the DB-backed
+  // specs may treat it as disposable. An external URL must set this itself.
+  process.env.BOS_TEST_DATABASE_DISPOSABLE = '1';
 }
 
 export default defineConfig({
@@ -106,6 +109,9 @@ export default defineConfig({
       BOS_STAY_ALLOW_DEMO_BOOKING: '0',
       BOS_DEV_DB_PORT: localDbPort,
       BOS_DEV_DB_DATA_DIR: localDbDataDir,
+      // This run owns a throwaway cluster, so a non-canonical loopback port is
+      // explicitly disposable rather than an accidental development target.
+      BOS_DEV_DB_DISPOSABLE: '1',
       // Pin the app to the throwaway cluster even when `.env.local` names a URL.
       BOS_LISTINGS_DATABASE_URL: localDatabaseUrl,
       BOS_VITE_CACHE_DIR: localViteCacheDir,
@@ -119,13 +125,14 @@ export default defineConfig({
       // Vite still serves the current modules; only its websocket reload path
       // is disabled for the lifetime of this isolated test server.
       DISABLE_HMR: 'true',
-      // Tests only inspect the Mumbai OAuth URL; they never authenticate. Use
-      // a synthetic public key and explicitly target Mumbai so accidental
-      // .env credentials cannot be inherited. OAuth tests intercept the auth
-      // endpoint and no other Supabase request is made.
+      // Tests only inspect the production OAuth URL; they never authenticate.
+      // A synthetic public key is used so accidental .env credentials cannot
+      // be inherited. OAuth tests intercept the auth endpoint. The hosted
+      // project is declared as production, never as a development allowlist.
       VITE_SUPABASE_URL: 'https://obkfgxjzlscungkhbyvq.supabase.co',
       VITE_SUPABASE_PROJECT_ID: 'obkfgxjzlscungkhbyvq',
-      VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: 'obkfgxjzlscungkhbyvq',
+      VITE_SUPABASE_PRODUCTION_PROJECT_ID: 'obkfgxjzlscungkhbyvq',
+      VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: '',
       VITE_SUPABASE_PUBLISHABLE_KEY: ['sb', 'publishable', '0123456789abcdefghijkl_12345678'].join('_'),
       VITE_SUPABASE_ANON_KEY: '',
       // The builder UI spec signs in through the seeded local profiles. The

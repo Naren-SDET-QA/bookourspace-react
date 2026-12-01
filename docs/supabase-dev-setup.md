@@ -21,20 +21,21 @@ project, and the exact steps needed before any cloud migration is applied.
 | `supabase/config.toml` | **absent** — the CLI has not been `init`/`link`ed in this checkout |
 | Approved target | **`obkfgxjzlscungkhbyvq`** — `supabase/backup/react-target.conf` (`BOS_APPROVED_REF`), enforced by `supabase/tests/lib/bos_target_guard.sh` |
 | Target access | read-only through the Keychain item `bos-production-backup`; the connected Supabase account has **no** access (project read and SQL both return 403) |
-| `.env.local` | present — local development only (`BOS_LOCAL_DEV_AUTH`, `BOS_LISTINGS_DATABASE_URL` to `127.0.0.1:55440`); **no** `VITE_SUPABASE_*` values, so the hosted client is disabled |
+| `.env.local` | not modified by this tooling; React development is intended for local PostgreSQL `127.0.0.1:55442/bookourspace_dev` and local Supabase services only |
 | Baseline schema | `supabase/schema_and_rls.sql` — **tracked**; creates the app tables (`profiles`, `listings`, `bookings`, …) |
-| Migrations | **baseline + 106** files in `supabase/migrations/`, applied in filename order after the baseline (`supabase/MIGRATION_MANIFEST.json`, sha256-pinned) |
-| Hosted migration history | **74 rows** (`00000000000000` baseline marker + 73 migrations), latest **`20261108150000`** |
-| Divergence | **33 migrations pending** on the target — `20261111190000` … `20261112340000` |
+| Migrations | **baseline + 128** files in `supabase/migrations/`, applied in filename order after the baseline (`supabase/MIGRATION_MANIFEST.json`, sha256-pinned) |
+| Hosted migration history | **83 rows** (`00000000000000` baseline marker plus the applied migrations), latest **`20261112060000`** |
+| Divergence | **44 migrations pending** on the target — every manifest file after `20261112060000` |
 | Docker / psql | both present (Docker available if a local stack is wanted) |
 
 ## 2. Approved target vs. projects that must not be used
 
 **Approved target — `obkfgxjzlscungkhbyvq`** (`React`, Mumbai `ap-south-1`).
-Verified read-only on 2026-11-12: 75 public tables, the app baseline is present
+Verified read-only (catalog counts as of 2026-11-12): 75 public tables, the app baseline is present
 (`profiles`, `listings`, `bookings`, `stay_properties`, `service_bookings`,
 `is_admin()`, `is_active_user()`), data volume is effectively empty (7 profiles,
-0 listings, 0 bookings), and its migration history stops at `20261108150000`.
+0 listings, 0 bookings), and its migration history now runs through
+`20261112060000` (83 ledger records).
 
 **`bookmyspace-dev` (`zykxneztahxbjduagutv`) must never be used.** Checked
 read-only: it is a **different application** — no `public.listings`, no
@@ -79,30 +80,36 @@ alone will not create the schema.
    rollback RPCs and Realtime publication. This is a local migration draft; it
    has not been applied to a cloud project.
 
-## 4. Beginner setup (do these steps yourself)
+## 4. Local React setup (no hosted DEV project)
 
-1. In the Supabase Dashboard, create a **new project dedicated to BookOurSpace development**, or select an existing development project you know is safe to use. Choose the Free plan if available and acceptable. Do not reuse production or the unrelated `bookmyspace-dev` project. Do not create a paid project without approval. Wait until the new project's database is ready.
-2. Record the **Project ID / project reference** from the project overview or dashboard URL (`/project/<project-ref>`). In Project Settings → API, or the project's **Connect** dialog, copy the **Project URL**. Its hostname should be `https://<project-ref>.supabase.co`.
-3. In Project Settings → API Keys, use the **Publishable key** from the API Keys tab. A legacy **anon** key from Legacy API Keys is also accepted. Never select or copy a `secret` or `service_role` key for this app.
-4. In Finder, open `/Users/aa/Downloads/bookourspace-react`. Create a file named `.env.local` beside `package.json`. Paste only these public development values into that local file:
+1. Start Docker Desktop manually when local Supabase Auth, Storage and Realtime are required. This tooling never starts it automatically.
+2. Use local Supabase values only in the untracked `.env.local`:
 
    ```dotenv
-   VITE_SUPABASE_PROJECT_ID=<project-ref>
-   VITE_SUPABASE_DEVELOPMENT_PROJECT_ID=<same-project-ref>
-   VITE_SUPABASE_URL=https://<project-ref>.supabase.co
+   VITE_SUPABASE_PROJECT_ID=local
+   VITE_SUPABASE_DEVELOPMENT_PROJECT_ID=local
+   VITE_SUPABASE_URL=http://127.0.0.1:55421
    VITE_SUPABASE_PUBLISHABLE_KEY=<publishable-key>
    ```
 
-   Set both project-reference variables explicitly and to the same value. The development variable is a local allowlist; it tells this checkout which one hosted project is intentionally designated for development. For the currently designated dev project, that value may be `ezrxykyocgbolpaebnqx` because you have identified that project as development. This string alone does not prove its cloud environment. For a legacy anon key, use `VITE_SUPABASE_ANON_KEY=<anon-key>` instead of the publishable-key line. Do not put a database password, service-role key, secret key, or admin passcode in any `VITE_` variable. `.env.local` is ignored by Git; never paste its contents into chat.
-5. In Terminal, run:
+   Set the server-side database explicitly to local PostgreSQL:
+
+   ```dotenv
+   BOS_LISTINGS_DATABASE_URL=postgres://postgres@127.0.0.1:55442/bookourspace_dev?sslmode=disable
+   BOS_ALLOW_REMOTE_DEVELOPMENT_DATABASE=0
+   BOS_DEVELOPMENT_DATABASE_PROJECT_ID=local
+   ```
+
+   Never put a database password, service-role key or secret key in any `VITE_` variable. `.env.local` is ignored by Git; never paste its contents into chat.
+3. Run the local preflight:
 
    ```bash
-   cd /Users/aa/Downloads/bookourspace-react
+   cd /Users/aa/Projects/bookourspace-final
    npx tsx scripts/supabase-dev-preflight.ts
    ```
 
    This is an **offline local check**. It reads only `.env.local`, shows no key value, rejects an unallowlisted hosted project, ref/URL mismatches, and invalid key formats, and makes no network request. A passing result confirms syntax and URL/ref/allowlist consistency only; opaque publishable-key ownership still needs to be confirmed from that project's dashboard.
-6. Stop there and share only the **project reference** and the preflight's pass/fail result. Do not send any keys or passwords. No cloud migration should be applied until the target's schema is reviewed and the migration plan is approved.
+4. If local Supabase services are unavailable, the client remains disabled; do not substitute the hosted Production project. Port `55440` is reserved as a regression fixture, not the primary development target. No cloud migration should be applied until a separate owner-approved Production plan exists.
 
 ### Configuration behaviour
 
@@ -115,7 +122,8 @@ and no target is ever selected for you.
 | No `VITE_SUPABASE_*` at all | Live Supabase disabled; one warning, no connection |
 | Key set but `VITE_SUPABASE_URL` missing | `MISSING_SUPABASE_URL`; disabled, no derived URL |
 | `VITE_SUPABASE_PROJECT_ID` without a URL | `MISSING_SUPABASE_URL`; the URL is never derived implicitly |
-| Valid URL + explicit project ID + matching development allowlist + key | That explicitly designated project is used; trailing slash stripped; callback URL derived |
+| Loopback URL + project ID `local` + public key | Local Supabase is used; trailing slash stripped; no hosted fallback |
+| Hosted URL in development | Refused; hosted Production is never an implicit development target |
 | Hosted project with no matching development allowlist | Rejected with `SUPABASE_DEVELOPMENT_PROJECT_NOT_ALLOWLISTED` or `SUPABASE_DEVELOPMENT_PROJECT_REFERENCE_MISMATCH` |
 | Hosted URL without an explicit project ID | Rejected; project ID is not inferred for hosted targets |
 | URL or project id invalid | Disabled, project URL cleared, `INVALID_SUPABASE_URL` / `INVALID_SUPABASE_PROJECT_ID` |
@@ -158,16 +166,13 @@ exposure settings for `public`; RLS and the migration's SQL grants still apply.
 ## 5. Migration review and proposed order
 
 The target is `obkfgxjzlscungkhbyvq` and its schema has been compared read-only
-against this repository on 2026-11-12: **33 of the 106 migrations are not
-applied there**, starting at `20261111190000_universal_delivery_tracking.sql` and
-ending at `20261112340000_business_member_access.sql`. The pending set includes
-the entire business-ownership schema (`20261112010000` … `20261112050000`), so
-later migrations — including the per-member access scopes — **cannot be applied
-on their own**; they depend on `businesses`, `business_members`,
-`business_module_access` and `is_business_member()`.
+against this repository: **44 of the 128 migrations are not applied there** —
+every manifest file after the ledger's latest record, `20261112060000`. The
+business-ownership schema (`20261112010000` … `20261112050000`) is already
+applied on the target and is no longer part of the pending set.
 
 The table below still documents the original six-file review; `supabase/
-MIGRATION_MANIFEST.json` is the authoritative ordered inventory (baseline + 106,
+MIGRATION_MANIFEST.json` is the authoritative ordered inventory (baseline + 128,
 sha256-pinned) and `DATABASE_MIGRATION_PLAN.md` §15 records the pending hosted
 apply. A clean local PostgreSQL 17.11 run has validated the baseline plus all
 migrations; this does not establish that a cloud project's schema is compatible.

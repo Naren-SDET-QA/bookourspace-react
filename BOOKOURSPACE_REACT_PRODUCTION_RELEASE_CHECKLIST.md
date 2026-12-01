@@ -1,39 +1,39 @@
 # BookOurSpace React — Production Release Checklist (single repository)
 
-**Updated:** 2026-11-22 · **Branch:** `integration/recover-20261115` · **HEAD:** `3113eda`
-**Verdict:** **READY AFTER EXPLICIT OWNER ACTIONS** — the application code is release-capable for the
-verified journeys; the production environment, hosted database state, OAuth and recovery evidence are owner
-gates that cannot be closed from this repository alone. The classes browser journey
-(`e2e/classes-journey.spec.ts`) passes 4/4 locally and should be re-run on the deployment target as part of
-the release smoke tests. This document supersedes the 2026-11-21 checklist;
-the history lives in `BOOKOURSPACE_REACT_MASTER_ISSUE_REGISTER.md`.
+**Updated:** 2026-12-01 · **Branch:** `integration/recover-20261115`
+**Verdict:** **NO-GO for customer launch** after Phase 52C.19. The hosted project is now production by
+owner decision; local Mac is development. Remaining blockers: 47-file migration gap, test users, LOGIN
+role drop, Cloud Run project identity, legal drafts, PITR absent. See `PHASE_52C19_GO_NO_GO.md`.
 
-One Git repository serves development and production. There is no second repository and no second
-application; DEV and PROD differ only by configuration and by which Supabase project the build targets.
+One Git repository serves development and production. There is no second repository, no second
+application, and **no second Supabase project**.
 
 ---
 
 ## 1. Environment separation
 
-| | LOCAL | DEV (hosted) | PROD |
-|---|---|---|---|
-| Supabase project | local stack or none | `obkfgxjzlscungkhbyvq` (owner-confirmed development) | **does not exist yet** — must be created by the owner |
-| Client target declared by | `VITE_SUPABASE_URL` + `VITE_SUPABASE_DEVELOPMENT_PROJECT_ID` | same | `VITE_SUPABASE_URL` + `VITE_SUPABASE_PRODUCTION_PROJECT_ID` + `BOS_PRODUCTION_SUPABASE_PROJECT_ID` |
-| Client bundle built by | `npm run build` (dev values inlined) | `npm run build` | `npm run build:production` (**required**) |
-| Env file source | `.env.local` (gitignored) | deployment env | `deploy/production-env/` + process env / Secret Manager |
-| Database URL | loopback `.local/stays-db` | `BOS_LISTINGS_DATABASE_URL` with the DEV allowlist | Secret Manager `BOS_LISTINGS_DATABASE_URL`, TLS (`sslmode=verify-full` or `require`) |
-| Payments | sandbox only | **disabled** | **disabled** until the payment workflow is approved |
-| Runtime guard | — | development allowlist | `assertProductionSupabaseEnvironment()` refuses startup when the target is unset, disagrees across variables, or names the development/legacy project |
+| | DEVELOPMENT (local Mac) | PRODUCTION (hosted) |
+|---|---|---|
+| Supabase / Postgres | Loopback PostgreSQL `127.0.0.1:55442/bookourspace_dev`; local Supabase `http://127.0.0.1:55421` project ID `local` | Hosted project `obkfgxjzlscungkhbyvq` (`ap-south-1`) |
+| Client target declared by | `VITE_SUPABASE_URL` + `VITE_SUPABASE_DEVELOPMENT_PROJECT_ID=local` | `VITE_SUPABASE_URL` + `VITE_SUPABASE_PRODUCTION_PROJECT_ID` + `BOS_PRODUCTION_SUPABASE_PROJECT_ID=obkfgxjzlscungkhbyvq` |
+| Client bundle built by | `npm run build` (dev values inlined) | `npm run build:production` (**required**) |
+| Env file source | `.env.local` (gitignored) | `deploy/production-env/` + process env / Secret Manager |
+| Database URL | loopback `127.0.0.1:55442/bookourspace_dev` | Secret Manager `BOS_LISTINGS_DATABASE_URL`, TLS (`sslmode=verify-full` or `require`) |
+| Payments | sandbox / Razorpay test only | live keys only after webhook + API URL exist |
+| Runtime guard | production project cannot be a development allowlist | `assertProductionSupabaseEnvironment()` requires `obkfgxjzlscungkhbyvq` |
 
 Guards that make a DEV-pointed production release fail rather than mislead:
 
 - **Build time** — `npm run build:production` refuses to build without an explicit non-development Supabase
   target, refuses any development reference (including a leftover `VITE_SUPABASE_DEVELOPMENT_PROJECT_ID`),
-  builds with `BOS_PRODUCTION_BUILD=1` so Vite reads `deploy/production-env/` instead of the developer's
-  `.env.local`, then scans the output and fails if a development project reference, `sb_secret_` key, PEM
-  private key or credential-bearing PostgreSQL URL appears in a shipped asset.
+  requires the client's production declaration `VITE_SUPABASE_PRODUCTION_PROJECT_ID` to match that target
+  (without it the built client refuses every hosted Supabase call), builds with `BOS_PRODUCTION_BUILD=1` so
+  Vite reads `deploy/production-env/` instead of the developer's `.env.local`, then scans the output and fails
+  if a development project reference, `sb_secret_` key, PEM private key or credential-bearing PostgreSQL URL
+  appears in a shipped asset. The Cloud Run image build runs this same `build:production` command, and Cloud
+  Build passes the declaration from the same substitution as the project reference.
 - **Startup** — `NODE_ENV=production` requires `APP_URL` (https), a strong `BOS_SERVER_HMAC_SECRET`, a
-  non-loopback TLS database target, and a dedicated production Supabase project.
+  non-loopback TLS database target, and production Supabase project `obkfgxjzlscungkhbyvq`.
 - **Runtime** — payments stay closed (`PG_PAYMENTS_*`/Razorpay unconfigured → `503`, never a fake success);
   unknown API routes return JSON `404`; every protected API answers `401`/`403` with `no-store`.
 
@@ -42,7 +42,7 @@ Guards that make a DEV-pointed production release fail rather than mislead:
 ```bash
 npm ci                                   # lockfile is authoritative; postinstall runs patch-package
 npx tsc --noEmit                         # must be exit 0
-npm test                                 # 862 tests, 0 failed, 0 skipped (isolated PostgreSQL)
+npm test                                 # 867 tests, 0 failed, 0 skipped (isolated PostgreSQL)
 node supabase/tests/migration_manifest.mjs
 npm run build                            # development/dev-preview bundle (inlines DEV values)
 npm run build:production                 # PRODUCTION bundle — fails closed without production values
@@ -54,7 +54,7 @@ npm run build:production                 # PRODUCTION bundle — fails closed wi
 BOS_PRODUCTION_SUPABASE_PROJECT_ID=<prod-ref>
 VITE_SUPABASE_PROJECT_ID=<prod-ref>
 VITE_SUPABASE_URL=https://<prod-ref>.supabase.co
-VITE_SUPABASE_PRODUCTION_PROJECT_ID=<prod-ref>
+VITE_SUPABASE_PRODUCTION_PROJECT_ID=<prod-ref>   # required; the build fails without it
 VITE_SUPABASE_PUBLISHABLE_KEY=<public key>
 ```
 

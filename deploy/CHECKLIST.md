@@ -17,7 +17,7 @@ This checklist does not deploy, apply SQL, take payments, push git, or publish a
 - [ ] Create or confirm GCP project + billing account
 - [ ] Create Secret Manager values (never paste into `VITE_*` or git)
 - [ ] `gcloud builds submit` / `gcloud run services replace`
-- [ ] Hosted apply of the approved migration set (currently 51 files; skip-backup forbidden). Readiness today is NOT YET READY TO APPLY — B5 owner signature and B6 PITR/restore evidence are open (`HOSTED_DEV_MIGRATION_EXECUTION_PROPOSAL_20261122.md`, `B5_OWNER_DECISION_RECORD_20261122.md`).
+- [ ] Hosted apply of the approved migration set. Live 2026-12-01 ledger: 85 hosted rows (baseline + 84 files, latest `20261127170000`); local chain 128 files; **47 missing on hosted**, **3 hosted-only**. Skip-backup forbidden. PITR addon is off; daily WAL-G physical backups exist. Do not apply the 47-file gap without a new encrypted dump and owner approval.
 - [ ] `allUsers` Cloud Run invoker binding
 - [ ] Live Razorpay secrets
 - [ ] Native store publish
@@ -97,8 +97,8 @@ Confirm **maxScale=2**, **minScale=0**.
 
 | Probe | Path | Meaning |
 |---|---|---|
-| Startup | `GET /health/live` | Node process is listening |
-| Liveness | `GET /health/live` | Restart only if the process is dead |
+| Startup | `GET /api/health` | PostgreSQL readiness; revision is not admitted until `SELECT 1` succeeds |
+| Liveness | `GET /api/live` | Process-only check; restart only if the process is dead |
 | Readiness | `GET /api/health` | PostgreSQL `SELECT 1`; 503 removes traffic |
 
 Production Node also exits before `listen()` if PostgreSQL is missing or incompatible.
@@ -147,7 +147,7 @@ project wherever it appears in the Supabase variables.
 - [ ] `VITE_SUPABASE_PROJECT_ID` / `VITE_SUPABASE_URL` match the production ref (`https://<ref>.supabase.co`)
 - [ ] Auth redirect: `https://<production-ref>.supabase.co/auth/v1/callback`
 - [ ] After `API_URL` exists, add `${API_URL}/auth/callback` to Supabase Auth URL configuration
-- [ ] Hosted schema: local chain is 73 files; hosted ledger 53 through `20261105140000`. **21 pending. `--apply` is a separate approval. Do not skip backup.**
+- [ ] Hosted schema (verified 2026-12-01): local chain 128 files; hosted ledger 85 rows through `20261127170000`. **47 missing locally-authored versions; 3 hosted-only versions.** `--apply` is a separate approval. Do not skip backup. PITR is not enabled.
 - [ ] Pooler for the production project: `aws-0-ap-south-1.pooler.supabase.com:5432` user `postgres.<production-ref>`, `sslmode=verify-full`
 - [ ] Never `supabase db push`
 - [ ] `python3 deploy/cloudrun/verify-deployment-config.py` reports PASS

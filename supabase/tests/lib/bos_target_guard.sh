@@ -116,6 +116,8 @@ bos_require_approval() {
 }
 
 bos_require_ref_confirmation() { # value supplied by operator [variable name for the message]
+  # Historical default name kept for compatibility; every current caller passes
+  # BOS_PROD_REF_CONFIRM. The confirmed target is the Production project.
   local var_name="${2:-BOS_DEV_CONFIRM}"
   [ "${1:-}" = "$BOS_APPROVED_REF" ] \
     || bos_die "REFUSED: set ${var_name}=$BOS_APPROVED_REF to confirm the approved React target. No connection was attempted."

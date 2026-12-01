@@ -6,9 +6,9 @@
 # enforced by supabase/tests/lib/bos_target_guard.sh. Never writes to the hosted
 # database. Prints missing/extra/renamed migrations and fails when they diverge.
 #
-# Real run:
-#   BOS_DEV_DATABASE_URL='postgres://readonly@.../postgres' \
-#   BOS_DEV_CONFIRM=obkfgxjzlscungkhbyvq \
+# Real run (Production is the only hosted target):
+#   BOS_PRODUCTION_DATABASE_URL='postgres://readonly@.../postgres' \
+#   BOS_PROD_REF_CONFIRM=obkfgxjzlscungkhbyvq \
 #     bash supabase/tests/compare_migration_history.sh
 #
 # Self-test (local disposable cluster; proves MATCH and DRIFT detection):
@@ -24,12 +24,9 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=lib/bos_target_guard.sh
 . "$REPO_ROOT/supabase/tests/lib/bos_target_guard.sh"
 bos_load_target_config
-DEV_REF="$BOS_APPROVED_REF"
+PROD_REF="$BOS_APPROVED_REF"
 MIG_DIR="$REPO_ROOT/supabase/migrations"
-URL="${BOS_BACKUP_DATABASE_URL:-${BOS_DEV_DATABASE_URL:-}}"
-if [ -z "$URL" ] && command -v security >/dev/null 2>&1; then
-  URL="$(security find-generic-password -s "${BOS_BACKUP_KEYCHAIN_SERVICE:-bos-production-backup}" -w 2>/dev/null || true)"
-fi
+URL="${BOS_PRODUCTION_DATABASE_URL:-}"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/bos-history.XXXXXX")" || exit 1
 trap 'rm -rf "$TMP"' EXIT
 
@@ -136,14 +133,14 @@ fi
 # Guarded real run
 # -----------------------------------------------------------------------------
 if [ -z "$URL" ]; then
-  echo "BLOCKED: BOS_DEV_DATABASE_URL is not set; hosted migration history cannot be read." >&2
+  echo "BLOCKED: BOS_PRODUCTION_DATABASE_URL is not set; hosted Production migration history cannot be read." >&2
   exit 2
 fi
-bos_require_ref_confirmation "${BOS_DEV_CONFIRM:-}"
+bos_require_ref_confirmation "${BOS_PROD_REF_CONFIRM:-}" BOS_PROD_REF_CONFIRM
 bos_assert_connection "$URL"
 export PGSSLMODE="${PGSSLMODE:-$BOS_SSLMODE}"
 
-echo "=== hosted vs local migration history ($DEV_REF) ==="
+echo "=== hosted Production vs local migration history ($PROD_REF) ==="
 if compare "$URL"; then
   exit 0
 fi
