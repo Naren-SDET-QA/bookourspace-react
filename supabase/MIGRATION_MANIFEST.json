@@ -13,7 +13,7 @@
     "bytes": 1767,
     "sha256": "52288dd132ef41454aa8b7f2de06ab41db4501f8e3dbbc2432d5198e8ab9e7e0"
   },
-  "migrationCount": 82,
+  "migrationCount": 87,
   "migrations": [
     {
       "order": 2,
@@ -670,6 +670,46 @@
       "file": "supabase/migrations/20261112060000_public_read_admin_helper_isolation.sql",
       "bytes": 1581,
       "sha256": "dfa9fa5246dd677eb1589e231258ac047bc9b20d5e9051e27288c7220f59f3e4"
+    },
+    {
+      "order": 84,
+      "version": "20261127155114",
+      "name": "revoke_api_role_truncate",
+      "file": "supabase/migrations/20261127155114_revoke_api_role_truncate.sql",
+      "bytes": 648,
+      "sha256": "06ebf21722df355d218b5080478025a7381fa868fce6ddb73e4fc25a681aa717"
+    },
+    {
+      "order": 85,
+      "version": "20261127170000",
+      "name": "business_backfill_review_server_only",
+      "file": "supabase/migrations/20261127170000_business_backfill_review_server_only.sql",
+      "bytes": 517,
+      "sha256": "0801082075e2952b1049fbe15d337ea2c6bddcfa76a43adda4b52470935a9e4e"
+    },
+    {
+      "order": 86,
+      "version": "20261129100000",
+      "name": "application_session_revocations",
+      "file": "supabase/migrations/20261129100000_application_session_revocations.sql",
+      "bytes": 1085,
+      "sha256": "67ca8fd20495ed37a7fa6c5b2014676320de8e1d362dee70256eb7ed611ab6dd"
+    },
+    {
+      "order": 87,
+      "version": "20261130120000",
+      "name": "advertisement_campaigns",
+      "file": "supabase/migrations/20261130120000_advertisement_campaigns.sql",
+      "bytes": 5241,
+      "sha256": "7107ba715453fa16c525ef95596a1fa925adb9d74eca91453066310e8d16c42f"
+    },
+    {
+      "order": 88,
+      "version": "20261201000000",
+      "name": "pin_catalog_function_search_paths",
+      "file": "supabase/migrations/20261201000000_pin_catalog_function_search_paths.sql",
+      "bytes": 647,
+      "sha256": "9adb2607ee9196111f07f5ba0954cd40c03c5cb1d7e3665c6c11ee1ea857320e"
     }
   ],
   "review": {
