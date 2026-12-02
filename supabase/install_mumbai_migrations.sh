@@ -10,6 +10,7 @@ readonly MIGRATION_DIR='supabase/migrations'
 readonly MANIFEST='supabase/MIGRATION_MANIFEST.json'
 readonly PROFILE_BACKFILL='supabase/backfill_existing_google_profiles.sql'
 readonly HISTORY_TABLE='supabase_migrations.schema_migrations'
+readonly PREFLIGHT_SCRIPT='scripts/migration-apply-preflight.mjs'
 readonly MIGRATION_LOCK_TIMEOUT='5s'
 readonly MIGRATION_STATEMENT_TIMEOUT='5min'
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,6 +20,16 @@ fail() { printf 'BLOCKED: %s\n' "$1" >&2; exit 2; }
 run_migration_psql() {
   local migration_pgoptions="${PGOPTIONS:+${PGOPTIONS} }-c lock_timeout=${MIGRATION_LOCK_TIMEOUT} -c statement_timeout=${MIGRATION_STATEMENT_TIMEOUT}"
   PGOPTIONS="$migration_pgoptions" psql "$@"
+}
+run_double_apply_preflight() {
+  local file="$1"
+  # Mandatory and unskippable: this runs against the loopback restore replica,
+  # never against the hosted target, and it refuses a version that is already
+  # present there or was already attempted in the current window. Without it a
+  # second apply of single-shot 20261129100000 fails mid-file on hosted.
+  node "$PREFLIGHT_SCRIPT" --target "$PREFLIGHT_TARGET" --migration "$file" \
+    || fail "Double-apply preflight refused $(basename "$file"); stopped before writing it to $EXPECTED_REF. No hosted write was made for this file. Point BOS_MIGRATION_PREFLIGHT_TARGET at a loopback restore replica that does not already contain this version, and start a new window only after confirming an earlier attempt did not commit."
+  printf 'preflight     : %s cleared against the loopback replica\n' "$(basename "$file")"
 }
 apply_migration_file() {
   local file="$1" has_begin=0 has_commit=0
@@ -121,6 +132,14 @@ bos_require_recovery_identity
 # endpoint, so no environment flag may waive the encrypted restore point.
 [[ -z "${BOS_MUMBAI_SKIP_BACKUP_APPROVED:-}" ]] \
   || fail 'Pre-change backup cannot be skipped for a Mumbai apply.'
+
+# The double-apply preflight is part of the apply path, not an optional review
+# step. It has no skip flag: the replica is the isolated restore that the
+# procedure already requires before an apply window opens.
+PREFLIGHT_TARGET="${BOS_MIGRATION_PREFLIGHT_TARGET:-}"
+[[ -n "$PREFLIGHT_TARGET" ]] \
+  || fail 'BOS_MIGRATION_PREFLIGHT_TARGET is required for a Mumbai apply: set it to the loopback PostgreSQL URL of the pre-apply restore replica. The double-apply preflight is mandatory and cannot be skipped.'
+[[ -f "$PREFLIGHT_SCRIPT" ]] || fail "Double-apply preflight script is missing: $PREFLIGHT_SCRIPT."
 SKIP_BACKFILL="${BOS_MUMBAI_SKIP_PROFILE_BACKFILL_APPROVED:-}"
 if [[ -n "$SKIP_BACKFILL" ]]; then
   [[ "$SKIP_BACKFILL" == "$EXPECTED_REF" ]] || fail 'BOS_MUMBAI_SKIP_PROFILE_BACKFILL_APPROVED must equal the Mumbai project reference; no connection was attempted.'
@@ -312,6 +331,9 @@ for file in "${MANIFEST_MIGRATIONS[@]}"; do
     [[ "$tracked_name" == "$name" ]] || fail "History name mismatch for migration $version; reconcile before continuing."
     continue
   fi
+  # Blocking gate: classify this exact file against the loopback replica before
+  # any hosted statement runs. A refusal stops the sequence with no write.
+  run_double_apply_preflight "$file"
   # Apply each migration atomically (its reviewed BEGIN/COMMIT pair, or a
   # psql-owned transaction for older files). Only record its version after the
   # SQL file returns successfully. If history insertion fails, stop and
