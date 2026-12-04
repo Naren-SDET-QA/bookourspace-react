@@ -24,13 +24,50 @@ export function parseNativeAppOrigins(raw: string | undefined): Set<string> {
   return origins;
 }
 
-export function createNativeAppCorsMiddleware(origins = parseNativeAppOrigins(process.env.BOS_NATIVE_APP_ORIGINS)): RequestHandler {
+/**
+ * Browser origins for a split deployment (static SPA on a CDN/static host,
+ * API on a Node host). Strict by construction: exact origins only, HTTPS
+ * required except loopback, no wildcard, no credentials/path/query. An empty
+ * value (the default) keeps the same-origin deployment unchanged.
+ */
+export function parseWebAppOrigins(raw: string | undefined): Set<string> {
+  const origins = new Set<string>();
+  if (raw === undefined) return origins;
+  for (const value of raw.split(',')) {
+    const candidate = value.trim();
+    if (!candidate) continue;
+    try {
+      const url = new URL(candidate);
+      if (url.origin !== candidate) continue;
+      if (url.username || url.password || url.search || url.hash) continue;
+      if (url.protocol === 'https:') {
+        origins.add(candidate);
+      } else if (url.protocol === 'http:' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1')) {
+        origins.add(candidate);
+      }
+    } catch {
+      // Malformed entries are ignored; a malformed allowlist never expands access.
+    }
+  }
+  return origins;
+}
+
+export interface ApiCorsOrigins {
+  native?: Set<string>;
+  web?: Set<string>;
+}
+
+export function createNativeAppCorsMiddleware(
+  origins = parseNativeAppOrigins(process.env.BOS_NATIVE_APP_ORIGINS),
+  webOrigins: Set<string> = parseWebAppOrigins(process.env.BOS_WEB_APP_ORIGINS),
+): RequestHandler {
+  const allowed = new Set<string>([...origins, ...webOrigins]);
   return (req, res, next) => {
     if (!req.path.startsWith('/api/')) return next();
 
     const requestOrigin = req.get('origin');
     if (!requestOrigin) return next();
-    if (!origins.has(requestOrigin)) {
+    if (!allowed.has(requestOrigin)) {
       if (req.method === 'OPTIONS') return res.status(403).end();
       return next();
     }

@@ -3,8 +3,10 @@ import './index.css';
 import { registerServiceWorker } from './utils/marketplaceCache';
 import { setupNativeAppIntegration } from './mobile/nativeApp';
 import { installNativeApiTransport } from './mobile/nativeApiTransport';
+import { installWebApiTransport } from './lib/webApiOrigin';
 import App from './App.tsx';
 
+installWebApiTransport();
 installNativeApiTransport();
 registerServiceWorker();
 void setupNativeAppIntegration().catch(() => {

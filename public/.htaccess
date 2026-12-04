@@ -1,0 +1,38 @@
+# BookOurSpace — static hosting configuration (Apache / Hostinger shared hosting)
+#
+# The SPA is a client-side application: every non-asset route must be served by
+# index.html so React Router can resolve it. `/api/*` is NOT served here — those
+# endpoints require the Node API runtime; configure the browser to call that
+# host with VITE_WEB_API_ORIGIN instead of expecting this host to execute code.
+
+Options -MultiViews
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Real files and directories (hashed assets, manifest, service worker) stay.
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # API calls belong to the Node API host. Never fall them back to index.html:
+  # a 404 is honest, an HTML 200 is a silent contract break.
+  RewriteRule ^api(/|$) - [L]
+
+  # Everything else is a client-side route.
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+# Never serve source maps or environment files if they are ever copied in.
+<FilesMatch "\.(map|env)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  # The service worker must revalidate so a new release can take over.
+  <FilesMatch "sw\.js$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
