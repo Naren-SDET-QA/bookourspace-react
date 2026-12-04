@@ -52,6 +52,12 @@ bos_load_target_config
 . "$REPO_ROOT/supabase/tests/lib/bos_backup_crypto.sh"
 DEV_REF="$BOS_APPROVED_REF"
 
+# The target profile pins the owner-controlled recovery keyring, recipient and
+# Keychain passphrase service. Refuse environment drift before any hosted dump
+# or encryption work so a backup cannot be produced with a key that the
+# approved recovery workflow cannot decrypt.
+bos_require_recovery_identity
+
 DATABASE_URL="${BOS_BACKUP_DATABASE_URL:-${BOS_DEV_DATABASE_URL:-}}"
 KEYCHAIN_SERVICE="${BOS_BACKUP_KEYCHAIN_SERVICE:-bos-production-backup}"
 BACKUP_ROOT="${BOS_BACKUP_ROOT:-$HOME/BookOurSpace_Backups/react}"
@@ -103,12 +109,21 @@ run_backup() {
   fi
 
   echo "=== 3. isolated restore into a disposable local cluster ==="
-  restore_root="$(mktemp -d "${TMPDIR:-/tmp}/bos-restore.XXXXXX")" || return 6
+  local tmp_base
+  tmp_base="$(cd "${TMPDIR:-/tmp}" && pwd -P)" || return 6
+  restore_root="$(mktemp -d "$tmp_base/bos-restore.XXXXXX")" || return 6
+  printf '%s\n' 'BookOurSpace development backup restore scratch' > "$restore_root/.owned"
   restore_data="$restore_root/pgdata"
   restore_port="$(free_port)"
   cleanup_restore() {
     pg_ctl -D "$restore_data" -m fast -w stop >/dev/null 2>&1 || true
-    rm -rf "$restore_root"
+    if [ -f "$restore_root/.owned" ] \
+      && [ "$(cat "$restore_root/.owned")" = 'BookOurSpace development backup restore scratch' ] \
+      && [ "$(dirname "$restore_root")" = "$tmp_base" ]; then
+      rm -rf "$restore_root"
+    else
+      echo "Refusing cleanup: restore scratch ownership marker missing or mismatched ($restore_root)" >&2
+    fi
   }
   trap cleanup_restore RETURN
 
@@ -296,9 +311,20 @@ SQL
 # Self-test: proves the whole pipeline on a disposable database.
 # -----------------------------------------------------------------------------
 if [ "${BOS_BACKUP_SELFTEST:-}" = "1" ]; then
-  ROOT="$(mktemp -d "${TMPDIR:-/tmp}/bos-backup-selftest.XXXXXX")" || exit 1
+  SELFTEST_BASE="$(cd "${TMPDIR:-/tmp}" && pwd -P)" || exit 1
+  ROOT="$(mktemp -d "$SELFTEST_BASE/bos-backup-selftest.XXXXXX")" || exit 1
+  printf '%s\n' 'BookOurSpace development backup selftest scratch' > "$ROOT/.owned"
   DATA="$ROOT/pgdata"; PORT="$(free_port)"; OUT="$ROOT/out"
-  cleanup_self() { pg_ctl -D "$DATA" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$ROOT"; }
+  cleanup_self() {
+    pg_ctl -D "$DATA" -m immediate stop >/dev/null 2>&1 || true
+    if [ -f "$ROOT/.owned" ] \
+      && [ "$(cat "$ROOT/.owned")" = 'BookOurSpace development backup selftest scratch' ] \
+      && [ "$(dirname "$ROOT")" = "$SELFTEST_BASE" ]; then
+      rm -rf "$ROOT"
+    else
+      echo "Refusing cleanup: self-test scratch ownership marker missing or mismatched ($ROOT)" >&2
+    fi
+  }
   trap cleanup_self EXIT
   echo "=== SELF-TEST (disposable local database; NOT a hosted backup) ==="
   initdb -D "$DATA" -U postgres --auth=trust > "$ROOT/initdb.log" 2>&1 || { echo "SELF-TEST FAILED: initdb"; exit 1; }

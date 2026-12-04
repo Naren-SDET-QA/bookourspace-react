@@ -20,10 +20,21 @@ echo "=== 1. checksum verification ==="
 ( cd "$BACKUP_DIR" && shasum -a 256 -c SHA256SUMS )
 
 echo "=== 2. isolated restore ==="
-TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/bos-restore.XXXXXX")"
+TMP_BASE="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
+TMP_ROOT="$(mktemp -d "$TMP_BASE/bos-restore.XXXXXX")"
+printf '%s\n' 'BookOurSpace standalone restore scratch' > "$TMP_ROOT/.owned"
 PGDATA="$TMP_ROOT/pgdata"
 PGPORT="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')"
-cleanup() { pg_ctl -D "$PGDATA" stop -m immediate >/dev/null 2>&1 || true; rm -rf "$TMP_ROOT"; }
+cleanup() {
+  pg_ctl -D "$PGDATA" stop -m immediate >/dev/null 2>&1 || true
+  if [ -f "$TMP_ROOT/.owned" ] \
+    && [ "$(cat "$TMP_ROOT/.owned")" = 'BookOurSpace standalone restore scratch' ] \
+    && [ "$(dirname "$TMP_ROOT")" = "$TMP_BASE" ]; then
+    rm -rf "$TMP_ROOT"
+  else
+    echo "Refusing cleanup: restore scratch ownership marker missing or mismatched ($TMP_ROOT)" >&2
+  fi
+}
 trap cleanup EXIT
 
 initdb -D "$PGDATA" -U postgres --auth=trust > "$TMP_ROOT/initdb.log" 2>&1

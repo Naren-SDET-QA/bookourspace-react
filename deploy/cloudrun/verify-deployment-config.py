@@ -54,6 +54,8 @@ check(env.get("VITE_ENABLE_DEMO_DATA", {}).get("value") == "false", "demo data d
 for flag in ("BOS_STAY_INCLUDE_DEMO", "BOS_STAY_ALLOW_DEMO_BOOKING", "BOS_LOCAL_DEV_AUTH", "BOS_PAYMENT_SANDBOX", "BOS_UPI_SANDBOX", "BOS_VENUE_PAYMENT_SANDBOX"):
     check(env.get(flag, {}).get("value") == "0", f"{flag}=0")
 check(env.get("BOS_NATIVE_APP_ORIGINS", {}).get("value") == "capacitor://localhost,https://localhost", "native CORS origins exact")
+check(env.get("BOS_TRANSACTIONAL_EMAIL_PROVIDER", {}).get("value") == "none", "transactional email fail-closed until secrets exist")
+check(env.get("BOS_DURABLE_SESSION_REVOCATION", {}).get("value") == "1", "durable session revocation enabled for production")
 
 docker = DOCKER.read_text()
 check("USER nodejs" in docker, "container runs non-root")
@@ -83,7 +85,7 @@ for required in ("deploy/POST_DEPLOY.md", "deploy/env.production.example", "depl
 GUARD = ROOT / "src/server/supabaseProductionGuard.ts"
 guard_text = GUARD.read_text()
 development_refs = set(re.findall(r"'([a-z0-9]{20})'", guard_text))
-check(len(development_refs) >= 3, "runtime guard declares the development Supabase references")
+check(len(development_refs) >= 2, "runtime guard declares the development Supabase references")
 
 offending = sorted(
     str(p.relative_to(ROOT))

@@ -39,6 +39,7 @@
 # Exit: 0 verified; 2 usage; 3 wrong/unsafe target or approval; 4 dump/scope;
 #       5 checksum/encryption; 6 restore or verification failure.
 # =============================================================================
+set +x +v
 set -uo pipefail
 export LC_ALL=C LANG=C
 umask 077
@@ -93,13 +94,13 @@ prod_backup() {
 
   echo "=== 1. dump (read-only, $label) ==="
   if ! PGOPTIONS="-c default_transaction_read_only=on" pg_dump "$url" \
-        --format=custom --no-owner --no-privileges --file "$dir/backup.dump" 2> "$dir/dump.err"; then
+        --format=custom --no-owner --no-privileges --file "$dir/backup.dump" 2>/dev/null; then
     echo "pg_dump failed:" >&2
-    sed -e 's#postgres\(ql\)\?://[^ ]*#<redacted>#g' "$dir/dump.err" >&2
+    echo "Source diagnostics withheld." >&2
     return 4
   fi
   if ! PGOPTIONS="-c default_transaction_read_only=on" pg_dump "$url" --schema-only \
-      --no-owner --no-privileges --file "$dir/schema.sql" 2>> "$dir/dump.err"; then
+      --no-owner --no-privileges --file "$dir/schema.sql" 2>/dev/null; then
     echo "FAILED: schema-only dump did not complete; no verified archive was produced." >&2
     return 4
   fi
@@ -122,12 +123,21 @@ prod_backup() {
     echo "FAILED: checksum verification did not match." >&2; return 5; }
 
   echo "=== 3. isolated restore into a disposable local cluster ==="
-  restore_root="$(mktemp -d "${TMPDIR:-/tmp}/bos-prod-restore.XXXXXX")" || return 6
+  local tmp_base
+  tmp_base="$(cd "${TMPDIR:-/tmp}" && pwd -P)" || return 6
+  restore_root="$(mktemp -d "$tmp_base/bos-prod-restore.XXXXXX")" || return 6
+  printf '%s\n' 'BookOurSpace production backup restore scratch' > "$restore_root/.owned"
   restore_data="$restore_root/pgdata"
   restore_port="$(free_port)"
   cleanup_restore() {
     pg_ctl -D "$restore_data" -m fast -w stop >/dev/null 2>&1 || true
-    rm -rf "$restore_root"
+    if [ -f "$restore_root/.owned" ] \
+      && [ "$(cat "$restore_root/.owned")" = 'BookOurSpace production backup restore scratch' ] \
+      && [ "$(dirname "$restore_root")" = "$tmp_base" ]; then
+      rm -rf "$restore_root"
+    else
+      echo "Refusing cleanup: restore scratch ownership marker missing or mismatched ($restore_root)" >&2
+    fi
     # Never leave an unencrypted dump behind if restore/verification fails.
     rm -f -- "$dir/backup.dump"
   }
@@ -319,9 +329,20 @@ SQL
 # Self-test: proves the production pipeline on a disposable database.
 # -----------------------------------------------------------------------------
 if [ "${BOS_BACKUP_SELFTEST:-}" = "1" ]; then
-  ROOT="$(mktemp -d "${TMPDIR:-/tmp}/bos-prod-selftest.XXXXXX")" || exit 1
+  SELFTEST_BASE="$(cd "${TMPDIR:-/tmp}" && pwd -P)" || exit 1
+  ROOT="$(mktemp -d "$SELFTEST_BASE/bos-prod-selftest.XXXXXX")" || exit 1
+  printf '%s\n' 'BookOurSpace production backup selftest scratch' > "$ROOT/.owned"
   DATA="$ROOT/pgdata"; PORT="$(free_port)"; OUT="$ROOT/archive"
-  cleanup_self() { pg_ctl -D "$DATA" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$ROOT"; }
+  cleanup_self() {
+    pg_ctl -D "$DATA" -m immediate stop >/dev/null 2>&1 || true
+    if [ -f "$ROOT/.owned" ] \
+      && [ "$(cat "$ROOT/.owned")" = 'BookOurSpace production backup selftest scratch' ] \
+      && [ "$(dirname "$ROOT")" = "$SELFTEST_BASE" ]; then
+      rm -rf "$ROOT"
+    else
+      echo "Refusing cleanup: self-test scratch ownership marker missing or mismatched ($ROOT)" >&2
+    fi
+  }
   trap cleanup_self EXIT
   echo "=== SELF-TEST (disposable local database; NOT a hosted backup) ==="
   bos_crypto_require_recipient || exit 5
@@ -404,9 +425,39 @@ if [ -z "$DATABASE_URL" ]; then
   exit 3
 fi
 bos_assert_connection "$DATABASE_URL"
-bos_prepare_libpq_auth "$DATABASE_URL"
-unset DATABASE_URL BOS_PRODUCTION_DATABASE_URL
-export PGSSLMODE="${PGSSLMODE:-$BOS_SSLMODE}"
+# Rebuild from validated components. URI options and inherited settings
+# must not override the destination, passfile, or TLS verification.
+unset PGSERVICE PGSERVICEFILE PGHOSTADDR PGPASSFILE PGPASSWORD BOS_PRODUCTION_DATABASE_URL
+export PGSSLMODE=verify-full
+if [ "$BOS_CONNECTION_VIA" = pooler ]; then
+  backup_user="$BOS_POOLER_USER"
+else
+  backup_user="$BOS_DIRECT_USER"
+fi
+backup_port="${BOS_CONNECTION_PORT:-$BOS_DB_PORT}"
+BOS_LIBPQ_DSN="postgresql://$backup_user@$BOS_CONNECTION_HOST:$backup_port/$BOS_CONNECTION_DB?sslmode=verify-full"
+backup_passfile="$(mktemp "${TMPDIR:-/tmp}/bos-backup-pass.XXXXXX")" || exit 3
+trap 'rm -f -- "$backup_passfile"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+chmod 600 "$backup_passfile" || exit 3
+if ! printf '%s' "$DATABASE_URL" | python3 -c '
+import sys
+from urllib.parse import unquote, urlsplit
+try:
+    password = unquote(urlsplit(sys.stdin.read()).password or "")
+    fields = [*sys.argv[1:], password]
+    if not password or any(ord(c) < 32 or ord(c) == 127 for field in fields for c in field):
+        raise ValueError
+    print(":".join(field.replace("\\", "\\\\").replace(":", "\\:") for field in fields))
+except (ValueError, UnicodeError):
+    sys.exit(1)
+' "$BOS_CONNECTION_HOST" "$backup_port" "$BOS_CONNECTION_DB" "$backup_user" > "$backup_passfile"; then
+  echo "REFUSED: cannot prepare protected backup authentication." >&2
+  exit 3
+fi
+unset DATABASE_URL
+export PGPASSFILE="$backup_passfile"
 
 if [ "${BOS_BACKUP_GUARD_ONLY:-}" = "1" ]; then
   echo "GUARDS PASS: Keychain/environment credential loaded in memory, backup-only approval and exact ref verified, no connection attempted."
