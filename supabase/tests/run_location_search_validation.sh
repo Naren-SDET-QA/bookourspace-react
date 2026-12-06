@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
+# PostgreSQL 17 on macOS can abort startup if the caller has no locale.
+export LC_ALL=C LANG=C
 
 BASE="${TMPDIR:-/tmp}"
 ROOT="$(mktemp -d "$BASE/bos-location-search.XXXXXX")"
@@ -52,4 +54,18 @@ psql -X -h 127.0.0.1 -p "$PORT" -U postgres -d bos_locations -v ON_ERROR_STOP=1 
 
 export BOS_LOCATION_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/bos_locations?sslmode=disable"
 cd "$REPO_ROOT"
-./node_modules/.bin/tsx --test tests/location-search-api.test.mjs
+TEST_TITLE='PostgreSQL-backed location API is paged, cacheable, private at table level, and fast on cache hits'
+./node_modules/.bin/tsx --test --test-reporter=tap --test-name-pattern="^${TEST_TITLE}$" tests/location-search-api.test.mjs |
+  awk -v title="$TEST_TITLE" '
+    { print }
+    $0 == "ok 1 - " title { selected++ }
+    $0 == "# tests 1" { single = 1 }
+    $0 == "# pass 1" { passed = 1 }
+    $0 == "# skipped 0" { no_skips = 1 }
+    END {
+      if (selected != 1 || !single || !passed || !no_skips) {
+        print "Expected exactly one passing PostgreSQL-backed location API test." > "/dev/stderr"
+        exit 1
+      }
+    }
+  '

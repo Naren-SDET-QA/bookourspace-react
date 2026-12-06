@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT"
+fail() { printf 'BLOCKED: %s\n' "$1" >&2; exit 2; }
+
+SESSION='supabase/migrations/20261129100000_application_session_revocations.sql'
+ADS='supabase/migrations/20261130120000_advertisement_campaigns.sql'
+CATALOG='supabase/migrations/20261201000000_pin_catalog_function_search_paths.sql'
+STAY_GATE='supabase/migrations/20261203050000_gate_public_stay_quote_and_calendar.sql'
+BUSINESS='supabase/migrations/20261203120000_pin_business_helper_search_paths.sql'
+ADS_VIEW='supabase/migrations/20261204120000_ad_public_projection_security_invoker.sql'
+GRANTS='supabase/migrations/20261205123000_stay_confirmation_grants_forward.sql'
+REVOKE_PAYMENT_PATH='supabase/migrations/20261205124500_stay_confirm_booking_revoke_authenticated.sql'
+CONFORMANCE='supabase/migrations/20261205140000_authenticated_rpc_search_path_conformance.sql'
+# All reviewed pending files. The first six carry explicit BEGIN/COMMIT blocks;
+# the three 2026-12-05 forward files are single idempotent statements.
+PENDING_FILES=("$SESSION" "$ADS" "$CATALOG" "$STAY_GATE" "$BUSINESS" "$ADS_VIEW" \
+  "$GRANTS" "$REVOKE_PAYMENT_PATH" "$CONFORMANCE")
+TRANSACTIONAL_FILES=("$SESSION" "$ADS" "$CATALOG" "$STAY_GATE" "$BUSINESS" "$ADS_VIEW")
+for file in "${PENDING_FILES[@]}"; do
+  [[ -f "$file" ]] || fail "missing $file"
+done
+
+# Portable SHA-256: Linux CI runners provide sha256sum, macOS provides shasum.
+# Calling shasum unconditionally made this validator macOS-only and unusable in CI.
+sha256_of() {
+  local file="$1"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$file" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$file" | awk '{print $1}'
+  else
+    fail 'no SHA-256 utility found (need sha256sum or shasum)'
+  fi
+}
+
+expect_sha() {
+  local file="$1" expected="$2"
+  local actual
+  actual="$(sha256_of "$file")"
+  [[ "$actual" == "$expected" ]] || fail "sha256 mismatch $(basename "$file") actual=$actual expected=$expected"
+}
+
+expect_sha "$SESSION" '67ca8fd20495ed37a7fa6c5b2014676320de8e1d362dee70256eb7ed611ab6dd'
+expect_sha "$ADS" '7107ba715453fa16c525ef95596a1fa925adb9d74eca91453066310e8d16c42f'
+expect_sha "$CATALOG" '3f5aabd51431248c4011f19b707002bd4405b5c91df7f7b270e61f424158dcf4'
+expect_sha "$STAY_GATE" '38d6f80bce84ddbc9097249bbf551491e3f17c778d640032f2953da0580e7d02'
+expect_sha "$BUSINESS" 'f51187c3c98f5f6d2e5053fca01dddb24ebc33bb50a0032138c92d348c4732c1'
+expect_sha "$ADS_VIEW" 'f02ff84024e07e074ff54761a7f05fa69d360433937e113e8414a16a551b9e19'
+expect_sha "$GRANTS" '1af57701a50145ac11293253eed470da8e5cc02e8b2fca7365cfe84748cc931d'
+expect_sha "$REVOKE_PAYMENT_PATH" 'acd576d852d0e8cb564656139573c6236a11db8ae61e6ab876b4785a4a9e51d1'
+expect_sha "$CONFORMANCE" '21b57f6f0960d624908438514ca87e41799195d6ccf7f455d0dff7cb8337563a'
+
+for file in "${TRANSACTIONAL_FILES[@]}"; do
+  grep -Eiq '^[[:space:]]*begin[[:space:]]*;[[:space:]]*$' "$file" || fail "missing begin: $file"
+  grep -Eiq '^[[:space:]]*commit[[:space:]]*;[[:space:]]*$' "$file" || fail "missing commit: $file"
+done
+
+grep -Eiq 'create role[[:space:]]+bookourspace_ads_server[[:space:]]+nologin' "$ADS" \
+  || fail 'ads role must be created NOLOGIN'
+if grep -Eiq 'create[[:space:]]+role' "$SESSION"; then
+  fail 'session-revocation migration must not create a role'
+fi
+if grep -Eiq 'create[[:space:]]+role[^;]*\blogin\b' "$ADS" && ! grep -Eiq 'create[[:space:]]+role[^;]*\bnologin\b' "$ADS"; then
+  fail 'pending files must not create a LOGIN role'
+fi
+grep -F 'private.application_session_revocations' "$SESSION" >/dev/null \
+  || fail 'session revocation table must live in private'
+
+# The grant must be on the ownership-bound actor path only; the payment-only
+# two-argument function must never receive an authenticated grant.
+grep -F 'grant execute on function public.stay_confirm_booking_for_actor(uuid, text, uuid)' "$GRANTS" >/dev/null \
+  || fail 'grant migration must grant only the actor-bound confirm function'
+if grep -Eiq 'grant[[:space:]]+execute[[:space:]]+on[[:space:]]+function[[:space:]]+public\.stay_confirm_booking\(' "$GRANTS"; then
+  fail 'grant migration must not grant the payment-only 2-arg confirm function'
+fi
+
+# The payment-only path must be withdrawn from authenticated (statement spans
+# two lines, so check the target and the revocation role separately).
+grep -Eiq 'revoke[[:space:]]+execute[[:space:]]+on[[:space:]]+function[[:space:]]+public\.stay_confirm_booking\(uuid,[[:space:]]*text\)' "$REVOKE_PAYMENT_PATH" \
+  && grep -Eiq 'from[[:space:]]+authenticated' "$REVOKE_PAYMENT_PATH" \
+  || fail 'revoke migration must revoke the payment-only path from authenticated'
+
+# The conformance migration must pin pg_catalog-first search paths.
+grep -F 'set search_path = pg_catalog, public, pg_temp' "$CONFORMANCE" >/dev/null \
+  || fail 'conformance migration must pin pg_catalog, public, pg_temp'
+
+if grep -Eiq 'create[[:space:]]+role[^;]*\blogin\b' "${PENDING_FILES[@]}"; then
+  fail 'pending files must not create a LOGIN role'
+fi
+
+node supabase/tests/migration_manifest.mjs >/dev/null
+
+printf 'PASS: pending migrations — all 9 files sha256, transaction checks, NOLOGIN role safety, grant/revoke boundaries, search-path conformance, manifest.\n'
+printf 'Hosted apply remains unauthorized.\n'

@@ -9,12 +9,13 @@
     "dev:3010": "PORT=3010 VITE_ENABLE_DEMO_DATA=true bash scripts/dev-with-stays-db.sh",
     "dev:ensure": "PORT=3010 bash scripts/ensure-dev-3010.sh",
     "dev:web": "tsx server.ts",
-    "build": "vite build",
+    "build": "node scripts/production-vite-build.mjs",
     "preview": "vite preview",
     "start": "tsx server.ts",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit",
-    "test": "tsx --test --test-concurrency=1 tests/*.test.mjs",
+    "lint": "tsc --noEmit && node scripts/guard-supabase-cli.mjs --scan",
+    "test": "node tests/run-unit-suite.mjs",
+    "test:unit": "tsx --test --test-concurrency=1 tests/*.test.mjs",
     "e2e": "playwright test --project=chromium",
     "e2e:classes": "playwright test e2e/classes-journey.spec.ts --project=chromium",
     "test:db": "bash supabase/tests/run_local_validation.sh",
@@ -31,10 +32,16 @@
     "seed:stays": "tsx scripts/seed-stays-demo.ts",
     "seed:locations": "tsx scripts/seed-india-locations.ts",
     "supabase:preflight": "tsx scripts/supabase-dev-preflight.ts",
+    "preflight:providers": "node scripts/provider-config-preflight.mjs",
+    "guard:supabase-cli": "node scripts/guard-supabase-cli.mjs --scan",
+    "approval:r1": "node scripts/validate-r1-approval.mjs",
+    "r1:prepare": "node scripts/prepare-r1-remediation.mjs",
+    "migration:approval": "node scripts/validate-migration-approval.mjs",
+    "migration:preflight": "node scripts/migration-apply-preflight.mjs",
     "cap:sync": "npm run build && cap sync",
     "cap:open:android": "cap open android",
     "cap:open:ios": "cap open ios",
-    "cap:android:debug": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
+    "cap:android:debug": "npm run build && cap sync android && cd android && bash ./gradlew assembleDebug",
     "cap:ios:debug": "npm run build && cap sync ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build",
     "postinstall": "patch-package",
     "test:realtime": "bash supabase/tests/run_local_supabase_realtime_e2e.sh"
@@ -89,5 +96,10 @@
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "@capacitor/cli": {
+      "tar": "8.0.2"
+    }
   }
 }

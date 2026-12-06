@@ -21,8 +21,8 @@ if [[ -z "$ORIGIN" ]]; then
   echo "BLOCKER: VITE_NATIVE_API_ORIGIN is unset. Resolve it from Cloud Run status.url after approval." >&2
   exit 2
 fi
-if [[ ! "$ORIGIN" =~ ^https://[^/]+$ ]]; then
-  echo "BLOCKER: VITE_NATIVE_API_ORIGIN must be an HTTPS origin with no path: $ORIGIN" >&2
+if ! node -e 'try { const url = new URL(process.argv[1]); if (url.protocol !== "https:" || url.origin !== process.argv[1]) process.exit(1); } catch { process.exit(1); }' "$ORIGIN"; then
+  echo "BLOCKER: VITE_NATIVE_API_ORIGIN must be a canonical HTTPS origin." >&2
   exit 2
 fi
 if [[ "$ORIGIN" == *".supabase.co"* ]]; then
@@ -102,7 +102,7 @@ case "$MODE" in
       echo "BLOCKER: android/key.properties (release signing) is missing." >&2
       exit 2
     fi
-    (cd android && ./gradlew bundleRelease)
+    (cd android && bash ./gradlew bundleRelease)
     echo "Android AAB: android/app/build/outputs/bundle/release/app-release.aab"
     ;;
   --ios)
