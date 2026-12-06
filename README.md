@@ -20,6 +20,33 @@ Add in **AI Studio → Settings → Secrets** when server-backed routes are need
 - `VITE_SUPABASE_PROJECT_ID=obkfgxjzlscungkhbyvq`
 - `VITE_SUPABASE_DEVELOPMENT_PROJECT_ID=obkfgxjzlscungkhbyvq`
 - `VITE_SUPABASE_PUBLISHABLE_KEY` — public publishable/anon key
+
+## Local Supabase development safety
+
+The hosted project `obkfgxjzlscungkhbyvq` in `ap-south-1` is shared by
+Development and Production. Local development and automated tests must use
+local Supabase or loopback PostgreSQL only; they must not use hosted customer
+data.
+
+Run the local application with the disposable loopback database:
+
+```sh
+npm run dev:local
+```
+
+Run focused local isolation tests with Docker and synthetic data:
+
+```sh
+bash supabase/tests/local_safety_contract_test.sh
+bash supabase/tests/run_local_auth_isolation.sh
+bash supabase/tests/run_local_storage_isolation.sh
+bash supabase/tests/run_local_supabase_realtime_e2e.sh
+```
+
+These entry points reject hosted Supabase URLs, clear inherited hosted
+database selectors, force local project identifiers, and use only loopback
+endpoints. Hosted migrations, backups, and read-only checks are separate,
+explicitly approved operations.
 - `GEMINI_API_KEY` — usually injected by AI Studio
 
 Then `npm install` and `npm run dev`. The development frontend preview starts without

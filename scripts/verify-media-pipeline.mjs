@@ -14,7 +14,13 @@
  * bucket policies and removes everything it created again. It never changes
  * bucket configuration, RLS or grants.
  *
- *   node scripts/verify-media-pipeline.mjs [--keep] [--json]
+ * Because it writes Auth rows, table rows and Storage objects to the project
+ * the environment names, it refuses to start until both URLs name the same
+ * project and the owner has exported BOS_HOSTED_WRITE_APPROVED for that exact
+ * project reference. The approval is read from the process environment, never
+ * from .env / .env.local.
+ *
+ *   BOS_HOSTED_WRITE_APPROVED=<project-ref> node scripts/verify-media-pipeline.mjs [--keep] [--json]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,6 +28,7 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { Client } from 'pg';
 import { createClient } from '@supabase/supabase-js';
+import { checkHostedWriteGate } from './lib/hosted-write-gate.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const KEEP = process.argv.includes('--keep');
@@ -50,6 +57,19 @@ if (!SUPABASE_URL || !PUBLISHABLE_KEY || !DATABASE_URL) {
   console.error('Missing Supabase configuration. Set VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY and BOS_MUMBAI_DATABASE_URL in .env.local.');
   process.exit(2);
 }
+
+// Hosted write gate: no pool, client or Storage call is created until the
+// target is pinned and the owner approval matches that exact project.
+const hostedGate = checkHostedWriteGate({
+  supabaseUrl: SUPABASE_URL,
+  databaseUrl: DATABASE_URL,
+  approved: process.env.BOS_HOSTED_WRITE_APPROVED,
+});
+if (!hostedGate.ok) {
+  console.error(hostedGate.message);
+  process.exit(2);
+}
+console.log(`target          : ${hostedGate.message}`);
 
 const BUCKET = 'bos-public-media';
 const stamp = Date.now();

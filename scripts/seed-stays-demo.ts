@@ -17,6 +17,7 @@ if (!connectionString) {
 
 const HOST_ID = 'a11a0000-1111-4111-8111-000000000001';
 const ADMIN_ID = 'a11a0000-1111-4111-8111-000000000005';
+const ORDINARY_ADMIN_ID = 'a11a0000-1111-4111-8111-000000000007';
 const CUSTOMER_IDS = [
   'a11a0000-1111-4111-8111-000000000002',
   'a11a0000-1111-4111-8111-000000000003',
@@ -124,6 +125,17 @@ async function main() {
           account_status = 'active', verified = true, is_super_admin = true
         where id = $1`,
       [ADMIN_ID],
+    );
+    await client.query(
+      `insert into auth.users (id, email, raw_user_meta_data)
+       values ($1, 'demo.ordinary.admin@bookourspace.local', '{}') on conflict (id) do nothing`,
+      [ORDINARY_ADMIN_ID],
+    );
+    await client.query(
+      `update public.profiles set full_name = 'BookOurSpace Ordinary Admin', role = 'admin',
+          account_status = 'active', verified = true, is_super_admin = false
+        where id = $1`,
+      [ORDINARY_ADMIN_ID],
     );
     await client.query(`select set_config('test.uid', $1, true)`, [ADMIN_ID]);
     // Guest display names must pass the same booking-contact validator the

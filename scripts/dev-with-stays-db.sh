@@ -102,6 +102,34 @@ if [ "$COUNT" = "0" ]; then
   BOS_LISTINGS_DATABASE_URL="$DB_URL" npx tsx "$ROOT/scripts/seed-stays-demo.ts"
 fi
 
+# Seed the shared local browser harness with explicitly labelled, display-only
+# movie rows. The generic Playwright suite uses this same loopback database;
+# production discovery never reads these fixtures and the rows are never
+# created outside this development-only launcher.
+if "${PSQL[@]}" -d "$DB_NAME" -tAc "select to_regclass('public.cinema_screens')" | grep -q cinema_screens; then
+  "${PSQL[@]}" -d "$DB_NAME" -q <<'SQL'
+delete from public.cinema_screens where id in ('scr-e2e-1', 'scr-e2e-hidden');
+insert into public.cinema_screens
+  (id, cinema_listing_id, cinema_title, area, screen_name, format, sound_system, total_seats,
+   tiers, seat_tiers, wheelchair_seats, showtimes, movie_title, show_date, city, pincode,
+   is_visible, cancellation_allowed, cancellation_cutoff_minutes, refund_percent,
+   convenience_fee_per_seat, gst_percent, fnb_delivery_enabled, row_version, updated_at)
+values
+  ('scr-e2e-1', 'movie-hyd-1', 'E2E Multiplex Gachibowli', 'Gachibowli', 'Screen 1 · E2E Laser',
+   '4K Laser', 'Dolby Atmos', 80,
+   '[{"name":"E2E Prime","rows":["A","B","C"],"price":250}]'::jsonb,
+   '[{"id":"prime","name":"E2E Prime","priceMultiplier":1.0,"rows":["A","B","C"],"seatsPerRow":8}]'::jsonb,
+   '["A1","A8"]'::jsonb, '["11:15 AM","03:30 PM"]'::jsonb, 'E2E Cinema Feature',
+   current_date + 2, 'Hyderabad', '500032', true, true, 120, 80, 28, 18, true, 1, now()),
+  ('scr-e2e-hidden', 'movie-hyd-1', 'E2E Multiplex Gachibowli', 'Gachibowli', 'Screen 2 · Hidden',
+   '4K Laser', 'Dolby Atmos', 80, '[]'::jsonb, '[]'::jsonb, '["A1"]'::jsonb,
+   '["09:00 PM"]'::jsonb, 'E2E Hidden Feature', current_date + 2, 'Hyderabad', '500032',
+   false, true, 120, 80, 28, 18, true, 1, now())
+on conflict (id) do update set show_date = excluded.show_date, movie_title = excluded.movie_title,
+  showtimes = excluded.showtimes, is_visible = excluded.is_visible, updated_at = now();
+SQL
+fi
+
 export BOS_LISTINGS_DATABASE_URL="$DB_URL"
 # Local previews intentionally include clearly marked demo fixtures. Production
 # never uses this script; the flag is exported only for this loopback process.

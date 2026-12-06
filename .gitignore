@@ -5,6 +5,18 @@ build/
 .env
 .env.*
 !.env.example
+# Never stage local credential stores or exported secret material.
+.envrc
+.npmrc
+*.secret
+*.secrets
+*.credentials
+*.pem
+*.key
+*.p12
+*.mobileprovision
+*.asc
+*.gpg
 *.log
 .e2e-*.log
 .DS_Store
