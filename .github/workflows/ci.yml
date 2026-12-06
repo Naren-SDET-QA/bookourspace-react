@@ -38,18 +38,41 @@ jobs:
       - name: Run unit and API tests
         run: npm test
 
+      - name: Verify local Supabase safety boundary
+        run: bash supabase/tests/lib/run_local_safe.sh bash supabase/tests/local_safety_contract_test.sh
+
+      - name: Verify recovery preflight guards
+        run: bash supabase/tests/logical_recovery_preflight_guard_test.sh
+
+      - name: Verify migration manifest and pending migration package
+        run: |
+          node supabase/tests/migration_manifest.mjs
+          bash supabase/tests/validate_pending_production_migrations.sh
+
       - name: Type-check
         run: npm run lint
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Build frontend
         run: npm run build
 
-      - name: Scan the checked-out commit for secrets
+      - name: Scan browser artifacts for privileged credentials
+        run: node scripts/check-client-bundle-secrets.mjs
+
+      - name: Scan the commit range for secrets
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          args: detect --source . --no-banner --redact --log-opts="--max-count=1"
+          # Scan the full fetched history. Narrowing this to the latest commit
+          # (the previous --max-count=1) misses a secret added in an earlier
+          # commit of the same PR/push and then removed before the final tree.
+          args: detect --source . --no-banner --redact --log-opts="--all"
+
+      - name: Reject credential-bearing staged paths
+        run: bash scripts/prevent-credential-commit.sh
 
   chromium:
     name: Chromium E2E

@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CI_PATH = path.join(ROOT, '.github/workflows/ci.yml');
+const PENDING_VALIDATOR = path.join(ROOT, 'supabase/tests/validate_pending_production_migrations.sh');
+const require = createRequire(import.meta.url);
+const YAML = require('yaml');
+
+const CI_TEXT = readFileSync(CI_PATH, 'utf8');
+
+function checksSteps() {
+  const workflow = YAML.parse(CI_TEXT);
+  const steps = workflow?.jobs?.checks?.steps;
+  assert.ok(Array.isArray(steps), 'CI checks job must define a steps array');
+  return steps;
+}
+
+function checksJobRuns() {
+  return checksSteps()
+    .map((step) => String(step.run ?? ''))
+    .join('\n');
+}
+
+test('CI workflow parses and keeps the core release gates', () => {
+  const runs = checksJobRuns();
+  for (const required of [
+    'npm ci',
+    'npm test',
+    'npm run lint',
+    'npm run build',
+    'scripts/check-client-bundle-secrets.mjs',
+    'scripts/prevent-credential-commit.sh',
+  ]) {
+    assert.ok(runs.includes(required), `CI checks job must run: ${required}`);
+  }
+});
+
+test('CI verifies the migration manifest and pending migration package', () => {
+  const runs = checksJobRuns();
+  assert.ok(
+    runs.includes('node supabase/tests/migration_manifest.mjs'),
+    'CI must verify the migration manifest checksums',
+  );
+  assert.ok(
+    runs.includes('bash supabase/tests/validate_pending_production_migrations.sh'),
+    'CI must validate the pending production migration package',
+  );
+});
+
+test('CI verifies the recovery preflight guards', () => {
+  const runs = checksJobRuns();
+  assert.ok(
+    runs.includes('bash supabase/tests/logical_recovery_preflight_guard_test.sh'),
+    'CI must run the fail-closed recovery preflight guard suite',
+  );
+});
+
+test('secret scanning covers full history, not only the latest commit', () => {
+  const steps = checksSteps();
+  const gitleaks = steps.find((step) => String(step.uses ?? '').includes('gitleaks/gitleaks-action'));
+  assert.ok(gitleaks, 'CI must run gitleaks');
+  const args = String(gitleaks.with?.args ?? '');
+  assert.match(args, /--log-opts="--all"/, 'gitleaks must scan the full fetched history');
+  assert.doesNotMatch(args, /--max-count=1/, 'gitleaks must not be narrowed to one commit');
+  const checkout = steps.find((step) => String(step.uses ?? '').includes('actions/checkout'));
+  assert.equal(checkout?.with?.['fetch-depth'], 0, 'full history requires fetch-depth: 0');
+});
+
+test('security and migration gates fail closed', () => {
+  const gatePattern = /migration|recovery|secret|credential|gitleaks|safety boundary/i;
+  for (const step of checksSteps()) {
+    const label = `${step.name ?? ''} ${step.uses ?? ''} ${step.run ?? ''}`;
+    if (!gatePattern.test(label)) continue;
+    assert.notEqual(
+      step['continue-on-error'],
+      true,
+      `gate must not be allowed to fail without failing the job: ${step.name}`,
+    );
+    assert.doesNotMatch(
+      String(step.run ?? ''),
+      /\|\|\s*true/,
+      `gate must not swallow failures with "|| true": ${step.name}`,
+    );
+  }
+});
+
+test('pending migration validator uses a portable SHA-256 utility', () => {
+  const script = readFileSync(PENDING_VALIDATOR, 'utf8');
+  assert.match(script, /command -v sha256sum/, 'must prefer sha256sum on Linux CI');
+  assert.match(script, /shasum -a 256/, 'must keep the macOS shasum fallback');
+  assert.match(script, /no SHA-256 utility found/, 'must fail closed when neither utility exists');
+  // The old macOS-only direct call must not be used by expect_sha again.
+  assert.doesNotMatch(
+    script,
+    /actual="\$\(shasum -a 256/,
+    'expect_sha must not call shasum directly',
+  );
+});
