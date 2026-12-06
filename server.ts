@@ -50,6 +50,7 @@ import { createNativeAppCorsMiddleware } from './src/server/nativeAppCors';
 import { createDistributedApiRateLimitMiddleware } from './src/server/distributedApiRateLimit';
 import { apiRouteNotFound } from './src/server/apiRouteNotFound';
 import { apiNoStoreByDefault } from './src/server/apiCachePrivacy';
+import { createSecurityHeadersMiddleware } from './src/server/securityHeaders';
 import { logSafeError } from './src/server/safeLogging';
 import crypto from 'crypto';
 import fs from 'fs';
@@ -446,21 +447,10 @@ async function startServer() {
   const app = express();
   app.disable('x-powered-by');
   app.use(apiNoStoreByDefault);
-  app.use((req, res, next) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
-    res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
-    res.setHeader('X-DNS-Prefetch-Control', 'off');
-    if (process.env.NODE_ENV === 'production') {
-      const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || req.protocol;
-      if (req.secure || proto === 'https') {
-        res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-      }
-    }
-    next();
-  });
+  // Baseline security headers on every response. Permissions-Policy allows the
+  // camera (host QR scanner) and microphone (Web Speech) for this origin only;
+  // HSTS is emitted only in production over TLS.
+  app.use(createSecurityHeadersMiddleware());
   const PORT = Number(process.env.PORT) || 3000;
   // Vite middleware mode does not own the HTTP server. Providing this parent
   // server to Vite lets its dev WebSocket share the application port instead
