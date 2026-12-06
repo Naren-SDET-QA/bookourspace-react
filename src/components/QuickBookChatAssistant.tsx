@@ -924,6 +924,7 @@ export const QuickBookChatAssistant: React.FC<QuickBookChatAssistantProps> = ({
               <button
                 type="submit"
                 disabled={!inputMessage.trim() || isAnalyzing}
+                aria-label={currentLang === 'te' ? 'అడగండి' : 'Ask AI'}
                 className="px-4 py-2.5 rounded-xl bg-[#4A148C] hover:bg-purple-800 disabled:opacity-50 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition cursor-pointer shrink-0"
               >
                 <Send className="w-3.5 h-3.5" />

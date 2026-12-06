@@ -42,6 +42,16 @@ type SuperAdminTab =
   | 'retention_archival'
   | 'audit_chain';
 
+function auditChainLabel(audit: { chainStatus?: string; chainValid?: boolean; valid?: boolean; total?: number } | null | undefined): string {
+  if (!audit || audit.chainStatus === 'empty' || audit.total === 0) return 'NO RECORDS';
+  if (audit.chainValid === true || audit.valid === true) return 'VERIFIED';
+  return 'TAMPERED';
+}
+
+function auditChainVerified(audit: { chainStatus?: string; chainValid?: boolean; valid?: boolean; total?: number } | null | undefined): boolean {
+  return Boolean(audit && audit.chainStatus !== 'empty' && audit.total !== 0 && (audit.chainValid === true || audit.valid === true));
+}
+
 export const SuperAdminControlHub: React.FC<SuperAdminControlHubProps> = ({ onNotify }) => {
   const [activeTab, setActiveTab] = useState<SuperAdminTab>('overview');
   const [loading, setLoading] = useState<boolean>(false);
@@ -242,7 +252,11 @@ export const SuperAdminControlHub: React.FC<SuperAdminControlHubProps> = ({ onNo
       const data = await resp.json();
       if (resp.ok && data.ok) {
         setAuditIntegrity(data);
-        notify(`🛡️ HMAC-SHA256 Audit Chain Verified! ${data.message}`);
+        if (auditChainVerified(data)) {
+          notify(`🛡️ HMAC-SHA256 Audit Chain Verified! ${data.message}`);
+        } else {
+          notify(`⚠️ Audit chain not verified: ${data.message || 'No cryptographic records.'}`);
+        }
       } else {
         notify(`⚠️ Integrity Warning: ${data.message || 'Validation failed'}`);
       }
@@ -306,9 +320,9 @@ export const SuperAdminControlHub: React.FC<SuperAdminControlHubProps> = ({ onNo
         {auditIntegrity && (
           <div className="mt-4 pt-4 border-t border-indigo-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 text-indigo-100">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className={`w-2.5 h-2.5 rounded-full ${auditChainVerified(auditIntegrity) ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
               <span className="font-bold">Ledger Integrity:</span>
-              <span>{auditIntegrity.message}</span>
+              <span>{auditChainLabel(auditIntegrity)} — {auditIntegrity.message}</span>
             </div>
             <div className="text-[11px] text-indigo-300 font-mono">
               Root: {String(auditIntegrity.genesisRootHash || 'GENESIS').slice(0, 16)}... | Latest: {String(auditIntegrity.latestChainHash || 'ACTIVE').slice(0, 16)}...
@@ -371,7 +385,7 @@ export const SuperAdminControlHub: React.FC<SuperAdminControlHubProps> = ({ onNo
             <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
               <span className="text-[10px] font-black uppercase text-amber-600">Audit & Ledger</span>
               <div className="text-2xl font-black text-slate-900 dark:text-white">{stats.auditLogs.total} Logs</div>
-              <div className="text-xs text-emerald-600 font-bold">HMAC Hash Chain: {stats.auditLogs.chainValid ? 'VERIFIED' : 'TAMPERED'}</div>
+              <div className={`text-xs font-bold ${auditChainVerified(stats.auditLogs) ? 'text-emerald-600' : 'text-amber-700'}`}>HMAC Hash Chain: {auditChainLabel(stats.auditLogs)}</div>
             </div>
           </div>
 
@@ -381,7 +395,7 @@ export const SuperAdminControlHub: React.FC<SuperAdminControlHubProps> = ({ onNo
               Super Admin Quick Action Center
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Execute controlled administrative overrides with mandatory reason recording. All actions are cryptographically sealed into the tamper-evident hash chain.
+              Execute controlled administrative overrides with a mandatory reason. Actions are recorded when an audit ledger is available; an empty ledger is reported as unverified.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               <button
@@ -982,7 +996,7 @@ export const SuperAdminControlHub: React.FC<SuperAdminControlHubProps> = ({ onNo
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-black text-slate-900 dark:text-white">Tamper-Evident HMAC-SHA256 Audit Trail</h3>
-              <p className="text-slate-500">Every Super Admin action is cryptographically chained with the previous record's hash digest to prevent silent alterations.</p>
+              <p className="text-slate-500">When an audit ledger exists, each Super Admin action is chained to the previous record. An empty ledger is shown as unverified, not as a passing HMAC check.</p>
             </div>
             <button
               type="button"
@@ -995,15 +1009,15 @@ export const SuperAdminControlHub: React.FC<SuperAdminControlHubProps> = ({ onNo
           </div>
 
           {auditIntegrity && (
-            <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 space-y-2">
-              <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200 font-black">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>CRYPTOGRAPHIC INTEGRITY: {auditIntegrity.valid ? 'VALID & VERIFIED' : 'TAMPER DETECTED'}</span>
+            <div className={`p-4 rounded-2xl border space-y-2 ${auditChainVerified(auditIntegrity) ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800'}`}>
+              <div className={`flex items-center gap-2 font-black ${auditChainVerified(auditIntegrity) ? 'text-emerald-800 dark:text-emerald-200' : 'text-amber-900 dark:text-amber-100'}`}>
+                <CheckCircle2 className={`w-4 h-4 ${auditChainVerified(auditIntegrity) ? 'text-emerald-600' : 'text-amber-600'}`} />
+                <span>CRYPTOGRAPHIC INTEGRITY: {auditChainLabel(auditIntegrity)}</span>
               </div>
-              <div className="text-emerald-700 dark:text-emerald-300">
+              <div className={auditChainVerified(auditIntegrity) ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-200'}>
                 {auditIntegrity.message}
               </div>
-              <div className="text-[11px] font-mono text-emerald-800 dark:text-emerald-200 pt-1">
+              <div className={`text-[11px] font-mono pt-1 ${auditChainVerified(auditIntegrity) ? 'text-emerald-800 dark:text-emerald-200' : 'text-amber-900 dark:text-amber-100'}`}>
                 Genesis Root: {auditIntegrity.genesisRootHash || 'GENESIS'}
               </div>
             </div>

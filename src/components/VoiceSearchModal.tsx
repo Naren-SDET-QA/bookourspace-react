@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, X, Volume2, Sparkles, Check, ArrowRight } from 'lucide-react';
 import { AppLanguage, translations } from '../utils/translations';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface VoiceSearchModalProps {
   isOpen: boolean;
@@ -20,8 +21,12 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
   const [speechSupported, setSpeechSupported] = useState(true);
   const [statusMessage, setStatusMessage] = useState('');
   const recognitionRef = useRef<any>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const micButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const t = translations[currentLang] || translations.te;
+
+  useDialogFocus(isOpen, onClose, panelRef, micButtonRef);
 
   useEffect(() => {
     if (!isOpen) {
@@ -123,11 +128,19 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 text-center space-y-6 shadow-2xl relative overflow-hidden">
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="voice-search-title"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 text-center space-y-6 shadow-2xl relative overflow-hidden"
+      >
         
         {/* Close Button */}
         <button
           onClick={onClose}
+          aria-label="Close voice search"
           className="absolute top-4 right-4 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
         >
           <X className="w-5 h-5" />
@@ -139,7 +152,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
             <Sparkles className="w-3.5 h-3.5" />
             <span>{currentLang === 'te' ? 'తెలుగు వాయిస్ శోధన' : currentLang === 'hi' ? 'आवाज से खोजें' : 'Voice Search'}</span>
           </div>
-          <h3 className="text-lg font-black text-slate-900 dark:text-white">
+          <h3 id="voice-search-title" className="text-lg font-black text-slate-900 dark:text-white">
             {t.speakNow}
           </h3>
           <p className="text-xs text-slate-500">
@@ -157,7 +170,10 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
               </>
             )}
             <button
+              ref={micButtonRef}
               onClick={toggleListening}
+              aria-label="Voice search"
+              aria-pressed={isListening}
               className={`relative z-10 w-20 h-20 rounded-full flex items-center justify-center shadow-xl transition-all duration-300 ${
                 isListening
                   ? 'bg-red-500 hover:bg-red-600 text-white scale-110'

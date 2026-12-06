@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import SafeImage from './SafeImage';
 import { ArrowRight, ArrowUpDown, Check, Heart, MapPin, Phone, Search, SlidersHorizontal, ShieldCheck, Star, Users, X } from 'lucide-react';
 import type { MarketplaceListing } from '../types/marketplace';
+import type { VenuesStyle } from '../lib/sectionStyleSettings';
+import { VenueAgendaView } from './VenueAgendaView';
 import { HALL_VENUE_TYPES } from '../data/hallsVenueTypes';
 import { initialVenueListings } from '../data/venueData';
 import { DEMO_DATA_ENABLED } from '../lib/demoDataPolicy';
@@ -13,13 +15,19 @@ interface HallsMandapExperienceProps {
   onSelectType: (id: string) => void;
   onOpenListing: (listing: MarketplaceListing) => void;
   selectedCategory?: string;
+  /**
+   * The venues section is locked to the agenda rows; the card grid remains the
+   * showcase presentation for when that decision changes. The prop is required
+   * so a caller cannot silently fall back to the grid.
+   */
+  style: Extract<VenuesStyle, 'showcase' | 'agenda'>;
 }
 type VenueCategory={id:string;label:string;emoji:string;subcategories:string[];active:boolean};
 
 const formatPrice = (listing: MarketplaceListing) =>
   `₹${listing.price.toLocaleString('en-IN')} ${listing.priceUnit || ''}`.trim();
 
-export function HallsMandapExperience({ listings, activeType, onSelectType, onOpenListing, selectedCategory = 'all' }: HallsMandapExperienceProps) {
+export function HallsMandapExperience({ listings, activeType, onSelectType, onOpenListing, selectedCategory = 'all', style }: HallsMandapExperienceProps) {
   const [categories,setCategories]=useState<VenueCategory[]>([]);
   const [sortBy, setSortBy] = useState('Recommended');
   const [priceMax, setPriceMax] = useState<'all' | 50000 | 100000 | 200000>('all');
@@ -149,9 +157,10 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     <section className="w-full">
 
       {/* Heading */}
-      <h1 className="mt-3 text-[22px] font-black tracking-tight text-slate-900 sm:text-[26px]">
+      {/* The app shell owns the document h1; module and section titles are h2. */}
+      <h2 className="mt-3 text-[22px] font-black tracking-tight text-slate-900 sm:text-[26px]">
         {heading}
-      </h1>
+      </h2>
       <p className="mt-1 max-w-3xl text-[12px] leading-5 text-slate-600">
         Host large-scale wedding receptions and luxurious events at India&apos;s finest halls and convention centres.
         Every card shows only what the venue listed — sample listings are marked demo.
@@ -283,7 +292,10 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
         </div>
       )}
 
-      {/* Cards */}
+      {/* Presentation: the venues section ships the agenda rows. */}
+      {style === 'agenda' ? (
+        <VenueAgendaView listings={filtered} onOpen={onOpenListing} />
+      ) : (
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((listing) => {
           const isSaved = Boolean(saved[listing.id]);
@@ -361,6 +373,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
           );
         })}
       </div>
+      )}
 
       {filtered.length === 0 && (
         <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-8 text-center">

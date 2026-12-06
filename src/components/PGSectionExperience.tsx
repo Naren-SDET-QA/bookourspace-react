@@ -324,6 +324,8 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
             Search by locality, then filter by rent, sharing and food. Every card shows only what the owner listed — no
             brokerage claims, no invented ratings.
           </p>
+          {/* Listing cards are h3; anchor the outline at level 2 for them. */}
+          <h2 className="sr-only">PG and hostel listings</h2>
 
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-700 dark:bg-slate-900">
             <div className="flex flex-col gap-2 lg:flex-row lg:items-center">

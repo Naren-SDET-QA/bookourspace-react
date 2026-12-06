@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { X, Wrench, Check } from 'lucide-react';
 import { LanguageCode } from '../types';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface MoreCategoriesSheetProps {
   isOpen: boolean;
@@ -40,11 +41,20 @@ export const MoreCategoriesSheet: React.FC<MoreCategoriesSheetProps> = ({
   selectedTag,
   onSelectTag,
 }) => {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(isOpen, onClose, panelRef);
+
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs">
-      <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 max-h-[80vh] overflow-y-auto animate-in slide-in-from-bottom duration-200">
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="more-categories-title"
+        className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 max-h-[80vh] overflow-y-auto animate-in slide-in-from-bottom duration-200"
+      >
         {/* Grab bar */}
         <div className="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto" />
 
@@ -53,12 +63,13 @@ export const MoreCategoriesSheet: React.FC<MoreCategoriesSheetProps> = ({
             <div className="w-7 h-7 rounded-lg bg-purple-600 text-white flex items-center justify-center">
               <Wrench className="w-4 h-4" />
             </div>
-            <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
+            <h3 id="more-categories-title" className="font-extrabold text-base text-slate-900 dark:text-white">
               {currentLang === 'te' ? 'అన్ని లోకల్ హోమ్ సర్వీసెస్ (All Local Services)' : 'All Local Home Services'}
             </h3>
           </div>
           <button
             onClick={onClose}
+            aria-label="Close categories"
             className="p-1 rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="w-5 h-5" />

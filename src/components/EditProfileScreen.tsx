@@ -89,6 +89,7 @@ export const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
+            aria-label="Back to profile"
             className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
           >
             <ArrowLeft className="w-5 h-5" />

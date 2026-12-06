@@ -291,6 +291,8 @@ export function HomeServicesSection({ listings, isLoading = false, initialCatego
             Pick a category or search by service and locality. Prices show only where providers listed them; everything else
             asks for a quote from the provider.
           </p>
+          {/* Result and empty-state headings are h3; anchor the outline at level 2. */}
+          <h2 className="sr-only">Service listings</h2>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <div className="flex min-h-12 flex-1 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">

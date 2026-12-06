@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import SafeImage, { imageCategoryFor } from './components/SafeImage';
+import { useDialogFocus } from './hooks/useDialogFocus';
 import SiteChrome from './components/SiteChrome';
 import {
   Sparkles,
@@ -206,7 +207,6 @@ const VoiceSearchModal = lazy(() => import('./components/VoiceSearchModal').then
 const ReviewSubmissionModal = lazy(() => import('./components/ReviewSubmissionModal').then((module) => ({ default: module.ReviewSubmissionModal })));
 const RunningBatchesModal = lazy(() => import('./components/RunningBatchesModal').then((module) => ({ default: module.RunningBatchesModal })));
 const SimpleLoginPage = lazy(() => import('./components/SimpleLoginPage').then((module) => ({ default: module.SimpleLoginPage })));
-const VenueAgendaView = lazy(() => import('./components/VenueAgendaView').then((module) => ({ default: module.VenueAgendaView })));
 
 const SupabaseAuthModal = lazy(() => import('./components/SupabaseAuthModal').then((module) => ({ default: module.SupabaseAuthModal })));
 const BookOurSpaceEntryExperience = lazy(() => import('./components/BookOurSpaceEntryExperience'));
@@ -1138,6 +1138,8 @@ function MarketplaceAppContent() {
 
   // Modals & Drawers
   const [showNotificationsDropdown, setShowNotificationsDropdown] = useState(false);
+  const notificationsDialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(showNotificationsDropdown, () => setShowNotificationsDropdown(false), notificationsDialogRef);
 
   const [isPostWizardOpen, setIsPostWizardOpen] = useState(false);
   const [isVoiceRegisterOpen, setIsVoiceRegisterOpen] = useState(false);
@@ -2290,6 +2292,17 @@ function MarketplaceAppContent() {
       style={{ paddingBottom: 'calc(5rem + env(safe-area-inset-bottom))' }}
     >
       <SkipToContent />
+      {/* Home surfaces assemble their own visual titles; the document still needs
+          one top-level heading so the outline starts at level 1. */}
+      {!activeSectionExperience && (
+        <>
+          <h1 className="sr-only">
+            BookOurSpace — find and book PGs, classes, services, stays and movie tickets
+          </h1>
+          {/* Hub cards and empty states are h3, so the outline needs an h2 rung. */}
+          <h2 className="sr-only">Marketplace sections</h2>
+        </>
+      )}
       {/* 360° GLOBE-ROTATING 'O' LOADING SCREEN FOR BOS — BookOurSpace */}
       <BOSGlobeLoadingScreen />
 
@@ -5717,6 +5730,7 @@ function MarketplaceAppContent() {
                       onSelectType={setHallsVenueType}
                       onOpenListing={handleSelectListing}
                       selectedCategory={selectedCategory}
+                      style={sectionStyles.venues === 'agenda' ? 'agenda' : 'showcase'}
                     />
                   </>
                 )}
@@ -5904,17 +5918,17 @@ function MarketplaceAppContent() {
           </div>
 
           <div className="flex items-center gap-3 text-xs font-semibold">
-            <button onClick={() => setIsVoiceRegisterOpen(true)} className="hover:text-[#4338CA] cursor-pointer">
+            <button onClick={() => setIsVoiceRegisterOpen(true)} className="inline-flex min-h-6 items-center hover:text-[#4338CA] cursor-pointer">
               🎙️ {t.voiceJoin}
             </button>
-            <button onClick={() => setIsPostWizardOpen(true)} className="hover:text-[#4338CA] cursor-pointer">
+            <button onClick={() => setIsPostWizardOpen(true)} className="inline-flex min-h-6 items-center hover:text-[#4338CA] cursor-pointer">
               {ui.postFree}
             </button>
-            <button onClick={() => setActiveView('provider_portal')} className="hover:text-[#4338CA] cursor-pointer">
+            <button onClick={() => setActiveView('provider_portal')} className="inline-flex min-h-6 items-center hover:text-[#4338CA] cursor-pointer">
               {ui.providerHub}
             </button>
             {userRole === 'admin' && (
-              <button onClick={() => setActiveView('admin_console')} className="hover:text-[#4338CA] cursor-pointer">
+              <button onClick={() => setActiveView('admin_console')} className="inline-flex min-h-6 items-center hover:text-[#4338CA] cursor-pointer">
                 {ui.adminConsole} {pendingAdminListings.length > 0 ? `(${pendingAdminListings.length})` : ''}
               </button>
             )}
@@ -6789,14 +6803,20 @@ function MarketplaceAppContent() {
       {/* LIVE NOTIFICATIONS & ALERTS MODAL */}
       {showNotificationsDropdown && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+          <div
+            ref={notificationsDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="live-notifications-title"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150"
+          >
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-2xl bg-[#4338CA] text-white flex items-center justify-center">
                   <Bell className="w-4 h-4 text-amber-300" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                  <h3 id="live-notifications-title" className="text-sm font-black text-slate-900 dark:text-white">
                     {currentLang === 'te' ? 'లైవ్ అలర్ట్స్ & నోటిఫికేషన్లు' : 'Live Notifications & Alerts'}
                   </h3>
                   <p className="text-[11px] text-slate-500">
@@ -6817,6 +6837,7 @@ function MarketplaceAppContent() {
                 <button
                   type="button"
                   onClick={() => setShowNotificationsDropdown(false)}
+                  aria-label="Close notifications"
                   className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 hover:text-slate-900 cursor-pointer"
                 >
                   <X className="w-4 h-4" />

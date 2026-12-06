@@ -81,7 +81,7 @@ export const BOSBrandLogo: React.FC<BOSBrandLogoProps> = ({
           ? 'Verified Only Filter Active — Click to Show All'
           : 'Click to Filter Verified Listings Only'
       }
-      className={`font-black ${
+      className={`inline-flex items-center justify-center min-h-6 font-black ${
         compact ? 'text-[6.5px] sm:text-[8.5px] px-1 py-0.25' : 'text-[7px] sm:text-[9px] px-1 sm:px-1.5 py-0.5'
       } rounded-full uppercase tracking-wider border transition-all shrink-0 whitespace-nowrap cursor-pointer ${
         isVerifiedActive

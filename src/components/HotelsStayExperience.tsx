@@ -679,7 +679,7 @@ export function HotelsStayExperience({ onClose, inline = false, onStartHosting, 
           ? 'w-full bg-white text-[#222222] dark:bg-slate-950 dark:text-slate-100'
           : 'fixed inset-0 z-[71] flex flex-col bg-white text-[#222222] dark:bg-slate-950 dark:text-slate-100'
       }
-      role={inline ? undefined : 'dialog'}
+      role={inline ? 'main' : 'dialog'}
       aria-modal={inline ? undefined : true}
       aria-labelledby="stays-title"
     >
@@ -855,6 +855,8 @@ export function HotelsStayExperience({ onClose, inline = false, onStartHosting, 
                       ? `${plural(visibleProperties.length, 'place')} for ${plural(guests, 'guest')}${nights ? ` · ${plural(nights, 'night')}` : ''}`
                       : `${plural(visibleProperties.length, 'place')} across BookOurSpace`}
                   </p>
+                  {/* Property cards and empty states are h3; anchor the outline at level 2. */}
+                  <h2 className="sr-only">Stay listings</h2>
                 </div>
                 <button
                   type="button"

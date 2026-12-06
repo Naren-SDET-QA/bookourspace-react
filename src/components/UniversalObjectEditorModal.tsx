@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Cpu,
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { MarketSectionType } from '../data/servicesStayMoviesData';
 import { AppLanguage } from '../utils/translations';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 export type UniversalWebElementType =
   | 'textbox'
@@ -259,6 +260,9 @@ export const UniversalObjectEditorModal: React.FC<UniversalObjectEditorModalProp
     return () => window.removeEventListener('bos-universal-elements-updated', sync);
   }, []);
 
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(isOpen, onClose, panelRef);
+
   if (!isOpen) return null;
 
   // Strictly filter elements to the active section ONLY (e.g., if user is in movies, show ONLY movies dynamic fields)
@@ -330,7 +334,14 @@ export const UniversalObjectEditorModal: React.FC<UniversalObjectEditorModalProp
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl my-6 animate-in fade-in zoom-in-95 duration-150">
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="universal-object-editor-title"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl my-6 animate-in fade-in zoom-in-95 duration-150"
+      >
         {/* Header */}
         <div className="bg-gradient-to-r from-[#4A148C] via-indigo-900 to-slate-900 text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -339,7 +350,7 @@ export const UniversalObjectEditorModal: React.FC<UniversalObjectEditorModalProp
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base sm:text-lg font-black">
+                <h3 id="universal-object-editor-title" className="text-base sm:text-lg font-black">
                   Universal Object Editor (Plug & Play)
                 </h3>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
@@ -356,6 +367,7 @@ export const UniversalObjectEditorModal: React.FC<UniversalObjectEditorModalProp
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close editor"
             className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
           >
             <X className="w-5 h-5" />

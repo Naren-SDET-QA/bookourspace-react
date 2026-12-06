@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import SafeImage, { imageCategoryFor } from './SafeImage';
 import { 
   X, 
@@ -34,6 +34,7 @@ import {
 import { UniversalBarcode, generateBosBarcodeId, getBarcodePassTitle } from './UniversalBarcode';
 import { LastUpdated } from './ui/LastUpdated';
 import { CopyButton } from './ui/CopyButton';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface ListingDetailModalProps {
   listing: MarketplaceListing | null;
@@ -68,6 +69,9 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   ]);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const [submittedStats, setSubmittedStats] = useState<{ newRating: number; newCount: number } | null>(null);
+
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(Boolean(listing), onClose, panelRef);
 
   if (!listing) return null;
 
@@ -161,7 +165,13 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-xs overflow-y-auto">
-      <div className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-4 max-h-[90vh] flex flex-col">
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="listing-detail-title"
+        className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-4 max-h-[90vh] flex flex-col"
+      >
         {/* Modal Top Header */}
         <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
           <div className="flex items-center gap-2">
@@ -193,6 +203,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
 
             <button
               onClick={onClose}
+              aria-label="Close listing details"
               className="p-1.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 transition-colors"
             >
               <X className="w-5 h-5" />
@@ -231,7 +242,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
           {/* Title, Location & Price */}
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div className="space-y-1">
-              <h2 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white leading-snug">
+              <h2 id="listing-detail-title" className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white leading-snug">
                 {displayTitle}
               </h2>
               <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">

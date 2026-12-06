@@ -818,7 +818,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
                   type="button"
                   onClick={() => onOpenLocationSelector?.()}
                   aria-label="Select city or locality"
-                  className="w-full min-w-0 flex items-center gap-1 bg-transparent text-slate-900 dark:text-white font-extrabold text-xs sm:text-sm outline-hidden cursor-pointer truncate pr-4 text-left"
+                  className="w-full min-w-0 flex min-h-6 items-center gap-1 bg-transparent text-slate-900 dark:text-white font-extrabold text-xs sm:text-sm outline-hidden cursor-pointer truncate pr-4 text-left"
                 >
                   <span className="truncate">
                     {selectedLocationLabel || (selectedArea && selectedArea !== 'all' ? selectedArea : 'All Cities')}
@@ -832,7 +832,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenLocationSelector?.()}
-                className="flex items-center gap-1 text-[11px] sm:text-xs font-extrabold text-[#6D28D9] dark:text-purple-300 hover:text-[#4C1D95] dark:hover:text-purple-200 shrink-0 cursor-pointer"
+                className="flex min-h-6 items-center gap-1 text-[11px] sm:text-xs font-extrabold text-[#6D28D9] dark:text-purple-300 hover:text-[#4C1D95] dark:hover:text-purple-200 shrink-0 cursor-pointer"
               >
                 <LocateFixed className="w-3.5 h-3.5 text-[#6D28D9] dark:text-purple-400 shrink-0" />
                 <span className="whitespace-nowrap">
@@ -863,6 +863,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
                   <button
                     type="button"
                     onClick={() => onSearchChange('')}
+                    aria-label="Clear search"
                     className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer mr-1"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -872,6 +873,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
                 <button
                   type="button"
                   onClick={onOpenVoiceSearch}
+                  aria-label="Search by voice"
                   title="Search by Voice"
                   className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#4F46E5] hover:from-[#6D28D9] hover:to-[#4338CA] text-white flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(109,40,217,0.45)] transition-transform active:scale-95 cursor-pointer"
                 >
@@ -891,6 +893,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowHamburgerMenu(false)}
+                  aria-label="Close menu"
                   className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -1519,16 +1522,16 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
                   onClick={handleZoomOut}
                   disabled={categoryZoom <= 0.7}
                   title="Zoom Out Categories (-)"
-                  className="w-4 h-4 rounded-full flex items-center justify-center text-slate-700 dark:text-white hover:bg-indigo-50 dark:hover:bg-indigo-900/50 disabled:opacity-40 cursor-pointer"
+                  className="w-6 h-6 rounded-full flex items-center justify-center text-slate-700 dark:text-white hover:bg-indigo-50 dark:hover:bg-indigo-900/50 disabled:opacity-40 cursor-pointer"
                 >
-                  <ZoomOut className="w-2.5 h-2.5" />
+                  <ZoomOut className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setCategoryZoom(1)}
                   title="Reset category zoom"
                   aria-label={`Category zoom ${Math.round(categoryZoom * 100)} percent. Click to reset.`}
-                  className="min-w-7 px-0.5 text-[9px] font-black text-slate-600 dark:text-slate-300"
+                  className="min-h-6 min-w-7 px-0.5 text-[9px] font-black text-slate-600 dark:text-slate-300"
                 >
                   {Math.round(categoryZoom * 100)}%
                 </button>
@@ -1537,9 +1540,9 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
                   onClick={handleZoomIn}
                   disabled={categoryZoom >= 1.5}
                   title="Zoom In Categories (+)"
-                  className="w-4 h-4 rounded-full flex items-center justify-center text-slate-700 dark:text-white hover:bg-indigo-50 dark:hover:bg-indigo-900/50 disabled:opacity-40 cursor-pointer"
+                  className="w-6 h-6 rounded-full flex items-center justify-center text-slate-700 dark:text-white hover:bg-indigo-50 dark:hover:bg-indigo-900/50 disabled:opacity-40 cursor-pointer"
                 >
-                  <ZoomIn className="w-2.5 h-2.5" />
+                  <ZoomIn className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -1739,7 +1742,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
                       onClick={() => setSubcategoryZoom(1)}
                       title="Reset subcategory zoom"
                       aria-label={`Subcategory zoom ${Math.round(subcategoryZoom * 100)} percent. Click to reset.`}
-                      className="min-w-7 px-0.5 text-[9px] font-black text-slate-600 dark:text-slate-300"
+                      className="min-h-6 min-w-7 px-0.5 text-[9px] font-black text-slate-600 dark:text-slate-300"
                     >
                       {Math.round(subcategoryZoom * 100)}%
                     </button>

@@ -60,7 +60,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
-  const [localDevLoading, setLocalDevLoading] = useState<'admin' | 'customer' | 'provider' | null>(null);
+  const [localDevLoading, setLocalDevLoading] = useState<'admin' | 'customer' | 'provider' | 'super_admin' | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
@@ -215,7 +215,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
 
   const showLocalDevSignIn = Boolean(import.meta.env.DEV) || import.meta.env.VITE_BOS_LOCAL_DEV_AUTH === '1';
 
-  const handleLocalDevSignIn = async (role: 'admin' | 'customer' | 'provider') => {
+  const handleLocalDevSignIn = async (role: 'admin' | 'customer' | 'provider' | 'super_admin') => {
     setLocalDevLoading(role);
     setErrorMsg(null);
     try {
@@ -231,6 +231,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
       }
       window.localStorage.setItem('bos_session_token_v1', String(data.sessionToken));
       if (role === 'provider') window.location.hash = 'provider';
+      if (role === 'admin' || role === 'super_admin') window.location.hash = 'admin';
       window.location.reload();
     } catch {
       setErrorMsg('Local demo sign-in failed. Check that the API server is running.');
@@ -535,11 +536,12 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
               <div className="rounded-2xl border border-dashed border-amber-300 bg-amber-50/70 p-3 dark:border-amber-800 dark:bg-amber-950/30">
                 <p className="text-[10px] font-black uppercase tracking-wide text-amber-800 dark:text-amber-200">Local development sign-in</p>
                 <p className="mt-1 text-[11px] leading-4 text-amber-900/80 dark:text-amber-100/80">
-                  Supabase Google is not configured on this machine. Choose a seeded local profile to test the app and the admin console.
+                  Local HMAC roles bind to loopback listings. Hosted Google uses the development Auth project and will not attach to loopback bookings. Use a seeded local profile for local testing.
                 </p>
-                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
                     type="button"
+                    data-testid="local-dev-signin-customer"
                     disabled={localDevLoading !== null}
                     onClick={() => void handleLocalDevSignIn('customer')}
                     className="min-h-[38px] rounded-xl border border-amber-300 bg-white px-2 text-[11px] font-bold text-amber-900 disabled:opacity-50 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200"
@@ -548,6 +550,16 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
                   </button>
                   <button
                     type="button"
+                    data-testid="local-dev-signin-provider"
+                    disabled={localDevLoading !== null}
+                    onClick={() => void handleLocalDevSignIn('provider')}
+                    className="min-h-[38px] rounded-xl border border-violet-400 bg-violet-50 px-2 text-[11px] font-bold text-violet-900 disabled:opacity-50 dark:border-violet-700 dark:bg-violet-950/40 dark:text-violet-200"
+                  >
+                    {localDevLoading === 'provider' ? 'Signing in…' : 'Continue as Owner'}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="local-dev-signin-admin"
                     disabled={localDevLoading !== null}
                     onClick={() => void handleLocalDevSignIn('admin')}
                     className="min-h-[38px] rounded-xl bg-amber-500 px-2 text-[11px] font-bold text-white disabled:opacity-50"
@@ -556,11 +568,12 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
                   </button>
                   <button
                     type="button"
+                    data-testid="local-dev-signin-super-admin"
                     disabled={localDevLoading !== null}
-                    onClick={() => void handleLocalDevSignIn('provider')}
-                    className="min-h-[38px] rounded-xl border border-violet-400 bg-violet-50 px-2 text-[11px] font-bold text-violet-900 disabled:opacity-50 sm:col-span-3 dark:border-violet-700 dark:bg-violet-950/40 dark:text-violet-200"
+                    onClick={() => void handleLocalDevSignIn('super_admin')}
+                    className="min-h-[38px] rounded-xl bg-[#4A148C] px-2 text-[11px] font-bold text-white disabled:opacity-50"
                   >
-                    {localDevLoading === 'provider' ? 'Signing in…' : 'Continue as PG Owner'}
+                    {localDevLoading === 'super_admin' ? 'Signing in…' : 'Continue as Super Admin'}
                   </button>
                 </div>
               </div>

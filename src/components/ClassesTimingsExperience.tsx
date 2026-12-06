@@ -858,7 +858,7 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
           ? 'w-full bg-[#faf9ff] text-slate-900'
           : 'fixed inset-0 z-[71] flex flex-col overflow-hidden bg-[#faf9ff] text-slate-900'
       }
-      role={inline ? undefined : 'dialog'}
+      role={inline ? 'main' : 'dialog'}
       aria-modal={inline ? undefined : true}
       aria-labelledby="classes-title"
     >

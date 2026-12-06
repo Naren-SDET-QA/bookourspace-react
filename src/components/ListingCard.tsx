@@ -714,7 +714,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
                     }}
                     onMouseEnter={() => setShowPriceBreakdown(true)}
                     onMouseLeave={() => setShowPriceBreakdown(false)}
-                    className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-purple-100/80 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 hover:bg-purple-200 dark:hover:bg-purple-900 transition cursor-pointer"
+                    className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-purple-100/80 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 hover:bg-purple-200 dark:hover:bg-purple-900 transition cursor-pointer"
                     title="Hover or tap for transparent price breakdown"
                   >
                     <Info className="w-3.5 h-3.5" />
@@ -1002,7 +1002,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
                 }}
                 onMouseEnter={() => setShowPriceBreakdown(true)}
                 onMouseLeave={() => setShowPriceBreakdown(false)}
-                className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition cursor-pointer"
+                className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition cursor-pointer"
                 title="Hover or tap for transparent price breakdown"
               >
                 <Info className="w-3 h-3" />

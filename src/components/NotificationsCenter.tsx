@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { 
   X, 
   Bell, 
@@ -14,6 +14,7 @@ import {
 import { RealtimeNotification, LanguageCode } from '../types';
 import { translations } from '../utils/translations';
 import { playAlertChime } from '../utils/audio';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface NotificationsCenterProps {
   isOpen: boolean;
@@ -35,12 +36,20 @@ export const NotificationsCenter: React.FC<NotificationsCenterProps> = ({
   onSimulateUrgentRequest,
 }) => {
   const t = translations[currentLang];
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(isOpen, onClose, panelRef);
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-end bg-black/60 backdrop-blur-xs">
-      <div className="w-full max-w-md h-full bg-white dark:bg-slate-900 shadow-2xl flex flex-col justify-between border-l border-slate-200 dark:border-slate-800 animate-in slide-in-from-right duration-200">
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="notifications-center-title"
+        className="w-full max-w-md h-full bg-white dark:bg-slate-900 shadow-2xl flex flex-col justify-between border-l border-slate-200 dark:border-slate-800 animate-in slide-in-from-right duration-200"
+      >
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-purple-50 dark:bg-purple-950/40">
           <div className="flex items-center gap-2.5">
@@ -48,7 +57,7 @@ export const NotificationsCenter: React.FC<NotificationsCenterProps> = ({
               <Bell className="w-4 h-4 text-amber-300" />
             </div>
             <div>
-              <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
+              <h3 id="notifications-center-title" className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
                 {t.realtimeAlerts}
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -59,6 +68,7 @@ export const NotificationsCenter: React.FC<NotificationsCenterProps> = ({
 
           <button
             onClick={onClose}
+            aria-label="Close notifications"
             className="p-1.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 transition-colors"
           >
             <X className="w-5 h-5" />

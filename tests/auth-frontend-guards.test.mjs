@@ -62,6 +62,17 @@ test('an empty authorize URL never starts a navigation', () => {
   assert.equal(redirected, false);
 });
 
+test('local development sign-in offers Customer, Owner, Admin and Super Admin without granting a role in the browser', async () => {
+  const modal = await readFile(new URL('../src/components/SupabaseAuthModal.tsx', import.meta.url), 'utf8');
+  assert.match(modal, /handleLocalDevSignIn\('customer'\)/);
+  assert.match(modal, /handleLocalDevSignIn\('provider'\)/);
+  assert.match(modal, /handleLocalDevSignIn\('admin'\)/);
+  assert.match(modal, /handleLocalDevSignIn\('super_admin'\)/);
+  assert.match(modal, /Continue as Super Admin/);
+  assert.match(modal, /data-testid="local-dev-signin-super-admin"/);
+  assert.doesNotMatch(modal, /setUserRole\('admin'\)|setUserRoleState\('super_admin'\)/);
+});
+
 test('every Google entry point opens its window before it awaits the authorize URL', async () => {
   const [context, modal] = await Promise.all([
     readFile(new URL('../src/context/MarketplaceContext.tsx', import.meta.url), 'utf8'),

@@ -434,7 +434,8 @@ export const SuperAppBentoHomeHub: React.FC<SuperAppBentoHomeHubProps> = ({
                 <button
                   type="button"
                   onClick={() => onSearchChange('')}
-                  className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  aria-label="Clear search"
+                  className="inline-flex min-h-6 min-w-6 items-center justify-center p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -442,6 +443,7 @@ export const SuperAppBentoHomeHub: React.FC<SuperAppBentoHomeHubProps> = ({
               <button
                 type="button"
                 onClick={onOpenVoiceSearch}
+                aria-label="Search by voice"
                 className="w-6 h-6 rounded-full bg-[#0F3CC9] text-white flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <Mic className="w-3 h-3" />
@@ -452,14 +454,14 @@ export const SuperAppBentoHomeHub: React.FC<SuperAppBentoHomeHubProps> = ({
                   onCloseExternalSearch?.();
                   onSelectCategoryAndAdvance('pg_hostels', 'all');
                 }}
-                className="px-2.5 py-0.5 rounded-full bg-[#0F3CC9] text-white text-[10px] font-black shrink-0 cursor-pointer"
+                className="inline-flex min-h-6 items-center px-2.5 py-0.5 rounded-full bg-[#0F3CC9] text-white text-[10px] font-black shrink-0 cursor-pointer"
               >
                 Go
               </button>
               <button
                 type="button"
                 onClick={() => onCloseExternalSearch?.()}
-                className="p-0.5 text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                className="inline-flex min-h-6 min-w-6 items-center justify-center p-0.5 text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
                 title="Close Search"
               >
                 <X className="w-3.5 h-3.5" />

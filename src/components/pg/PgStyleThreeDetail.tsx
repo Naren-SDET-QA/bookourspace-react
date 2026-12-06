@@ -22,6 +22,7 @@ import SafeImage from '../SafeImage';
 import { BOS_CONTACT_PHONE, BOS_CALL_HREF, whatsappHref } from '../../lib/contactNumbers';
 import { PgBookingPanel } from '../PgBookingPanel';
 import { formatInr, pgGenderLabel, type PgCard } from '../../lib/sectionExperiences';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 
 type DetailTab = 'about' | 'owner';
 
@@ -89,6 +90,11 @@ export function PgStyleThreeDetail({
   const [photoIndex, setPhotoIndex] = useState(0);
   const [showAllAmenities, setShowAllAmenities] = useState(false);
   const ownerSectionRef = useRef<HTMLElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const backButtonRef = useRef<HTMLButtonElement | null>(null);
+  // PGSectionExperience already closes this detail on Escape; calling onClose
+  // here as well would also close the PG section underneath.
+  useDialogFocus(true, onClose, panelRef, backButtonRef, { closeOnEscape: false });
 
   const photos = useMemo(() => {
     const list = [...card.photos];
@@ -141,10 +147,18 @@ export function PgStyleThreeDetail({
   };
 
   return (
-    <div className="fixed inset-0 z-[72] overflow-y-auto bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100" role="dialog" aria-modal="true" aria-labelledby="pg-style3-detail-title">
+    <div
+      ref={panelRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-[72] overflow-y-auto bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pg-style3-detail-title"
+    >
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-3 py-2 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
         <div className="mx-auto flex max-w-5xl items-center gap-2">
           <button
+            ref={backButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Back to all PGs"

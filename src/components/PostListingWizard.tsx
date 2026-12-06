@@ -1546,6 +1546,7 @@ export const PostListingWizard: React.FC<PostListingWizardProps> = ({
     >
       <div
         ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="post-listing-title"

@@ -12,6 +12,7 @@ import UniversalMediaManager, { type MediaManagerItem } from './UniversalMediaMa
 import BOSOfficialLogo from './BOSOfficialLogo';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { FormStatus } from './ui/FormStatus';
+import { legalDocument } from '../lib/legalDocuments';
 
 export interface ProfileScreenUser {
   id: string;
@@ -55,10 +56,10 @@ const copy = {
     manage: 'Manage Business Profile', listings: 'My Listings', post: 'Post Free', requests: 'Booking Requests', availability: 'Calendar / Availability',
     enquiries: 'Customer Enquiries', earnings: 'Earnings / Payout Status', coverage: 'Service Coverage Areas', businessVerify: 'Business Verification',
     language: 'Language', helpCentre: 'Help Centre', ai: 'AI Chat Support', contact: 'Contact Support', feedback: 'Feedback and Complaints',
-    share: 'Share App', privacy: 'Privacy Policy', terms: 'Terms and Conditions', account: 'Account Settings', signOut: 'Sign Out', delete: 'Delete Account',
+    share: 'Share App', privacy: 'Privacy Policy', terms: 'Terms and Conditions', refunds: 'Cancellation and Refunds', account: 'Account Settings', signOut: 'Sign Out', delete: 'Delete Account',
     googleConnected: 'Google account connected', emailVerified: 'Email verified', noVerification: 'Verification status is not available',
     notReady: 'This account feature is not configured yet.', confirmSignOut: 'Sign out of BookOurSpace on this device?', signOutError: 'Sign out could not be completed. Please try again.',
-    deleteTitle: 'Close your account', deleteCopy: 'Account closure needs a server authorized review so bookings, refunds and audit records stay protected. This process is not configured yet.',
+    deleteTitle: 'Close your account', deleteCopy: 'Closing your account revokes active sessions and removes profile contact details. Booking, payment, refund, dispute and audit records are retained.',
     close: 'Back to Profile', chooseLanguage: 'Choose language',
   },
   te: {
@@ -69,10 +70,10 @@ const copy = {
     manage: 'వ్యాపార ప్రొఫైల్ నిర్వహించండి', listings: 'నా జాబితాలు', post: 'ఉచితంగా పోస్ట్ చేయండి', requests: 'బుకింగ్ అభ్యర్థనలు', availability: 'క్యాలెండర్ / లభ్యత',
     enquiries: 'కస్టమర్ విచారణలు', earnings: 'ఆదాయం / చెల్లింపు స్థితి', coverage: 'సేవా ప్రాంతాలు', businessVerify: 'వ్యాపార ధృవీకరణ',
     language: 'భాష', helpCentre: 'సహాయ కేంద్రం', ai: 'AI చాట్ సపోర్ట్', contact: 'సపోర్ట్‌ను సంప్రదించండి', feedback: 'అభిప్రాయం మరియు ఫిర్యాదులు',
-    share: 'యాప్‌ను షేర్ చేయండి', privacy: 'గోప్యతా విధానం', terms: 'నిబంధనలు మరియు షరతులు', account: 'ఖాతా సెట్టింగ్స్', signOut: 'సైన్ అవుట్', delete: 'ఖాతాను తొలగించండి',
+    share: 'యాప్‌ను షేర్ చేయండి', privacy: 'గోప్యతా విధానం', terms: 'నిబంధనలు మరియు షరతులు', refunds: 'రద్దు మరియు రీఫండ్‌లు', account: 'ఖాతా సెట్టింగ్స్', signOut: 'సైన్ అవుట్', delete: 'ఖాతాను తొలగించండి',
     googleConnected: 'Google ఖాతా కనెక్ట్ అయింది', emailVerified: 'ఈమెయిల్ ధృవీకరించబడింది', noVerification: 'ధృవీకరణ స్థితి అందుబాటులో లేదు',
     notReady: 'ఈ ఖాతా ఫీచర్ ఇంకా సెటప్ కాలేదు.', confirmSignOut: 'ఈ పరికరంలో BookOurSpace నుండి సైన్ అవుట్ చేయాలా?', signOutError: 'సైన్ అవుట్ కాలేదు. మళ్లీ ప్రయత్నించండి.',
-    deleteTitle: 'మీ ఖాతాను మూసివేయండి', deleteCopy: 'బుకింగ్‌లు, రీఫండ్‌లు మరియు ఆడిట్ రికార్డులను రక్షించడానికి ఖాతా మూసివేతకు సర్వర్ సమీక్ష అవసరం. ఈ ప్రక్రియ ఇంకా సెటప్ కాలేదు.',
+    deleteTitle: 'మీ ఖాతాను మూసివేయండి', deleteCopy: 'ఖాతా మూసివేత సెషన్లను రద్దు చేసి ప్రొఫైల్ సంప్రదింపు వివరాలను తొలగిస్తుంది. బుకింగ్, చెల్లింపు, రీఫండ్, వివాదం మరియు ఆడిట్ రికార్డులు ఉంచబడతాయి.',
     close: 'ప్రొఫైల్‌కు తిరిగి', chooseLanguage: 'భాషను ఎంచుకోండి',
   },
   hi: {
@@ -83,15 +84,15 @@ const copy = {
     manage: 'व्यवसाय प्रोफ़ाइल प्रबंधित करें', listings: 'मेरी लिस्टिंग', post: 'मुफ़्त पोस्ट करें', requests: 'बुकिंग अनुरोध', availability: 'कैलेंडर / उपलब्धता',
     enquiries: 'ग्राहक पूछताछ', earnings: 'कमाई / भुगतान स्थिति', coverage: 'सेवा क्षेत्र', businessVerify: 'व्यवसाय सत्यापन',
     language: 'भाषा', helpCentre: 'सहायता केंद्र', ai: 'AI चैट सहायता', contact: 'सहायता से संपर्क करें', feedback: 'प्रतिक्रिया और शिकायतें',
-    share: 'ऐप साझा करें', privacy: 'गोपनीयता नीति', terms: 'नियम और शर्तें', account: 'खाता सेटिंग्स', signOut: 'साइन आउट', delete: 'खाता हटाएँ',
+    share: 'ऐप साझा करें', privacy: 'गोपनीयता नीति', terms: 'नियम और शर्तें', refunds: 'रद्दीकरण और रिफ़ंड', account: 'खाता सेटिंग्स', signOut: 'साइन आउट', delete: 'खाता हटाएँ',
     googleConnected: 'Google खाता जुड़ा है', emailVerified: 'ईमेल सत्यापित', noVerification: 'सत्यापन स्थिति उपलब्ध नहीं',
     notReady: 'यह खाता सुविधा अभी सेटअप नहीं है।', confirmSignOut: 'इस डिवाइस पर BookOurSpace से साइन आउट करें?', signOutError: 'साइन आउट पूरा नहीं हुआ। फिर कोशिश करें।',
-    deleteTitle: 'अपना खाता बंद करें', deleteCopy: 'बुकिंग, रिफ़ंड और ऑडिट रिकॉर्ड सुरक्षित रखने के लिए खाता बंद करने हेतु सर्वर समीक्षा आवश्यक है। यह प्रक्रिया अभी सेटअप नहीं है।',
+    deleteTitle: 'अपना खाता बंद करें', deleteCopy: 'खाता बंद करने पर सत्र रद्द होते हैं और प्रोफ़ाइल संपर्क विवरण हटते हैं। बुकिंग, भुगतान, रिफ़ंड, विवाद और ऑडिट रिकॉर्ड रखे जाते हैं।',
     close: 'प्रोफ़ाइल पर वापस', chooseLanguage: 'भाषा चुनें',
   },
 } as const;
 
-type Screen = 'profile' | 'settings' | 'delete' | 'reviews' | 'transactions' | 'privacy' | 'terms';
+type Screen = 'profile' | 'settings' | 'delete' | 'reviews' | 'transactions' | 'privacy' | 'terms' | 'refunds';
 const languages: { code: LanguageCode; label: string }[] = [
   { code: 'en', label: 'English' }, { code: 'te', label: 'తెలుగు' }, { code: 'hi', label: 'हिन्दी' },
 ];
@@ -209,7 +210,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <div className="mx-auto max-w-lg rounded-3xl border border-rose-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600"><Trash2 /></div>
         <h2 id="delete-account-title" className="text-xl font-extrabold text-slate-900">{t.deleteTitle}</h2>
-        <p className="mt-3 text-sm leading-6 text-slate-600">Closing your account revokes active sessions and removes profile contact details. Booking, payment, refund, dispute and audit records are retained for operational and legal records.</p>
+        <p className="mt-3 text-sm leading-6 text-slate-600">{t.deleteCopy} Web copy: <a className="text-indigo-800 underline" href="/account-deletion">/account-deletion</a>.</p>
         <label className="mt-4 block text-sm font-semibold">Type CLOSE to confirm<input value={closureConfirmation} onChange={(event) => setClosureConfirmation(event.target.value)} autoCapitalize="characters" className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 px-3" /></label>
         <button type="button" disabled={closingAccount || closureConfirmation !== 'CLOSE'} onClick={async () => { setClosingAccount(true); setError(''); try { const ok = await onRequestAccountClosure(); if (!ok) setError('Account closure could not be completed. Reauthenticate and try again.'); } catch { setError('Account closure could not be completed. Reauthenticate and try again.'); } finally { setClosingAccount(false); } }} className="mt-4 min-h-12 w-full rounded-xl bg-rose-700 px-4 font-bold text-white disabled:opacity-50">{closingAccount ? 'Closing account…' : 'Close account'}</button>
         {error && <FormStatus tone="error">{error}</FormStatus>}
@@ -272,22 +273,34 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         {row(<Globe2 className="h-5 w-5" />, t.share, shareApp)}
         {row(<ShieldCheck className="h-5 w-5" />, t.privacy, () => setScreen('privacy'))}
         {row(<ShieldCheck className="h-5 w-5" />, t.terms, () => setScreen('terms'))}
+        {row(<ShieldCheck className="h-5 w-5" />, t.refunds, () => setScreen('refunds'))}
         {row(<Settings className="h-5 w-5" />, t.account, () => user ? setScreen('edit') : onSignIn())}
         {error && <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700" role="status">{error}</p>}
       </div>
     </section>
   );
 
-  if (screen === 'privacy' || screen === 'terms') return (
+  if (screen === 'privacy' || screen === 'terms' || screen === 'refunds') {
+    const documentId = screen === 'privacy' ? 'privacy' : screen === 'terms' ? 'terms' : 'refund-policy';
+    const document = legalDocument(documentId);
+    return (
     <section className="min-h-full p-4 sm:p-6" aria-labelledby="profile-legal-title">
       <button className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-semibold text-indigo-800 hover:bg-indigo-50" onClick={() => setScreen('settings')}><ArrowLeft className="h-4 w-4" />{t.close}</button>
       <article className="mx-auto max-w-lg space-y-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 id="profile-legal-title" className="text-lg font-extrabold">{screen === 'privacy' ? t.privacy : t.terms}</h2>
-        <p className="text-sm leading-6 text-slate-700">Official BookOurSpace {screen === 'privacy' ? 'privacy notice' : 'terms'} are being prepared for publication.</p>
-        <p className="text-sm leading-6 text-slate-600">This local page shell will show the approved content when it is supplied. For current questions, contact support@bookourspace.in.</p>
+        <h2 id="profile-legal-title" className="text-lg font-extrabold">{screen === 'privacy' ? t.privacy : screen === 'terms' ? t.terms : t.refunds}</h2>
+        {document.sections.map((section) => (
+          <div key={section.heading}>
+            <h3 className="text-sm font-bold text-slate-900">{section.heading}</h3>
+            {section.paragraphs.map((paragraph) => (
+              <p key={paragraph.slice(0, 48)} className="mt-1 text-sm leading-6 text-slate-700">{paragraph}</p>
+            ))}
+          </div>
+        ))}
+        <p className="text-sm leading-6 text-slate-600">Public copies: <a className="text-indigo-800 underline" href={document.path}>{document.path}</a>, <a className="text-indigo-800 underline" href="/privacy">/privacy</a>, <a className="text-indigo-800 underline" href="/terms">/terms</a>, and <a className="text-indigo-800 underline" href="/account-deletion">/account-deletion</a>.</p>
       </article>
     </section>
-  );
+    );
+  }
 
   return (
     <section className="min-h-full bg-slate-50 px-4 pb-8 pt-4 text-slate-900 sm:pt-6" aria-labelledby="profile-title">

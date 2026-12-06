@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -19,6 +19,7 @@ import {
 import type { MarketplaceListing } from '../types/marketplace';
 import SafeImage from './SafeImage';
 import { BOS_CALL_HREF, whatsappHref } from '../lib/contactNumbers';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface VenueDetailModalProps {
   listing: MarketplaceListing;
@@ -43,6 +44,10 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
   const [imgIdx, setImgIdx] = useState(0);
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Every other overlay in the app is a keyboard-modal dialog: focus moves in,
+  // Tab stays inside, Escape closes, and focus returns to the venue row.
+  useDialogFocus(true, onClose, panelRef);
 
   const images = listing.images.filter((image) => typeof image === 'string' && image.trim().length > 0);
   const capacity = field(listing, 'capacity') || field(listing, 'seatingCapacity');
@@ -94,7 +99,14 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
     ));
 
   return (
-    <div className="fixed inset-0 z-[95] overflow-y-auto bg-[#faf9ff]" role="dialog" aria-modal="true" aria-labelledby="venue-detail-title">
+    <div
+      ref={panelRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-[95] overflow-y-auto bg-[#faf9ff]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="venue-detail-title"
+    >
       <div className="mx-auto w-full max-w-4xl pb-28">
         {/* Gallery */}
         <div className="relative">

@@ -129,6 +129,26 @@
   }
 }
 
+/* iOS Safari zooms the whole page when a focused form control renders below
+   16px, leaving phones and touch tablets panned sideways mid-form. Scope the
+   floor to narrow viewports and touch pointers so desktop typography
+   decisions stay as designed. */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* Keep the full mobile action set visible without squeezing the brand row. */
 @media (max-width: 520px) {
   .bos-brand-actions-row {
