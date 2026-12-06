@@ -24,12 +24,16 @@ const projects: Array<{ name: string; use: { browserName: 'chromium' | 'firefox'
 if (engineInstalled(firefox)) projects.push({ name: 'firefox', use: { browserName: 'firefox' } });
 if (engineInstalled(webkit)) projects.push({ name: 'webkit', use: { browserName: 'webkit' } });
 
-// Keep Playwright away from the user's normal dev server, which commonly uses
-// 4517. The isolated webServer below starts a local-only app on this port.
-const localWebPort = process.env.BOS_PLAYWRIGHT_PORT || '4547';
+// Keep Playwright away from the user's normal dev server (often 3000/4517) and
+// from sibling worktrees that already bind 4547. The isolated webServer below
+// starts a local-only app on this port.
+const localWebPort = process.env.BOS_PLAYWRIGHT_PORT || '47547';
 const localViteCacheDir = process.env.BOS_VITE_CACHE_DIR || `/tmp/bookourspace-react-vite-${localWebPort}`;
 const localDbPort = process.env.BOS_PLAYWRIGHT_DB_PORT || String(Number(localWebPort) + 10_000);
 const localDbDataDir = process.env.BOS_PLAYWRIGHT_DB_DATA_DIR || `/tmp/bookourspace-playwright-db-${localWebPort}`;
+// Keep trace ZIPs and cleanup state isolated when two local browser runs share
+// this checkout. CI can still provide a stable artifact directory explicitly.
+const defaultOutputDir = process.env.CI ? 'test-results' : `test-results-${process.pid}`;
 const defaultBaseURL = `http://127.0.0.1:${localWebPort}`;
 const externalBaseURL = process.env.E2E_BASE_URL;
 const aiStudioPreview = process.env.BOS_E2E_AI_STUDIO === '1';
@@ -44,7 +48,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 1,
-  outputDir: process.env.BOS_PLAYWRIGHT_OUTPUT_DIR || 'test-results',
+  outputDir: process.env.BOS_PLAYWRIGHT_OUTPUT_DIR || defaultOutputDir,
   reporter: [['list']],
   use: {
     baseURL: externalBaseURL || defaultBaseURL,
@@ -71,7 +75,7 @@ export default defineConfig({
     command: 'npm run dev:local',
     url: defaultBaseURL,
     reuseExistingServer: false,
-    timeout: 120_000,
+    timeout: 300_000,
     env: {
       ...(process.env.BOS_DEV_DB_DATA_DIR ? { BOS_DEV_DB_DATA_DIR: process.env.BOS_DEV_DB_DATA_DIR } : {}),
       ...(process.env.BOS_DEV_DB_PORT ? { BOS_DEV_DB_PORT: process.env.BOS_DEV_DB_PORT } : {}),
@@ -90,6 +94,8 @@ export default defineConfig({
       // Vite still serves the current modules; only its websocket reload path
       // is disabled for the lifetime of this isolated test server.
       DISABLE_HMR: 'true',
+      BOS_LOCAL_DEV_AUTH: '1',
+      VITE_BOS_LOCAL_DEV_AUTH: '1',
       // Tests only inspect the Mumbai OAuth URL; they never authenticate. Use
       // a synthetic public key and explicitly target Mumbai so accidental
       // .env credentials cannot be inherited. OAuth tests intercept the auth

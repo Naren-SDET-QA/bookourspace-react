@@ -5,7 +5,7 @@ const ADMIN_CONSOLE = 'BookOurSpace Super Admin Console';
 
 async function openApp(page: import('@playwright/test').Page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#root > *')).toBeAttached({ timeout: 30_000 });
+  await expect(page.locator('#bos-main-content')).toBeAttached({ timeout: 30_000 });
 }
 
 test.describe('Google-only session and role boundaries', () => {

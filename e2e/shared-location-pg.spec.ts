@@ -11,7 +11,7 @@ test('shared selected city reaches the PG Style 3 page', async ({ page }) => {
     }));
   });
 
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   const header = page.getByTestId('universal-marketplace-header');
   const sharedLocation = header.locator('button[aria-label="Select city or locality"]');
   await expect(sharedLocation).toContainText('Mumbai');
@@ -39,7 +39,7 @@ test('India location picker ranks names, aliases and PIN across modules', async 
         : [];
     await route.fulfill({ json: { ok: true, locations, nextOffset: null } });
   });
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Select city or locality' }).click();
   const dialog = page.getByRole('dialog', { name: 'Select your location' });
   await expect(dialog).toBeVisible();
@@ -72,7 +72,7 @@ test('mobile location picker stays bounded and loads a server page on demand', a
     locations: [{ id: 3, name: 'Madhapur', state: 'Telangana', district: 'Hyderabad', stateCode: 'TG', type: 'town', lat: 17.4483, lng: 78.3915, aliases: [], label: 'Madhapur, Hyderabad, Telangana', source: 'directory' }],
     nextOffset: null,
   } }));
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   const header = page.getByTestId('universal-marketplace-header');
   const trigger = header.getByRole('button', { name: 'Select city or locality' });
   await trigger.click();
@@ -96,7 +96,7 @@ test('external location selection stays ephemeral and shows Google Maps attribut
   await page.route('**/api/locations/external/resolve', (route) => route.fulfill({ headers: { 'Cache-Control': 'no-store' }, json: {
     ok: true, location: { city: 'Rare Town', area: 'Rare Town', state: 'Telangana', label: 'Rare Town, Telangana, India', lat: 17.4, lng: 78.4, placeId: 'ChIJTestPlace_01', source: 'external' },
   } }));
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Select city or locality' }).click();
   const dialog = page.getByRole('dialog', { name: 'Select your location' });
   await dialog.getByLabel('Search city, area, PIN or village').fill('Rare Town');

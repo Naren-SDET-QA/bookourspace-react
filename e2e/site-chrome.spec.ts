@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.describe('site chrome', () => {
   test('skip link, search, dark mode, cookie banner, help and FAQ are present', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('a.bos-skip-link', { hasText: 'Skip to content' })).toHaveCount(1);
     await expect(page.getByTestId('universal-marketplace-header')).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('#bos-site-search')).toBeVisible();
@@ -36,7 +36,7 @@ test.describe('site chrome', () => {
 
   test('mobile menu opens from the header hamburger', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('universal-marketplace-header')).toBeVisible({ timeout: 20_000 });
     await page.getByTitle('Open All Sections & Quick Menu').click();
     await expect(page.locator('#bos-mobile-menu')).toBeVisible();

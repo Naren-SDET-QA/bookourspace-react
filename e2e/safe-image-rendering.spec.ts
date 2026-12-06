@@ -127,7 +127,10 @@ test('Google AI Studio-style preview signs real venue media in the Halls shell',
   await page.goto('/#venues', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Open All Sections & Quick Menu' }).waitFor({ timeout: 30_000 });
   await expect(page.getByRole('heading', { name: /All Venues & Halls/ })).toBeVisible({ timeout: 30_000 });
-  const agendaImages = page.locator('article img[data-safe-image]');
+  // The venues section is locked to the agenda presentation, so the signed
+  // photo must appear in the agenda rows rather than a retired card grid.
+  await expect(page.getByRole('heading', { name: 'Venue agenda', exact: true })).toBeVisible();
+  const agendaImages = page.locator('section[aria-label="Venues agenda"] article img[data-safe-image]');
   await expect(agendaImages.first()).toBeVisible();
   await agendaImages.first().scrollIntoViewIfNeeded();
   expect(signedRequests, 'AI Studio preview must request a signed Storage URL').toBeGreaterThan(0);
@@ -138,7 +141,8 @@ test('Google AI Studio-style preview signs real venue media in the Halls shell',
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Open All Sections & Quick Menu' }).waitFor({ timeout: 30_000 });
   await expect(page.getByRole('heading', { name: /All Venues & Halls/ })).toBeVisible({ timeout: 30_000 });
-  const reloadedAgendaImage = page.locator('article img[data-safe-image]').first();
+  await expect(page.getByRole('heading', { name: 'Venue agenda', exact: true })).toBeVisible();
+  const reloadedAgendaImage = page.locator('section[aria-label="Venues agenda"] article img[data-safe-image]').first();
   await expect(reloadedAgendaImage).toBeVisible();
   await reloadedAgendaImage.scrollIntoViewIfNeeded();
   await expect.poll(() => signedRequests, {
@@ -171,7 +175,7 @@ test('AI Studio preview decodes a re-signed Storage photo at natural size', asyn
     contentType: 'application/json',
     body: '[]',
   }));
-  await page.route('**/api/marketplace/listings', (route) => route.fulfill({
+  await page.route('**/api/marketplace/listings**', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
     body: JSON.stringify({
@@ -193,11 +197,17 @@ test('AI Studio preview decodes a re-signed Storage photo at natural size', asyn
       }],
     }),
   }));
-  await page.addInitScript(() => {
-    window.localStorage.setItem('bos_section_style_prefs_v1', JSON.stringify({ venues: 'agenda' }));
-  });
-  await page.goto('/#venues', { waitUntil: 'domcontentloaded' });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Open All Sections & Quick Menu' }).waitFor({ timeout: 30_000 });
+  // Set the hash after the shell is live: a hash present at first paint can be
+  // read before the section router subscribes, which leaves the home screen up.
+  await page.evaluate(() => {
+    window.location.hash = '#venues';
+  });
+  await expect(page.getByRole('heading', { name: /All Venues & Halls/ })).toBeVisible({ timeout: 30_000 });
+  // The venues section is locked to the agenda presentation; the re-signed
+  // Storage photo must decode inside those rows.
+  await expect(page.getByRole('heading', { name: 'Venue agenda', exact: true })).toBeVisible({ timeout: 30_000 });
   const image = page.locator('section[aria-label="Venues agenda"] img[data-safe-image]').first();
   await image.scrollIntoViewIfNeeded();
   await expect(image).toHaveAttribute('src', /\/storage\/v1\/object\/sign\/mock\/ai-studio-real\.jpg$/);

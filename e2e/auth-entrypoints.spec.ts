@@ -16,7 +16,7 @@ async function delayAppBootstrap(page: import('@playwright/test').Page, ms = 120
 
 async function openApp(page: import('@playwright/test').Page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#root > *')).toBeAttached({ timeout: 30_000 });
+  await expect(page.locator('#bos-main-content')).toBeAttached({ timeout: 30_000 });
 }
 
 test.describe('signed-out Google sign-in entry points', () => {
@@ -209,7 +209,7 @@ test.describe('signed-out Google sign-in entry points', () => {
 
   test('a verified OAuth result restores the selected module destination', async ({ page }) => {
     await page.goto('/#services', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('#root > *')).toBeAttached({ timeout: 30_000 });
+    await expect(page.locator('#bos-main-content')).toBeAttached({ timeout: 30_000 });
     await page.getByRole('button', { name: 'Open All Sections & Quick Menu' }).click();
     await page.getByRole('button', { name: 'Sign In', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Sign In with Google' })).toBeVisible();

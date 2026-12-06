@@ -19,8 +19,12 @@ test('shared media manager previews inspected files and fails closed without sto
       fetch('/src/components/UniversalMediaManager.tsx').then((response) => response.text()),
       fetch('/src/main.tsx').then((response) => response.text()),
     ]);
-    const reactUrl = managerSource.match(/from\s+["']([^"']*\/(?:node_modules\/\.vite|@fs[^"']*)\/deps\/react\.js\?v=[^"']+)["']/)?.[1];
-    const reactDomUrl = mainSource.match(/from\s+["']([^"']*\/(?:node_modules\/\.vite|@fs[^"']*)\/deps\/react-dom_client\.js\?v=[^"']+)["']/)?.[1];
+    // Vite's isolated local cache is intentionally configurable in the
+    // Playwright harness; accept both the default node_modules cache and the
+    // repo-local `.local/vite-cache-*` path without hard-coding a production
+    // asset location.
+    const reactUrl = managerSource.match(/from\s+["']([^"']*\/deps\/react\.js\?v=[^"']+)["']/)?.[1];
+    const reactDomUrl = mainSource.match(/from\s+["']([^"']*\/deps\/react-dom_client\.js\?v=[^"']+)["']/)?.[1];
     if (!reactUrl || !reactDomUrl) throw new Error('The app React runtime was not loaded.');
     const load = (modulePath: string): Promise<any> => new Function('url', 'return import(url)')(modulePath);
     const [reactModule, reactDomModule, managerModule] = await Promise.all([
