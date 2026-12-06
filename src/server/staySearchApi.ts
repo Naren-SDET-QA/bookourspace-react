@@ -398,6 +398,29 @@ export function registerStaySearchApi(app: express.Express, deps: StaySearchApiD
     }
     try {
       const rows = await withActor(async (client) => {
+        const demoClause = allowDemoBooking ? '' : "and coalesce(l.payload->>'demo','false') <> 'true'";
+        const bookable = await client.query(
+          `select exists (
+             select 1
+               from public.stay_properties p
+               join public.listings l on l.id = p.listing_id
+               join public.public_provider_profile_projection host
+                 on host.id = p.owner_user_id and host.verified is true
+              where p.listing_id = $1
+                and p.is_active
+                and l.status = 'active'
+                and l.is_verified is true
+                and l.verified_by is not null
+                ${demoClause}
+                and l.payload->>'stayLifecycle' = 'approved'
+           ) as ok`,
+          [listingId],
+        );
+        if (bookable.rows[0]?.ok !== true) {
+          const missing = new Error('LISTING_NOT_FOUND');
+          (missing as { code?: string }).code = 'P0002';
+          throw missing;
+        }
         const result = await client.query(
           `select night, free_units, total_units, min_price_paise
              from public.stay_night_calendar($1, $2::date, $3::date)`,
@@ -430,8 +453,21 @@ export function registerStaySearchApi(app: express.Express, deps: StaySearchApiD
     const limit = Math.min(24, Math.max(1, Number(req.query.limit) || 8));
     try {
       const payload = await withActor(async (client) => {
+        const demoClause = allowDemoBooking ? '' : "and coalesce(l.payload->>'demo','false') <> 'true'";
         const listing = await client.query(
-          `select id from public.listings where id = $1 and status = 'active' limit 1`,
+          `select l.id
+             from public.stay_properties p
+             join public.listings l on l.id = p.listing_id
+             join public.public_provider_profile_projection host
+               on host.id = p.owner_user_id and host.verified is true
+            where p.listing_id = $1
+              and p.is_active
+              and l.status = 'active'
+              and l.is_verified is true
+              and l.verified_by is not null
+              ${demoClause}
+              and l.payload->>'stayLifecycle' = 'approved'
+            limit 1`,
           [listingId],
         );
         if (listing.rowCount === 0) return { missing: true as const };

@@ -30,6 +30,13 @@ export function createDistributedApiRateLimitMiddleware(options: DistributedRate
   return async function distributedApiRateLimit(req: Request, res: Response, next: NextFunction) {
     if (!options.enabled || !req.path.startsWith('/api/')) return next();
     if (['OPTIONS', 'HEAD'].includes(req.method.toUpperCase())) return next();
+    // Probe paths must stay reachable when the limiter or its table is down.
+    if (
+      req.path === '/api/health'
+      || req.path === '/api/ready'
+      || req.path === '/api/live'
+      || req.path === '/api/health/live'
+    ) return next();
 
     if (!options.pool || options.hmacSecret.length < 32) {
       res.setHeader('Cache-Control', 'no-store');

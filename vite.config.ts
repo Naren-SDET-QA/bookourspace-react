@@ -17,6 +17,10 @@ export default defineConfig(() => {
     || path.join(process.cwd(), '.local', `vite-cache-${process.env.PORT || '3000'}`);
   return {
     plugins: [react(), tailwindcss()],
+    // Keep the isolated local preview isolated on both the Express server and
+    // Vite's client-side import.meta.env loader. Vite otherwise reads .env files
+    // independently of the Express dotenv guard.
+    envDir: process.env.BOS_DISABLE_ENV_FILE_LOADING === '1' ? false : undefined,
     // Isolate Playwright's optimized dependency cache from the user's regular
     // dev server so concurrent Vite processes cannot invalidate each other's
     // `/node_modules/.vite/deps/*` imports.

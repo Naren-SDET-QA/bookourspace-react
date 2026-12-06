@@ -78,6 +78,35 @@ test('Super Admin session is issued from verified identity without reading the J
   assert.equal((await response.json()).sessionToken, 'super-admin-signed-token');
 });
 
+test('Super Admin overview does not claim a verified HMAC chain when the JSON store is unavailable', async () => {
+  const response = await fetch(`${baseUrl}/api/super-admin/overview`, {
+    headers: { 'x-supabase-access-token': 'verified-google-access-token' },
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.storeAvailable, false);
+  assert.equal(body.stats.auditLogs.chainValid, false);
+  assert.equal(body.stats.auditLogs.chainStatus, 'empty');
+  assert.equal(body.auditIntegrity.chainValid, false);
+  assert.equal(body.auditIntegrity.valid, false);
+  assert.equal(body.auditIntegrity.chainStatus, 'empty');
+  assert.match(body.auditIntegrity.message, /unavailable|no cryptographic/i);
+});
+
+test('audit-chain verify reports an empty ledger instead of a passing HMAC check', async () => {
+  const response = await fetch(`${baseUrl}/api/super-admin/audit-logs/verify`, {
+    headers: { 'x-supabase-access-token': 'verified-google-access-token' },
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.chainValid, false);
+  assert.equal(body.valid, false);
+  assert.equal(body.chainStatus, 'empty');
+  assert.equal(body.latestChainHash, 'NO_AUDIT_RECORDS');
+});
+
 test('Super Admin user action completes when the JSON mirror is unavailable', async () => {
   const response = await fetch(`${baseUrl}/api/super-admin/users/action`, {
     method: 'POST',

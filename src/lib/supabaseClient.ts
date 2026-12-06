@@ -1021,15 +1021,40 @@ async function buildAdminAuthorityHeaders(): Promise<Record<string, string>> {
 }
 
 export async function fetchServerAdminUsers(): Promise<AuthoritativeGoogleUser[] | null> {
+  const result = await fetchServerAdminUsersResult();
+  return result.ok ? result.users : null;
+}
+
+export interface ServerAdminUsersResult {
+  ok: boolean;
+  users: AuthoritativeGoogleUser[];
+  httpStatus: number;
+  message?: string;
+}
+
+function isAuthoritativeGoogleUser(value: unknown): value is AuthoritativeGoogleUser {
+  const user = value as Partial<AuthoritativeGoogleUser> | null;
+  return Boolean(
+    user && typeof user.id === 'string' && typeof user.name === 'string' &&
+      typeof user.email === 'string' && ['customer', 'provider', 'admin'].includes(String(user.role)) &&
+      ['active', 'suspended', 'blocked', 'pending_verification'].includes(String(user.status)) &&
+      typeof user.verified === 'boolean',
+  );
+}
+
+export async function fetchServerAdminUsersResult(): Promise<ServerAdminUsersResult> {
   try {
     const resp = await fetch('/api/admin/users', {
       headers: await buildAdminAuthorityHeaders(),
     });
-    if (!resp.ok) return null;
-    const data = await resp.json();
-    return Array.isArray(data.users) ? data.users : null;
-  } catch {
-    return null;
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) return { ok: false, users: [], httpStatus: resp.status, message: data.message || data.error };
+    if (!Array.isArray(data.users) || !data.users.every(isAuthoritativeGoogleUser)) {
+      return { ok: false, users: [], httpStatus: 502, message: 'The server returned an invalid user directory.' };
+    }
+    return { ok: true, users: data.users, httpStatus: resp.status };
+  } catch (error: any) {
+    return { ok: false, users: [], httpStatus: 0, message: error?.message || 'Network error while loading users.' };
   }
 }
 
@@ -1047,7 +1072,7 @@ export async function createServerAdminUser(payload: {
       body: JSON.stringify(payload),
     });
     const data = await resp.json();
-    return { ok: resp.ok && Boolean(data.ok), user: data.user, message: data.message };
+    return { ok: resp.ok && data.ok === true && isAuthoritativeGoogleUser(data.user), user: data.user, message: data.message || data.error };
   } catch (err: any) {
     return { ok: false, message: err?.message || 'Failed to create user.' };
   }
@@ -1065,7 +1090,7 @@ export async function updateServerAdminUserStatus(
       body: JSON.stringify({ status, reason }),
     });
     const data = await resp.json();
-    return { ok: resp.ok && Boolean(data.ok), user: data.user, message: data.message };
+    return { ok: resp.ok && data.ok === true && isAuthoritativeGoogleUser(data.user), user: data.user, message: data.message || data.error };
   } catch (err: any) {
     return { ok: false, message: err?.message || 'Failed to update user status.' };
   }
@@ -1083,7 +1108,7 @@ export async function updateServerAdminUserRole(
       body: JSON.stringify({ role, reason }),
     });
     const data = await resp.json();
-    return { ok: resp.ok && Boolean(data.ok), user: data.user, message: data.message };
+    return { ok: resp.ok && data.ok === true && isAuthoritativeGoogleUser(data.user), user: data.user, message: data.message || data.error };
   } catch (err: any) {
     return { ok: false, message: err?.message || 'Failed to update user role.' };
   }

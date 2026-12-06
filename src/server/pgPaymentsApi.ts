@@ -95,6 +95,24 @@ function razorpayConfigured(env: NodeJS.ProcessEnv): boolean {
   return Boolean(String(env.RAZORPAY_KEY_ID || '').trim() && String(env.RAZORPAY_KEY_SECRET || '').trim());
 }
 
+function razorpayWebhookConfigured(env: NodeJS.ProcessEnv): boolean {
+  return String(env.RAZORPAY_WEBHOOK_SECRET || '').trim().length >= 16;
+}
+
+function razorpayIsTestKey(env: NodeJS.ProcessEnv): boolean {
+  return String(env.RAZORPAY_KEY_ID || '').trim().startsWith('rzp_test_');
+}
+
+/** Live keys require a webhook secret so capture is not browser-callback-only. */
+export function pgRazorpayReady(env: NodeJS.ProcessEnv): boolean {
+  if (!razorpayConfigured(env)) return false;
+  // Test keys are non-production credentials. Provider preflight already
+  // refuses them; runtime readiness must too, or production could attempt
+  // checkout against the test gateway.
+  if (razorpayIsTestKey(env)) return env.NODE_ENV !== 'production';
+  return sandboxEnabled(env) || razorpayWebhookConfigured(env);
+}
+
 /**
  * Creates the Razorpay (Test Mode) order for a PG reservation.
  *
@@ -157,7 +175,7 @@ export function registerPgPaymentsApi(app: express.Express, dependencies: PgPaym
       settlementVerification: sandbox ? 'signed_provider_event' : 'unavailable',
       // Razorpay is offered only when it is both configured and able to be
       // reconciled. Without a signed settlement path it stays disabled.
-      razorpay: razorpay && sandbox,
+      razorpay: razorpay && (sandbox || razorpayWebhookConfigured(env)),
       razorpayConfigured: razorpay,
     });
   });
@@ -175,6 +193,9 @@ export function registerPgPaymentsApi(app: express.Express, dependencies: PgPaym
       if (paymentMode === 'razorpay') {
         if (!razorpayConfigured(env)) {
           return response.status(503).json({ ok: false, error: 'RAZORPAY_NOT_CONFIGURED' });
+        }
+        if (!pgRazorpayReady(env)) {
+          return response.status(503).json({ ok: false, error: 'RAZORPAY_WEBHOOK_NOT_CONFIGURED' });
         }
         // The order amount is read from the reservation in PostgreSQL. The
         // browser never supplies it.

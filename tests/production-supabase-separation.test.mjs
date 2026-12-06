@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { test } from 'node:test';
 import {
@@ -9,113 +10,101 @@ import {
   PRODUCTION_SUPABASE_PROJECT_ID_VAR,
 } from '../src/server/supabaseProductionGuard.ts';
 
-const DEV_REF = 'obkfgxjzlscungkhbyvq';
-const PROD_REF = 'productionreferenc01';
+// Owner decision 2026-12-03: one Supabase project serves both environments.
+const SHARED_REF = 'obkfgxjzlscungkhbyvq';
+const LEGACY_REF = 'ezrxykyocgbolpaebnqx';
+const RETIRED_REF = 'sfoizxarbljhldmkgsma';
+const OTHER_REF = 'productionreferenc01';
 
 const productionEnvironment = (overrides = {}) => ({
   NODE_ENV: 'production',
-  [PRODUCTION_SUPABASE_PROJECT_ID_VAR]: PROD_REF,
-  SUPABASE_PROJECT_ID: PROD_REF,
-  SUPABASE_URL: `https://${PROD_REF}.supabase.co`,
-  VITE_SUPABASE_PROJECT_ID: PROD_REF,
-  VITE_SUPABASE_URL: `https://${PROD_REF}.supabase.co`,
+  [PRODUCTION_SUPABASE_PROJECT_ID_VAR]: SHARED_REF,
+  SUPABASE_PROJECT_ID: SHARED_REF,
+  SUPABASE_URL: `https://${SHARED_REF}.supabase.co`,
+  VITE_SUPABASE_PROJECT_ID: SHARED_REF,
+  VITE_SUPABASE_URL: `https://${SHARED_REF}.supabase.co`,
   ...overrides,
 });
 
-test('the designated development projects are recognised as development', () => {
+test('the shared project is production, and only legacy refs are development', () => {
+  assert.equal(isDevelopmentSupabaseProjectRef(SHARED_REF), false);
   for (const ref of DEVELOPMENT_SUPABASE_PROJECT_REFS) {
-    assert.equal(isDevelopmentSupabaseProjectRef(ref), true);
-    assert.equal(isDevelopmentSupabaseProjectRef(` ${ref.toUpperCase()} `), true);
+    assert.equal(isDevelopmentSupabaseProjectRef(ref), true, ref);
   }
-  assert.equal(isDevelopmentSupabaseProjectRef(PROD_REF), false);
+  assert.deepEqual([...DEVELOPMENT_SUPABASE_PROJECT_REFS].sort(), [LEGACY_REF, RETIRED_REF].sort());
   assert.equal(isDevelopmentSupabaseProjectRef(''), false);
 });
 
-test('development and test environments are unaffected by the production guard', () => {
+test('non-production environments are unaffected by the guard', () => {
   assert.doesNotThrow(() =>
     assertProductionSupabaseEnvironment({
       NODE_ENV: 'development',
-      VITE_SUPABASE_PROJECT_ID: DEV_REF,
-      VITE_SUPABASE_URL: `https://${DEV_REF}.supabase.co`,
-      VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: DEV_REF,
+      VITE_SUPABASE_PROJECT_ID: SHARED_REF,
+      VITE_SUPABASE_URL: `https://${SHARED_REF}.supabase.co`,
+      VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: SHARED_REF,
     }),
   );
   assert.equal(assertProductionSupabaseEnvironment({ NODE_ENV: 'test' }).projectId, '');
 });
 
-test('production fails closed without an explicit production project reference', () => {
+test('production fails closed without an explicit project reference', () => {
+  assert.throws(() => assertProductionSupabaseEnvironment({ NODE_ENV: 'production' }), /PRODUCTION_SUPABASE_PROJECT_ID_REQUIRED/);
   assert.throws(
-    () => assertProductionSupabaseEnvironment({ NODE_ENV: 'production' }),
-    /PRODUCTION_SUPABASE_PROJECT_ID_REQUIRED/,
-  );
-  assert.throws(
-    () =>
-      assertProductionSupabaseEnvironment({
-        NODE_ENV: 'production',
-        SUPABASE_PROJECT_ID: PROD_REF,
-        SUPABASE_URL: `https://${PROD_REF}.supabase.co`,
-      }),
+    () => assertProductionSupabaseEnvironment({ NODE_ENV: 'production', SUPABASE_PROJECT_ID: SHARED_REF }),
     /PRODUCTION_SUPABASE_PROJECT_ID_REQUIRED/,
   );
 });
 
-test('production refuses the development project declared as its target', () => {
-  assert.throws(
-    () =>
-      assertProductionSupabaseEnvironment(
-        productionEnvironment({
-          [PRODUCTION_SUPABASE_PROJECT_ID_VAR]: DEV_REF,
-          SUPABASE_PROJECT_ID: DEV_REF,
-          SUPABASE_URL: `https://${DEV_REF}.supabase.co`,
-          VITE_SUPABASE_PROJECT_ID: DEV_REF,
-          VITE_SUPABASE_URL: `https://${DEV_REF}.supabase.co`,
-        }),
-      ),
-    /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT:obkfgxjzlscungkhbyvq/,
+test('production accepts the shared project even when it is also designated development', () => {
+  const target = assertProductionSupabaseEnvironment(
+    productionEnvironment({
+      // Shared architecture: the same project is named for both environments.
+      VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: SHARED_REF,
+      BOS_DEVELOPMENT_DATABASE_PROJECT_ID: SHARED_REF,
+    }),
   );
+  assert.equal(target.projectId, SHARED_REF);
 });
 
-test('production refuses a development project reference in any single variable', () => {
-  for (const variable of ['SUPABASE_PROJECT_ID', 'VITE_SUPABASE_PROJECT_ID']) {
-    assert.throws(
-      () => assertProductionSupabaseEnvironment(productionEnvironment({ [variable]: DEV_REF })),
-      /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT/,
-      `${variable} must not name the development project`,
-    );
-  }
-  for (const variable of ['SUPABASE_URL', 'VITE_SUPABASE_URL']) {
+test('production refuses legacy and retired development projects in every variable', () => {
+  for (const ref of [LEGACY_REF, RETIRED_REF]) {
+    for (const variable of ['SUPABASE_PROJECT_ID', 'VITE_SUPABASE_PROJECT_ID']) {
+      assert.throws(
+        () => assertProductionSupabaseEnvironment(productionEnvironment({ [variable]: ref })),
+        /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT/,
+        `${variable} must not name ${ref}`,
+      );
+    }
+    for (const variable of ['SUPABASE_URL', 'VITE_SUPABASE_URL']) {
+      assert.throws(
+        () => assertProductionSupabaseEnvironment(productionEnvironment({ [variable]: `https://${ref}.supabase.co` })),
+        /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT/,
+        `${variable} must not point at ${ref}`,
+      );
+    }
     assert.throws(
       () =>
-        assertProductionSupabaseEnvironment(
-          productionEnvironment({ [variable]: `https://${DEV_REF}.supabase.co` }),
-        ),
+        assertProductionSupabaseEnvironment({
+          ...productionEnvironment(),
+          [PRODUCTION_SUPABASE_PROJECT_ID_VAR]: ref,
+          SUPABASE_PROJECT_ID: ref,
+          SUPABASE_URL: `https://${ref}.supabase.co`,
+          VITE_SUPABASE_PROJECT_ID: ref,
+          VITE_SUPABASE_URL: `https://${ref}.supabase.co`,
+        }),
       /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT/,
-      `${variable} must not point at the development project`,
     );
   }
 });
 
-test('production refuses a target also designated for development in the same process', () => {
+test('production refuses disagreeing Supabase variables and invalid refs', () => {
   assert.throws(
-    () =>
-      assertProductionSupabaseEnvironment(
-        productionEnvironment({ VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: PROD_REF }),
-      ),
-    /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT:productionreferenc01/,
-  );
-});
-
-test('production refuses disagreeing Supabase variables', () => {
-  assert.throws(
-    () => assertProductionSupabaseEnvironment(productionEnvironment({ SUPABASE_PROJECT_ID: 'otherprojectref0001' })),
-    /PRODUCTION_SUPABASE_PROJECT_ID_CONFLICT:SUPABASE_PROJECT_ID=otherprojectref0001/,
+    () => assertProductionSupabaseEnvironment(productionEnvironment({ SUPABASE_PROJECT_ID: OTHER_REF })),
+    /PRODUCTION_SUPABASE_PROJECT_ID_CONFLICT:SUPABASE_PROJECT_ID=productionreferenc01/,
   );
   assert.throws(
-    () =>
-      assertProductionSupabaseEnvironment(
-        productionEnvironment({ VITE_SUPABASE_URL: 'https://otherprojectref0001.supabase.co' }),
-      ),
-    /PRODUCTION_SUPABASE_PROJECT_ID_CONFLICT:VITE_SUPABASE_URL=otherprojectref0001/,
+    () => assertProductionSupabaseEnvironment(productionEnvironment({ VITE_SUPABASE_URL: `https://${OTHER_REF}.supabase.co` })),
+    /PRODUCTION_SUPABASE_PROJECT_ID_CONFLICT/,
   );
   assert.throws(
     () => assertProductionSupabaseEnvironment(productionEnvironment({ [PRODUCTION_SUPABASE_PROJECT_ID_VAR]: 'Bad Ref' })),
@@ -123,65 +112,57 @@ test('production refuses disagreeing Supabase variables', () => {
   );
 });
 
-test('production accepts a consistent dedicated production project', () => {
-  const target = assertProductionSupabaseEnvironment(productionEnvironment());
-  assert.equal(target.projectId, PROD_REF);
-});
-
-test('the production server invokes the Supabase separation guard before listening', async () => {
+test('the production server invokes the guard before listening', async () => {
   const source = await readFile(new URL('../server.ts', import.meta.url), 'utf8');
-  const guardIndex = source.indexOf('assertProductionSupabaseEnvironment();');
-  const listenIndex = source.indexOf('httpServer.listen(');
-  assert.notEqual(guardIndex, -1, 'production startup must call the Supabase separation guard');
-  assert.notEqual(listenIndex, -1);
-  assert.ok(guardIndex < listenIndex, 'Supabase separation guard must run before the HTTP listener');
+  const guard = source.indexOf('assertProductionSupabaseEnvironment();');
+  const listen = source.indexOf('httpServer.listen(');
+  assert.notEqual(guard, -1);
+  assert.notEqual(listen, -1);
+  assert.ok(guard < listen, 'the guard must run before the HTTP listener');
 });
 
-test('no deployment configuration names a development Supabase project', async () => {
+test('deployment configuration never names a legacy development project', async () => {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
   const deployDirectory = path.join(root, 'deploy');
-  const auditedExtensions = new Set(['.yaml', '.yml', '.example', '.md', '.sh', '.py', '.json']);
+  const extensions = new Set(['.yaml', '.yml', '.example', '.md', '.sh', '.py', '.json']);
 
   const walk = async (directory) => {
     const entries = await readdir(directory, { withFileTypes: true });
     const files = [];
     for (const entry of entries) {
-      const entryPath = path.join(directory, entry.name);
-      if (entry.isDirectory()) files.push(...(await walk(entryPath)));
-      else if (auditedExtensions.has(path.extname(entry.name))) files.push(entryPath);
+      const full = path.join(directory, entry.name);
+      if (entry.isDirectory()) files.push(...(await walk(full)));
+      else if (extensions.has(path.extname(entry.name))) files.push(full);
     }
     return files;
   };
 
   const files = await walk(deployDirectory);
-  assert.ok(files.length > 0, 'deployment configuration files were found');
+  assert.ok(files.length > 0);
 
   for (const file of files) {
     const contents = await readFile(file, 'utf8');
     for (const ref of DEVELOPMENT_SUPABASE_PROJECT_REFS) {
-      assert.equal(
-        contents.includes(ref),
-        false,
-        `${path.relative(root, file)} must not reference the development project ${ref}`,
-      );
+      assert.equal(contents.includes(ref), false, `${path.relative(root, file)} must not name the legacy project ${ref}`);
     }
   }
+
+  const validator = path.join(deployDirectory, 'cloudrun/validate-apply-substitutions.sh');
+  const rejected = spawnSync('bash', [validator], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, SUPABASE_PROJECT_ID: LEGACY_REF, APP_URL: 'https://bookourspace.example', SUPABASE_PUBLISHABLE_KEY: 'test-public-key' },
+  });
+  assert.equal(rejected.status, 2, 'the apply-time validator must reject a legacy development project');
+  assert.match(rejected.stderr, /development project/);
 });
 
-test('production deployment templates require an explicit Supabase project substitution', async () => {
+test('the production template declares the shared project explicitly', async () => {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
   const productionEnv = await readFile(path.join(root, 'deploy/env.production.example'), 'utf8');
-  assert.match(productionEnv, /^BOS_PRODUCTION_SUPABASE_PROJECT_ID=__PRODUCTION_SUPABASE_PROJECT_REF__$/m);
-  assert.match(productionEnv, /^VITE_SUPABASE_URL=https:\/\/__PRODUCTION_SUPABASE_PROJECT_REF__\.supabase\.co$/m);
-
-  const service = await readFile(path.join(root, 'deploy/cloudrun/service.yaml'), 'utf8');
-  assert.match(service, /name: SUPABASE_PROJECT_ID\s*\n\s*value: "\$\{SUPABASE_PROJECT_ID\}"/);
-  assert.match(service, /name: BOS_PRODUCTION_SUPABASE_PROJECT_ID/);
-
-  const cloudbuild = await readFile(path.join(root, 'deploy/cloudrun/cloudbuild.yaml'), 'utf8');
-  assert.match(cloudbuild, /_VITE_SUPABASE_PROJECT_ID: "REPLACE_WITH_PRODUCTION_SUPABASE_PROJECT_REF"/);
-  assert.match(cloudbuild, /Refusing to build production with a development Supabase project reference/);
-
-  const nativeBuild = await readFile(path.join(root, 'deploy/native/build-production.sh'), 'utf8');
-  assert.match(nativeBuild, /a release build must not target the development Supabase project/);
+  assert.match(productionEnv, /^BOS_PRODUCTION_SUPABASE_PROJECT_ID=obkfgxjzlscungkhbyvq$/m);
+  assert.match(productionEnv, /^VITE_SUPABASE_URL=https:\/\/obkfgxjzlscungkhbyvq\.supabase\.co$/m);
+  assert.match(productionEnv, /^SUPABASE_PROJECT_ID=obkfgxjzlscungkhbyvq$/m);
+  assert.match(productionEnv, /shared production \+ development/);
+  assert.doesNotMatch(productionEnv, /DEVELOPMENT ONLY/);
 });

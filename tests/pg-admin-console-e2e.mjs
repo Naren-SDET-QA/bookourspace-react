@@ -31,6 +31,18 @@ function session(userId, email, role) {
   return `${payload}.${signature}`;
 }
 
+function diagnosticPath(value) {
+  try { return new URL(String(value)).pathname; } catch { return '[unparseable-url]'; }
+}
+
+function diagnosticText(value) {
+  return String(value)
+    .replace(/https?:\/\/[^\s)]+/gi, '[url-redacted]')
+    .replace(/(authorization|cookie|token|session|secret|password|email|phone)\s*[:=]\s*[^,\s}]+/gi, '$1=[redacted]')
+    .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[email-redacted]')
+    .replace(/\+?\d[\d\s().-]{6,}\d/g, '[phone-redacted]');
+}
+
 const customerToken = session(customerId, 'customer@example.test', 'customer');
 const applicantToken = session(applicantId, 'customer.b@example.test', 'customer');
 const adminToken = session(adminId, 'admin@example.test', 'admin');
@@ -123,10 +135,38 @@ try {
   // Admin activates the applicant using the actual Super Admin console.
   adminContext = await contextWithSession(adminToken);
   const adminPage = await adminContext.newPage();
-  await gotoMarketplace(adminPage, '');
-  await adminPage.getByTitle('Open All Sections & Quick Menu').click();
-  await adminPage.getByRole('banner').getByRole('button', { name: 'Admin', exact: true }).click();
-  await adminPage.getByRole('heading', { name: 'BookOurSpace Admin Console' }).waitFor({ timeout: 45_000 });
+  const adminDiagnostics = { responses: [], failures: [], console: [], pageErrors: [] };
+  adminPage.on('console', (message) => {
+    if (message.type() === 'error') adminDiagnostics.console.push(diagnosticText(message.text()));
+  });
+  adminPage.on('pageerror', (error) => adminDiagnostics.pageErrors.push(diagnosticText(error.message)));
+  adminPage.on('requestfailed', (request) => {
+    if (request.url().includes('/api/')) adminDiagnostics.failures.push({ method: request.method(), path: diagnosticPath(request.url()), error: diagnosticText(request.failure()?.errorText || 'request failed') });
+  });
+  adminPage.on('response', (response) => {
+    if (response.url().includes('/api/')) adminDiagnostics.responses.push({ method: response.request().method(), path: diagnosticPath(response.url()), status: response.status() });
+  });
+  try {
+    await gotoMarketplace(adminPage, '');
+    console.log(`TRACE admin marketplace ready url=${adminPage.url()} hash=${await adminPage.evaluate(() => window.location.hash)}`);
+    const adminMe = await assertApi(adminPage, '/api/auth/me', 'GET', adminToken);
+    console.log(`TRACE admin auth status=${adminMe.status} role=${adminMe.body?.user?.role || adminMe.body?.claims?.role || 'none'}`);
+    await adminPage.getByTitle('Open All Sections & Quick Menu').click();
+    console.log(`TRACE admin quick menu opened hash=${await adminPage.evaluate(() => window.location.hash)}`);
+    await adminPage.getByRole('banner').getByRole('button', { name: 'Admin', exact: true }).click();
+    console.log(`TRACE admin role selected hash=${await adminPage.evaluate(() => window.location.hash)}`);
+    await adminPage.getByRole('heading', { name: 'BookOurSpace Admin Console' }).waitFor({ timeout: 45_000 });
+    console.log(`TRACE admin console heading ready url=${adminPage.url()}`);
+  } catch (error) {
+    const screenshotDirectory = process.env.BOS_E2E_SCREENSHOT_DIR;
+    if (screenshotDirectory) await adminPage.screenshot({ path: path.join(screenshotDirectory, 'admin-transition-failure.png'), fullPage: true }).catch(() => undefined);
+    console.error(`DIAGNOSTIC admin transition path=${diagnosticPath(adminPage.url())} hash=${await adminPage.evaluate(() => window.location.hash).catch(() => 'unavailable')} error=${diagnosticText(error)}`);
+    console.error(`DIAGNOSTIC admin responses=${JSON.stringify(adminDiagnostics.responses)}`);
+    console.error(`DIAGNOSTIC admin failures=${JSON.stringify(adminDiagnostics.failures)}`);
+    console.error(`DIAGNOSTIC admin console=${JSON.stringify(adminDiagnostics.console)}`);
+    console.error(`DIAGNOSTIC admin pageErrors=${JSON.stringify(adminDiagnostics.pageErrors)}`);
+    throw error;
+  }
 
   // Exercise the protected management workspace across the same responsive
   // widths as the public marketplace. These are real local Admin fixtures;

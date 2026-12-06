@@ -98,6 +98,10 @@ export function registerServiceCommerceApi(app: express.Express, dependencies: S
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query('SET LOCAL ROLE service_role');
+      await client.query("select set_config('request.jwt.claim.sub', '', true)");
+      await client.query("select set_config('request.jwt.claim.role', 'service_role', true)");
+      await client.query("select set_config('request.jwt.claims', '{\"role\":\"service_role\"}', true)");
       const out = await run(client);
       await client.query('COMMIT');
       return out;

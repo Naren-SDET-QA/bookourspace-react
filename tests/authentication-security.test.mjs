@@ -50,6 +50,10 @@ before(async () => {
       PORT: String(port),
       BOS_SERVER_HMAC_SECRET: TEST_SECRET,
       BOS_TEST_AUTHORITATIVE_STORE_PATH: path.join(tempDir, 'isolated-store.json'),
+      BOS_LOCAL_DEV_AUTH: '',
+      VITE_BOS_LOCAL_DEV_AUTH: '',
+      BOS_LISTINGS_DATABASE_URL: '',
+      BOS_PG_URL: '',
       VITE_SUPABASE_URL: 'http://127.0.0.1:1',
       VITE_SUPABASE_PROJECT_ID: 'local',
       VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: 'local',
@@ -93,6 +97,16 @@ test('forged email and Google claims cannot create a server session', async () =
   });
   assert.equal(response.status, 401);
   assert.equal((await response.json()).error, 'VERIFIED_GOOGLE_SESSION_REQUIRED');
+});
+
+test('local-dev session is unavailable unless explicitly opted in', async () => {
+  const response = await fetch(`${baseUrl}/api/auth/local-dev/session`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ role: 'super_admin' }),
+  });
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).error, 'NOT_FOUND');
 });
 
 test('legacy body-only customer, provider, and admin session issuance is disabled', async () => {

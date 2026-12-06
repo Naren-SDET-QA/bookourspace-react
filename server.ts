@@ -2,6 +2,7 @@ import express from 'express';
 import { createServer } from 'node:http';
 import dotenv from 'dotenv';
 import { hasAdminAuthorization } from './src/server/adminAuthorization';
+import { acceptsGzip, assetHasExtension, cacheControlFor, compressedIndexHtml, staticCompression } from './src/server/staticAssets';
 import { resolveSupabaseConfig } from './src/lib/supabaseConfig';
 import {
   canLinkSupabaseAuthIdentity,
@@ -13,7 +14,13 @@ import {
 } from './src/server/supabaseGoogleIdentity';
 import { assertPostgresConnectionTarget, assertProductionPersistenceReady } from './src/server/persistencePolicy';
 import { assertProductionSupabaseEnvironment } from './src/server/supabaseProductionGuard';
+import { createHttpsRedirectMiddleware } from './src/server/httpsRedirect';
+import { createSecurityHeadersMiddleware } from './src/server/securityHeaders';
+import { parseCanonicalHttpsOrigin } from './src/server/canonicalAppUrl';
 import { closeSharedPostgresPool, initializePostgresRuntime } from './src/server/postgresPool';
+import { SessionRevocationRepository } from './src/server/sessionRevocationRepository';
+import { AdvertisementRepository } from './src/server/advertisementRepository';
+import { registerAdvertisementApi } from './src/server/advertisementApi';
 import { registerPlatformApi } from './src/server/platformApi';
 import { registerMoviesShowtimesApi } from './src/server/moviesShowtimesApi';
 import { PlatformSettingsRepository, registerPlatformSettingsApi } from './src/server/platformSettingsApi';
@@ -27,6 +34,7 @@ import { registerStayPayments } from './src/server/stayPayments';
 import { ProviderListingRepository, type CinemaScreenRecord } from './src/server/providerListingRepository';
 import { LiveEditValidationError, validateCinemaScreenUpdate } from './src/server/liveEditValidation';
 import { registerProviderListingsApi } from './src/server/providerListingsApi';
+import { publicProviderListingView } from './src/server/providerListingProjection';
 import { ServiceBookingRepository } from './src/server/serviceBookingRepository';
 import { registerServiceBookingApi } from './src/server/serviceBookingApi';
 import { registerBusinessApi } from './src/server/businessApi';
@@ -46,11 +54,12 @@ import { VenueBookingRepository } from './src/server/venueBookingRepository';
 import { registerVenueBookingsApi } from './src/server/venueBookingsApi';
 import { registerMediaValidationApi } from './src/server/mediaValidationApi';
 import { registerAccountClosureApi } from './src/server/accountClosureApi';
-import { createNativeAppCorsMiddleware } from './src/server/nativeAppCors';
+import { registerLegalPages } from './src/server/legalPages';
+import { registerTransactionalEmailApi } from './src/server/transactionalEmail';
+import { createNativeAppCorsMiddleware, parseNativeAppOrigins, parseWebAppOrigins } from './src/server/nativeAppCors';
 import { createDistributedApiRateLimitMiddleware } from './src/server/distributedApiRateLimit';
 import { apiRouteNotFound } from './src/server/apiRouteNotFound';
 import { apiNoStoreByDefault } from './src/server/apiCachePrivacy';
-import { createSecurityHeadersMiddleware } from './src/server/securityHeaders';
 import { logSafeError } from './src/server/safeLogging';
 import crypto from 'crypto';
 import fs from 'fs';
@@ -61,12 +70,15 @@ import { GoogleGenAI, Type } from '@google/genai';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load the same local env file Vite uses. Existing process variables remain
-// authoritative; .env.local is considered before the base .env file.
-dotenv.config({
-  path: [path.join(__dirname, '.env.local'), path.join(__dirname, '.env')],
-  quiet: true,
-});
+// Load the same local env file Vite uses unless a local safety wrapper has
+// explicitly disabled file loading. Existing process variables remain
+// authoritative; local harnesses must not inherit .env.local credentials.
+if (process.env.BOS_DISABLE_ENV_FILE_LOADING !== '1') {
+  dotenv.config({
+    path: [path.join(__dirname, '.env.local'), path.join(__dirname, '.env')],
+    quiet: true,
+  });
+}
 
 const DATA_FILE_PATH = path.join(__dirname, 'live-page-config.json');
 
@@ -330,6 +342,12 @@ async function startServer() {
       pgRuntimePool = undefined;
     }
   }
+  const sessionRevocationRepository = pgRuntimePool && (
+    IS_PRODUCTION_RUNTIME || process.env.BOS_DURABLE_SESSION_REVOCATION === '1'
+  )
+    ? new SessionRevocationRepository(pgRuntimePool)
+    : undefined;
+  const advertisementRepository = AdvertisementRepository.fromEnvironment();
 
   const configuredHmacSecret = (process.env.BOS_SERVER_HMAC_SECRET || '').trim();
   if (process.env.NODE_ENV === 'production' && !aiStudioPreview && !configuredHmacSecret) {
@@ -446,6 +464,9 @@ async function startServer() {
 
   const app = express();
   app.disable('x-powered-by');
+  // Plaintext downgrades (explicit x-forwarded-proto: http) are redirected to
+  // the canonical HTTPS origin before any route, body parsing or state change.
+  app.use(createHttpsRedirectMiddleware());
   app.use(apiNoStoreByDefault);
   // Baseline security headers on every response. Permissions-Policy allows the
   // camera (host QR scanner) and microphone (Web Speech) for this origin only;
@@ -498,6 +519,9 @@ async function startServer() {
 
   // Database readiness. Canonical path: GET /api/health. Cloud Run readiness
   // probe uses this so production traffic is not routed while PostgreSQL is down.
+  registerLegalPages(app);
+  registerTransactionalEmailApi(app);
+
   app.get(['/api/health', '/api/ready', '/health'], async (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!pgRuntimePool) {
@@ -513,8 +537,14 @@ async function startServer() {
   });
 
   // Native Capacitor origins used by this app unless the server operator supplies
-  // an exact comma-separated BOS_NATIVE_APP_ORIGINS allowlist.
-  app.use(createNativeAppCorsMiddleware());
+  // an exact comma-separated BOS_NATIVE_APP_ORIGINS allowlist. A split web
+  // deployment (static SPA, separate API host) must name its exact HTTPS origin
+  // in BOS_WEB_APP_ORIGINS; the default is empty, so same-origin hosting is
+  // unchanged and no browser origin is trusted implicitly.
+  app.use(createNativeAppCorsMiddleware(
+    parseNativeAppOrigins(process.env.BOS_NATIVE_APP_ORIGINS),
+    parseWebAppOrigins(process.env.BOS_WEB_APP_ORIGINS),
+  ));
   app.use(createDistributedApiRateLimitMiddleware({
     pool: pgRuntimePool || null,
     hmacSecret: SERVER_HMAC_SECRET,
@@ -523,6 +553,30 @@ async function startServer() {
       : process.env.NODE_ENV === 'production' || Boolean(pgRuntimePool),
   }));
   app.use(express.json({ limit: '10mb', verify: (req, _res, buffer) => { (req as any).rawBody = Buffer.from(buffer); } }));
+
+  // Production session revocation is shared and durable. The synchronous
+  // cryptographic verifier remains the route-level identity check; this
+  // middleware adds the required PostgreSQL lookup before any route handler.
+  // A valid session cannot proceed when the ledger is unavailable.
+  if (sessionRevocationRepository) {
+    app.use(async (req, res, next) => {
+      const rawToken = extractRawTokenFromRequest(req);
+      if (!rawToken) return next();
+      if (req.path === '/api/auth/logout') return next();
+      const claims = verifySessionTokenFromRequest(req);
+      if (!claims) return next();
+      const signature = rawToken.split('.')[1];
+      try {
+        if (await sessionRevocationRepository.isRevoked(signature)) {
+          res.status(401).json({ ok: false, error: 'UNAUTHORIZED_SESSION' });
+          return;
+        }
+        next();
+      } catch {
+        res.status(503).json({ ok: false, error: 'SESSION_REVOCATION_UNAVAILABLE' });
+      }
+    });
+  }
 
   // A database-free process is a frontend preview by default. The legacy JSON
   // compatibility routes remain available only to the test harness or to an
@@ -572,6 +626,32 @@ async function startServer() {
       verifySession: (request) => verifySessionTokenFromRequest(request),
     });
   }
+
+  const resolveAdvertisementActor = async (userId: string) => {
+    if (!pgRuntimePool) return null;
+    try {
+      const result = await pgRuntimePool.query(
+        `select id, role, account_status, is_super_admin
+           from public.profiles
+          where id = $1
+          limit 1`,
+        [userId],
+      );
+      const profile = result.rows[0];
+      if (!profile || profile.account_status !== 'active') return null;
+      if (profile.is_super_admin === true) return { id: String(profile.id), role: 'super_admin' as const };
+      if (profile.role === 'admin') return { id: String(profile.id), role: 'admin' as const };
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
+  registerAdvertisementApi(app, {
+    repository: advertisementRepository,
+    verifySession: (request) => verifySessionTokenFromRequest(request),
+    resolveActor: resolveAdvertisementActor,
+  });
 
   // 1. GET Live Page Config (OTA endpoint consumed by Web, Android, and iOS clients)
   if (!platformSettingsRepository) app.get('/api/live-page-config', (req, res) => {
@@ -761,6 +841,15 @@ async function startServer() {
 
   // 5. GET & POST Automated Billing Engine Endpoints
   app.get('/api/billing/records', (_req, res) => {
+    const claims = verifySessionTokenFromRequest(_req);
+    if (!claims) {
+      res.status(401).json({ ok: false, error: 'UNAUTHORIZED_SESSION' });
+      return;
+    }
+    if (!hasCurrentAdminSession(claims)) {
+      res.status(403).json({ ok: false, error: 'FORBIDDEN_ADMIN_ONLY' });
+      return;
+    }
     const store = loadServerStore();
     res.json({
       ok: true,
@@ -769,6 +858,15 @@ async function startServer() {
   });
 
   app.post('/api/billing/run-cycle', (req, res) => {
+    const claims = verifySessionTokenFromRequest(req);
+    if (!claims) {
+      res.status(401).json({ ok: false, error: 'UNAUTHORIZED_SESSION' });
+      return;
+    }
+    if (!hasCurrentAdminSession(claims)) {
+      res.status(403).json({ ok: false, error: 'FORBIDDEN_ADMIN_ONLY' });
+      return;
+    }
     const {
       cycleName = 'End-of-Cycle Automated Run',
       commissionPercent = 10,
@@ -1734,6 +1832,8 @@ Task:
     email?: string;
     name?: string;
     role: 'customer' | 'provider' | 'admin';
+    /** Super Admin HMAC scope. Ordinary admin sessions must omit this. */
+    scope?: 'super_admin';
     providerId?: string;
     phone?: string;
     authProvider?: 'google';
@@ -2511,12 +2611,42 @@ Task:
     findBlockedUser: findBlockedUserInStore,
     verifySuperAdmin: async (req) => {
       const accessToken = String(req.headers['x-supabase-access-token'] || '').trim();
-      if (!SUPABASE_PROJECT_URL || !serverSupabaseConfig.publishableKey || !accessToken) return null;
-      return verifySupabaseSuperAdmin({
-        projectUrl: SUPABASE_PROJECT_URL,
-        publishableKey: serverSupabaseConfig.publishableKey,
-        accessToken,
-      });
+      if (accessToken && SUPABASE_PROJECT_URL && serverSupabaseConfig.publishableKey) {
+        return verifySupabaseSuperAdmin({
+          projectUrl: SUPABASE_PROJECT_URL,
+          publishableKey: serverSupabaseConfig.publishableKey,
+          accessToken,
+        });
+      }
+      // Local development only: re-check Super Admin against PostgreSQL when
+      // there is no Google JWT. Production never takes this path.
+      if (
+        process.env.NODE_ENV === 'production'
+        || String(process.env.BOS_LOCAL_DEV_AUTH || '') !== '1'
+        || !pgRuntimePool
+      ) {
+        return null;
+      }
+      const claims = verifySessionTokenFromRequest(req);
+      if (!claims || claims.role !== 'admin' || claims.scope !== 'super_admin') return null;
+      const actorId = String(claims.supabaseUserId || claims.userId || '').trim();
+      if (!/^[0-9a-f-]{36}$/i.test(actorId)) return null;
+      try {
+        const result = await pgRuntimePool.query(
+          `select id, email
+             from public.profiles
+            where id = $1::uuid
+              and role = 'admin'
+              and account_status = 'active'
+              and is_super_admin is true
+            limit 1`,
+          [actorId],
+        );
+        const row = result.rows[0];
+        return row ? { id: String(row.id), email: String(row.email || '') } : null;
+      } catch {
+        return null;
+      }
     },
     manageUserAccess: async (req, targetUserId, action, reason) => {
       const accessToken = String(req.headers['x-supabase-access-token'] || '').trim();
@@ -2803,7 +2933,13 @@ Task:
       return;
     }
     const requested = String(req.body?.role || 'customer');
-    const role = requested === 'admin' ? 'admin' : requested === 'provider' ? 'provider' : 'customer';
+    const role = requested === 'super_admin'
+      ? 'super_admin'
+      : requested === 'admin'
+        ? 'admin'
+        : requested === 'provider'
+          ? 'provider'
+          : 'customer';
     const requestedEmail = String(req.body?.email || '').trim().toLowerCase();
     try {
       const result = requestedEmail
@@ -2818,7 +2954,13 @@ Task:
             `select p.id, p.email, p.full_name, p.role, p.is_super_admin
                from public.profiles p
               where p.account_status = 'active'
-                and (case when $1 = 'admin' then (p.is_super_admin is true or p.role = 'admin') else p.role = $1 end)
+                and (
+                  case
+                    when $1 = 'super_admin' then p.is_super_admin is true
+                    when $1 = 'admin' then (p.role = 'admin')
+                    else p.role = $1
+                  end
+                )
               order by
                 case when $1 = 'provider' then
                   exists (
@@ -2828,7 +2970,8 @@ Task:
                        and b.approval_status = 'approved'
                   )::int
                 else 0 end desc,
-                (p.is_super_admin is true) desc,
+                case when $1 = 'admin' then (p.is_super_admin is true) else false end asc,
+                case when $1 = 'super_admin' then (p.is_super_admin is true) else false end desc,
                 p.created_at asc
               limit 1`,
             [role],
@@ -2838,7 +2981,18 @@ Task:
         res.status(404).json({ ok: false, error: 'LOCAL_DEMO_USER_NOT_FOUND' });
         return;
       }
-      const effectiveRole = profile.is_super_admin ? 'admin' : profile.role;
+      if (role === 'super_admin' && profile.is_super_admin !== true) {
+        res.status(404).json({ ok: false, error: 'LOCAL_DEMO_USER_NOT_FOUND' });
+        return;
+      }
+      const effectiveRole = (profile.role === 'admin' || profile.is_super_admin === true)
+        ? 'admin'
+        : profile.role === 'provider'
+          ? 'provider'
+          : 'customer';
+      const attachSuperAdminScope = profile.is_super_admin === true && (
+        role === 'super_admin' || Boolean(requestedEmail)
+      );
       const sessionToken = signSessionToken({
         userId: String(profile.id),
         supabaseUserId: String(profile.id),
@@ -2846,6 +3000,7 @@ Task:
         name: String(profile.full_name || profile.email),
         phone: '',
         role: effectiveRole as SessionClaims['role'],
+        ...(attachSuperAdminScope ? { scope: 'super_admin' as const } : {}),
         authProvider: 'google',
         issuedAt: Date.now(),
         expiresAt: Date.now() + 12 * 60 * 60 * 1000,
@@ -2854,20 +3009,38 @@ Task:
         ok: true,
         sessionToken,
         role: effectiveRole as SessionClaims['role'],
-        user: { id: profile.id, email: profile.email, name: profile.full_name || profile.email, role: effectiveRole },
+        ...(attachSuperAdminScope ? { scope: 'super_admin' as const } : {}),
+        user: {
+          id: profile.id,
+          email: profile.email,
+          name: profile.full_name || profile.email,
+          role: effectiveRole,
+          ...(attachSuperAdminScope ? { scope: 'super_admin' as const } : {}),
+        },
       });
     } catch {
       res.status(500).json({ ok: false, error: 'LOCAL_DEV_SESSION_FAILED' });
     }
   });
 
-  app.post('/api/auth/logout', (req, res) => {
+  app.post('/api/auth/logout', async (req, res) => {
     const rawHeader = extractRawTokenFromRequest(req);
     if (rawHeader && rawHeader.includes('.')) {
       const sig = rawHeader.split('.')[1];
-      if (sig) {
-        if (IS_PRODUCTION_RUNTIME) {
-          REVOKED_SESSION_SIGNATURES.add(sig);
+      const claims = verifySessionTokenFromRequest(req);
+      if (sig && claims) {
+        if (sessionRevocationRepository) {
+          try {
+            await sessionRevocationRepository.revoke(sig, new Date(), new Date(claims.expiresAt!));
+            REVOKED_SESSION_SIGNATURES.add(sig);
+            void sessionRevocationRepository.cleanupExpired(100).catch(() => undefined);
+          } catch {
+            res.status(503).json({ ok: false, error: 'SESSION_REVOCATION_UNAVAILABLE' });
+            return;
+          }
+        } else if (IS_PRODUCTION_RUNTIME) {
+          res.status(503).json({ ok: false, error: 'SESSION_REVOCATION_UNAVAILABLE' });
+          return;
         } else {
           const store = loadAuthoritativeStore();
           store.revokedTokens[sig] = Date.now();
@@ -4349,7 +4522,9 @@ Task:
   });
 
   app.patch('/api/admin/users/:id/status', async (req, res) => {
-    if (!verifySessionTokenFromRequest(req)) return res.status(401).json({ ok: false, error: 'UNAUTHORIZED_SESSION' });
+    const claims = verifySessionTokenFromRequest(req);
+    if (!claims) return res.status(401).json({ ok: false, error: 'UNAUTHORIZED_SESSION' });
+    if (claims.role !== 'admin') return res.status(403).json({ ok: false, error: 'FORBIDDEN_ADMIN_ONLY' });
     const nextStatus = String(req.body?.status || req.body?.accountStatus || '').trim();
     const action = ({ active: 'activate', suspended: 'suspend', blocked: 'block', pending_verification: 'require_verification' } as Record<string, any>)[nextStatus];
     const reason = String(req.body?.reason || '').trim();
@@ -4361,7 +4536,9 @@ Task:
   });
 
   app.patch('/api/admin/users/:id/role', async (req, res) => {
-    if (!verifySessionTokenFromRequest(req)) return res.status(401).json({ ok: false, error: 'UNAUTHORIZED_SESSION' });
+    const claims = verifySessionTokenFromRequest(req);
+    if (!claims) return res.status(401).json({ ok: false, error: 'UNAUTHORIZED_SESSION' });
+    if (claims.role !== 'admin') return res.status(403).json({ ok: false, error: 'FORBIDDEN_ADMIN_ONLY' });
     const nextRole = String(req.body?.role || '').trim().toLowerCase();
     const action = ({ customer: 'demote', provider: 'set_provider', admin: 'promote' } as Record<string, any>)[nextRole];
     const reason = String(req.body?.reason || '').trim();
@@ -4373,7 +4550,9 @@ Task:
   });
 
   app.patch('/api/admin/users/:id/verify', async (req, res) => {
-    if (!verifySessionTokenFromRequest(req)) return res.status(401).json({ ok: false, error: 'UNAUTHORIZED_SESSION' });
+    const claims = verifySessionTokenFromRequest(req);
+    if (!claims) return res.status(401).json({ ok: false, error: 'UNAUTHORIZED_SESSION' });
+    if (claims.role !== 'admin') return res.status(403).json({ ok: false, error: 'FORBIDDEN_ADMIN_ONLY' });
     const verified = req.body?.verified === true;
     const reason = String(req.body?.reason || '').trim();
     if (reason.length < 5) return res.status(400).json({ ok: false, error: 'AUDIT_REASON_REQUIRED' });
@@ -4626,7 +4805,16 @@ Task:
     }
 
     const allProviderListings = Object.values(store.providerListings);
-    if (!claims || claims.role === 'admin') {
+    if (!claims) {
+      res.json({
+        ok: true,
+        listings: allProviderListings
+          .filter((listing) => listing.status === 'active')
+          .map(publicProviderListingView),
+      });
+      return;
+    }
+    if (claims.role === 'admin') {
       res.json({ ok: true, listings: allProviderListings });
       return;
     }
@@ -5773,23 +5961,46 @@ Task:
     });
     app.use(vite.middlewares);
   } else {
+    // Text assets are served by staticCompression with a content-hash ETag per
+    // representation (gzip when accepted, identity otherwise) so a same-size
+    // rewrite with preserved mtime still revalidates. Non-text/small files fall
+    // through to express.static below, which applies cacheControlFor().
+    app.use(staticCompression(distPath));
     app.use(express.static(distPath, {
+      // Let the SPA fallback below answer `/` so the document is delivered
+      // gzipped like the rest of the critical path.
+      index: false,
       setHeaders: (response, filePath) => {
         const relativePath = path.relative(distPath, filePath).split(path.sep).join('/');
-        const fileName = path.basename(filePath);
-        if (fileName === 'index.html') {
-          response.setHeader('Cache-Control', 'no-cache');
-        } else if (/^assets\/.*-[a-f0-9_-]{8,}\.[a-z0-9]+$/i.test(relativePath)) {
-          response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-        } else {
-          // Public, unhashed brand/media files revalidate daily. Authenticated
-          // APIs are registered before static serving and set their own policy.
-          response.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
-        }
+        // Public, unhashed brand/media files revalidate daily. Authenticated
+        // APIs are registered before static serving and set their own policy.
+        response.setHeader('Cache-Control', cacheControlFor(relativePath));
+        response.setHeader('Vary', 'Accept-Encoding');
       },
     }));
-    app.get('*', (_req, res) => {
+    app.get('*', (req, res) => {
+      // A missing built asset must not answer with the SPA document and a 200:
+      // the browser would parse HTML as JS/CSS and a broken reference would look
+      // healthy in monitoring.
+      if (assetHasExtension(req.path)) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.status(404).type('text/plain').send('Not found');
+        return;
+      }
       res.setHeader('Cache-Control', 'no-cache');
+      // The document is on the critical path of every cold visit; serve it
+      // gzipped when the client supports it, otherwise send the file as-is.
+      if (acceptsGzip(req)) {
+        const compressed = compressedIndexHtml(distPath);
+        if (compressed) {
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.setHeader('Content-Encoding', 'gzip');
+          res.setHeader('Vary', 'Accept-Encoding');
+          res.setHeader('Content-Length', String(compressed.length));
+          res.status(200).end(compressed);
+          return;
+        }
+      }
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
@@ -5823,6 +6034,11 @@ Task:
     }
     if (parsedAppUrl.protocol !== 'https:') {
       throw new Error('PRODUCTION_APP_URL_HTTPS_REQUIRED');
+    }
+    // A canonical origin only: no embedded credentials, path, query, fragment
+    // or non-default port. APP_URL feeds OAuth callbacks and redirects.
+    if (!parseCanonicalHttpsOrigin(appUrl)) {
+      throw new Error('PRODUCTION_APP_URL_INVALID');
     }
   }
 

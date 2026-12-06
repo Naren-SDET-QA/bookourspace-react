@@ -94,6 +94,17 @@ function requireReason(res: express.Response, body: any): string | null {
   return reason;
 }
 
+/** Honest empty-ledger result. Never report a verified HMAC chain without records. */
+export const EMPTY_AUDIT_CHAIN = {
+  chainValid: false,
+  valid: false,
+  chainStatus: 'empty' as const,
+  total: 0,
+  genesisRootHash: 'GENESIS',
+  latestChainHash: 'NO_AUDIT_RECORDS',
+  message: 'No cryptographic audit records are present; chain verification is unavailable.',
+};
+
 function hoursUntil(dateIso: string, timeSlot: string): number | null {
   const date = String(dateIso || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
@@ -513,9 +524,22 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
   });
 
   app.get('/api/super-admin/overview', (req, res) => {
-    const claims = authorize(req, res, ['admin']);
+    const claims = authorize(req, res, ['admin'], { requireSuperAdmin: true, allowStoreUnavailable: true });
     if (!claims) return;
-    const store = deps.loadStore();
+    let store: any = {
+      users: [],
+      providerListings: {},
+      bookings: [],
+      paymentIntents: {},
+      seatLocks: {},
+      bookingLocks: {},
+    };
+    let storeAvailable = true;
+    try {
+      store = deps.loadStore();
+    } catch {
+      storeAvailable = false;
+    }
     const users = store.users || [];
     const listings = Object.values(store.providerListings || {}) as any[];
     const bookings = store.bookings || [];
@@ -528,6 +552,7 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
     res.json({
       ok: true,
       generatedAt: new Date().toISOString(),
+      storeAvailable,
       stats: {
         users: {
           total: users.length,
@@ -553,14 +578,9 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
           intents: intents.length,
           verified: intents.filter((intent: any) => intent.status === 'verified' || intent.paymentStatus === 'verified').length,
         },
-        auditLogs: { total: 0, chainValid: true },
+        auditLogs: { total: 0, chainValid: false, chainStatus: 'empty' },
       },
-      auditIntegrity: {
-        chainValid: true,
-        genesisRootHash: 'GENESIS',
-        latestChainHash: 'NO_AUDIT_RECORDS',
-        message: 'No cryptographic audit records are present in this store.',
-      },
+      auditIntegrity: { ...EMPTY_AUDIT_CHAIN },
     });
   });
 
@@ -893,15 +913,11 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
   });
 
   app.get('/api/super-admin/audit-logs/verify', (req, res) => {
-    const claims = authorize(req, res, ['admin']);
+    const claims = authorize(req, res, ['admin'], { requireSuperAdmin: true, allowStoreUnavailable: true });
     if (!claims) return;
     res.json({
       ok: true,
-      chainValid: true,
-      total: 0,
-      genesisRootHash: 'GENESIS',
-      latestChainHash: 'NO_AUDIT_RECORDS',
-      message: 'No cryptographic audit records are present; nothing to verify.',
+      ...EMPTY_AUDIT_CHAIN,
     });
   });
 

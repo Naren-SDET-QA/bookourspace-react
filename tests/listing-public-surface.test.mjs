@@ -1,6 +1,25 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { publicProviderListingView } from '../src/server/providerListingProjection.ts';
+
+test('anonymous provider-listing projection is active-only and contact-free', () => {
+  const pending = {
+    id: 'pending-1', status: 'pending_approval', providerPhone: '+91 90000 00000',
+    providerEmail: 'private@example.test', ownerUserId: 'owner-1', providerId: 'provider-1',
+  };
+  const active = {
+    id: 'active-1', status: 'active', title: 'Public listing', providerPhone: '+91 90000 00001',
+    providerEmail: 'private2@example.test', ownerUserId: 'owner-2', providerId: 'provider-2',
+  };
+  assert.equal(pending.status === 'active', false);
+  const projected = publicProviderListingView(active);
+  assert.equal(projected.id, 'active-1');
+  assert.equal(projected.providerPhone, undefined);
+  assert.equal(projected.providerEmail, undefined);
+  assert.equal(projected.ownerUserId, undefined);
+  assert.equal(projected.providerId, undefined);
+});
 
 function read(relativePath) {
   return readFile(new URL(relativePath, import.meta.url), 'utf8');

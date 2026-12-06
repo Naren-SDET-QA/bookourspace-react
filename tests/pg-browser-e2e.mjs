@@ -6,6 +6,7 @@ import path from 'node:path';
 const [, , baseUrl, listingTitle, distDirectory] = process.argv;
 if (!distDirectory) throw new Error('A fresh disposable Vite build directory is required for browser tests.');
 const customerToken = process.env.BOS_E2E_CUSTOMER_SESSION;
+const ownerBusinessId = process.env.BOS_E2E_OWNER_BUSINESS_ID;
 
 /** The signed session is the source of truth for the identity it represents. */
 function sessionEmail(token) {
@@ -30,6 +31,9 @@ ui.use(async (request, response, next) => {
         accept: request.get('accept') || 'application/json',
         ...(request.get('content-type') ? { 'content-type': request.get('content-type') } : {}),
         ...(request.get('authorization') ? { authorization: request.get('authorization') } : {}),
+        ...(request.get('authorization') && ownerBusinessId && request.get('authorization') === `Bearer ${ownerToken}`
+          ? { 'x-business-id': ownerBusinessId }
+          : {}),
       },
       ...(request.method === 'GET' || request.method === 'HEAD' ? {} : { body: JSON.stringify(request.body ?? {}) }),
     });

@@ -73,7 +73,9 @@ export function registerServiceBookingApi(
         payeeName,
       },
       razorpay: {
-        configured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
+        // Services have no live Razorpay order/webhook adapter. Key presence
+        // must not advertise a payable method the server cannot settle.
+        configured: false,
       },
     });
   });

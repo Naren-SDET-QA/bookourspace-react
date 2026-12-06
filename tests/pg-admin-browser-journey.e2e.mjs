@@ -79,6 +79,27 @@ function assertCheck(name, ok, detail = '') {
   }
 }
 
+function pgCardAction(page, title) {
+  const modern = page
+    .getByRole('article', { name: `PG listing ${title}` })
+    .getByRole('button', { name: 'View & book' });
+  const legacy = page.getByRole('button', { name: `View details for ${title}` });
+  const style3 = page
+    .getByRole('article', { name: `PG listing ${title}` })
+    .getByRole('button', { name: 'View', exact: true });
+  return modern.or(legacy).or(style3).first();
+}
+
+async function dismissPrivacyIfPresent(page) {
+  const privacyChoices = page.getByRole('dialog', { name: 'Privacy choices' });
+  try {
+    await privacyChoices.waitFor({ state: 'visible', timeout: 1500 });
+    await privacyChoices.getByRole('button', { name: 'Essential only' }).click();
+  } catch {
+    // Consent may already be stored.
+  }
+}
+
 /**
  * Opens a fresh page for an identity.
  *
@@ -125,6 +146,7 @@ async function openAs(context, token, userId, role) {
   }, { timeout: 45000 }).catch(() => undefined);
   await page.evaluate(([sessionTokenValue, uuid, roleName]) => {
     localStorage.setItem('bos_session_token_v1', sessionTokenValue);
+    localStorage.setItem('bos_entry_choice_v1', 'signed-in');
     localStorage.setItem('bos_google_auth_user_v1', JSON.stringify({
       id: uuid,
       googleSub: uuid,
@@ -154,7 +176,14 @@ async function closePage(page) {
 }
 
 async function openMyBookings(page) {
-  const trigger = page.getByRole('button', { name: /bookings/i }).last();
+  // Style 3 listing/detail overlays sit above the sticky bottom nav on mobile.
+  // Escape is the product close path (PG section keydown handler).
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  const nav = page.getByRole('navigation', { name: 'Bottom Navigation' });
+  const trigger = nav.getByRole('button', { name: 'My Bookings' });
   await trigger.waitFor({ timeout: 20000 });
   await trigger.click();
   await page.getByRole('heading', { name: /my bookings/i }).waitFor({ timeout: 20000 });
@@ -166,6 +195,7 @@ async function signIn(page, token, userId, role) {
   }
   await page.evaluate(([sessionTokenValue, uuid, roleName]) => {
     localStorage.setItem('bos_session_token_v1', sessionTokenValue);
+    localStorage.setItem('bos_entry_choice_v1', 'signed-in');
     localStorage.setItem('bos_google_auth_user_v1', JSON.stringify({
       id: uuid,
       googleSub: uuid,
@@ -192,7 +222,12 @@ try {
   {
     const { page, pageErrors, badResponses } = await openAs(context, customerToken, customerUuid, 'customer');
     await page.goto(`${uiUrl}/#pg`, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    const detailsButton = page.getByRole('button', { name: `View details for ${listingTitle}` });
+    await dismissPrivacyIfPresent(page);
+    const search = page.locator('#pg-search');
+    if (await search.waitFor({ timeout: 10000 }).then(() => true).catch(() => false)) {
+      await search.fill(listingTitle);
+    }
+    const detailsButton = pgCardAction(page, listingTitle);
     assertCheck('customer: the approved PG listing is rendered', await detailsButton.waitFor({ timeout: 45000 }).then(() => true).catch(() => false));
     await detailsButton.click();
     await page.getByRole('region', { name: 'PG availability and booking' }).waitFor({ timeout: 20000 });
@@ -228,6 +263,27 @@ try {
     assertCheck('customer: pay at the property is recorded as an obligation',
       await page.getByText(/Pay .* directly to the owner/i).waitFor({ timeout: 20000 }).then(() => true).catch(() => false));
 
+    // Accessibility of the booking panel must be checked while it is still
+    // mounted. Escape later closes Style 3 overlays so bottom-nav My Bookings
+    // can be reached on mobile.
+    const unnamedControls = await page.evaluate(() => {
+      const scope = document.querySelector('[aria-label="PG availability and booking"]');
+      if (!scope) return ['the availability panel is missing'];
+      const missing = [];
+      for (const element of scope.querySelectorAll('input, select, textarea, button')) {
+        const label = element.getAttribute('aria-label')
+          || (element.getAttribute('id') && scope.querySelector(`label[for="${element.getAttribute('id')}"]`)?.textContent)
+          || (element.closest('label')?.textContent || '')
+          || element.textContent
+          || element.getAttribute('placeholder')
+          || element.getAttribute('title')
+          || '';
+        if (!String(label).trim()) missing.push(`${element.tagName.toLowerCase()}[${element.getAttribute('type') || ''}]`);
+      }
+      return missing;
+    });
+    assertCheck('every control in the PG panel has an accessible name', unnamedControls.length === 0, unnamedControls.join(', '));
+
     await openMyBookings(page);
     assertCheck('customer: the reservation is listed in My Bookings',
       await page.getByRole('region', { name: 'PG bookings' }).waitFor({ timeout: 20000 }).then(() => true).catch(() => false));
@@ -246,25 +302,6 @@ try {
       await page.getByText(/Bed not available/i).waitFor({ timeout: 20000 }).then(() => true).catch(() => false));
     assertCheck('customer: the dispute is recorded as open',
       await page.getByText(/^open$/i).first().waitFor({ timeout: 15000 }).then(() => true).catch(() => false));
-
-    // ------------------------------------------------- accessibility basics
-    const unnamedControls = await page.evaluate(() => {
-      const scope = document.querySelector('[aria-label="PG availability and booking"]');
-      if (!scope) return ['the availability panel is missing'];
-      const missing = [];
-      for (const element of scope.querySelectorAll('input, select, textarea, button')) {
-        const label = element.getAttribute('aria-label')
-          || (element.getAttribute('id') && scope.querySelector(`label[for="${element.getAttribute('id')}"]`)?.textContent)
-          || (element.closest('label')?.textContent || '')
-          || element.textContent
-          || element.getAttribute('placeholder')
-          || element.getAttribute('title')
-          || '';
-        if (!String(label).trim()) missing.push(`${element.tagName.toLowerCase()}[${element.getAttribute('type') || ''}]`);
-      }
-      return missing;
-    });
-    assertCheck('every control in the PG panel has an accessible name', unnamedControls.length === 0, unnamedControls.join(', '));
 
     const modalScroll = await page.evaluate(() => {
       const region = document.querySelector('[aria-label="PG bookings"]');

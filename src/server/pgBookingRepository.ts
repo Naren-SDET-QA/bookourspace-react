@@ -271,7 +271,32 @@ export class PgBookingRepository {
         `select public.pg_create_booking($1,$2,$3::date,$4,$5,$6,$7) as result`,
         [listingId, roomTypeId, moveIn, months, beds, occupants, key],
       );
-      return jsonRecord(result.rows[0]?.result);
+      const booking = jsonRecord(result.rows[0]?.result);
+      const bookingId = typeof booking.bookingId === 'string' ? booking.bookingId : '';
+      if (bookingId && booking.replayed !== true) {
+        const listing = await client.query(
+          `select business_id
+             from public.listings
+            where id = $1 and business_id is not null
+            limit 1`,
+          [listingId],
+        );
+        const businessId = listing.rows[0]?.business_id;
+        if (businessId) {
+          await client.query('SET LOCAL ROLE service_role');
+          await client.query("select set_config('request.jwt.claim.role','service_role',true)");
+          await client.query("select set_config('request.jwt.claims',$1,true)", [
+            JSON.stringify({ sub: actor.supabaseUserId, role: 'service_role', aal: 'aal1' }),
+          ]);
+          await client.query(
+            `update public.bookings
+                set business_id = $1, updated_at = now()
+              where id = $2 and listing_id = $3 and user_id = $4 and business_id is null`,
+            [businessId, bookingId, listingId, actor.supabaseUserId],
+          );
+        }
+      }
+      return booking;
     });
   }
 

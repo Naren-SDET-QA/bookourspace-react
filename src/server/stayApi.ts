@@ -345,10 +345,11 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
     if (!UUID.test(token)) return bad(res, 400, 'INVALID_HOLD_TOKEN', 'hold token must be a UUID.');
     if (!bookingId) return bad(res, 400, 'BOOKING_ID_REQUIRED', 'bookingId of a verified booking is required.');
     try {
-      const result = await withServer(async (client) => {
+      const result = await withActor(actor, async (client) => {
         // The RPC proves hold ownership, booking ownership, a verified payment
         // and that the booking's listing owns the held unit — all in one
         // transaction with the hold row locked.
+        // EXECUTE is now granted to authenticated via migration 20261103201000.
         const confirmed = await client.query(
           `select public.stay_confirm_booking_for_actor($1, $2, $3) as result`,
           [token, bookingId, actor.supabaseUserId],
@@ -363,7 +364,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
           totalPaise: Number(after.rows[0]?.total_paise || 0),
           replayed: false,
         };
-      }, actor.supabaseUserId);
+      });
       if ('error' in result) {
         return bad(res, 409, String(result.error), 'The hold expired. Start a new hold.');
       }

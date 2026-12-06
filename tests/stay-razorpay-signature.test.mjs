@@ -36,10 +36,16 @@ test('production Stays Razorpay is offered only with keys plus webhook secret', 
     RAZORPAY_KEY_SECRET: 'secret',
     NODE_ENV: 'production',
   }), false);
+  // A test key is not a production credential (provider preflight agrees).
   assert.equal(stayRazorpayReady({
     RAZORPAY_KEY_ID: 'rzp_test_example',
     RAZORPAY_KEY_SECRET: 'secret',
     NODE_ENV: 'production',
+  }), false);
+  assert.equal(stayRazorpayReady({
+    RAZORPAY_KEY_ID: 'rzp_test_example',
+    RAZORPAY_KEY_SECRET: 'secret',
+    NODE_ENV: 'test',
   }), true);
   assert.equal(stayPaymentSandboxEnabled({
     BOS_PAYMENT_SANDBOX: '1',

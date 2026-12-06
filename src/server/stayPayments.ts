@@ -16,6 +16,8 @@ import {
   stayRazorpayKeysConfigured,
   stayRazorpayReady,
   stayRazorpayWebhookConfigured,
+  parseStayRazorpayEvent,
+  stayRefundSettlementEventId,
   verifyRazorpayCheckoutSignature,
   verifyRazorpayWebhookSignature,
 } from './stayRazorpay';
@@ -282,10 +284,13 @@ export function registerStayPayments(app: express.Express, deps: StayPaymentDeps
              join public.stay_properties p on p.id = rt.property_id
              cross join lateral public.stay_price_quote(rt.id, $2::date, $3::date, $4::int) q
              join public.listings l on l.id = p.listing_id
+             join public.public_provider_profile_projection host on host.id = p.owner_user_id and host.verified is true
             where rt.id = $1 and p.listing_id = $5 and rt.is_active and p.is_active
               and l.status = 'active'
+              and l.is_verified is true
+              and l.verified_by is not null
               ${demoClause}
-              and coalesce(l.payload->>'stayLifecycle','approved') not in ('draft','submitted','changes_requested','rejected','suspended')`,
+              and l.payload->>'stayLifecycle' = 'approved'`,
           [roomTypeId, checkIn, checkOut, units, listingId],
         );
         return result.rows[0] || null;
@@ -692,47 +697,8 @@ export function registerStayPayments(app: express.Express, deps: StayPaymentDeps
     });
   }
 
-  function parseRazorpayEvent(body: any): {
-    event: string;
-    eventType: string;
-    orderId: string;
-    paymentId: string;
-    amountPaise: number;
-  } | { ignored: true; event: string } {
-    const event = String(body?.event || '').trim();
-    const payment = body?.payload?.payment?.entity || {};
-    const refund = body?.payload?.refund?.entity || {};
-    const qr = body?.payload?.qr_code?.entity || {};
-    if (event === 'payment.captured' || event === 'qr_code.credited') {
-      const paymentId = String(payment.id || '').trim();
-      const orderId = String(payment.order_id || qr.id || '').trim();
-      return {
-        event,
-        eventType: 'payment.captured',
-        orderId,
-        paymentId,
-        amountPaise: Number(payment.amount),
-      };
-    }
-    if (event === 'payment.failed') {
-      return {
-        event,
-        eventType: 'payment.failed',
-        orderId: String(payment.order_id || qr.id || '').trim(),
-        paymentId: String(payment.id || '').trim(),
-        amountPaise: Number(payment.amount),
-      };
-    }
-    if (event === 'refund.processed') {
-      return {
-        event,
-        eventType: 'refund.succeeded',
-        orderId: String(payment.order_id || '').trim(),
-        paymentId: String(refund.payment_id || payment.id || '').trim(),
-        amountPaise: Number(refund.amount || payment.amount),
-      };
-    }
-    return { ignored: true, event };
+  function parseRazorpayEvent(body: any) {
+    return parseStayRazorpayEvent(body);
   }
 
   // ---------------------------------------------------------------------------
@@ -742,9 +708,10 @@ export function registerStayPayments(app: express.Express, deps: StayPaymentDeps
     if (!stayRazorpayWebhookConfigured(env) && !sandboxEnabled) {
       return fail(res, 503, 'RAZORPAY_WEBHOOK_NOT_CONFIGURED', 'No Razorpay webhook secret is configured. Nothing was settled.');
     }
-    const rawBody = Buffer.isBuffer((req as any).rawBody)
-      ? ((req as any).rawBody as Buffer)
-      : Buffer.from(JSON.stringify(req.body ?? {}), 'utf-8');
+    const rawBody = Buffer.isBuffer((req as any).rawBody) ? ((req as any).rawBody as Buffer) : null;
+    if (!rawBody || rawBody.length === 0) {
+      return fail(res, 400, 'RAW_WEBHOOK_BODY_REQUIRED', 'The raw request body was not captured, so the signature cannot be verified. Nothing was settled.');
+    }
     const secret = stayRazorpayWebhookConfigured(env) ? razorpayWebhookSecret : sandboxSecret;
     if (!verifyRazorpayWebhookSignature(rawBody, String(req.headers['x-razorpay-signature'] || ''), secret)) {
       return fail(res, 401, 'INVALID_WEBHOOK_SIGNATURE', 'The Razorpay signature did not verify. Nothing was settled.');
@@ -756,7 +723,9 @@ export function registerStayPayments(app: express.Express, deps: StayPaymentDeps
     if (!parsed.paymentId || !Number.isInteger(parsed.amountPaise) || parsed.amountPaise <= 0) {
       return fail(res, 400, 'INVALID_PROVIDER_EVENT', 'The Razorpay payload is missing a payment reference or amount.');
     }
-    const eventId = `razorpay:stay:${parsed.event}:${parsed.paymentId}`;
+    // Refunds are keyed by the unique refund id (not the shared payment id),
+    // so two refunds on one payment cannot collide into a silent replay.
+    const eventId = `razorpay:stay:${parsed.event}:${parsed.eventReference || parsed.paymentId}`;
     try {
       const result = await applyStayProviderEvent({
         eventId,
@@ -884,14 +853,34 @@ export function registerStayPayments(app: express.Express, deps: StayPaymentDeps
         return fail(res, 409, 'PAYMENT_REFERENCE_MISSING', 'This stay payment has no provider payment id to refund.');
       }
       if (razorpayIntent && !sandboxEnabled) {
-        const refund = await refundStayRazorpayPayment(env, String(prepared.provider_payment_id), refundPaise);
+        // Stable idempotency key: a retried or concurrent admin request must
+        // reuse the provider's existing refund, not create another one.
+        const refund = await refundStayRazorpayPayment(
+          env,
+          String(prepared.provider_payment_id),
+          refundPaise,
+          `stay-refund:${intentId}`,
+        );
+        if (refund.status === 'pending') {
+          // Razorpay accepted the refund but has not processed it. Do not mark
+          // the booking refunded; the signed refund.processed webhook settles it.
+          return res.status(202).json({
+            ok: true,
+            status: 'pending_provider_refund',
+            provider: 'razorpay',
+            providerRefundId: refund.refundId,
+            amountPaise: refund.amountPaise,
+            currency: refund.currency,
+            message: 'Refund accepted by the provider and pending. Nothing was marked refunded; the signed webhook will settle it.',
+          });
+        }
         const result = await applyStayProviderEvent({
-          eventId: `razorpay:stay:refund:${refund.refundId}`,
+          eventId: stayRefundSettlementEventId(refund.refundId),
           eventType: 'refund.succeeded',
           provider: 'razorpay',
           intentId,
           providerPaymentId: String(prepared.provider_payment_id),
-          amountPaise: refundPaise,
+          amountPaise: refund.amountPaise,
           payloadHash: refund.refundId,
         });
         return res.json({ ...result, provider: 'razorpay', providerRefundId: refund.refundId });

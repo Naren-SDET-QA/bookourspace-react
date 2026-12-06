@@ -375,9 +375,14 @@ export function registerPgAdminApi(app: express.Express, dependencies: PgAdminAp
         message: 'No Razorpay webhook secret is configured. Nothing was settled.',
       });
     }
-    const rawBody = Buffer.isBuffer((request as any).rawBody)
-      ? ((request as any).rawBody as Buffer)
-      : Buffer.from(JSON.stringify(request.body ?? {}), 'utf-8');
+    const rawBody = Buffer.isBuffer((request as any).rawBody) ? ((request as any).rawBody as Buffer) : null;
+    if (!rawBody || rawBody.length === 0) {
+      return response.status(400).json({
+        ok: false,
+        error: 'RAW_WEBHOOK_BODY_REQUIRED',
+        message: 'The raw request body was not captured, so the signature cannot be verified. Nothing was settled.',
+      });
+    }
     const expected = crypto.createHmac('sha256', webhookSecret).update(rawBody).digest('hex');
     if (!safeEqual(String(request.headers['x-razorpay-signature'] || ''), expected)) {
       return response.status(401).json({

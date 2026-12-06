@@ -60,6 +60,29 @@ test('disabled limiter continues without rate-limit database calls', async () =>
   assert.equal(calls, 0);
 });
 
+test('enabled limiter does not consume budget on health probes', async () => {
+  let calls = 0;
+  const pool = { async query() { calls += 1; throw new Error('limiter must not run for probes'); } };
+  const app = express();
+  app.use(createDistributedApiRateLimitMiddleware({ pool, hmacSecret: 'f'.repeat(32), enabled: true }));
+  app.get('/api/health', (_req, res) => res.json({ ok: true, probe: 'readiness' }));
+  app.get('/api/catalog', (_req, res) => res.json({ ok: true }));
+  const server = createServer(app);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const health = await fetch(`${origin}/api/health`);
+    assert.equal(health.status, 200);
+    assert.equal(calls, 0);
+    const catalog = await fetch(`${origin}/api/catalog`);
+    assert.equal(catalog.status, 503);
+    assert.equal(calls, 1);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test('enabled limiter also limits API reads', async () => {
   let calls = 0;
   const pool = { async query() { calls += 1; return { rows: [{ allowed: true, retry_after_seconds: 60, remaining: 119 }] }; } };

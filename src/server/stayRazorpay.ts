@@ -39,10 +39,12 @@ export function stayRazorpayIsTestKey(env: NodeJS.ProcessEnv): boolean {
 /** Checkout and verified UPI are offered only when they can be reconciled. */
 export function stayRazorpayReady(env: NodeJS.ProcessEnv): boolean {
   if (!stayRazorpayKeysConfigured(env)) return false;
-  // Test keys settle via checkout HMAC plus a server-side payment fetch.
+  // Test keys settle via checkout HMAC plus a server-side payment fetch, but
+  // they are non-production credentials: refuse them in production so the
+  // production checkout can never target the Razorpay test gateway.
   // Live keys still require a webhook secret so production capture is not
   // browser-callback-only.
-  if (stayRazorpayIsTestKey(env)) return true;
+  if (stayRazorpayIsTestKey(env)) return env.NODE_ENV !== 'production';
   return stayPaymentSandboxEnabled(env) || stayRazorpayWebhookConfigured(env);
 }
 
@@ -80,6 +82,69 @@ export function verifyRazorpayCheckoutSignature(
   if (!orderId || !paymentId || !signature || !keySecret) return false;
   const expected = crypto.createHmac('sha256', keySecret).update(`${orderId}|${paymentId}`).digest('hex');
   return safeEqual(signature, expected);
+}
+
+export interface StayRazorpayParsedEvent {
+  event: string;
+  eventType: 'payment.captured' | 'payment.failed' | 'refund.succeeded';
+  orderId: string;
+  paymentId: string;
+  amountPaise: number;
+  /** Unique provider event identity: refund id for refunds, payment id otherwise. */
+  eventReference: string;
+}
+
+export type StayRazorpayParsed = StayRazorpayParsedEvent | { ignored: true; event: string };
+
+/**
+ * Pure parser for Razorpay webhook bodies.
+ *
+ * Event identity must use the provider's unique object id. A refund event
+ * carries both `refund.id` (unique per refund) and `payment_id` (shared by all
+ * refunds of that payment); keying the event on `payment_id` made two refunds
+ * for the same payment collide and the second was silently treated as a
+ * replay. Captures/failures key on the payment id as before.
+ */
+export function parseStayRazorpayEvent(body: any): StayRazorpayParsed {
+  const event = String(body?.event || '').trim();
+  const payment = body?.payload?.payment?.entity || {};
+  const refund = body?.payload?.refund?.entity || {};
+  const qr = body?.payload?.qr_code?.entity || {};
+  if (event === 'payment.captured' || event === 'qr_code.credited') {
+    const paymentId = String(payment.id || '').trim();
+    return {
+      event,
+      eventType: 'payment.captured',
+      orderId: String(payment.order_id || qr.id || '').trim(),
+      paymentId,
+      amountPaise: Number(payment.amount),
+      eventReference: paymentId || String(qr.id || '').trim(),
+    };
+  }
+  if (event === 'payment.failed') {
+    const paymentId = String(payment.id || '').trim();
+    return {
+      event,
+      eventType: 'payment.failed',
+      orderId: String(payment.order_id || qr.id || '').trim(),
+      paymentId,
+      amountPaise: Number(payment.amount),
+      eventReference: paymentId,
+    };
+  }
+  if (event === 'refund.processed') {
+    const paymentId = String(refund.payment_id || payment.id || '').trim();
+    const refundId = String(refund.id || '').trim();
+    return {
+      event,
+      eventType: 'refund.succeeded',
+      orderId: String(payment.order_id || '').trim(),
+      paymentId,
+      amountPaise: Number(refund.amount || payment.amount),
+      eventReference: refundId || `${paymentId}:${String(refund.amount ?? '')}`,
+    };
+  }
+  return { ignored: true, event };
 }
 
 export async function createStayRazorpayOrder(
@@ -196,16 +261,73 @@ export async function fetchStayRazorpayPayment(
   };
 }
 
+/**
+ * Canonical provider-event id for one Razorpay refund. Admin immediate
+ * settlement and the `refund.processed` webhook must use the SAME id so the
+ * second delivery is an idempotent replay (payment_provider_events primary
+ * key), not a new event that the settlement function rejects as
+ * PAYMENT_NOT_VERIFIED after the intent is already refunded.
+ */
+export function stayRefundSettlementEventId(refundId: string): string {
+  return `razorpay:stay:refund.processed:${String(refundId || '').trim()}`;
+}
+
+export interface StayRazorpayRefundResult {
+  refundId: string;
+  status: 'processed' | 'pending';
+  amountPaise: number;
+  currency: 'INR';
+  sandbox: boolean;
+}
+
+/**
+ * Validates the provider's refund response against the persisted intent.
+ *
+ * A refund is only recordable when it refers to the same payment, for the exact
+ * requested amount, in INR, and is either processed or pending. A pending
+ * refund must not mark the booking refunded: the signed `refund.processed`
+ * webhook settles it later.
+ */
+export function readStayRazorpayRefundResult(
+  payload: any,
+  expected: { paymentId: string; amountPaise: number },
+): { refundId: string; status: 'processed' | 'pending'; amountPaise: number; currency: 'INR' } {
+  const refundId = String(payload?.id || '').trim();
+  if (!refundId) throw new StayRazorpayError('RAZORPAY_REFUND_FAILED', 502);
+  const paymentId = String(payload?.payment_id || '').trim();
+  if (paymentId !== expected.paymentId) {
+    throw new StayRazorpayError('REFUND_PAYMENT_MISMATCH', 409);
+  }
+  const amountPaise = Number(payload?.amount);
+  if (!Number.isInteger(amountPaise) || amountPaise !== expected.amountPaise) {
+    throw new StayRazorpayError('REFUND_AMOUNT_MISMATCH', 409);
+  }
+  const currency = String(payload?.currency || '').trim().toUpperCase();
+  if (currency !== 'INR') throw new StayRazorpayError('REFUND_CURRENCY_MISMATCH', 409);
+  const status = String(payload?.status || '').trim().toLowerCase();
+  if (status !== 'processed' && status !== 'pending') {
+    throw new StayRazorpayError('REFUND_NOT_ACCEPTED', 502);
+  }
+  return { refundId, status, amountPaise, currency: 'INR' };
+}
+
 export async function refundStayRazorpayPayment(
   env: NodeJS.ProcessEnv,
   paymentId: string,
   amountPaise: number,
-): Promise<{ refundId: string; sandbox: boolean }> {
+  idempotencyKey?: string,
+): Promise<StayRazorpayRefundResult> {
   if (!Number.isInteger(amountPaise) || amountPaise <= 0) {
     throw new StayRazorpayError('INVALID_REFUND_AMOUNT', 400);
   }
   if (stayPaymentSandboxEnabled(env)) {
-    return { refundId: `rfnd_sandbox_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`, sandbox: true };
+    return {
+      refundId: `rfnd_sandbox_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`,
+      status: 'processed',
+      amountPaise,
+      currency: 'INR',
+      sandbox: true,
+    };
   }
   if (!stayRazorpayKeysConfigured(env)) {
     throw new StayRazorpayError('RAZORPAY_NOT_CONFIGURED', 503);
@@ -214,7 +336,14 @@ export async function refundStayRazorpayPayment(
   try {
     response = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
       method: 'POST',
-      headers: { Authorization: authHeader(env), 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: authHeader(env),
+        'Content-Type': 'application/json',
+        // A stable per-intent key makes provider-side refund creation
+        // idempotent: admin retries or concurrent requests receive the same
+        // refund instead of moving money again.
+        ...(idempotencyKey ? { 'X-Razorpay-Idempotency-Key': idempotencyKey } : {}),
+      },
       body: JSON.stringify({ amount: amountPaise }),
     });
   } catch {
@@ -222,7 +351,6 @@ export async function refundStayRazorpayPayment(
   }
   if (!response.ok) throw new StayRazorpayError('RAZORPAY_REFUND_FAILED', 502);
   const payload = await response.json().catch(() => ({}));
-  const refundId = String(payload?.id || '').trim();
-  if (!refundId) throw new StayRazorpayError('RAZORPAY_REFUND_FAILED', 502);
-  return { refundId, sandbox: false };
+  const validated = readStayRazorpayRefundResult(payload, { paymentId, amountPaise });
+  return { ...validated, sandbox: false };
 }

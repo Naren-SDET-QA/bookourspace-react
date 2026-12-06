@@ -1,8 +1,24 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { test } from 'node:test';
 import { registerPlatformApi } from '../src/server/platformApi.ts';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('production Vite build pins local-dev and demo flags off', () => {
+  const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts.build, 'node scripts/production-vite-build.mjs');
+  const script = readFileSync(path.join(root, 'scripts/production-vite-build.mjs'), 'utf8');
+  assert.match(script, /VITE_ENABLE_DEMO_DATA: 'false'/);
+  assert.match(script, /VITE_BOS_LOCAL_DEV_AUTH: '0'/);
+  assert.match(script, /VITE_BOS_LIVE_PAGE_LOCAL: '0'/);
+  const dockerfile = readFileSync(path.join(root, 'deploy/cloudrun/Dockerfile'), 'utf8');
+  assert.match(dockerfile, /VITE_BOS_LOCAL_DEV_AUTH=0/);
+});
 
 function listen(app) {
   return new Promise((resolve) => {

@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
  * Usage: node tests/pg-listings.integration.mjs <phase1|phase2> <baseUrl> <secret> <uuidA> <uuidB> <uuidAdmin> <uuidCustomer>
  */
 
-const [, , phase, baseUrl, secret, A, B, ADMIN, CUSTOMER] = process.argv;
+const [, , phase, baseUrl, secret, A, B, ADMIN, CUSTOMER, BUSINESS_A, BUSINESS_B] = process.argv;
 const failures = [];
 let checks = 0;
 
@@ -84,6 +84,8 @@ const tokenUnmapped = sign({
 async function call(method, path, token, body) {
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers['x-bos-session-token'] = token;
+  if (token === tokenA && BUSINESS_A) headers['x-business-id'] = BUSINESS_A;
+  if (token === tokenB && BUSINESS_B) headers['x-business-id'] = BUSINESS_B;
   const response = await fetch(`${baseUrl}${path}`, {
     method,
     headers,
@@ -220,7 +222,7 @@ async function phase1() {
   check('customer cannot use provider listings API', customer.status === 403, `got ${customer.status}`);
 
   const unmapped = await call('GET', '/api/provider/listings', tokenUnmapped);
-  check('unmapped identity is refused', unmapped.status === 403 && unmapped.body?.error === 'POSTGRES_IDENTITY_UNMAPPED', `${unmapped.status} ${unmapped.body?.error}`);
+  check('unmapped identity is refused fail-closed', unmapped.status === 500 && unmapped.body?.error === 'BUSINESS_CONTEXT_UNAVAILABLE', `${unmapped.status} ${unmapped.body?.error}`);
 
   const adminList = await call('GET', '/api/provider/listings', tokenAdmin);
   const adminIds = (adminList.body?.listings || []).map((entry) => entry.id).sort();

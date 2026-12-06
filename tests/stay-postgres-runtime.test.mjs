@@ -360,3 +360,85 @@ test('no configured PostgreSQL path registers no demo or fixture response', asyn
     assert.equal(body.items, undefined);
   } finally { await new Promise((resolve) => server.close(resolve)); }
 });
+
+test('stay calendar hides unpublished listings before calling stay_night_calendar', async () => {
+  const sql = [];
+  const pool = {
+    connect: async () => ({
+      query: async (text) => {
+        const statement = String(text);
+        sql.push(statement);
+        if (/^(BEGIN|COMMIT|ROLLBACK|SET LOCAL)/i.test(statement) || statement.includes('set_config')) {
+          return { rows: [] };
+        }
+        if (statement.includes('stay_night_calendar')) {
+          throw new Error('calendar RPC must not run for unpublished listings');
+        }
+        if (statement.includes('exists')) return { rows: [{ ok: false }] };
+        return { rows: [] };
+      },
+      release() {},
+    }),
+  };
+  const app = express();
+  registerStaySearchApi(app, {
+    verifySession: () => null,
+    env: { NODE_ENV: 'test', BOS_LISTINGS_DATABASE_URL: LOOPBACK.BOS_LISTINGS_DATABASE_URL },
+    pool,
+  });
+  const server = createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:${server.address().port}/api/stays/draft-listing/calendar?from=2027-01-01&to=2027-01-03`,
+    );
+    const body = await response.json();
+    assert.equal(response.status, 404);
+    assert.equal(body.error, 'LISTING_NOT_FOUND');
+    assert.equal(sql.some((statement) => statement.includes('stay_night_calendar')), false);
+    assert.equal(sql.some((statement) => statement.includes("stayLifecycle' = 'approved'")), true);
+    assert.equal(sql.some((statement) => statement.includes('is_verified')), true);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('stay reviews hide unpublished listings', async () => {
+  const sql = [];
+  const pool = {
+    connect: async () => ({
+      query: async (text) => {
+        const statement = String(text);
+        sql.push(statement);
+        if (/^(BEGIN|COMMIT|ROLLBACK|SET LOCAL)/i.test(statement) || statement.includes('set_config')) {
+          return { rows: [] };
+        }
+        if (statement.includes('from public.reviews')) {
+          throw new Error('reviews must not load for unpublished listings');
+        }
+        return { rows: [], rowCount: 0 };
+      },
+      release() {},
+    }),
+  };
+  const app = express();
+  registerStaySearchApi(app, {
+    verifySession: () => null,
+    env: { NODE_ENV: 'test', BOS_LISTINGS_DATABASE_URL: LOOPBACK.BOS_LISTINGS_DATABASE_URL },
+    pool,
+  });
+  const server = createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:${server.address().port}/api/stays/draft-listing/reviews`,
+    );
+    const body = await response.json();
+    assert.equal(response.status, 404);
+    assert.equal(body.error, 'LISTING_NOT_FOUND');
+    assert.equal(sql.some((statement) => statement.includes('from public.reviews')), false);
+    assert.equal(sql.some((statement) => statement.includes("stayLifecycle' = 'approved'")), true);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

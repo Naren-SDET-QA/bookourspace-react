@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
-const [, , phase, baseUrl, secret, ownerA, ownerB, admin, customerA, customerB, distDirectory] = process.argv;
+const [, , phase, baseUrl, secret, ownerA, ownerB, admin, customerA, customerB, distDirectory, businessA, businessB] = process.argv;
 const failed = [];
 let checks = 0;
 const listingId = 'lst-pg-booking-e2e';
@@ -21,7 +21,13 @@ async function call(method, path, auth, body) {
   try {
     const response = await fetch(`${baseUrl}${path}`, {
       method,
-      headers: { 'content-type': 'application/json', connection: 'close', ...(auth ? { authorization: `Bearer ${auth}` } : {}) },
+      headers: {
+        'content-type': 'application/json',
+        connection: 'close',
+        ...(auth ? { authorization: `Bearer ${auth}` } : {}),
+        ...(auth === ownerToken && businessA ? { 'x-business-id': businessA } : {}),
+        ...(auth === otherOwnerToken && businessB ? { 'x-business-id': businessB } : {}),
+      },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     return { status: response.status, body: await response.json().catch(() => null) };
@@ -98,16 +104,32 @@ async function phase1() {
   const browserTest = spawnSync(process.execPath, ['tests/pg-browser-e2e.mjs', baseUrl, 'PG booking integration listing', distDirectory], {
     encoding: 'utf8',
     stdio: 'inherit',
-    env: { ...process.env, BOS_E2E_CUSTOMER_SESSION: customerToken, BOS_E2E_OWNER_SESSION: ownerToken },
+    env: {
+      ...process.env,
+      BOS_E2E_CUSTOMER_SESSION: customerToken,
+      BOS_E2E_OWNER_SESSION: ownerToken,
+      BOS_E2E_OWNER_BUSINESS_ID: businessA || '',
+    },
   });
   check('Playwright PG discovery, owner inventory and signed local-customer booking/cancellation journey', browserTest.status === 0, `browser test exit=${browserTest.status}`);
   const room = publicInventory.body?.roomTypes?.[0];
   const occupancyViolation = await call('POST', '/api/pg/bookings', customerToken, { listingId, roomTypeId, moveIn: start, months: 2, beds: 1, occupants: 2, idempotencyKey: 'pg-occupancy-fail-001' });
   check('occupancy limit enforced by PostgreSQL', occupancyViolation.status === 400, JSON.stringify(occupancyViolation));
 
-  const firstRequest = { listingId, roomTypeId, moveIn: start, months: 2, beds: 1, occupants: 1, idempotencyKey: 'pg-customer-a-request-01' };
+  const firstRequest = {
+    listingId, roomTypeId, moveIn: start, months: 2, beds: 1, occupants: 1,
+    idempotencyKey: 'pg-customer-a-request-01',
+    // Hostile client input: the server must derive business_id from the listing.
+    business_id: businessB,
+  };
   const first = await call('POST', '/api/pg/bookings', customerToken, firstRequest);
   check('customer creates reservation and gets confirmed reservation / pay-later (not paid)', first.status === 201 && first.body?.booking?.status === 'confirmed' && first.body?.booking?.paymentStatus === 'pay_later' && first.body?.booking?.totalDuePaise === 3200000, JSON.stringify(first.body));
+  const storedBusiness = spawnSync('psql', [
+    '-h', '127.0.0.1', '-p', String(process.env.BOS_TEST_PGPORT || ''), '-U', 'postgres', '-d', String(process.env.BOS_TEST_PGDB || ''),
+    '-At', '-v', 'ON_ERROR_STOP=1', '-c',
+    `select business_id from public.bookings where id='${first.body?.booking?.bookingId || ''}'`,
+  ], { encoding: 'utf8', env: { ...process.env, PGPASSWORD: '' } });
+  check('booking stores listing business, not client-supplied business', storedBusiness.status === 0 && storedBusiness.stdout.trim() === businessA, storedBusiness.stdout.trim() || storedBusiness.stderr.trim());
   const reservationBlocks = await Promise.all(bedIds.map((unitId, index) => call('POST', `/api/provider/pg/listings/${listingId}/blocks`, ownerToken, { ...blockInput, unitId, reason: `Reserved bed conflict ${index}` })));
   const successfulProbe = reservationBlocks.find((result) => result.status === 201);
   if (successfulProbe?.body?.block?.id) await call('DELETE', `/api/provider/pg/listings/${listingId}/blocks/${successfulProbe.body.block.id}`, ownerToken);
