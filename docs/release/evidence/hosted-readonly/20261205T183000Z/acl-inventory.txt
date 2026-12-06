@@ -1,0 +1,186 @@
+BookOurSpace — exact ACL / default-privilege inventory for bos_recovery_readonly
+captured_utc=2026-12-05T12:46:36Z
+source=owner Management API POST /v1/projects/obkfgxjzlscungkhbyvq/database/query (BEGIN READ ONLY); no write executed
+
+## role_state (rows=2)
+{"rolbypassrls": false, "rolcanlogin": true, "rolconnlimit": 2, "rolcreatedb": false, "rolcreaterole": false, "rolinherit": false, "rolname": "bos_recovery_readonly", "rolreplication": false, "rolsuper": false, "rolvaliduntil": null}
+{"rolbypassrls": false, "rolcanlogin": false, "rolconnlimit": -1, "rolcreatedb": false, "rolcreaterole": false, "rolinherit": false, "rolname": "cli_login_postgres", "rolreplication": false, "rolsuper": false, "rolvaliduntil": "2026-12-05 06:07:49.634583+00"}
+
+## memberships (rows=1)
+{"admin_option": true, "granted_role": "bos_recovery_readonly", "grantor": "supabase_admin", "inherit_option": false, "member": "postgres", "set_option": false}
+
+## object_grants (rows=125)
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "audit_log_entries"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "flow_state"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "identities"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "instances"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "mfa_amr_claims"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "mfa_challenges"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "mfa_factors"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "one_time_tokens"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "refresh_tokens"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "saml_providers"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "saml_relay_states"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "schema_migrations"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "sessions"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "sso_domains"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "sso_providers"}
+{"is_grantable": false, "nspname": "auth", "privilege_type": "SELECT", "relkind": "r", "relname": "users"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "account_closure_audit"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "S", "relname": "account_closure_audit_id_seq"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "app_builder_audit_events"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "bookings"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "business_audit_events"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "S", "relname": "business_audit_events_id_seq"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "business_backfill_review"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "S", "relname": "business_backfill_review_id_seq"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "business_invitations"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "business_member_access"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "business_members"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "business_module_access"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "business_ownership_transfers"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "businesses"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "cinema_screens"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "class_batches"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "class_enrollments"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "enquiries"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "india_locations"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "S", "relname": "india_locations_id_seq"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "listings"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "live_edit_admin_assignments"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "live_edit_audit_events"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "live_edit_cinema_screen_owners"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "media_asset_publication_audit"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "S", "relname": "media_asset_publication_audit_id_seq"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "media_asset_publications"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "media_assets"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "movie_refunds"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "movie_support_tickets"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "notifications"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "payment_intents"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "payment_provider_events"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "payment_verifications"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "pg_admin_audit"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "S", "relname": "pg_admin_audit_id_seq"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "pg_booking_disputes"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "pg_invoices"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "pg_payment_claims"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "platform_admin_module_registry"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "platform_admin_module_settings"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "platform_builder_audit"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "S", "relname": "platform_builder_audit_id_seq"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "platform_component_registry"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "platform_config_versions"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "platform_entities"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "platform_entity_records"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "platform_entity_versions"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "platform_field_types"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "platform_live_page_config"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "platform_module_flags"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "platform_page_versions"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "profiles"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "provider_contact_events"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "S", "relname": "provider_contact_events_id_seq"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "provider_contact_settings"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "provider_registration_requests"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "public_provider_profile_projection"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "v", "relname": "public_provider_profiles"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "reviews"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "seat_locks"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_booking_documents"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_booking_events"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_booking_field_values"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_bookings"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_category_config_audit"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "S", "relname": "service_category_config_audit_id_seq"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_category_config_versions"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_category_configs"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_delivery_otps"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_delivery_profiles"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_payment_claims"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_payment_events"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_payment_intents"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_provider_blackouts"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_provider_credentials"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_provider_schedules"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_reviews"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_tracking_events"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "S", "relname": "service_tracking_events_id_seq"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "service_tracking_locations"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "S", "relname": "service_tracking_locations_id_seq"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "stay_allocations"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "stay_audit_events"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "S", "relname": "stay_audit_events_id_seq"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "stay_blocks"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "stay_booking_guest_contacts"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "stay_listing_review_events"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "stay_properties"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "stay_room_types"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "stay_units"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "transactions"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "user_access_audit_events"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "S", "relname": "user_access_audit_events_id_seq"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "user_favorites"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "user_module_configs"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "venue_blocks"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "venue_booking_disputes"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "venue_booking_events"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "S", "relname": "venue_booking_events_id_seq"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "venue_booking_settings"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "venue_bookings"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "venue_categories"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "venue_category_events"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "venue_payment_events"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "venue_payment_intents"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "SELECT", "relkind": "r", "relname": "venue_seasonal_rates"}
+{"is_grantable": false, "nspname": "storage", "privilege_type": "SELECT", "relkind": "r", "relname": "buckets"}
+{"is_grantable": false, "nspname": "storage", "privilege_type": "SELECT", "relkind": "r", "relname": "objects"}
+
+## schema_grants (rows=3)
+{"is_grantable": false, "nspname": "extensions", "privilege_type": "USAGE"}
+{"is_grantable": false, "nspname": "public", "privilege_type": "USAGE"}
+{"is_grantable": false, "nspname": "storage", "privilege_type": "USAGE"}
+
+## database_grants (rows=1)
+{"is_grantable": false, "privilege_type": "CONNECT"}
+
+## function_grants (rows=0)
+
+## default_grants (rows=3)
+{"defaclobjtype": "r", "grantee": "bos_recovery_readonly", "nspname": "auth", "owner": "postgres", "privilege_type": "SELECT"}
+{"defaclobjtype": "r", "grantee": "bos_recovery_readonly", "nspname": "public", "owner": "postgres", "privilege_type": "SELECT"}
+{"defaclobjtype": "r", "grantee": "bos_recovery_readonly", "nspname": "storage", "owner": "postgres", "privilege_type": "SELECT"}
+
+## auth_schema_acl (rows=10)
+{"grantee": "anon", "privilege_type": "USAGE"}
+{"grantee": "authenticated", "privilege_type": "USAGE"}
+{"grantee": "dashboard_user", "privilege_type": "CREATE"}
+{"grantee": "dashboard_user", "privilege_type": "USAGE"}
+{"grantee": "postgres", "privilege_type": "USAGE"}
+{"grantee": "service_role", "privilege_type": "USAGE"}
+{"grantee": "supabase_admin", "privilege_type": "CREATE"}
+{"grantee": "supabase_admin", "privilege_type": "USAGE"}
+{"grantee": "supabase_auth_admin", "privilege_type": "CREATE"}
+{"grantee": "supabase_auth_admin", "privilege_type": "USAGE"}
+
+## auth_table_grants (rows=16)
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "audit_log_entries"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "flow_state"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "identities"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "instances"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "mfa_amr_claims"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "mfa_challenges"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "mfa_factors"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "one_time_tokens"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "refresh_tokens"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "saml_providers"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "saml_relay_states"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "schema_migrations"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "sessions"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "sso_domains"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "sso_providers"}
+{"grantee": "bos_recovery_readonly", "privilege_type": "SELECT", "relname": "users"}
+
+## effective_checks (rows=1)
+{"auth_tables": 27, "auth_usage": false, "auth_users_select": true, "public_readable": 92, "public_total": 92}
+

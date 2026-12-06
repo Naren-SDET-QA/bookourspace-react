@@ -1,0 +1,342 @@
+[
+ {
+  "version": "00000000000000",
+  "name": "bookourspace_baseline"
+ },
+ {
+  "version": "20261101000002",
+  "name": "marketplace_modules_and_stay_inventory"
+ },
+ {
+  "version": "20261101000003",
+  "name": "fix_provider_contact_listing_ids"
+ },
+ {
+  "version": "20261101000004",
+  "name": "platform_module_realtime"
+ },
+ {
+  "version": "20261101072320",
+  "name": "active_admin_marketplace_listing_rls"
+ },
+ {
+  "version": "20261101073937",
+  "name": "admin_stay_inventory_safety"
+ },
+ {
+  "version": "20261101075829",
+  "name": "app_builder_config_versions"
+ },
+ {
+  "version": "20261101175250",
+  "name": "former_local_services_listing_fields"
+ },
+ {
+  "version": "20261103120000",
+  "name": "marketplace_foreign_key_indexes"
+ },
+ {
+  "version": "20261103130000",
+  "name": "provider_listing_idempotency"
+ },
+ {
+  "version": "20261103171437",
+  "name": "provider_registration_workflow"
+ },
+ {
+  "version": "20261103173631",
+  "name": "venue_booking_inventory"
+ },
+ {
+  "version": "20261103175957",
+  "name": "venue_dynamic_categories_timezone_dst"
+ },
+ {
+  "version": "20261103180000",
+  "name": "services_booking_lifecycle"
+ },
+ {
+  "version": "20261103190000",
+  "name": "stay_checkout_and_payment_intents"
+ },
+ {
+  "version": "20261103200000",
+  "name": "class_batches_and_enrollment"
+ },
+ {
+  "version": "20261103201000",
+  "name": "stay_confirmation_actor_authorization"
+ },
+ {
+  "version": "20261103210000",
+  "name": "pg_booking_lifecycle"
+ },
+ {
+  "version": "20261103211000",
+  "name": "services_schedule_and_verified_payments"
+ },
+ {
+  "version": "20261103220000",
+  "name": "pg_payment_lifecycle"
+ },
+ {
+  "version": "20261103233000",
+  "name": "venue_booking_disputes"
+ },
+ {
+  "version": "20261103234000",
+  "name": "venue_payment_provider_binding"
+ },
+ {
+  "version": "20261103240000",
+  "name": "stay_checkout_pay_after_service_without_vpa"
+ },
+ {
+  "version": "20261103250000",
+  "name": "pg_admin_disputes_invoices"
+ },
+ {
+  "version": "20261104100000",
+  "name": "profiles_private_access"
+ },
+ {
+  "version": "20261104110000",
+  "name": "google_profile_provision_rpc"
+ },
+ {
+  "version": "20261104120000",
+  "name": "admin_provider_activation_rpc"
+ },
+ {
+  "version": "20261104130000",
+  "name": "pg_razorpay_raw_body_settlement"
+ },
+ {
+  "version": "20261104140000",
+  "name": "restrict_profile_self_insert_columns"
+ },
+ {
+  "version": "20261104150000",
+  "name": "live_edit_audit_trail"
+ },
+ {
+  "version": "20261104160000",
+  "name": "super_admin_role_management"
+ },
+ {
+  "version": "20261104170000",
+  "name": "provider_listing_ownership_guards"
+ },
+ {
+  "version": "20261104180000",
+  "name": "booking_idempotency_per_user"
+ },
+ {
+  "version": "20261104190000",
+  "name": "active_admin_authorization"
+ },
+ {
+  "version": "20261104200000",
+  "name": "complete_foreign_key_indexes"
+ },
+ {
+  "version": "20261104210000",
+  "name": "restrict_definer_execution"
+ },
+ {
+  "version": "20261104220000",
+  "name": "live_edit_backend_security"
+ },
+ {
+  "version": "20261105000000",
+  "name": "class_batches_role_scoped_read_policies"
+ },
+ {
+  "version": "20261105010000",
+  "name": "service_reviews_public_policy"
+ },
+ {
+  "version": "20261105020000",
+  "name": "universal_live_builder"
+ },
+ {
+  "version": "20261105030000",
+  "name": "platform_settings_persistence"
+ },
+ {
+  "version": "20261105040000",
+  "name": "universal_media_assets"
+ },
+ {
+  "version": "20261105050000",
+  "name": "builder_entity_rollback"
+ },
+ {
+  "version": "20261105060000",
+  "name": "builder_registry_read_policies"
+ },
+ {
+  "version": "20261105101329",
+  "name": "hosted_security_advisor_corrections"
+ },
+ {
+  "version": "20261105102436",
+  "name": "public_provider_profile_projection"
+ },
+ {
+  "version": "20261105102913",
+  "name": "live_builder_foreign_key_indexes"
+ },
+ {
+  "version": "20261105114000",
+  "name": "super_admin_bootstrap_audit"
+ },
+ {
+  "version": "20261105115000",
+  "name": "security_definer_execute_hardening"
+ },
+ {
+  "version": "20261105120000",
+  "name": "builder_registry_rls"
+ },
+ {
+  "version": "20261105120100",
+  "name": "super_admin_bootstrap_guards"
+ },
+ {
+  "version": "20261105130000",
+  "name": "media_finalization"
+ },
+ {
+  "version": "20261105140000",
+  "name": "media_anon_policy_split"
+ },
+ {
+  "version": "20261105150000",
+  "name": "server_media_byte_validation"
+ },
+ {
+  "version": "20261105160000",
+  "name": "media_published_listing_visibility"
+ },
+ {
+  "version": "20261105163924",
+  "name": "profile_media_and_account_closure"
+ },
+ {
+  "version": "20261105170000",
+  "name": "stay_discovery_filters"
+ },
+ {
+  "version": "20261105180000",
+  "name": "stay_host_inventory_controls"
+ },
+ {
+  "version": "20261105210000",
+  "name": "stay_requests_fees_profiles"
+ },
+ {
+  "version": "20261105220000",
+  "name": "restore_pg_hostel_property_type"
+ },
+ {
+  "version": "20261106010000",
+  "name": "stay_razorpay_and_verified_upi"
+ },
+ {
+  "version": "20261106120000",
+  "name": "stay_owner_onboarding_approval"
+ },
+ {
+  "version": "20261106130000",
+  "name": "stay_booking_guest_contacts"
+ },
+ {
+  "version": "20261106174309",
+  "name": "security_advisor_forward_fixes"
+ },
+ {
+  "version": "20261107032340",
+  "name": "authenticated_rpc_security_boundary_audit"
+ },
+ {
+  "version": "20261107051930",
+  "name": "restrict_service_provider_schedule_access"
+ },
+ {
+  "version": "20261107121500",
+  "name": "user_favorites_grants"
+ },
+ {
+  "version": "20261107183158",
+  "name": "india_location_catalog_search"
+ },
+ {
+  "version": "20261107201500",
+  "name": "allow_demo_booking_preview"
+ },
+ {
+  "version": "20261108090000",
+  "name": "india_location_directory"
+ },
+ {
+  "version": "20261108120000",
+  "name": "movies_showtimes_only"
+ },
+ {
+  "version": "20261108130000",
+  "name": "movies_showtimes_dates"
+ },
+ {
+  "version": "20261108140000",
+  "name": "distributed_api_rate_limits"
+ },
+ {
+  "version": "20261108150000",
+  "name": "superadmin_module_visibility"
+ },
+ {
+  "version": "20261111190000",
+  "name": "universal_delivery_tracking"
+ },
+ {
+  "version": "20261111200000",
+  "name": "dynamic_service_category_builder"
+ },
+ {
+  "version": "20261111210000",
+  "name": "service_document_storage_access"
+ },
+ {
+  "version": "20261112010000",
+  "name": "business_ownership_phase1"
+ },
+ {
+  "version": "20261112020000",
+  "name": "business_ownership_phase2_backfill"
+ },
+ {
+  "version": "20261112030000",
+  "name": "business_ownership_phase3_rls"
+ },
+ {
+  "version": "20261112040000",
+  "name": "business_ownership_phase4_rls"
+ },
+ {
+  "version": "20261112050000",
+  "name": "business_ownership_phase5_transfer"
+ },
+ {
+  "version": "20261112060000",
+  "name": "public_read_admin_helper_isolation"
+ },
+ {
+  "version": "20261127155114",
+  "name": "revoke_api_role_truncate"
+ },
+ {
+  "version": "20261127170000",
+  "name": "business_backfill_review_server_only"
+ }
+]
