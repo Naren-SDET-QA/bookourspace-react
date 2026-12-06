@@ -74,12 +74,15 @@ start_server() {
   BOS_LISTINGS_DATABASE_URL="postgres://postgres@127.0.0.1:$PGPORT/$DB?sslmode=disable" \
   BOS_POSTGRES_LOCAL_TEST_MODE=true \
   BOS_SERVER_HMAC_SECRET="$SECRET" \
+  BOS_PRODUCTION_SUPABASE_PROJECT_ID="productionreferenc01" \
   DISABLE_HMR=true \
   PORT="$APIPORT" \
   VITE_ENABLE_DEMO_DATA=false \
-  VITE_SUPABASE_URL="http://127.0.0.1:1" \
-  VITE_SUPABASE_PROJECT_ID="local" \
-  VITE_SUPABASE_DEVELOPMENT_PROJECT_ID="local" \
+  VITE_SUPABASE_URL="https://productionreferenc01.supabase.co" \
+  VITE_SUPABASE_PROJECT_ID="productionreferenc01" \
+  SUPABASE_URL="https://productionreferenc01.supabase.co" \
+  SUPABASE_PROJECT_ID="productionreferenc01" \
+  VITE_SUPABASE_DEVELOPMENT_PROJECT_ID="obkfgxjzlscungkhbyvq" \
   VITE_SUPABASE_PUBLISHABLE_KEY="your-supabase-publishable-or-anon-key" \
   VITE_SUPABASE_ANON_KEY="your-supabase-publishable-or-anon-key" \
   npx tsx server.ts > "$OUT/server.log" 2>&1 &

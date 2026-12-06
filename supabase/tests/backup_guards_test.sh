@@ -27,8 +27,8 @@ out="$(BOS_BACKUP_AUTHORIZED=backup-only BOS_DEV_CONFIRM=obkfgxjzlscungkhbyvq \
   bash supabase/tests/run_dev_backup.sh 2>&1)"
 rc=$?
 set -e
-if [ "$rc" -eq 5 ] && printf '%s' "$out" | grep -q 'encrypted OpenPGP backup is required'; then
-  pass 'dev hosted backup refuses missing GPG recipient before dump'
+if [ "$rc" -eq 3 ] && printf '%s' "$out" | grep -q 'GPG fingerprint override differs from the approved recovery key'; then
+  pass 'dev hosted backup refuses an unapproved recovery identity before dump'
 else
   fail "dev backup refusal (exit $rc): $(printf '%s' "$out" | tail -2)"
 fi

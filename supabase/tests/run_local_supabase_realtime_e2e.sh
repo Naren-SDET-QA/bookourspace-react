@@ -14,6 +14,9 @@ set -uo pipefail
 export LC_ALL=C LANG=C
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck disable=SC1091
+source "$REPO_ROOT/supabase/tests/lib/local_safety.sh"
+bos_local_safety_prepare
 TMP_BASE="${TMPDIR:-/tmp}"
 TMP_ROOT="$(mktemp -d "$TMP_BASE/bos-realtime-e2e.XXXXXX")" || exit 1
 PROJECT_DIR="$TMP_ROOT/project"
@@ -103,6 +106,7 @@ mkdir -p "$PROJECT_DIR/supabase/migrations"
 cp "$REPO_ROOT/supabase/schema_and_rls.sql" "$PROJECT_DIR/supabase/migrations/00000000000000_baseline.sql"
 cp "$REPO_ROOT"/supabase/migrations/*.sql "$PROJECT_DIR/supabase/migrations/"
 
+unset SUPABASE_PROJECT_ID
 echo "=== starting isolated local Supabase Realtime stack ==="
 supabase start --workdir "$PROJECT_DIR" --yes > "$LOG" 2>&1
 if [ $? -ne 0 ]; then

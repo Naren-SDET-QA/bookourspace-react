@@ -86,4 +86,57 @@ begin
     raise exception 'FAIL: durable approval event missing'; end if;
   raise notice 'PASS: customer approval denied; Super Admin approval activates verified listing, owner role, and audit trails';
 end $$;
+
+-- Exercise the actual anonymous EXECUTE grants, not just the owner session.
+do $$
+declare
+  v_listing text := (select result->>'listingId' from stay_owner_draft_result);
+  v_property uuid := (select (result->>'propertyId')::uuid from stay_owner_draft_result);
+  v_room uuid := (select id from public.stay_room_types where property_id = v_property and name = 'Standard');
+  v_inactive_room uuid;
+begin
+  insert into public.stay_room_types (property_id, name, max_adults, base_price_paise, is_active)
+  values (v_property, 'Inactive', 2, 300000, false) returning id into v_inactive_room;
+  execute 'set local role anon';
+  if not exists (
+    select 1 from public.stay_price_quote(v_room, date '2027-01-10', date '2027-01-11', 1)
+    where base_price_paise = 250000 and nights = 1 and units = 1
+  ) then raise exception 'FAIL: published quote unavailable'; end if;
+  if not exists (
+    select 1 from public.stay_night_calendar(v_listing, date '2027-01-10', date '2027-01-11')
+    where total_units = 1 and free_units = 1
+  ) then raise exception 'FAIL: published calendar unavailable'; end if;
+  if exists (select 1 from public.stay_price_quote(v_inactive_room, date '2027-01-10', date '2027-01-11', 1))
+  then raise exception 'FAIL: inactive room price exposed'; end if;
+  execute 'reset role';
+
+  update public.stay_properties set is_active = false where id = v_property;
+  execute 'set local role anon';
+  if exists (select 1 from public.stay_price_quote(v_room, date '2027-01-10', date '2027-01-11', 1))
+  then raise exception 'FAIL: inactive property price exposed'; end if;
+  begin
+    perform public.stay_night_calendar(v_listing, date '2027-01-10', date '2027-01-11');
+    raise exception 'FAIL: inactive property calendar exposed';
+  exception when no_data_found then
+    if sqlerrm <> 'LISTING_NOT_FOUND' then raise; end if;
+  end;
+  execute 'reset role';
+
+  update public.stay_properties set is_active = true where id = v_property;
+  update public.profiles set account_status = 'suspended' where id = 'a1000000-0000-4000-8000-000000000001';
+  if public.stay_listing_is_publicly_bookable(v_listing) then
+    raise exception 'FAIL: suspended owner fixture remains bookable';
+  end if;
+  execute 'set local role anon';
+  if exists (select 1 from public.stay_price_quote(v_room, date '2027-01-10', date '2027-01-11', 1))
+  then raise exception 'FAIL: ineligible listing price exposed'; end if;
+  begin
+    perform public.stay_night_calendar(v_listing, date '2027-01-10', date '2027-01-11');
+    raise exception 'FAIL: ineligible listing calendar exposed';
+  exception when no_data_found then
+    if sqlerrm <> 'LISTING_NOT_FOUND' then raise; end if;
+  end;
+  execute 'reset role';
+  raise notice 'PASS: anonymous quote and calendar preserve published inventory and reject ineligible inventory';
+end $$;
 rollback;

@@ -245,6 +245,23 @@ if exists identity-preflight.txt; then
   fi
   sed -n 's/^session_read_only=on.*/&/p' "$DIR/identity-preflight.txt" | grep -q . \
     && ok "dump session recorded as read-only" || warn "no read-only session marker recorded"
+  # Completeness provenance. A successful dump + checksum + TOC + restore says
+  # nothing about rows hidden by RLS. Only an archive whose producer recorded an
+  # explicitly approved backup role and RLS strategy may count as recovery
+  # evidence; otherwise "complete" would be asserted without coverage proof.
+  RLS_COMPLETE=$(sed -n 's/^rls_complete=//p' "$DIR/identity-preflight.txt")
+  BACKUP_ROLE=$(sed -n 's/^backup_role=//p' "$DIR/identity-preflight.txt")
+  RLS_STRATEGY=$(sed -n 's/^rls_strategy=//p' "$DIR/identity-preflight.txt")
+  [ "$RLS_COMPLETE" = 'yes' ] \
+    && ok "archive records RLS-complete coverage" \
+    || bad "archive does not record rls_complete=yes; row coverage is unproven"
+  [ -n "$BACKUP_ROLE" ] \
+    && ok "archive records an approved backup role ($BACKUP_ROLE)" \
+    || bad "archive records no approved backup role"
+  case "$RLS_STRATEGY" in
+    bypassrls-approved|superuser-approved) ok "archive records RLS strategy $RLS_STRATEGY" ;;
+    *) bad "archive records no approved RLS strategy" ;;
+  esac
 else
   bad "no identity preflight; the archive may belong to a different project"
 fi

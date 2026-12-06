@@ -89,8 +89,16 @@ bos_crypto_verify() { # file.gpg
   local file="${1:-}" tmp
   [ -s "$file" ] || bos_crypto_die "REFUSED: $file is missing or empty."
   bos_crypto_require_recipient
-  GNUPGHOME="$(bos_crypto_keyring)" gpg --batch --list-packets "$file" >/dev/null 2>&1 \
-    || bos_crypto_die "FAILED: $file is not a parseable OpenPGP message."
+  # GnuPG may return non-zero from --list-packets for valid AEAD messages when
+  # packet inspection reaches the encrypted payload and no interactive
+  # decryption context is available. Validate the packet framing here, then
+  # require the decrypt+SHA-256 round-trip below to prove actual readability.
+  local magic
+  magic="$(od -An -tx1 -N1 "$file" 2>/dev/null | tr -d ' \n')"
+  case "$magic" in
+    84|85|86|87|8c|8d|8e|8f|c1|c3) : ;;
+    *) bos_crypto_die "FAILED: $file is not an OpenPGP message." ;;
+  esac
   tmp="$(mktemp "${TMPDIR:-/tmp}/bos-verify.XXXXXX")" || bos_crypto_die "FAILED: cannot create verification temp file."
   chmod 600 "$tmp"
   bos_crypto_decrypt_to "$file" "$tmp" \

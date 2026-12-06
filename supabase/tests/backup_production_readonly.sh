@@ -17,6 +17,13 @@
 # Encryption: supabase/tests/lib/bos_backup_crypto.sh (owner keyring must live
 # outside the archive and outside the repository).
 #
+# RLS completeness: BYPASSRLS is necessary but never authorization. A dump also
+# requires the exact approved role (BOS_BACKUP_APPROVED_ROLE) and an explicitly
+# approved strategy (BOS_BACKUP_RLS_STRATEGY=bypassrls-approved|superuser-approved)
+# that matches the role's real attributes, plus least privilege. Otherwise
+# pg_dump silently omits RLS-hidden rows and still produces a verifying archive.
+# The gate fails closed (exit 3) before any connection when unproven.
+#
 # Archive layout (a directory, so verify_backup_archive.sh can audit it):
 #   backup.dump.gpg          encrypted custom-format dump (plaintext removed)
 #   schema.sql               schema-only dump for review
@@ -76,30 +83,100 @@ prod_backup() {
     return 2
   fi
 
+  # Backup identity and RLS-completeness gate.
+  #
+  # BYPASSRLS is necessary for complete row coverage but is NOT authorization:
+  # it is a powerful attribute and any role could carry it. A dump therefore
+  # requires (a) the exact approved role name, (b) an explicitly approved RLS
+  # strategy that matches that role's real attributes, and (c) least privilege.
+  # Anything unproven fails closed before a connection or a dump.
+  local APPROVED_ROLE="${BOS_BACKUP_APPROVED_ROLE:-}"
+  local RLS_STRATEGY="${BOS_BACKUP_RLS_STRATEGY:-}"
+  if [ -z "$APPROVED_ROLE" ]; then
+    echo "REFUSED: BOS_BACKUP_APPROVED_ROLE is not set. A dump must name the exact approved backup role; BYPASSRLS alone is not authorization. No connection or dump was attempted." >&2
+    return 3
+  fi
+  case "$RLS_STRATEGY" in
+    bypassrls-approved|superuser-approved) ;;
+    *)
+      echo "REFUSED: BOS_BACKUP_RLS_STRATEGY must be 'bypassrls-approved' or 'superuser-approved'. RLS-complete coverage is not proven, so a dump would be incomplete. No connection or dump was attempted." >&2
+      return 3
+      ;;
+  esac
+
   echo "=== 0. identity / read-only preflight ==="
   local IDENTITY_ROW
-  if ! IDENTITY_ROW="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$url" -tAc \
-        "select current_database() || ' | user=' || current_user || ' | server=' || current_setting('server_version')" 2>/dev/null)"; then
+  if ! IDENTITY_ROW="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$url" -X -A -t -q -w -v ON_ERROR_STOP=1 -c \
+        "begin read only;
+         select current_database() || '|' || current_user || '|' || current_setting('server_version')
+           || '|' || current_setting('transaction_read_only')
+           || '|' || coalesce((select ssl::text from pg_stat_ssl where pid = pg_backend_pid()), 'false');
+         commit;" 2>/dev/null)"; then
     echo "FAILED: cannot verify database identity or read-only permission; no dump was taken." >&2
     return 3
   fi
   [ -n "$IDENTITY_ROW" ] || { echo "FAILED: identity preflight returned no row; no dump was taken." >&2; return 3; }
-  echo "identity: $IDENTITY_ROW"
+  local actual_db actual_user server_version transaction_read_only tls_enabled
+  IFS='|' read -r actual_db actual_user server_version transaction_read_only tls_enabled <<< "$IDENTITY_ROW"
+  [ "$actual_db" = "$BOS_DB_NAME" ] || { echo "FAILED: connected database identity is not the approved database; no dump was taken." >&2; return 3; }
+  [ "$transaction_read_only" = 'on' ] || { echo "FAILED: identity transaction is not read-only; no dump was taken." >&2; return 3; }
+  [ "$tls_enabled" = 't' ] || { echo "FAILED: verified TLS was not confirmed; no dump was taken." >&2; return 3; }
+  echo "identity: database=$actual_db user=$actual_user server=$server_version transaction_read_only=$transaction_read_only tls=verified"
   {
-    printf 'identity=%s\n' "$IDENTITY_ROW"
+    printf 'identity=database=%s user=%s server=%s\n' "$actual_db" "$actual_user" "$server_version"
     printf 'session_read_only=on (PGOPTIONS default_transaction_read_only)\n'
+    printf 'tls=verified\n'
     printf 'project_ref=%s\n' "$PROD_REF"
   } > "$dir/identity-preflight.txt"
   chmod 600 "$dir/identity-preflight.txt"
 
+  echo "=== 0b. backup role attribute preflight ==="
+  local ROLE_ROW ROLE_NAME ROLE_SUPER ROLE_BYPASS ROLE_CREATEROLE ROLE_CREATEDB ROLE_REPLICATION
+  if ! ROLE_ROW="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$url" -X -A -t -q -w -v ON_ERROR_STOP=1 -c \
+        "select rolname || '|' || rolsuper || '|' || rolbypassrls || '|' || rolcreaterole || '|' || rolcreatedb || '|' || rolreplication from pg_roles where rolname = current_user" 2>/dev/null)"; then
+    echo "FAILED: cannot read the connected role attributes, so RLS-complete coverage is unproven; no dump was taken." >&2
+    return 3
+  fi
+  if [ -z "$ROLE_ROW" ]; then
+    echo "FAILED: no role row returned for current_user; no dump was taken." >&2
+    return 3
+  fi
+  IFS='|' read -r ROLE_NAME ROLE_SUPER ROLE_BYPASS ROLE_CREATEROLE ROLE_CREATEDB ROLE_REPLICATION <<< "$ROLE_ROW"
+  if [ "$ROLE_NAME" != "$APPROVED_ROLE" ]; then
+    echo "REFUSED: connected role '$ROLE_NAME' is not the approved backup role '$APPROVED_ROLE'. No dump was taken." >&2
+    return 3
+  fi
+  case "$RLS_STRATEGY" in
+    superuser-approved)
+      [ "$ROLE_SUPER" = 't' ] || { echo "REFUSED: strategy superuser-approved requires a superuser role; connected role is not superuser. No dump was taken." >&2; return 3; }
+      ;;
+    bypassrls-approved)
+      [ "$ROLE_BYPASS" = 't' ] && [ "$ROLE_SUPER" = 'f' ] || { echo "REFUSED: strategy bypassrls-approved requires BYPASSRLS without superuser; the connected role does not match. No dump was taken." >&2; return 3; }
+      ;;
+  esac
+  if [ "$ROLE_CREATEROLE" = 't' ] || [ "$ROLE_CREATEDB" = 't' ] || [ "$ROLE_REPLICATION" = 't' ]; then
+    if [ "${BOS_BACKUP_ALLOW_PRIVILEGED_ROLE:-0}" != '1' ]; then
+      echo "REFUSED: the backup role carries CREATEROLE/CREATEDB/REPLICATION, which a backup never needs. Grant a least-privilege role or set BOS_BACKUP_ALLOW_PRIVILEGED_ROLE=1 to acknowledge it. No dump was taken." >&2
+      return 3
+    fi
+    echo "WARNING: privileged backup role accepted by explicit override (createrole=$ROLE_CREATEROLE createdb=$ROLE_CREATEDB replication=$ROLE_REPLICATION)." >&2
+  fi
+  {
+    printf 'backup_role=%s\n' "$ROLE_NAME"
+    printf 'rls_strategy=%s\n' "$RLS_STRATEGY"
+    printf 'role_flags=super=%s bypassrls=%s createrole=%s createdb=%s replication=%s\n' \
+      "$ROLE_SUPER" "$ROLE_BYPASS" "$ROLE_CREATEROLE" "$ROLE_CREATEDB" "$ROLE_REPLICATION"
+    printf 'rls_complete=yes\n'
+  } >> "$dir/identity-preflight.txt"
+
   echo "=== 1. dump (read-only, $label) ==="
-  if ! PGOPTIONS="-c default_transaction_read_only=on" pg_dump "$url" \
+  if ! PGOPTIONS="-c default_transaction_read_only=on" pg_dump -w "$url" \
         --format=custom --no-owner --no-privileges --file "$dir/backup.dump" 2>/dev/null; then
     echo "pg_dump failed:" >&2
     echo "Source diagnostics withheld." >&2
     return 4
   fi
-  if ! PGOPTIONS="-c default_transaction_read_only=on" pg_dump "$url" --schema-only \
+  if ! PGOPTIONS="-c default_transaction_read_only=on" pg_dump -w "$url" --schema-only \
       --no-owner --no-privileges --file "$dir/schema.sql" 2>/dev/null; then
     echo "FAILED: schema-only dump did not complete; no verified archive was produced." >&2
     return 4
@@ -345,6 +422,10 @@ if [ "${BOS_BACKUP_SELFTEST:-}" = "1" ]; then
   }
   trap cleanup_self EXIT
   echo "=== SELF-TEST (disposable local database; NOT a hosted backup) ==="
+  # The self-test cluster runs as the local superuser. These defaults apply only
+  # inside the self-test branch and never to a hosted run.
+  export BOS_BACKUP_APPROVED_ROLE="${BOS_BACKUP_APPROVED_ROLE:-postgres}"
+  export BOS_BACKUP_RLS_STRATEGY="${BOS_BACKUP_RLS_STRATEGY:-superuser-approved}"
   bos_crypto_require_recipient || exit 5
   initdb -D "$DATA" -U postgres --auth=trust > "$ROOT/initdb.log" 2>&1 || { echo "SELF-TEST FAILED: initdb"; exit 1; }
   pg_ctl -D "$DATA" -o "-p $PORT -k $ROOT -c listen_addresses=127.0.0.1" -l "$ROOT/pg.log" start >/dev/null 2>&1 \

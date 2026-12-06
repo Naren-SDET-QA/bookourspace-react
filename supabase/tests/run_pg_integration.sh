@@ -36,6 +36,8 @@ UUID_B="22222222-2222-4222-8222-222222222222"
 UUID_ADMIN="33333333-3333-4333-8333-333333333333"
 UUID_CUSTOMER="44444444-4444-4444-8444-444444444444"
 UUID_CUSTOMER_B="55555555-5555-4555-8555-555555555555"
+UUID_BUSINESS_A="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+UUID_BUSINESS_B="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 
 fail() { echo "FAILED: $*" >&2; exit 1; }
 pq()   { psql -h 127.0.0.1 -p "$PGPORT" -U postgres "$@"; }
@@ -110,7 +112,12 @@ start_server() {
 }
 
 echo "=== 1. throwaway cluster ==="
-initdb -D "$PGDATA" -U postgres --auth=trust > "$OUT/initdb.log" 2>&1 || fail "initdb"
+# Keep bootstrap-only PostgreSQL options off later psql/pg_ctl connections. In
+# constrained local hosts, callers may set BOS_PG_INITDB_OPTIONS to select a
+# disposable-safe dynamic shared-memory mode; dynamic_shared_memory_type is a
+# restart-only setting and must not leak into readiness probes.
+env PGOPTIONS="${BOS_PG_INITDB_OPTIONS:-}" initdb -D "$PGDATA" -U postgres --auth=trust > "$OUT/initdb.log" 2>&1 || fail "initdb"
+unset PGOPTIONS
 pg_ctl -D "$PGDATA" -o "-p $PGPORT -k /tmp -c listen_addresses=127.0.0.1" \
        -l "$OUT/postgres.log" start >/dev/null 2>&1 || true
 for _ in $(seq 1 40); do
@@ -270,6 +277,23 @@ on conflict (id) do update set role = excluded.role, email = excluded.email, acc
 -- the Live Edit security layer; only a Super Admin is platform-wide. This
 -- fixture is the platform Super Admin used by the "sees every listing" check.
 update public.profiles set is_super_admin = true where id = '$UUID_ADMIN';
+
+insert into public.businesses
+  (id, business_ref, name, module_type, owner_user_id, approval_status, is_enabled, created_by, approved_by, approved_at)
+values
+  ('$UUID_BUSINESS_A', 'BOS-IT-A', 'Integration Business A', 'pg_hostels', '$UUID_A', 'approved', true, '$UUID_A', '$UUID_ADMIN', now()),
+  ('$UUID_BUSINESS_B', 'BOS-IT-B', 'Integration Business B', 'pg_hostels', '$UUID_B', 'approved', true, '$UUID_B', '$UUID_ADMIN', now())
+on conflict (id) do nothing;
+insert into public.business_members (business_id, user_id, role, status, accepted_at)
+values
+  ('$UUID_BUSINESS_A', '$UUID_A', 'owner', 'active', now()),
+  ('$UUID_BUSINESS_B', '$UUID_B', 'owner', 'active', now())
+on conflict (business_id, user_id) do update set role = 'owner', status = 'active';
+insert into public.business_module_access (business_id, module_type, enabled, approval_status, approved_by, approved_at)
+values
+  ('$UUID_BUSINESS_A', 'pg_hostels', true, 'approved', '$UUID_ADMIN', now()),
+  ('$UUID_BUSINESS_B', 'pg_hostels', true, 'approved', '$UUID_ADMIN', now())
+on conflict (business_id, module_type) do update set enabled = true, approval_status = 'approved';
 SQL
 cat > "$STORE" <<JSON
 {"seatLocks":{},"bookings":[],"enquiries":[],"paymentIntents":{},"usedUtrs":{},"checkedInPasses":{},"users":[
@@ -285,7 +309,7 @@ echo "    listening on 127.0.0.1:$APIPORT"
 
 echo "=== 6. phase 1: create / ownership / idempotency / conflict safety ==="
 node "$REPO_ROOT/tests/pg-listings.integration.mjs" phase1 \
-  "http://127.0.0.1:$APIPORT" "$SECRET" "$UUID_A" "$UUID_B" "$UUID_ADMIN" "$UUID_CUSTOMER" \
+  "http://127.0.0.1:$APIPORT" "$SECRET" "$UUID_A" "$UUID_B" "$UUID_ADMIN" "$UUID_CUSTOMER" "$UUID_BUSINESS_A" "$UUID_BUSINESS_B" \
   | tee "$OUT/phase1.out"
 PHASE1_EXIT=${PIPESTATUS[0]}
 [ "$PHASE1_EXIT" = "0" ] || fail "phase 1 HTTP assertions failed"
@@ -317,7 +341,7 @@ echo "    restarted on 127.0.0.1:$APIPORT"
 
 echo "=== 9. phase 2: persistence and isolation after restart ==="
 node "$REPO_ROOT/tests/pg-listings.integration.mjs" phase2 \
-  "http://127.0.0.1:$APIPORT" "$SECRET" "$UUID_A" "$UUID_B" "$UUID_ADMIN" "$UUID_CUSTOMER" \
+  "http://127.0.0.1:$APIPORT" "$SECRET" "$UUID_A" "$UUID_B" "$UUID_ADMIN" "$UUID_CUSTOMER" "$UUID_BUSINESS_A" "$UUID_BUSINESS_B" \
   | tee "$OUT/phase2.out"
 PHASE2_EXIT=${PIPESTATUS[0]}
 [ "$PHASE2_EXIT" = "0" ] || fail "phase 2 HTTP assertions failed"
@@ -328,7 +352,7 @@ echo "    SQL: deactivated row still present and archived=$ARCHIVED_ROWS (expect
 
 echo "=== 9b. PG owner → inventory → reservation / cancellation HTTP integration ==="
 BOS_TEST_PGPORT="$PGPORT" BOS_TEST_PGDB="$DB" node "$REPO_ROOT/tests/pg-bookings.integration.mjs" phase1 \
-  "http://127.0.0.1:$APIPORT" "$SECRET" "$UUID_A" "$UUID_B" "$UUID_ADMIN" "$UUID_CUSTOMER" "$UUID_CUSTOMER_B" "$TMP_ROOT/dist" \
+  "http://127.0.0.1:$APIPORT" "$SECRET" "$UUID_A" "$UUID_B" "$UUID_ADMIN" "$UUID_CUSTOMER" "$UUID_CUSTOMER_B" "$TMP_ROOT/dist" "$UUID_BUSINESS_A" "$UUID_BUSINESS_B" \
   | tee "$OUT/pg-phase1.out"
 PG_PHASE1_EXIT=${PIPESTATUS[0]}
 if [ "$PG_PHASE1_EXIT" != "0" ]; then
@@ -346,7 +370,7 @@ echo "=== 9c. restart API and prove PG reservation persistence ==="
 stop_server
 start_server || fail "API did not restart for PG persistence check"
 BOS_TEST_PGPORT="$PGPORT" BOS_TEST_PGDB="$DB" node "$REPO_ROOT/tests/pg-bookings.integration.mjs" phase2 \
-  "http://127.0.0.1:$APIPORT" "$SECRET" "$UUID_A" "$UUID_B" "$UUID_ADMIN" "$UUID_CUSTOMER" "$UUID_CUSTOMER_B" "$TMP_ROOT/dist" \
+  "http://127.0.0.1:$APIPORT" "$SECRET" "$UUID_A" "$UUID_B" "$UUID_ADMIN" "$UUID_CUSTOMER" "$UUID_CUSTOMER_B" "$TMP_ROOT/dist" "$UUID_BUSINESS_A" "$UUID_BUSINESS_B" \
   | tee "$OUT/pg-phase2.out"
 PG_PHASE2_EXIT=${PIPESTATUS[0]}
 if [ "$PG_PHASE2_EXIT" != "0" ]; then

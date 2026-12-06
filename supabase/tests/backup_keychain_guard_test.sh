@@ -51,7 +51,7 @@ for kind in dev production; do
   else
     out="$(env -u BOS_PRODUCTION_DATABASE_URL \
       BOS_BACKUP_AUTHORIZED=backup-only BOS_PROD_REF_CONFIRM=obkfgxjzlscungkhbyvq \
-      bash "$ROOT/supabase/tests/backup_production_readonly.sh" "$TMP/archive" 2>&1)"
+      TMPDIR="$TMP" bash -x "$ROOT/supabase/tests/backup_production_readonly.sh" "$TMP/archive" 2>&1)"
   fi
   if grep -q 'GUARDS PASS: Keychain/environment credential loaded in memory' <<<"$out" \
      && ! grep -q 'fixture-secret-not-for-output' <<<"$out" \
@@ -64,4 +64,8 @@ for kind in dev production; do
 done
 
 [[ ! -e "$TMP/archive" ]] || { echo 'FAIL guard-only created an archive directory' >&2; exit 1; }
+if compgen -G "$TMP/bos-backup-pass.*" >/dev/null; then
+  echo 'FAIL guard-only leaked a temporary password file' >&2
+  exit 1
+fi
 echo 'ALL KEYCHAIN BACKUP GUARD TESTS PASSED'

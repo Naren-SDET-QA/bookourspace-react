@@ -125,6 +125,13 @@ fi
 
 [[ "${BOS_MUMBAI_APPLY_APPROVED:-}" == "$EXPECTED_REF" ]] || fail 'hosted apply requires explicit approval by setting BOS_MUMBAI_APPLY_APPROVED to the Mumbai project reference.'
 [[ "${BOS_MUMBAI_CONFIRM_REF:-}" == "$EXPECTED_REF" ]] || fail 'BOS_MUMBAI_CONFIRM_REF must match the Mumbai project reference.'
+# The environment flag is not a substitute for canonical per-migration R-6
+# approvals. The aggregate wrapper delegates to the singular validator for
+# target, PASS/VERIFIED, register, window and hash checks.
+APPROVALS_FILE="${BOS_MIGRATION_APPROVALS:-}"
+[[ -n "$APPROVALS_FILE" ]] || fail '--apply requires BOS_MIGRATION_APPROVALS pointing at owner per-migration approval evidence. No hosted connection was opened.'
+[[ -f "$APPROVALS_FILE" ]] || fail "BOS_MIGRATION_APPROVALS does not exist: $APPROVALS_FILE. No hosted connection was opened."
+node scripts/validate-migration-approvals.mjs "$APPROVALS_FILE" || fail 'per-migration R-6 approvals are incomplete or stale; no hosted connection was opened.'
 bos_require_recovery_identity
 
 # Google profile backfill can be separately deferred. A pre-change backup is

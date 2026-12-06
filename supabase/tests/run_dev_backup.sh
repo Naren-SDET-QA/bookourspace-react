@@ -78,6 +78,58 @@ run_backup() {
   [ -n "${BOS_LIBPQ_DSN:-}" ] && url="$BOS_LIBPQ_DSN"
   mkdir -p "$dir" && chmod 700 "$dir" || return 4
 
+  # Scope guard: prove WHICH database is about to be dumped.
+  #
+  # The 2026-12-05 restore rehearsal found a "verified" pair whose archive held a
+  # single empty public.profiles table dumped from dbname `postgres` — nothing of
+  # the application. pg_dump happily dumps whatever database the URL names, and
+  # the checks that followed only looked for auth tables, so a dump of the wrong
+  # database could still be called a backup. Two assertions close that gap.
+  local source_db expect_db
+  source_db="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$url" -tAc 'select current_database()' 2>/dev/null | tr -d ' ')"
+  if [ -z "$source_db" ]; then
+    echo "FAILED: cannot determine the database name behind the dump target; refusing to dump blind." >&2
+    return 3
+  fi
+  expect_db="${BOS_BACKUP_EXPECT_DB:-}"
+  if [ -n "$expect_db" ] && [ "$source_db" != "$expect_db" ]; then
+    echo "REFUSED: connected database is '$source_db' but BOS_BACKUP_EXPECT_DB is '$expect_db'." >&2
+    echo "         Refusing to dump a database that is not the intended application database." >&2
+    return 3
+  fi
+  echo "    database being dumped: $source_db${expect_db:+ (matches BOS_BACKUP_EXPECT_DB)}"
+
+  # Completeness provenance. A dump proves what is *visible*, not that nothing
+  # was hidden from it: a role subject to RLS silently omits rows it cannot see.
+  # The archive verifier therefore requires an explicit backup role and RLS
+  # strategy before an archive may be called complete, and it refuses to infer
+  # either from the dump succeeding. Record both from the connected role's real
+  # attributes — never as constants — so a role that could not see every row is
+  # refused here instead of producing a confidently incomplete archive.
+  local role_row role_name rls_strategy
+  role_row="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$url" -X -A -t -q -w \
+      -v ON_ERROR_STOP=1 -c \
+      "select rolname || '|' || case when rolsuper then 'superuser-approved' \
+                                    when rolbypassrls then 'bypassrls-approved' \
+                                    else 'insufficient' end \
+         from pg_roles where rolname = current_user" 2>/dev/null)"
+  if [ -z "$role_row" ]; then
+    echo "FAILED: cannot read the dump role attributes, so RLS-complete coverage is unproven; no dump was taken." >&2
+    return 3
+  fi
+  IFS='|' read -r role_name rls_strategy <<< "$role_row"
+  if [ "$rls_strategy" = 'insufficient' ]; then
+    echo "REFUSED: dump role '$role_name' is neither superuser nor BYPASSRLS, so rows hidden by RLS would be silently missing and the archive could not be called complete. No dump was taken." >&2
+    echo "         Use an approved backup role with row coverage, or record the omission explicitly." >&2
+    return 3
+  fi
+  {
+    printf 'backup_role=%s\n' "$role_name"
+    printf 'rls_strategy=%s\n' "$rls_strategy"
+    printf 'rls_complete=yes\n'
+  } >> "$dir/identity-preflight.txt"
+  echo "    backup role: $role_name ($rls_strategy; full row coverage)"
+
   echo "=== 1. dump ($label, password never printed) ==="
   if ! PGOPTIONS="-c default_transaction_read_only=on" pg_dump "$url" --format=custom --no-owner --no-acl \
         --file "$dir/backup.dump" 2>"$dir/dump.err"; then
@@ -150,6 +202,25 @@ SQL
     return 6
   fi
 
+  # Application policies name project-specific roles (for example a server role
+  # granted access to an audit table). A bare PG cluster has none of them, so
+  # CREATE POLICY fails and a genuinely complete dump cannot be restore-verified.
+  # Mirror every non-system role from the source as a NOLOGIN role first; this
+  # adds no privileges (the restore runs --no-owner --no-acl).
+  local src_roles role
+  src_roles="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$url" -tAc \
+    "select rolname from pg_roles where rolname !~ '^pg_' and rolname <> 'postgres'" 2>/dev/null | tr -d ' ' || true)"
+  for role in $src_roles; do
+    # Guard the identifier before it reaches SQL; anything unusual is skipped.
+    [[ "$role" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    if ! PGSSLMODE=disable psql -h 127.0.0.1 -p "$restore_port" -U postgres -tAc \
+           "select 1 from pg_roles where rolname='$role'" 2>/dev/null | grep -q '^1$'; then
+      PGSSLMODE=disable psql -h 127.0.0.1 -p "$restore_port" -U postgres -q \
+        -c "create role \"$role\" nologin" >/dev/null 2>&1 \
+        || echo "    note: could not mirror source role '$role' into the restore cluster" >&2
+    fi
+  done
+
   # Supabase's hosted database carries the supabase_vault extension and vault
   # schema. The disposable local cluster has no such extension; exclude only those
   # managed objects so the public/auth schema and data can still be restore-verified.
@@ -169,6 +240,10 @@ SQL
   fi
 
   local rq=(env PGSSLMODE=disable psql -h 127.0.0.1 -p "$restore_port" -U postgres -d bos_restore -tAc)
+  # Count public TABLES entries in the archive TOC (not TABLE DATA, not other
+  # schemas), by name, so the number is comparable to pg_tables on the source.
+  local toc_public
+  toc_public="$(awk '$4=="TABLE" && $5=="public" {print $6}' "$dir/toc.txt" 2>/dev/null | sort -u | wc -l | tr -d ' ')"
   local r_tables r_rls r_policies r_rows r_auth_users r_auth_identities r_profiles
   local r_storage_tables r_storage_buckets r_storage_objects
   r_tables="$("${rq[@]}" "select count(*) from pg_tables where schemaname='public'")"
@@ -214,6 +289,8 @@ SQL
 
   {
     echo "target=$label"
+    echo "dump_database=$source_db"
+    echo "dump_public_tables=${toc_public:-0}"
     echo "dump_scope=all schemas readable by the backup role (public, auth, storage metadata, supabase_migrations)"
     echo "auth_tables_in_dump=${auth_tables:-0}"
     echo "storage_metadata_tables_in_dump=${storage_tables:-0}"
@@ -240,10 +317,23 @@ SQL
     echo "backup_dir=$dir"
   } | tee "$dir/restore-verification.txt"
 
+  # A dump that carries no public tables while the source database has them is a
+  # fragment or the wrong database, not a backup. This is the exact shape the
+  # 2026-12-05 rehearsal exposed.
+  if [[ "${s_tables:-}" =~ ^[0-9]+$ ]] && [ "$s_tables" -ge 1 ] && [ "${toc_public:-0}" -lt 1 ]; then
+    echo "FAILED: source database '$source_db' has $s_tables public table(s) but the dump contains none." >&2
+    echo "        That archive is not a backup of the application (fragment or wrong database)." >&2
+    return 4
+  fi
   if ! [[ "${s_tables:-}" =~ ^[0-9]+$ ]] || ! [[ "${r_tables:-}" =~ ^[0-9]+$ ]] \
      || [ "$s_tables" != "$r_tables" ]; then
     echo "FAILED: restored public table count $r_tables != source $s_tables." >&2
     return 6
+  fi
+  if [ "${s_tables:-0}" != "${toc_public:-0}" ]; then
+    echo "FAILED: dump carries ${toc_public:-0} public table(s) but source '$source_db' has $s_tables." >&2
+    echo "        The dump does not cover the application database; nothing was declared PASS." >&2
+    return 4
   fi
   if [ -n "${s_policies:-}" ] && [ "$s_policies" != "$r_policies" ]; then
     echo "FAILED: restored policy count $r_policies != source $s_policies" >&2
@@ -332,6 +422,24 @@ if [ "${BOS_BACKUP_SELFTEST:-}" = "1" ]; then
     || { echo "SELF-TEST FAILED: start"; exit 1; }
   for _ in $(seq 1 60); do psql -h 127.0.0.1 -p "$PORT" -U postgres -tAc 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
   mkdir -m 700 -p "$OUT"
+  # Exercise the pipeline against an existing disposable database instead of the
+  # built-in fixtures (used to rehearse against a migrated application schema).
+  if [ -n "${BOS_BACKUP_SELFTEST_TARGET_URL:-}" ]; then
+    # Same identity evidence the guarded path records, taken from the supplied
+    # target (never echoes credentials; errors are suppressed).
+    TARGET_IDENTITY="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$BOS_BACKUP_SELFTEST_TARGET_URL" -tAc \
+      "select current_database() || ' | user=' || current_user || ' | server=' || current_setting('server_version')" 2>/dev/null || true)"
+    printf 'identity=%s\nsession_read_only=on (PGOPTIONS default_transaction_read_only)\nproject_ref=%s\n' \
+      "${TARGET_IDENTITY:-unavailable}" "$DEV_REF" > "$OUT/identity-preflight.txt"
+    chmod 600 "$OUT/identity-preflight.txt"
+    if ! run_backup "$BOS_BACKUP_SELFTEST_TARGET_URL" "$OUT" "selftest-external-target"; then
+      echo "SELF-TEST FAILED: external disposable target pipeline returned an error"
+      exit 1
+    fi
+    echo "SELF-TEST PASS: dump scope, checksums and isolated restore verified for the supplied disposable target"
+    echo "NOTE: this validates the backup tooling only; it is not a backup of $DEV_REF."
+    exit 0
+  fi
   SELFTEST_IDENTITY="$(psql -h 127.0.0.1 -p "$PORT" -U postgres -d postgres -tAc \
     "select current_database() || ' | user=' || current_user || ' | server=' || current_setting('server_version')")"
   printf 'identity=%s\nsession_read_only=on (PGOPTIONS default_transaction_read_only)\nproject_ref=%s\n' \
@@ -415,6 +523,10 @@ if [ -z "$DATABASE_URL" ]; then
 fi
 bos_assert_connection "$DATABASE_URL"
 bos_prepare_libpq_auth "$DATABASE_URL"
+# Default the scope assertion to the configured application database name, so a
+# URL that resolves to a different database (e.g. a bare 'postgres' that holds
+# only a stub table) is refused before any dump is taken.
+export BOS_BACKUP_EXPECT_DB="${BOS_BACKUP_EXPECT_DB:-$BOS_DB_NAME}"
 unset DATABASE_URL BOS_BACKUP_DATABASE_URL BOS_DEV_DATABASE_URL
 export PGSSLMODE="${PGSSLMODE:-$BOS_SSLMODE}"
 

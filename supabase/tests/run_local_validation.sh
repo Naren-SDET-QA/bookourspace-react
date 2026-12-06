@@ -650,6 +650,19 @@ pq -d "$DB" -v ON_ERROR_STOP=1 -f "$REPO_ROOT/supabase/tests/account_closure_tes
   || fail "account closure SQL tests (see $OUT/account-closure.out)"
 grep "NOTICE:  PASS" "$OUT/account-closure.out" | sed 's/^/    /'
 
+echo "=== 5k. Node HTTP direct-API authorization and cross-business negative suite ==="
+# Runs last: it seeds its own businesses/profiles and flips roles, so keeping it
+# away from the SQL fixtures above avoids disturbing their expectations. Every
+# private route is exercised without a browser: forged sessions, missing,
+# malformed and foreign business headers, the wrong module, suspended
+# businesses and role changes must all be refused by the server itself.
+BOS_LISTINGS_DATABASE_URL="postgres://postgres@127.0.0.1:$PGPORT/$DB?sslmode=disable" \
+NODE_ENV=test \
+node --import tsx --test "$REPO_ROOT/tests/live-edit-backend-security.integration.test.mjs" \
+  > "$OUT/live-edit-security-node.out" 2>&1 \
+  || { sed -E 's/(postgres(ql)?:\/\/)[^@ ]+@/\1[redacted]@/g' "$OUT/live-edit-security-node.out" | tail -120; fail "Node direct-API authorization/cross-business negatives (see $OUT/live-edit-security-node.out)"; }
+sed -E 's/(postgres(ql)?:\/\/)[^@ ]+@/\1[redacted]@/g' "$OUT/live-edit-security-node.out" | tail -30
+
 echo "=== 6. concurrency: two guests, two units, identical dates ==="
 pq -d "$DB" -q -c "update platform_module_flags set allow_online_booking = true where module_key='hotels';" >/dev/null
 (

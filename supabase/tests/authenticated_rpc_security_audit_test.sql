@@ -42,6 +42,18 @@ begin
      or not has_function_privilege('service_role', 'public.finalize_media_asset(uuid)', 'EXECUTE') then
     raise exception 'FAIL finalize_media_asset is not service-role-only';
   end if;
+  -- 2026-12-05 grant audit: stay_confirm_booking(uuid, text) checks payment
+  -- status only (no hold/booking ownership), so an authenticated grant would
+  -- expose it via PostgREST to every authenticated user. It stays
+  -- service-role-only; the actor-bound _for_actor path keeps its grant.
+  if has_function_privilege('authenticated', 'public.stay_confirm_booking(uuid, text)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'public.stay_confirm_booking(uuid, text)', 'EXECUTE') then
+    raise exception 'FAIL stay_confirm_booking is not service-role-only';
+  end if;
+  if not has_function_privilege('authenticated', 'public.stay_confirm_booking_for_actor(uuid, text, uuid)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'public.stay_confirm_booking_for_actor(uuid, text, uuid)', 'EXECUTE') then
+    raise exception 'FAIL stay_confirm_booking_for_actor is not executable by authenticated and service_role';
+  end if;
   if not exists (
     select 1 from pg_trigger t
     join pg_class c on c.oid=t.tgrelid
@@ -122,7 +134,8 @@ declare
     'public.stay_hold_units(uuid,date,date,integer,integer)',
     'public.stay_cancel_allocation(uuid)',
     'public.record_live_edit_cinema_audit(text,text,text,text[],jsonb,jsonb)',
-    'public.finalize_media_asset(uuid)'
+    'public.finalize_media_asset(uuid)',
+    'public.stay_confirm_booking(uuid, text)'
   ];
 begin
   foreach v_rpc_name in array v_rpcs loop
@@ -135,5 +148,5 @@ begin
       raise exception 'FAIL service_role cannot execute trusted RPC %', v_rpc;
     end if;
   end loop;
-  raise notice 'PASS anon/authenticated denied and service_role retained on all eight trusted RPCs';
+  raise notice 'PASS anon/authenticated denied and service_role retained on all nine trusted RPCs';
 end $$;
