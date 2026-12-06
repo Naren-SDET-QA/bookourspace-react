@@ -1,0 +1,139 @@
+# R-1 approval record — revoke-only ACL remediation
+
+| | |
+|---|---|
+| **Record status** | **APPROVED — owner-completed.** |
+| Change | Remove the 16 drifted `auth.*` SELECT grants, the `auth`/`storage` default-privilege SELECTs and the `extensions` USAGE from `bos_recovery_readonly` |
+| Target project | `obkfgxjzlscungkhbyvq` (PostgreSQL 17.11, `ap-south-1`) — verified from project detail, 2026-12-05 |
+| Prepared | 2026-12-05 (Asia/Kolkata), from Gate 1 evidence — no approval values invented |
+| Request source | `docs/release/BOOKOURSPACE_OWNER_APPROVAL_REQUESTS_20261205.md` §R-1 |
+| Gate 1 evidence | `docs/release/evidence/hosted-readonly/20261205T193000Z/` |
+
+**Status ladder:** `PREPARED` → (owner completes fields) → `APPROVED` → (execution) →
+`EXECUTED` → (preflight/postcheck evidence) → `VERIFIED`. This record is at **PREPARED**.
+Execution is forbidden until every owner field below is complete and this record reads
+APPROVED.
+
+## 1. Missing R-1 fields (the exact Gate 1 blocker)
+
+The following fields are **missing** and must be completed by the owner. Blank or partial
+values mean **not approved** and execution stops at Gate 1:
+
+| # | Missing field | Owner entry |
+|---|---|---|
+| 1 | Decision (`APPROVED` / `DENIED`) | APPROVED |
+| 2 | Change reference (ticket/change id) | CHG-R1-20261206-01 |
+| 3 | Approver name and role | Thodeti Narendra Babu — Owner |
+| 4 | Approval date/time (ISO 8601 + timezone) | 2026-12-06T20:45:00+05:30 |
+| 5 | Execution window (start–end + timezone) | 2026-12-06T21:00:00+05:30 to 2026-12-07T01:00:00+05:30 |
+| 6 | Conditions / exclusions (write "none" if none) | none |
+
+## 2. Safety confirmations (owner ticks each; no default)
+
+| # | Confirmation | Owner |
+|---|---|---|
+| 7 | I confirm the target project is `obkfgxjzlscungkhbyvq` | ☑ |
+| 8 | I confirm the approved artifact is exactly the SQL file whose SHA-256 is `cbc7f2af4ee42631b47ac55b7d092ee4fb846a37bfba2b2a26a0c698259387e3` and that it contains exactly 5 revoke-only statements | ☑ |
+| 9 | I confirm no GRANT, role-attribute, membership, policy, data, schema or migration change is included | ☑ |
+| 10 | I understand R-1 alone will **not** produce a preflight `PASS:`; after R-1 the certifying preflight is expected to stop at the RLS-completeness gate (100 tables), and `PASS:` additionally requires the R-2/R-3 recovery path | ☑ |
+| 11 | I accept that a Phase-C postcheck failure aborts the transaction, and that reversing a committed change requires a new separately approved GRANT | ☑ |
+| 12 | I approve the execution path: owner Management API `database/query` session running as `postgres`, with Phase A/B/C output archived | ☑ |
+
+## 3. Execution manifest (facts pinned from evidence)
+
+| Item | Value |
+|---|---|
+| SQL artifact | `supabase/recovery/recovery_role_least_privilege_remediation.sql` |
+| SQL SHA-256 | `cbc7f2af4ee42631b47ac55b7d092ee4fb846a37bfba2b2a26a0c698259387e3` |
+| Arming flag (must be set in the same session) | `bos.recovery_role_least_privilege_approved = 'yes'` |
+| Revoke statements (exact, count = 5) | 1. `REVOKE SELECT ON ALL TABLES IN SCHEMA auth FROM bos_recovery_readonly;`<br>2. `REVOKE SELECT ON ALL SEQUENCES IN SCHEMA auth FROM bos_recovery_readonly;`<br>3. `ALTER DEFAULT PRIVILEGES IN SCHEMA auth REVOKE SELECT ON TABLES FROM bos_recovery_readonly;`<br>4. `ALTER DEFAULT PRIVILEGES IN SCHEMA storage REVOKE SELECT ON TABLES FROM bos_recovery_readonly;`<br>5. `REVOKE USAGE ON SCHEMA extensions FROM bos_recovery_readonly;` |
+| Before-state evidence | `docs/release/evidence/hosted-readonly/20261205T193000Z/before-state-for-approval.txt` (SHA-256 `39784dde78a5dc7dfeba5cf3dc090dc3788215c72e6a5f088bfa664f72c0945a`) |
+| Before-state summary | 16 auth relation grants; 2 auth/storage default-privilege rows; `public` default SELECT 1 (intended); `extensions` USAGE true; public 92/92 readable, 0 writes; role attributes unchanged |
+| Expected after-state | 0 auth relation grants; 0 auth/storage default-privilege rows; `public` default SELECT retained; `extensions` USAGE false; public 92/92 readable, 0 writes; role attributes unchanged |
+| Postchecks | Phase C of the SQL: drift classes removed, intended scope retained, role attributes/memberships unchanged; any mismatch aborts the transaction |
+| Certifying preflight after R-1 | **not required to PASS**; expected `exit 2` at RLS-completeness (`100 in-scope table(s)…`). `PASS:` is required only once the approved recovery path (R-2/R-3) is in place |
+| Rollback | Transaction abort on postcheck failure; committed reversal = new approved GRANT recreated from before-state evidence |
+| Prohibited during execution | Any GRANT, role attribute, membership, password, policy, schema, data, migration, restore, PITR or deployment change; execution against any project other than `obkfgxjzlscungkhbyvq` |
+
+## 4. Execution procedure once APPROVED
+
+1. Re-run Gate 1: confirm this record is complete and reads APPROVED; confirm the SQL
+   SHA-256 still matches; confirm the before-state still matches the recorded fingerprint.
+2. Execute the SQL with the arming flag in one owner session; capture Phase A, B and C output
+   verbatim (no secrets exist in this artifact).
+3. Capture the hosted after-state with the same queries used for before-state; compare.
+4. Run the certifying preflight. If it does not reach the RLS gate (or unexpected drift
+   appears), **STOP** and report the exact blocker; do not retry destructive variants.
+5. Update this record to EXECUTED, then VERIFIED only when postchecks and preflight evidence
+   are archived.
+
+## 5. Owner completion block
+
+```
+R-1 Decision:            APPROVED
+Change reference:        CHG-R1-20261206-01
+Approver:                Thodeti Narendra Babu — Owner
+Approval date/time:      2026-12-06T20:45:00+05:30
+Execution window:        2026-12-06T21:00:00+05:30 to 2026-12-07T01:00:00+05:30
+Conditions/exclusions:   none
+Confirmations 7–12:      ☑ ☑ ☑ ☑ ☑ ☑ (all required)
+Signature/record link:   docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md
+```
+
+Record this approval in `BOOKOURSPACE_PRODUCTION_OWNER_APPROVAL_REGISTER.md` under
+"Approved in this session" **and** complete this file. The next execution phase will re-run
+Gate 1 and will not proceed on a blank, partial or contradictory record.
+
+## 6. Execution attempt — 2026-12-06T21:00:05+05:30 (Asia/Kolkata)
+
+- Approved window: `2026-12-06T21:00+05:30 → 2026-12-07T01:00+05:30`.
+- Gate 1 read-only pre-check: PASS (target `obkfgxjzlscungkhbyvq`, SQL hash `cbc7f2af…87e3`, live before-state matched).
+- Execution result: **BLOCKED at Phase C postcheck** — `POSTCHECK_FAILED: USAGE on schema extensions remains`.
+- Root cause (read-only catalog): the `extensions` schema ACL contains both a direct grant to `bos_recovery_readonly` **and** a `PUBLIC` USAGE grant (`=U/postgres`). Revoking the role's direct grant does not remove effective USAGE inherited via PUBLIC, so the approved expected after-state (`extensions USAGE false`) is unreachable with the five approved statements.
+- Transaction aborted atomically; hosted after-state is unchanged (16 auth grants, 2 auth/storage default rows, `extensions` USAGE true). **No REVOKE persisted.**
+- Not retried and no scope expansion. A new owner/DBA decision is required: (a) approve an additional broader `REVOKE USAGE ON SCHEMA extensions FROM PUBLIC` after assessing every role that relies on PUBLIC usage; or (b) approve a revised expected after-state/postcheck that permits PUBLIC-inherited usage (weaker control); or (c) provide another reviewed plan.
+
+## 7. Change A amendment — recovery-role membership containment
+
+Independent of the original `CHG-R1-20261206-01` approval. The original five-REVOKE SQL
+remains approved-but-blocked; this amendment does not authorize it, and it does not authorize
+Change B.
+
+| | |
+|---|---|
+| **Amendment status** | **APPROVED — conditional; execution is separately confirmed.** |
+| Change reference | `CHG-R1-20261207-02` |
+| Decision | Approve `REVOKE bos_recovery_readonly FROM postgres` (remove the grant that makes `postgres` a member of the recovery role) |
+| Approver | Thodeti Narendra Babu — Owner |
+| Approval date/time | `2026-12-06T22:30:00+05:30` |
+| Execution window | `2026-12-07T09:00:00+05:30` to `2026-12-07T13:00:00+05:30` |
+| Target | `obkfgxjzlscungkhbyvq` only |
+| Conditions | (a) fresh pre-change evidence must be supplied and matched before execution: target identity/classification, the exact `pg_auth_members` row(s) (`granted_role=bos_recovery_readonly`, `member=postgres`, `inherit/set/admin` options and grantor), role attributes, effective privileges, provider-managed constraints, recovery/runtime impact, and a named verifier and rollback owner; (b) no blind `REVOKE`/`DROP ROLE`; (c) execution stops unless a separate explicit execution confirmation is given inside the window; (d) a rollback `GRANT bos_recovery_readonly TO postgres` requires its own separate approval; (e) the `cli_login_postgres` incident membership remains exclusively R-4. |
+| Post-change acceptance | Zero matching `pg_auth_members` rows; captured verifier output; no role-attribute, grant, policy, data, schema or migration change beyond this membership removal |
+| Evidence basis | Existing direction evidence: `docs/release/evidence/hosted-readonly/20261205T183000Z/acl-inventory.txt`; fresh pre-execution evidence is still required |
+
+Signed: Thodeti Narendra Babu — Owner — `2026-12-06T22:30:00+05:30`.
+
+## 8. Change B amendment — `extensions` PUBLIC-USAGE revoke
+
+Independent of the original `CHG-R1-20261206-01` approval. The owner approved the broader
+revoke because the original expected after-state (`extensions` USAGE false for the recovery
+role) is unreachable while `PUBLIC` holds USAGE. Approving this amendment does not approve any
+other revised SQL.
+
+| | |
+|---|---|
+| **Amendment status** | **APPROVED — execution is separately confirmed.** |
+| Change reference | `CHG-R1-20261207-03` |
+| Decision | Execute the revision artifact: `revoke usage on schema extensions from bos_recovery_readonly;` plus `revoke usage on schema extensions from public;` with the artifact's Phase-C postchecks |
+| Artifact | `supabase/recovery/recovery_role_least_privilege_public_usage_revision_draft.sql` |
+| SQL SHA-256 | `3c09a246c533d53dba72a154ad6e74d5cf6f25b0ca1e5feb9b81da51e1b79a0a` |
+| Approver | Thodeti Narendra Babu — Owner |
+| Approval date/time | `2026-12-06T22:30:00+05:30` |
+| Execution window | `2026-12-07T09:00:00+05:30` to `2026-12-07T13:00:00+05:30` |
+| Target | `obkfgxjzlscungkhbyvq` only |
+| Conditions | (a) the artifact executes exactly as pinned; any edit — including a comment or whitespace change — invalidates this approval and requires a new one; (b) postchecks must show zero PUBLIC `extensions` USAGE, no effective `extensions` USAGE for `bos_recovery_readonly`, and retained USAGE for `postgres`, `anon`, `authenticated`, `service_role` and `dashboard_user`; (c) execution requires a fresh Gate 1 (SQL hash + before-state) and a separate explicit execution confirmation inside the window; (d) a rollback `GRANT USAGE ON SCHEMA extensions TO PUBLIC` is a separate approved change and never an automatic fallback; (e) no other grant, role-attribute, membership, policy, data, schema, migration or provider change is included. |
+| Post-change acceptance | Captured Phase A/B/C output, hosted after-state matching the postchecks, and the certifying preflight re-run (expected to stop at the RLS-completeness gate, not PASS, until R-2/R-3 recovery is in place) |
+| Evidence basis | Revision draft + role-impact analysis: `docs/release/approvals/R-1-PUBLIC-USAGE-REVISION-DRAFT.md`; draft tests: `tests/r1-public-usage-revision.test.mjs` |
+
+Signed: Thodeti Narendra Babu — Owner — `2026-12-06T22:30:00+05:30`.
