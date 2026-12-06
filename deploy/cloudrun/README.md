@@ -117,9 +117,9 @@ envsubst < deploy/cloudrun/service.yaml | \
 
 The service definitions include:
 
-- **Startup probe** `GET /api/health` (PostgreSQL readiness; 503 at startup fails the revision) every 5s (up to 24 failures)
-- **Liveness probe** `GET /api/live` (process-only) every 30s (3 failures)
-- A temporary PostgreSQL outage fails readiness but does **not** restart a healthy container. Cloud Run startup/liveness probes are used; no separate readinessProbe is configured.
+- **Startup probe** `GET /health/live` (process-only; a PostgreSQL blip must not fail the revision) every 5s (up to 24 failures)
+- **Liveness probe** `GET /health/live` (process-only) every 30s (3 failures)
+- Database readiness is `GET /api/health` for operators and load checks. Cloud Run has no separate readinessProbe; production Node also refuses to listen until PostgreSQL starts.
 - Production Node also refuses to listen until `initializePostgresRuntime` succeeds, so the first revision never binds 8080 without PostgreSQL
 - **Minimum instances 0 / maximum instances 2**
 - CPU throttling and startup CPU boost enabled

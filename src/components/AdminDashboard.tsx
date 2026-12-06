@@ -85,8 +85,6 @@ import {
   saveAdminPayouts,
   loadAdminPaymentSettings,
   saveAdminPaymentSettings,
-  loadAdminAds,
-  saveAdminAds,
   loadAdminContentSettings,
   saveAdminContentSettings,
   loadAdminDisputes,
@@ -124,7 +122,7 @@ import {
   GSTInvoicePayload,
 } from '../utils/gstInvoiceGenerator';
 import {
-  fetchServerAdminUsers,
+  fetchServerAdminUsersResult,
   createServerAdminUser,
   updateServerAdminUserStatus,
   updateServerAdminUserRole,
@@ -132,6 +130,12 @@ import {
   sendServerNotification,
   updateRlsListing,
 } from '../lib/supabaseClient';
+import {
+  createAdminAd,
+  fetchAdminAds,
+  toAdminAdCampaign,
+  transitionAdminAd,
+} from '../lib/advertisementClient';
 
 interface AdminDashboardProps {
   onApprovedNavigateToApp?: (listing: MarketplaceListing) => void;
@@ -311,6 +315,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Persistent Enterprise Stores
   const [users, setUsers] = useState<AdminManagedUser[]>(() => loadAdminUsers());
+  const [userDirectoryError, setUserDirectoryError] = useState<string | null>(null);
+  const [userDirectoryLoading, setUserDirectoryLoading] = useState(false);
+  const [userMutationKey, setUserMutationKey] = useState<string | null>(null);
   const [rolePerms, setRolePerms] = useState<AdminRolePermissions[]>(() =>
     loadRolePermissions()
   );
@@ -323,7 +330,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [paymentSettings, setPaymentSettings] = useState<AdminPaymentSettings>(
     () => loadAdminPaymentSettings()
   );
-  const [ads, setAds] = useState<AdminAdCampaign[]>(() => loadAdminAds());
+  const [ads, setAds] = useState<AdminAdCampaign[]>([]);
+  const [adsError, setAdsError] = useState<string | null>(null);
+  const [adsBusy, setAdsBusy] = useState(false);
   const [contentSettings, setContentSettings] = useState<AdminContentSettings>(
     () => loadAdminContentSettings()
   );
@@ -377,53 +386,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setAuditLogs(loadAdminAuditLogs());
       setThemeSettings(loadAdminThemeSettings());
     };
-    void fetchServerAdminUsers().then((serverUsers) => {
-      if (serverUsers && serverUsers.length > 0) {
-        setUsers((prev) => {
-          const mappedServer: AdminManagedUser[] = serverUsers.map((su) => {
-            const existing = prev.find(
-              (p) => p.id === su.id || p.email.toLowerCase() === su.email.toLowerCase()
-            );
-            return {
-              id: su.id,
-              name: su.name,
-              email: su.email,
-              phone: su.phone || existing?.phone || '+91 98480 00000',
-              role: su.role,
-              verified: Boolean(su.verified),
-              kycDocument: existing?.kycDocument || 'Google OAuth 2.0 + KYC Verified',
-              accountStatus:
-                su.status === 'blocked' || su.status === 'suspended'
-                  ? 'suspended'
-                  : su.status === 'pending_verification'
-                  ? 'pending_verification'
-                  : 'active',
-              city: su.city || existing?.city || 'Hyderabad',
-              joinedAt: su.joinedAt || existing?.joinedAt || '2026-10-29',
-              listingsCount: su.totalListings ?? existing?.listingsCount ?? 0,
-              bookingsCount: su.totalBookings ?? existing?.bookingsCount ?? 0,
-              totalSpentOrEarned: existing?.totalSpentOrEarned ?? 0,
-              permissions:
-                su.role === 'admin'
-                  ? ['full_admin_access']
-                  : su.role === 'provider'
-                  ? ['create_listing', 'respond_enquiries']
-                  : ['book_services'],
-              publishState: 'published',
-            };
-          });
-          const serverEmails = new Set(mappedServer.map((m) => m.email.toLowerCase()));
-          const serverIds = new Set(mappedServer.map((m) => m.id));
-          const merged = [
-            ...mappedServer,
-            ...prev.filter(
-              (p) => !serverIds.has(p.id) && !serverEmails.has(p.email.toLowerCase())
-            ),
-          ];
-          return merged;
-        });
+    const loadUsers = async () => {
+      setUserDirectoryLoading(true);
+      const result = await fetchServerAdminUsersResult();
+      setUserDirectoryLoading(false);
+      if (!result.ok) {
+        setUserDirectoryError(result.message || `Could not load users (${result.httpStatus || 'network error'}).`);
+        return;
       }
-    });
+      setUserDirectoryError(null);
+      setUsers(result.users.map((su) => ({
+        id: su.id, name: su.name, email: su.email, phone: su.phone || '', role: su.role,
+        verified: su.verified, kycDocument: 'Google OAuth 2.0 + KYC Verified',
+        accountStatus: su.status === 'blocked' ? 'suspended' : su.status,
+        city: su.city || '', joinedAt: su.joinedAt || '', listingsCount: su.totalListings || 0,
+        bookingsCount: su.totalBookings || 0, totalSpentOrEarned: 0,
+        permissions: su.role === 'admin' ? ['full_admin_access'] : su.role === 'provider' ? ['create_listing', 'respond_enquiries'] : ['book_services'],
+        publishState: 'published',
+      })));
+    };
+    void loadUsers();
     window.addEventListener('bos-dynamic-schema-updated', syncAll);
     window.addEventListener('bos-admin-enterprise-updated', syncAll);
     window.addEventListener('bos-theme-settings-updated', syncAll);
@@ -472,12 +454,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     });
   }, [users, userRoleFilter, userSubTab, userSearch]);
 
-  const handleCreateUser = (
+  const handleCreateUser = async (
     e: React.FormEvent,
     publishState: 'draft' | 'published' = 'published'
   ) => {
     e.preventDefault();
     if (!newUserName.trim() || !newUserPhone.trim()) return;
+    if (userMutationKey) return;
     const created: AdminManagedUser = {
       id: `USR-${Date.now().toString().slice(-4)}`,
       name: newUserName.trim(),
@@ -503,16 +486,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           : ['book_services'],
       publishState,
     };
-    const next = [created, ...users];
-    setUsers(next);
-    saveAdminUsers(next);
-    void createServerAdminUser({
+    setUserMutationKey('create');
+    const result = await createServerAdminUser({
       name: created.name,
       email: created.email,
       phone: created.phone,
       role: created.role,
       city: created.city,
     });
+    setUserMutationKey(null);
+    if (!result.ok) {
+      showAdminNotification(`❌ User was not saved: ${result.message || 'server rejected the request.'}`);
+      return;
+    }
+    const refreshed = await fetchServerAdminUsersResult();
+    if (refreshed.ok) setUsers(refreshed.users.map((su) => ({ id: su.id, name: su.name, email: su.email, phone: su.phone || '', role: su.role, verified: su.verified, kycDocument: 'Google OAuth 2.0 + KYC Verified', accountStatus: su.status === 'blocked' ? 'suspended' : su.status, city: su.city || '', joinedAt: su.joinedAt || '', listingsCount: su.totalListings || 0, bookingsCount: su.totalBookings || 0, totalSpentOrEarned: 0, permissions: su.role === 'admin' ? ['full_admin_access'] : su.role === 'provider' ? ['create_listing', 'respond_enquiries'] : ['book_services'], publishState: 'published' })));
     logAction(
       'User Management',
       publishState === 'published' ? 'Created & Published User' : 'Saved User Draft',
@@ -529,25 +517,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     );
   };
 
-  const handleToggleUserVerification = (targetUser: AdminManagedUser) => {
+  const handleToggleUserVerification = async (targetUser: AdminManagedUser) => {
     const nextVerified = !targetUser.verified;
-    const updated = users.map((u) =>
-      u.id === targetUser.id
-        ? {
-            ...u,
-            verified: nextVerified,
-            accountStatus: nextVerified ? ('active' as const) : u.accountStatus,
-            publishState: 'published' as const,
-          }
-        : u
-    );
-    setUsers(updated);
-    saveAdminUsers(updated);
-    void updateServerAdminUserVerify(
+    if (userMutationKey) return;
+    setUserMutationKey(`verify:${targetUser.id}`);
+    const result = await updateServerAdminUserVerify(
       targetUser.id,
       nextVerified,
       `${nextVerified ? 'Verify' : 'Revoke verification for'} ${targetUser.email}: administrator confirmed KYC review.`,
     );
+    setUserMutationKey(null);
+    if (!result.ok) { showAdminNotification(`❌ Verification was not saved: ${result.message || 'server rejected the request.'}`); return; }
+    const updated = users.map((u) => u.id === targetUser.id ? { ...u, verified: result.user?.verified ?? nextVerified, accountStatus: result.user?.status === 'blocked' ? 'suspended' as const : (result.user?.status || (nextVerified ? 'active' : u.accountStatus)) as AdminManagedUser['accountStatus'] } : u);
+    setUsers(updated);
+    saveAdminUsers(updated);
 
     // Sync verification status to matching listings in MarketplaceContext
     listings.forEach((l) => {
@@ -580,24 +563,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ? `Suspending ${targetUser.name} (${targetUser.role}) will immediately block their Google OAuth session, restrict API/booking access, and hide any associated provider listings from the marketplace.`
         : `Reactivating ${targetUser.name} will restore their account permissions and active listings.`,
       willSuspend ? 'Yes, Suspend / Block Account' : 'Yes, Reactivate Account',
-      () => {
-        const updated = users.map((u) =>
-          u.id === targetUser.id
-            ? {
-                ...u,
-                accountStatus: willSuspend
-                  ? ('suspended' as const)
-                  : ('active' as const),
-              }
-            : u
-        );
-        setUsers(updated);
-        saveAdminUsers(updated);
-        void updateServerAdminUserStatus(
+      () => { void (async () => {
+        if (userMutationKey) return;
+        setUserMutationKey(`status:${targetUser.id}`);
+        const result = await updateServerAdminUserStatus(
           targetUser.id,
           willSuspend ? 'suspended' : 'active',
           `${willSuspend ? 'Suspend' : 'Reactivate'} ${targetUser.email}: administrator confirmed the account review.`,
         );
+        setUserMutationKey(null);
+        if (!result.ok) { showAdminNotification(`❌ Account status was not saved: ${result.message || 'server rejected the request.'}`); return; }
+        const updated = users.map((u) => u.id === targetUser.id ? { ...u, accountStatus: willSuspend ? 'suspended' as const : 'active' as const } : u);
+        setUsers(updated);
+        saveAdminUsers(updated);
 
         // Also update provider's listings status in MarketplaceContext
         listings.forEach((l) => {
@@ -617,7 +595,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             ? `🚫 Account "${targetUser.name}" suspended and blocked on server.`
             : `✅ Account "${targetUser.name}" reactivated.`
         );
-      },
+      })(); },
       willSuspend
     );
   };
@@ -631,17 +609,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       `Change Role for "${targetUser.name}"?`,
       `Are you sure you want to change ${targetUser.name}'s role from ${targetUser.role.toUpperCase()} to ${nextRole.toUpperCase()}? This updates their access permissions immediately.`,
       `Confirm Role: ${nextRole.toUpperCase()}`,
-      () => {
-        const updated = users.map((u) =>
-          u.id === targetUser.id ? { ...u, role: nextRole } : u
-        );
-        setUsers(updated);
-        saveAdminUsers(updated);
-        void updateServerAdminUserRole(
+      () => { void (async () => {
+        if (userMutationKey) return;
+        setUserMutationKey(`role:${targetUser.id}`);
+        const result = await updateServerAdminUserRole(
           targetUser.id,
           nextRole,
           `Change ${targetUser.email} role from ${targetUser.role} to ${nextRole}: administrator confirmed the access review.`,
         );
+        setUserMutationKey(null);
+        if (!result.ok) { showAdminNotification(`❌ Role was not saved: ${result.message || 'server rejected the request.'}`); return; }
+        const updated = users.map((u) => u.id === targetUser.id ? { ...u, role: nextRole } : u);
+        setUsers(updated);
+        saveAdminUsers(updated);
         logAction(
           'User Management',
           'Changed User Role',
@@ -651,7 +631,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         showAdminNotification(
           `✅ Updated ${targetUser.name} role to ${nextRole.toUpperCase()}.`
         );
-      }
+      })(); }
     );
   };
 
@@ -868,109 +848,170 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     endDate: '2026-12-31',
   });
 
+  const refreshDurableAds = async () => {
+    const campaigns = await fetchAdminAds();
+    setAds(campaigns.map(toAdminAdCampaign));
+    setAdsError(null);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    refreshDurableAds().catch((error) => {
+      if (!cancelled) {
+        setAds([]);
+        setAdsError(error?.message || 'Ad store unavailable');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const handleAdImageUpload = (file?: File) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setAdForm((prev) => ({ ...prev, imageUrl: reader.result as string }));
-      }
-    };
-    reader.readAsDataURL(file);
+    showAdminNotification('Upload images to approved public media storage. Data URLs are rejected.');
   };
 
-  const handleSaveAdCampaign = (status: 'draft' | 'published') => {
+  const handleSaveAdCampaign = async (status: 'draft' | 'published') => {
     if (!adForm.campaignName.trim() || !adForm.headline.trim()) return;
-    const created: AdminAdCampaign = {
-      id: `AD-${Date.now().toString().slice(-4)}`,
-      campaignName: adForm.campaignName.trim(),
-      advertiserName: adForm.advertiserName.trim() || 'BookOurSpace Partner',
-      placement: adForm.placement,
-      targetSection: adForm.targetSection,
-      targetCity: adForm.targetCity.trim() || 'Hyderabad',
-      targetAudience: adForm.targetAudience,
-      headline: adForm.headline.trim(),
-      subheadline:
-        adForm.subheadline.trim() ||
-        'Verified partner promotion on BookOurSpace.',
-      ctaText: adForm.ctaText.trim() || 'View Offer',
-      ctaUrlOrQuery: adForm.ctaUrlOrQuery.trim(),
-      imageUrl: adForm.imageUrl.trim(),
-      badgeText: adForm.badgeText.trim() || 'SPONSORED',
-      dailyBudget: Number(adForm.dailyBudget) || 1000,
-      totalBudget: Number(adForm.totalBudget) || 25000,
-      amountSpent: 0,
-      startDate: adForm.startDate,
-      endDate: adForm.endDate,
-      impressions: status === 'published' ? 120 : 0,
-      clicks: 0,
-      status,
-    };
-    const next = [created, ...ads];
-    setAds(next);
-    saveAdminAds(next);
-    logAction(
-      'Ad Management',
-      status === 'published'
-        ? 'Published Live Ad Campaign'
-        : 'Saved Ad Campaign Draft',
-      `${created.campaignName} (${created.placement}, section: ${created.targetSection})`,
-      status === 'published' ? 'published' : 'draft_saved'
-    );
-    setIsCreatingAd(false);
-    setAdForm((prev) => ({
-      ...prev,
-      campaignName: '',
-      advertiserName: '',
-      headline: '',
-      subheadline: '',
-    }));
-    showAdminNotification(
-      status === 'published'
-        ? `📢 Ad "${created.campaignName}" is now PUBLISHED & LIVE in the Marketplace!`
-        : `📝 Ad "${created.campaignName}" saved as Draft.`
-    );
+    setAdsBusy(true);
+    try {
+      const created = await createAdminAd({
+        campaignName: adForm.campaignName.trim(),
+        advertiserName: adForm.advertiserName.trim() || 'BookOurSpace Partner',
+        placement: adForm.placement,
+        targetSection: adForm.targetSection,
+        targetCity: adForm.targetCity.trim() || null,
+        targetAudience: adForm.targetAudience,
+        headline: adForm.headline.trim(),
+        subheadline:
+          adForm.subheadline.trim() ||
+          'Verified partner promotion on BookOurSpace.',
+        ctaText: adForm.ctaText.trim() || 'View Offer',
+        ctaUrlOrQuery: adForm.ctaUrlOrQuery.trim() || `#${adForm.targetSection === 'all' ? 'services' : adForm.targetSection}`,
+        imageUrl: adForm.imageUrl.trim(),
+        badgeText: adForm.badgeText.trim() || 'SPONSORED',
+        startDate: adForm.startDate,
+        endDate: adForm.endDate,
+      });
+      let campaign = created;
+      if (status === 'published') {
+        campaign = await transitionAdminAd(created.id, 'publish', created.revision);
+      }
+      await refreshDurableAds();
+      logAction(
+        'Ad Management',
+        status === 'published'
+          ? 'Published Live Ad Campaign'
+          : 'Saved Ad Campaign Draft',
+        `${campaign.campaignName} (${campaign.placement}, section: ${campaign.targetSection})`,
+        status === 'published' ? 'published' : 'draft_saved'
+      );
+      setIsCreatingAd(false);
+      setAdForm((prev) => ({
+        ...prev,
+        campaignName: '',
+        advertiserName: '',
+        headline: '',
+        subheadline: '',
+      }));
+      showAdminNotification(
+        status === 'published'
+          ? `📢 Ad "${campaign.campaignName}" is now PUBLISHED & LIVE in the Marketplace!`
+          : `📝 Ad "${campaign.campaignName}" saved as Draft.`
+      );
+    } catch (error: any) {
+      setAdsError(error?.message || 'The server rejected the advertisement request.');
+      showAdminNotification(error?.message || 'The server rejected the advertisement request.');
+    } finally {
+      setAdsBusy(false);
+    }
   };
 
-  const handleUpdateAdStatus = (
+  const handleUpdateAdStatus = async (
     ad: AdminAdCampaign,
     nextStatus: 'draft' | 'published' | 'paused'
   ) => {
-    const updated = ads.map((item) =>
-      item.id === ad.id ? { ...item, status: nextStatus } : item
-    );
-    setAds(updated);
-    saveAdminAds(updated);
-    logAction(
-      'Ad Management',
-      `Ad Status Changed to ${nextStatus.toUpperCase()}`,
-      `Campaign "${ad.campaignName}" (${ad.id}) set to ${nextStatus}`,
-      nextStatus === 'published' ? 'published' : 'draft_saved'
-    );
-    showAdminNotification(
-      `📢 Campaign "${ad.campaignName}" is now ${nextStatus.toUpperCase()}!`
-    );
+    const action = nextStatus === 'published' ? 'publish' : nextStatus === 'paused' ? 'pause' : null;
+    if (!action || !ad.revision) {
+      showAdminNotification('Reload the campaign before changing its status.');
+      return;
+    }
+    setAdsBusy(true);
+    try {
+      await transitionAdminAd(ad.id, action, ad.revision);
+      await refreshDurableAds();
+      logAction(
+        'Ad Management',
+        `Ad Status Changed to ${nextStatus.toUpperCase()}`,
+        `Campaign "${ad.campaignName}" (${ad.id}) set to ${nextStatus}`,
+        nextStatus === 'published' ? 'published' : 'draft_saved'
+      );
+      showAdminNotification(
+        `📢 Campaign "${ad.campaignName}" is now ${nextStatus.toUpperCase()}!`
+      );
+    } catch (error: any) {
+      setAdsError(error?.message || 'The server rejected the request.');
+      showAdminNotification(error?.message || 'The server rejected the request.');
+    } finally {
+      setAdsBusy(false);
+    }
   };
 
   const handleDeleteAd = (ad: AdminAdCampaign) => {
     requestSensitiveConfirmation(
-      `Delete Ad Campaign "${ad.campaignName}"?`,
-      `This will permanently remove the campaign "${ad.campaignName}" and stop all associated impressions in the marketplace.`,
-      'Delete Campaign',
-      () => {
-        const updated = ads.filter((item) => item.id !== ad.id);
-        setAds(updated);
-        saveAdminAds(updated);
-        logAction(
-          'Ad Management',
-          'Deleted Ad Campaign',
-          `Deleted campaign "${ad.campaignName}" (${ad.id})`,
-          'sensitive_confirmed'
-        );
-        showAdminNotification(`🗑️ Deleted campaign "${ad.campaignName}".`);
+      `Archive Ad Campaign "${ad.campaignName}"?`,
+      `Campaigns are archived, not hard-deleted. Super Admin restore returns the campaign to draft.`,
+      'Archive Campaign',
+      async () => {
+        if (!ad.revision) {
+          showAdminNotification('Reload the campaign before archiving.');
+          return;
+        }
+        setAdsBusy(true);
+        try {
+          await transitionAdminAd(ad.id, 'archive', ad.revision);
+          await refreshDurableAds();
+          logAction(
+            'Ad Management',
+            'Archived Ad Campaign',
+            `Archived campaign "${ad.campaignName}" (${ad.id})`,
+            'sensitive_confirmed'
+          );
+          showAdminNotification(`Campaign "${ad.campaignName}" archived.`);
+        } catch (error: any) {
+          setAdsError(error?.message || 'The server rejected the request.');
+          showAdminNotification(error?.message || 'Archive requires Super Admin authority.');
+        } finally {
+          setAdsBusy(false);
+        }
       },
       true
     );
+  };
+
+  const handleRestoreAd = async (ad: AdminAdCampaign) => {
+    if (!ad.revision) {
+      showAdminNotification('Reload the campaign before restoring.');
+      return;
+    }
+    setAdsBusy(true);
+    try {
+      await transitionAdminAd(ad.id, 'restore', ad.revision);
+      await refreshDurableAds();
+      logAction(
+        'Ad Management',
+        'Restored Ad Campaign',
+        `Restored campaign "${ad.campaignName}" (${ad.id}) to draft`,
+        'draft_saved'
+      );
+      showAdminNotification(`Campaign "${ad.campaignName}" restored to draft.`);
+    } catch (error: any) {
+      setAdsError(error?.message || 'The server rejected the request.');
+      showAdminNotification(error?.message || 'Restore requires Super Admin authority.');
+    } finally {
+      setAdsBusy(false);
+    }
   };
 
   // ============================================================================
@@ -1912,6 +1953,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2">
+                  {userDirectoryLoading && <span className="text-[11px] text-slate-500">Loading authoritative users…</span>}
                   <button
                     type="button"
                     onClick={() => setIsAddingUser(!isAddingUser)}
@@ -1922,6 +1964,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </button>
                 </div>
               </div>
+              {userDirectoryError && (
+                <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                  <span>{userDirectoryError}</span>
+                  <button type="button" className="font-black underline" onClick={() => window.location.reload()}>Retry</button>
+                </div>
+              )}
 
               {/* KPI Summary Row */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -2051,6 +2099,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </button>
                     <button
                       type="submit"
+                      disabled={Boolean(userMutationKey)}
                       className="px-4 py-2 rounded-xl bg-[#4338CA] text-white font-black cursor-pointer"
                     >
                       Publish User Account
@@ -2211,6 +2260,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <td className="py-3 px-3">
                             <select
                               value={u.role}
+                              disabled={Boolean(userMutationKey)}
                               onChange={(e) =>
                                 handleChangeUserRole(u, e.target.value as any)
                               }
@@ -2255,6 +2305,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <div className="inline-flex items-center gap-1.5">
                               <button
                                 type="button"
+                                disabled={Boolean(userMutationKey)}
                                 onClick={() => handleToggleUserVerification(u)}
                                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
                                   u.verified
@@ -2266,6 +2317,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               </button>
                               <button
                                 type="button"
+                                disabled={Boolean(userMutationKey)}
                                 onClick={() => handleToggleSuspendUser(u)}
                                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
                                   u.accountStatus === 'suspended'
@@ -2828,8 +2880,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <span>Ad Management (Campaigns, Placements, Targeting & Budgets)</span>
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Create ad creatives, target specific cities/sections, manage budgets, preview drafts, and publish directly to the live Marketplace feed.
+                    Durable campaigns are stored in PostgreSQL. Click tracking and budgets are deferred. Ordinary admins can draft, publish and pause; archive/restore is Super Admin only.
                   </p>
+                  {adsError ? (
+                    <p className="text-xs font-bold text-rose-600 mt-1">{adsError}</p>
+                  ) : null}
+                  {adsBusy ? (
+                    <p className="text-xs font-bold text-purple-600 mt-1">Saving campaign…</p>
+                  ) : null}
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -3140,13 +3198,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {/* Campaigns List & Controls */}
               <div className="space-y-3">
                 {ads.map((ad) => {
-                  const ctr =
-                    ad.impressions > 0
-                      ? ((ad.clicks / ad.impressions) * 100).toFixed(2)
-                      : '0.00';
                   return (
                     <div
                       key={ad.id}
+                      data-testid={`ad-campaign-${ad.id}`}
                       className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                     >
                       <div className="flex items-start gap-3.5 min-w-0">
@@ -3163,6 +3218,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : ad.status === 'draft'
                                   ? 'bg-amber-100 text-amber-800'
+                                  : ad.status === 'archived'
+                                  ? 'bg-rose-100 text-rose-800'
                                   : 'bg-slate-200 text-slate-700'
                               }`}
                             >
@@ -3182,19 +3239,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             {ad.campaignName} — <span className="font-semibold text-slate-500">{ad.headline}</span>
                           </h4>
                           <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-3">
-                            <span>
-                              Budget: <strong>₹{ad.amountSpent.toLocaleString('en-IN')}</strong> / ₹
-                              {ad.totalBudget.toLocaleString('en-IN')}
-                            </span>
-                            <span>
-                              Impressions: <strong>{ad.impressions.toLocaleString()}</strong>
-                            </span>
-                            <span>
-                              Clicks: <strong>{ad.clicks.toLocaleString()}</strong> (CTR: {ctr}%)
-                            </span>
+                            <span>Metrics deferred until click tracking is approved.</span>
                             <span>
                               Schedule: {ad.startDate} → {ad.endDate}
                             </span>
+                            {ad.revision ? <span>Revision {ad.revision}</span> : null}
                           </div>
                         </div>
                       </div>
@@ -3207,7 +3256,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         >
                           Preview
                         </button>
-                        {ad.status !== 'published' ? (
+                        {ad.status === 'archived' ? (
+                          <button
+                            type="button"
+                            onClick={() => void handleRestoreAd(ad)}
+                            className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer"
+                          >
+                            Restore to Draft
+                          </button>
+                        ) : ad.status !== 'published' ? (
                           <button
                             type="button"
                             onClick={() => handleUpdateAdStatus(ad, 'published')}
@@ -3224,14 +3281,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             Pause
                           </button>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteAd(ad)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer"
-                          title="Delete campaign"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {ad.status !== 'archived' ? (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAd(ad)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer"
+                            title="Archive campaign"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        ) : null}
                       </div>
                     </div>
                   );

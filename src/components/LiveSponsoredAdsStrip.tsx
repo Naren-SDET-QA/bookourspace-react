@@ -2,12 +2,10 @@ import React, { useState, useEffect } from 'react';
 import SafeImage from './SafeImage';
 import { Sparkles, ExternalLink, Megaphone, ShieldCheck } from 'lucide-react';
 import {
-  AdminAdCampaign,
   AdminContentSettings,
-  loadAdminAds,
   loadAdminContentSettings,
-  recordAdClick,
 } from '../utils/adminEnterpriseStore';
+import { fetchPublicAds, type PublicAd } from '../lib/advertisementClient';
 
 interface LiveSponsoredAdsStripProps {
   activeMarketSection: string;
@@ -20,14 +18,13 @@ export const LiveSponsoredAdsStrip: React.FC<LiveSponsoredAdsStripProps> = ({
   onSelectQuery,
   onSelectSection,
 }) => {
-  const [ads, setAds] = useState<AdminAdCampaign[]>(() => loadAdminAds());
+  const [ads, setAds] = useState<PublicAd[]>([]);
   const [content, setContent] = useState<AdminContentSettings>(() =>
     loadAdminContentSettings()
   );
 
   useEffect(() => {
     const handleSync = () => {
-      setAds(loadAdminAds());
       setContent(loadAdminContentSettings());
     };
     window.addEventListener('bos-admin-enterprise-updated', handleSync);
@@ -35,27 +32,34 @@ export const LiveSponsoredAdsStrip: React.FC<LiveSponsoredAdsStripProps> = ({
       window.removeEventListener('bos-admin-enterprise-updated', handleSync);
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetchPublicAds(activeMarketSection)
+      .then((campaigns) => {
+        if (!cancelled) setAds(campaigns);
+      })
+      .catch(() => {
+        if (!cancelled) setAds([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeMarketSection]);
+
   if (!content.homepageSections?.showSponsoredAds) {
     return null;
   }
-
-  const publishedAds = ads.filter(
-    (ad) =>
-      ad.status === 'published' &&
-      (ad.targetSection === 'all' || ad.targetSection === activeMarketSection)
-  );
 
   const activeBanners = (content.banners || []).filter(
     (b) => b.active && b.publishState === 'published'
   );
 
-  if (publishedAds.length === 0 && activeBanners.length === 0) {
+  if (ads.length === 0 && activeBanners.length === 0) {
     return null;
   }
 
   return (
     <div className="space-y-3">
-      {/* Published Content Management Hero Banners */}
       {activeBanners.map((bnr) => (
         <div
           key={bnr.id}
@@ -81,14 +85,12 @@ export const LiveSponsoredAdsStrip: React.FC<LiveSponsoredAdsStripProps> = ({
         </div>
       ))}
 
-      {/* Published Ad Management Campaigns */}
-      {publishedAds.length > 0 && (
+      {ads.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {publishedAds.slice(0, 2).map((ad) => (
+          {ads.slice(0, 2).map((ad) => (
             <div
               key={ad.id}
               onClick={() => {
-                recordAdClick(ad.id);
                 if (ad.targetSection !== 'all' && onSelectSection) {
                   onSelectSection(ad.targetSection);
                 }
@@ -100,7 +102,7 @@ export const LiveSponsoredAdsStrip: React.FC<LiveSponsoredAdsStripProps> = ({
             >
               <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden shrink-0 bg-slate-100 dark:bg-slate-800">
                 <SafeImage category="general"
-                  src={ad.imageUrl}
+                  src={ad.imageRef}
                   alt={ad.headline}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
@@ -115,9 +117,11 @@ export const LiveSponsoredAdsStrip: React.FC<LiveSponsoredAdsStripProps> = ({
                     <Megaphone className="w-2.5 h-2.5" />
                     <span>{ad.badgeText || 'SPONSORED'}</span>
                   </span>
-                  <span className="text-[10px] font-bold text-slate-400 truncate">
-                    📍 {ad.targetCity}
-                  </span>
+                  {ad.targetCity ? (
+                    <span className="text-[10px] font-bold text-slate-400 truncate">
+                      📍 {ad.targetCity}
+                    </span>
+                  ) : null}
                 </div>
 
                 <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white line-clamp-1 group-hover:text-indigo-600 transition-colors">
@@ -131,7 +135,7 @@ export const LiveSponsoredAdsStrip: React.FC<LiveSponsoredAdsStripProps> = ({
                 <div className="pt-1 flex items-center justify-between">
                   <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1 truncate">
                     <ShieldCheck className="w-3 h-3 text-emerald-500 shrink-0" />
-                    <span className="truncate">{ad.advertiserName}</span>
+                    <span className="truncate">Verified partner</span>
                   </span>
 
                   <span className="inline-flex items-center gap-1 text-[11px] font-black text-indigo-600 dark:text-indigo-400 group-hover:translate-x-0.5 transition-transform shrink-0">

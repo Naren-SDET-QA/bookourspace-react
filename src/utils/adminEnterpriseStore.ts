@@ -200,7 +200,8 @@ export interface AdminAdCampaign {
   endDate: string;
   impressions: number;
   clicks: number;
-  status: 'draft' | 'published' | 'paused';
+  status: 'draft' | 'published' | 'paused' | 'archived';
+  revision?: number;
 }
 
 export interface AdminHomepageBanner {
@@ -971,18 +972,8 @@ export const saveAdminPaymentSettings = (settings: AdminPaymentSettings) =>
 export const loadAdminAds = () => loadFromStorage<AdminAdCampaign[]>(KEYS.ADS, DEFAULT_ADS);
 export const saveAdminAds = (ads: AdminAdCampaign[]) => saveToStorage(KEYS.ADS, ads);
 
-export const recordAdClick = (adId: string) => {
-  const ads = loadAdminAds();
-  const updated = ads.map((ad) =>
-    ad.id === adId
-      ? {
-          ...ad,
-          clicks: ad.clicks + 1,
-          impressions: ad.impressions + 1,
-        }
-      : ad
-  );
-  saveAdminAds(updated);
+export const recordAdClick = (_adId: string) => {
+  // Click tracking is deferred. Local counters must not fabricate metrics.
 };
 
 export const loadAdminContentSettings = () =>

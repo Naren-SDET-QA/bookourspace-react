@@ -39,7 +39,7 @@ spec:
               memory: 512Mi
           startupProbe:
             httpGet:
-              path: /api/health
+              path: /health/live
               port: 8080
             initialDelaySeconds: 5
             timeoutSeconds: 3
@@ -47,7 +47,7 @@ spec:
             failureThreshold: 24
           livenessProbe:
             httpGet:
-              path: /api/live
+              path: /health/live
               port: 8080
             initialDelaySeconds: 10
             timeoutSeconds: 3
@@ -114,6 +114,14 @@ spec:
               value: "0"
             - name: BOS_ALLOW_OWNER_MANUAL_SETTLEMENT
               value: "false"
+            # Durable HMAC session revocation requires the pending migration.
+            # Keep enabled in production; the API fail-closes if the table is absent.
+            - name: BOS_DURABLE_SESSION_REVOCATION
+              value: "1"
+            # Email stays fail-closed until the owner stores SMTP or Resend secrets.
+            # Do not invent API keys. Switch provider only after Secret Manager exists.
+            - name: BOS_TRANSACTIONAL_EMAIL_PROVIDER
+              value: "none"
             # Live Razorpay (optional until payment go-live is approved).
             # Create Secret Manager secrets before uncommenting:
             # razorpay-key-id, razorpay-key-secret, razorpay-webhook-secret.
