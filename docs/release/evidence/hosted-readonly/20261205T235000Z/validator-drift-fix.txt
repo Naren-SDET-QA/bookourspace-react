@@ -1,0 +1,36 @@
+=== BookOurSpace — R-6 validator drift fix (2026-12-05T23:50 IST) ===
+captured_utc=2026-12-05T18:00:41Z
+defect: scripts/validate-migration-approvals.mjs hardcoded the 9 pending versions
+fix: derive pending set from readPendingMigrations() (authoritative validator) and flag manifest gaps
+
+## focused tests
+✔ both R-6 validators derive the same pending set (2.366458ms)
+✔ both R-6 validators refuse the canonical unapproved state (1.40425ms)
+✔ the plural validator has no hardcoded pending-version list (0.362666ms)
+✔ the Mumbai apply path checks approvals before opening a database connection (0.142291ms)
+✔ pending production migrations validate locally without connecting (174.706ms)
+✔ Cloud Run substitution validator refuses placeholders and development refs (23.119333ms)
+✔ Cloud Run apply wrapper never deploys without matching owner approval (9.482041ms)
+✔ production installer refuses an unset or development project ref (702.585708ms)
+✔ production installer preflight covers every authoritative pending migration (0.579167ms)
+✔ hosted migration apply requires canonical per-migration approvals before connection (0.254083ms)
+✔ Cloud Run and Docker probes use process liveness, not PostgreSQL readiness (0.610625ms)
+✔ hosted RLS harness opens no connection without approval (4.890417ms)
+ℹ tests 12
+ℹ pass 12
+ℹ fail 0
+exit=0
+
+## plural validator on canonical state
+BLOCKED: migration approvals incomplete (9 pending migration(s))
+- approval register has no approved-session entries
+- 20261129100000: no APPROVED register entry
+- 20261130120000: no APPROVED register entry
+- 20261201000000: no APPROVED register entry
+- 20261203050000: no APPROVED register entry
+- 20261203120000: no APPROVED register entry
+- 20261204120000: no APPROVED register entry
+- 20261205123000: no APPROVED register entry
+- 20261205124500: no APPROVED register entry
+- 20261205140000: no APPROVED register entry
+exit=2

@@ -1,0 +1,38 @@
+BookOurSpace — hosted authorization/storage surface snapshot (read-only)
+captured_utc=2026-12-05T13:47:13Z
+source=owner Management API POST /v1/projects/obkfgxjzlscungkhbyvq/database/query (read-only)
+
+## rls_summary
+{"policies": 175, "rls_disabled": 0, "rls_enabled": 92, "tables": 92}
+
+## rls_without_policy
+{"tbl": "private.api_rate_limit_windows"}
+{"tbl": "public.account_closure_audit"}
+{"tbl": "public.business_backfill_review"}
+{"tbl": "public.india_locations"}
+{"tbl": "public.media_asset_publication_audit"}
+{"tbl": "public.service_delivery_otps"}
+{"tbl": "public.user_access_audit_events"}
+{"tbl": "public.venue_payment_events"}
+
+## storage
+{"buckets": 3, "objects": 2, "storage_policies": 8}
+
+## rpc_summary
+{"anon_exec": 57, "authenticated_exec": 118, "definer_without_search_path": 0, "public_exec": 45, "public_functions": 215, "security_definer": 144}
+
+## edge functions / auth settings
+edge_functions_count=0 (Management API /functions)
+external_google_enabled=True external_google_client_id_set=True external_google_secret_set=True
+external_email_enabled=False external_phone_enabled=False disable_signup=False mailer_autoconfirm=False
+password_hibp_enabled=False security_captcha_enabled=False
+smtp_host_set=False smtp_user_set=False smtp_pass_set=False
+sms_provider=twilio sms_twilio_account_sid_set=False sms_twilio_auth_token_set=False
+mfa_totp_enroll_enabled=True mfa_phone_enroll_enabled=False
+
+## interpretation
+RLS is enabled on all 92 public tables with 175 policies; 8 tables intentionally have no policy (server-only).
+All SECURITY DEFINER public functions set search_path. RPC EXECUTE counts include extension helpers/overloads.
+Runtime authorization (positive/negative per role) is NOT verified by catalog counts; it requires approved isolated accounts.
+Hosted Auth has Google OAuth enabled with provider-managed credentials; email and phone providers are disabled;
+leaked-password protection (password_hibp_enabled) is disabled — security finding remains open.

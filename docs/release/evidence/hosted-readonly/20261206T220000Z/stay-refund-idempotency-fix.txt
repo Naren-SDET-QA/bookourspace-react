@@ -1,0 +1,54 @@
+=== Stay refund provider idempotency key (local) ===
+captured_utc=2026-12-06T16:09:30Z
+defect: admin refund POST carried no provider idempotency key; retries/concurrent requests could create a second Razorpay refund for the same intent
+fix: refundStayRazorpayPayment accepts a stable per-intent key and sends X-Razorpay-Idempotency-Key; route uses stay-refund:<intentId>
+
+## focused tests
+✔ provider-unavailable endpoints fail closed and reject unauthenticated intent creation (1165.573625ms)
+✔ a submitted UTR and client signature remain pending when the provider is unavailable (17.691209ms)
+✔ invalid UTRs and another customer cannot update a payment intent (20.393167ms)
+✔ concurrent same-intent UTR retries remain pending and never settle (18.295917ms)
+✔ verified UTR retries are immutable and another intent cannot claim the same UTR (19.442959ms)
+✔ missing or falsified client payment flags cannot bypass server payment policy (37.166541ms)
+✔ verified intents are bound to listing, amount, purpose, owner, and single use (72.316709ms)
+✔ Movies V1 rejects both paid and pay-later movie checkout attempts (7.091917ms)
+✔ legitimate offline booking remains available for non-cinema listings (3.219708ms)
+✔ booking creation requires a signed customer identity and ignores client ownership (34.429375ms)
+✔ idempotency keys cannot disclose another customer booking (32.287042ms)
+✔ Movies V1 refuses legacy ticket cancellation without mutating the saved booking (17.890958ms)
+✔ Movies V1 refuses atomic movie ticket booking before inventory mutation (16.556334ms)
+✔ Movies V1 refuses paid ticket cancellation before state or seat mutation (4.89675ms)
+✔ movie UI returns on failed verification before requesting ticket creation (0.519125ms)
+✔ the public settlement endpoint cannot mint proof and the UI exposes provider unavailability (2.516459ms)
+✔ recognizes server-authorized Razorpay checkout fetch in Test Mode (0.582541ms)
+✔ rejects absent, failed, unavailable, and database-unready capabilities (0.10475ms)
+✔ maps pending, including pending_verification, to unpaid pending state (0.172542ms)
+✔ maps active server verification to processing without claiming success (0.075417ms)
+✔ maps failed, expired and refunded to distinct non-success state (0.143875ms)
+✔ only authoritative verified status presents payment success (0.440042ms)
+✔ Pay at Hotel remains a separate option and success requires server verification (7.9635ms)
+✔ capture events are keyed by the provider payment id (0.610125ms)
+✔ failed events are keyed by the provider payment id (0.0775ms)
+✔ refund events are keyed by the unique refund id, not the shared payment id (0.101917ms)
+✔ unsupported events are ignored without inventing settlement data (2.074459ms)
+✔ the webhook keys event identity from eventReference (1.068125ms)
+✔ a processed refund for the expected payment and amount is accepted (3.047917ms)
+✔ a pending refund is returned as pending rather than treated as settled (0.213042ms)
+✔ provider response must match the persisted payment, amount and currency (0.376208ms)
+✔ sandbox refunds report processed with the requested amount (0.371125ms)
+✔ the refund route does not settle a pending provider refund (0.435708ms)
+✔ live refund requests carry a stable per-intent idempotency key (16.457875ms)
+✔ the admin refund route uses a per-intent provider idempotency key (0.1975ms)
+✔ Razorpay webhook signatures are verified over the raw body (0.698875ms)
+✔ Razorpay checkout signatures cover order id and payment id (0.126ms)
+✔ production Stays Razorpay is offered only with keys plus webhook secret (0.117209ms)
+ℹ tests 39
+ℹ pass 38
+ℹ fail 0
+ℹ skipped 1
+
+## typecheck
+tsc_exit=0
+
+## policy note
+SQL settlement transitions intent to refunded on the first provider-confirmed refund and rejects later refund events (PAYMENT_NOT_VERIFIED), so multiple partial refunds are not supported; over-refund via repeated admin requests is now provider-deduped by the idempotency key.

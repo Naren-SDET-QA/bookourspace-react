@@ -1,0 +1,2 @@
+BLOCKED: role holds SELECT ACLs on 16 auth relation(s); auth is out of scope even where a missing schema USAGE currently makes them unreachable. Revoke those grants through an approved change.
+preflight_exit=2

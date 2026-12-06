@@ -1,0 +1,44 @@
+=== Stay refund webhook event-identity fix (local) ===
+captured_utc=2026-12-06T16:04:32Z
+defect: stay Razorpay refund event id used payment_id; two refunds on one payment collided and the second was silently replayed
+fix: exported parseStayRazorpayEvent uses refund.id as eventReference; webhook event id uses eventReference
+
+## focused tests
+✔ provider-unavailable endpoints fail closed and reject unauthenticated intent creation (1204.633167ms)
+✔ a submitted UTR and client signature remain pending when the provider is unavailable (7.140167ms)
+✔ invalid UTRs and another customer cannot update a payment intent (7.452583ms)
+✔ concurrent same-intent UTR retries remain pending and never settle (10.067209ms)
+✔ verified UTR retries are immutable and another intent cannot claim the same UTR (40.233916ms)
+✔ missing or falsified client payment flags cannot bypass server payment policy (32.655584ms)
+✔ verified intents are bound to listing, amount, purpose, owner, and single use (52.218084ms)
+✔ Movies V1 rejects both paid and pay-later movie checkout attempts (40.345417ms)
+✔ legitimate offline booking remains available for non-cinema listings (31.5835ms)
+✔ booking creation requires a signed customer identity and ignores client ownership (158.445375ms)
+✔ idempotency keys cannot disclose another customer booking (6.62975ms)
+✔ Movies V1 refuses legacy ticket cancellation without mutating the saved booking (7.536708ms)
+✔ Movies V1 refuses atomic movie ticket booking before inventory mutation (11.777333ms)
+✔ Movies V1 refuses paid ticket cancellation before state or seat mutation (7.341167ms)
+✔ movie UI returns on failed verification before requesting ticket creation (0.416625ms)
+✔ the public settlement endpoint cannot mint proof and the UI exposes provider unavailability (5.372125ms)
+✔ recognizes server-authorized Razorpay checkout fetch in Test Mode (0.564459ms)
+✔ rejects absent, failed, unavailable, and database-unready capabilities (0.103083ms)
+✔ maps pending, including pending_verification, to unpaid pending state (0.183375ms)
+✔ maps active server verification to processing without claiming success (0.077542ms)
+✔ maps failed, expired and refunded to distinct non-success state (0.118167ms)
+✔ only authoritative verified status presents payment success (0.788833ms)
+✔ Pay at Hotel remains a separate option and success requires server verification (8.444459ms)
+✔ capture events are keyed by the provider payment id (0.5615ms)
+✔ failed events are keyed by the provider payment id (0.081625ms)
+✔ refund events are keyed by the unique refund id, not the shared payment id (0.101708ms)
+✔ unsupported events are ignored without inventing settlement data (1.345ms)
+✔ the webhook keys event identity from eventReference (0.378541ms)
+✔ Razorpay webhook signatures are verified over the raw body (0.678083ms)
+✔ Razorpay checkout signatures cover order id and payment id (0.114708ms)
+✔ production Stays Razorpay is offered only with keys plus webhook secret (0.27225ms)
+ℹ tests 32
+ℹ pass 31
+ℹ fail 0
+ℹ skipped 1
+
+## typecheck
+tsc_exit=0

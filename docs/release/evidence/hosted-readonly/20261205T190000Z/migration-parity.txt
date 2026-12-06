@@ -1,0 +1,21 @@
+BookOurSpace — migration parity snapshot (read-only)
+captured_utc=2026-12-05T13:45:43Z
+project_ref=obkfgxjzlscungkhbyvq
+local_manifest_migrations=92 local_files=92
+hosted_ledger_rows=85 (baseline included)
+pending_local_not_hosted=8
+hosted_not_local=1
+
+## pending migrations (local, absent from hosted ledger)
+20261129100000  application_session_revocations  bytes=1085  sha256=67ca8fd20495ed37…  file=supabase/migrations/20261129100000_application_session_revocations.sql
+20261130120000  advertisement_campaigns  bytes=5241  sha256=7107ba715453fa16…  file=supabase/migrations/20261130120000_advertisement_campaigns.sql
+20261201000000  pin_catalog_function_search_paths  bytes=664  sha256=3f5aabd51431248c…  file=supabase/migrations/20261201000000_pin_catalog_function_search_paths.sql
+20261203050000  gate_public_stay_quote_and_calendar  bytes=3990  sha256=38d6f80bce84ddbc…  file=supabase/migrations/20261203050000_gate_public_stay_quote_and_calendar.sql
+20261203120000  pin_business_helper_search_paths  bytes=1756  sha256=f51187c3c98f5f6d…  file=supabase/migrations/20261203120000_pin_business_helper_search_paths.sql
+20261204120000  ad_public_projection_security_invoker  bytes=663  sha256=f02ff84024e07e07…  file=supabase/migrations/20261204120000_ad_public_projection_security_invoker.sql
+20261205123000  stay_confirmation_grants_forward  bytes=2212  sha256=3d763a262e7008fc…  file=supabase/migrations/20261205123000_stay_confirmation_grants_forward.sql
+20261205140000  authenticated_rpc_search_path_conformance  bytes=3397  sha256=21b57f6f0960d624…  file=supabase/migrations/20261205140000_authenticated_rpc_search_path_conformance.sql
+
+## hosted ledger versions with no local migration (drift)
+00000000000000  bookourspace_baseline
+

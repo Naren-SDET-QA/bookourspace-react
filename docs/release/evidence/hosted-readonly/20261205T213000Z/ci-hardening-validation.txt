@@ -1,0 +1,26 @@
+=== BookOurSpace — CI/release-gate hardening validation (2026-12-05T21:30 IST) ===
+captured_utc=2026-12-05T15:56:31Z
+
+## CI steps executed locally
+PASS manifest verified: baseline + 93 migrations, unique versions, sha256 match
+manifest_exit=0
+PASS: all 9 pending migrations sha256, transaction checks, NOLOGIN role safety, grant/revoke boundaries, search-path conformance, manifest.
+Hosted apply remains unauthorized.
+pending_exit=0
+PASS: 49 guard checks passed
+preflight_guard_exit=0
+
+## regression tests
+✔ CI workflow parses and keeps the core release gates (7.927791ms)
+✔ CI verifies the migration manifest and pending migration package (2.673667ms)
+✔ CI verifies the recovery preflight guards (1.902084ms)
+✔ secret scanning covers full history, not only the latest commit (1.420416ms)
+✔ security and migration gates fail closed (1.363625ms)
+✔ pending migration validator uses a portable SHA-256 utility (0.212208ms)
+✔ pending-migration validator pins the actual bytes of every file it names (1.411125ms)
+✔ pending-migration validator covers every locally pending migration (2.195208ms)
+✔ owner runbook pins the actual SHA-256 of every migration it names (0.534375ms)
+ℹ tests 9
+ℹ pass 9
+ℹ fail 0
+tests_exit=0

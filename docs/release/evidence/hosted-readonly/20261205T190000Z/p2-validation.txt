@@ -1,0 +1,7 @@
+=== P2 focused validation — 2026-12-05 ===
+captured_utc=2026-12-05T13:47:04Z
+booking/inventory/guest unit batch: 13 pass / 0 fail (booking-qr-security, stay-confirm-grant-guard, module-gate-and-inventory, stay-guest-validation)
+session/revocation/inventory batch: 15 pass / 0 fail (auth-session-race, movies-inventory-privacy)
+stay-filters via tsx: see companion output
+session revocation two-instance harness: PASS (local PG17, two pools, durable revocation)
+NOTE: some suites require tsx loader; raw 'node --test' fails on TS path imports (harness invocation, not product failure).

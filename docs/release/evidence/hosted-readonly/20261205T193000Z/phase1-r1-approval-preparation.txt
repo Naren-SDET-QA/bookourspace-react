@@ -1,0 +1,32 @@
+=== BookOurSpace — Phase 1 / R-1 approval preparation (read-only) ===
+captured_utc=2026-12-05T14:05:10Z
+
+A1: approval record directory / completed R-1 record
+CHECK A1 exit=0
+-rw-------@ 1 aa  staff  6191 Dec  5 19:35 docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md
+---
+A2: owner approval register 'Approved in this session'
+CHECK A2 exit=0
+24:## Approved in this session
+25-
+26-- None. No restricted operation was performed.
+27-
+---
+A3: any APPROVED decision for R-1
+CHECK A3 exit=0
+docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md:73:R-1 Decision:            ______________________   (APPROVED / DENIED)
+---
+A4: executed manifest hashes
+CHECK A4 exit=0
+cbc7f2af4ee42631b47ac55b7d092ee4fb846a37bfba2b2a26a0c698259387e3  supabase/recovery/recovery_role_least_privilege_remediation.sql
+39784dde78a5dc7dfeba5cf3dc090dc3788215c72e6a5f088bfa664f72c0945a  docs/release/evidence/hosted-readonly/20261205T193000Z/before-state-for-approval.txt
+8119fc22822ee7e715e3e61a6b5e3f380e97980020e7af016bb7761cddce6ce9  supabase/recovery/logical_recovery_preflight.sh
+---
+A5: R-1 record status line
+CHECK A5 exit=0
+5:| **Record status** | **PREPARED — AWAITING OWNER COMPLETION. NOT APPROVED. NOT EXECUTED.** |
+---
+A6: hosted writes performed this phase
+CHECK A6 exit=0
+none — read-only checks only
+---

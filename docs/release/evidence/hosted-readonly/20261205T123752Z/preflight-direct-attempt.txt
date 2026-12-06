@@ -1,0 +1,1 @@
+BLOCKED: BOS_RECOVERY_HOST must be the approved Mumbai session pooler host.

@@ -1,0 +1,60 @@
+=== BookOurSpace — live domain/DNS/TLS snapshot (read-only) ===
+captured_utc=2026-12-05T13:46:14Z
+
+--- bookourspace.com ---
+A: 104.21.68.15 172.67.184.219 
+AAAA: 2606:4700:3030::6815:440f 2606:4700:3035::ac43:b8db 
+cert: subject=CN = bookourspace.com
+cert: issuer=C = US, O = Google Trust Services, CN = WE1
+cert: notBefore=Oct  9 19:24:21 2026 GMT
+cert: notAfter=Jan  7 20:24:07 2027 GMT
+https_head:
+  HTTP/2 200 
+  date: Sat, 05 Dec 2026 13:46:14 GMT
+  content-type: text/html
+  cf-cache-status: HIT
+  cache-control: public, max-age=0, must-revalidate
+  nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+  report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=ifi%2Fxy%2BRwnwE8qkOyJSUvV82X1xupb8SUJ06OTRM8n1qrnma5fDDVdj9MRETThQsWUctZqh2pkCA6scN1hvn5Tkb1pVMWGMtRZ4tIXqRvDQqkVQkCcv7lntqqsJX24t%2FlEPo8pccHi6A6bmCVk67"}]}
+  server: cloudflare
+  cf-ray: a6537ef1cd6f2328-SIN
+  alt-svc: h3=":443"; ma=86400
+  
+http_head:
+  HTTP/1.1 200 OK
+  Date: Sat, 05 Dec 2026 13:46:14 GMT
+  Content-Type: text/html
+  Transfer-Encoding: chunked
+  Connection: keep-alive
+  CF-Cache-Status: HIT
+  Cache-Control: public, max-age=0, must-revalidate
+  Nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+
+--- www.bookourspace.com ---
+A: 104.21.68.15 172.67.184.219 
+AAAA: 2606:4700:3035::ac43:b8db 2606:4700:3030::6815:440f 
+cert: subject=CN = bookourspace.com
+cert: issuer=C = US, O = Google Trust Services, CN = WE1
+cert: notBefore=Oct  9 19:24:21 2026 GMT
+cert: notAfter=Jan  7 20:24:07 2027 GMT
+https_head:
+  HTTP/2 200 
+  date: Sat, 05 Dec 2026 13:46:15 GMT
+  content-type: text/html
+  cf-cache-status: HIT
+  cache-control: public, max-age=0, must-revalidate
+  nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+  report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=ir2p6kaFnOaIRzh9RPqcH0Pvi%2FcvHOtqSTQhZ8NGlto6XBQqwAm6KZA%2BlYF9ybYn5yt4hoXz7mvXbntUtxBLCa1QrGhg64VnnXmj1iQG6bdD37rBjgTgPK3qds9zDLm0DP6F34fXg88N37fka1FkfnOhPQ%3D%3D"}]}
+  server: cloudflare
+  cf-ray: a6537ef76a0b3e13-SIN
+  alt-svc: h3=":443"; ma=86400
+  
+http_head:
+  HTTP/1.1 200 OK
+  Date: Sat, 05 Dec 2026 13:46:15 GMT
+  Content-Type: text/html
+  Transfer-Encoding: chunked
+  Connection: keep-alive
+  CF-Cache-Status: HIT
+  Cache-Control: public, max-age=0, must-revalidate
+  Nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}

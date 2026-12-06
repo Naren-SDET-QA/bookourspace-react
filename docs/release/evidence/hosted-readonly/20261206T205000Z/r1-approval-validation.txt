@@ -1,0 +1,35 @@
+=== R-1 owner approval recorded and validated (read-only) ===
+captured_utc=2026-12-06T15:17:03Z
+local_time=2026-12-06T20:47:03+0530
+
+## validator
+R-1 approval record validation (read-only — no hosted access, no file writes)
+  record:   /Users/aa/Downloads/bookourspace-react/docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md
+  register: /Users/aa/Downloads/bookourspace-react/BOOKOURSPACE_PRODUCTION_OWNER_APPROVAL_REGISTER.md
+
+  PASS  Field 1 Decision                 filled (§5)
+  PASS  Field 2 Change reference         filled (§5)
+  PASS  Field 3 Approver name and role   filled (§5)
+  PASS  Field 4 Approval date/time       filled (§5)
+  PASS  Field 5 Execution window         filled (§5)
+  PASS  Field 6 Conditions/exclusions    filled (§5)
+  PASS  Signature/record link            filled (§5)
+  PASS  Confirmations 7-12               all six ticked in §2 and §5
+  PASS  Record status                    "APPROVED — owner-completed."
+  PASS  Register entry                   - R-1 — CHG-R1-20261206-01 — APPROVED by Thodeti Narendra Babu — Owner on 2026-12-06T20:45:00+05:30 — sha256 cbc7f2af…
+
+RESULT: RECORD COMPLETE — six owner fields, six confirmations, signature and the
+matching register entry are present. Next: re-run Gate 1 (SQL SHA-256 + before-state)
+before any REVOKE. A pass here is paperwork completeness, not execution authority.
+validator_exit=0
+
+## pinned inputs
+cbc7f2af4ee42631b47ac55b7d092ee4fb846a37bfba2b2a26a0c698259387e3  supabase/recovery/recovery_role_least_privilege_remediation.sql
+39784dde78a5dc7dfeba5cf3dc090dc3788215c72e6a5f088bfa664f72c0945a  docs/release/evidence/hosted-readonly/20261205T193000Z/before-state-for-approval.txt
+expected sql=cbc7f2af4ee42631b47ac55b7d092ee4fb846a37bfba2b2a26a0c698259387e3
+expected before-state=39784dde78a5dc7dfeba5cf3dc090dc3788215c72e6a5f088bfa664f72c0945a
+
+## approval window
+window=2026-12-06T21:00:00+05:30 .. 2026-12-07T01:00:00+05:30
+gate1_executed=false
+hosted_writes=0

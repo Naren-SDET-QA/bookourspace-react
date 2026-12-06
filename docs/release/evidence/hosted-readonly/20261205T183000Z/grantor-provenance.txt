@@ -1,0 +1,58 @@
+## grantor / ownership provenance (read-only)
+
+## auth_table_grantors (rows=16)
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "audit_log_entries", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "flow_state", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "identities", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "instances", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "mfa_amr_claims", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "mfa_challenges", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "mfa_factors", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "one_time_tokens", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "refresh_tokens", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "saml_providers", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "saml_relay_states", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "schema_migrations", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "sessions", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "sso_domains", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "sso_providers", "table_schema": "auth"}
+{"grantee": "bos_recovery_readonly", "grantor": "postgres", "privilege_type": "SELECT", "table_name": "users", "table_schema": "auth"}
+
+## usage_grantors (rows=0)
+
+## schema_owners (rows=4)
+{"nspname": "auth", "owner": "supabase_admin"}
+{"nspname": "extensions", "owner": "postgres"}
+{"nspname": "public", "owner": "pg_database_owner"}
+{"nspname": "storage", "owner": "supabase_admin"}
+
+## default_acl_owners (rows=25)
+{"defaclobjtype": "r", "nspname": "auth", "owner": "postgres"}
+{"defaclobjtype": "S", "nspname": "public", "owner": "postgres"}
+{"defaclobjtype": "f", "nspname": "public", "owner": "postgres"}
+{"defaclobjtype": "r", "nspname": "public", "owner": "postgres"}
+{"defaclobjtype": "S", "nspname": "storage", "owner": "postgres"}
+{"defaclobjtype": "f", "nspname": "storage", "owner": "postgres"}
+{"defaclobjtype": "r", "nspname": "storage", "owner": "postgres"}
+{"defaclobjtype": "S", "nspname": "extensions", "owner": "supabase_admin"}
+{"defaclobjtype": "f", "nspname": "extensions", "owner": "supabase_admin"}
+{"defaclobjtype": "r", "nspname": "extensions", "owner": "supabase_admin"}
+{"defaclobjtype": "S", "nspname": "graphql", "owner": "supabase_admin"}
+{"defaclobjtype": "f", "nspname": "graphql", "owner": "supabase_admin"}
+{"defaclobjtype": "r", "nspname": "graphql", "owner": "supabase_admin"}
+{"defaclobjtype": "S", "nspname": "graphql_public", "owner": "supabase_admin"}
+{"defaclobjtype": "f", "nspname": "graphql_public", "owner": "supabase_admin"}
+{"defaclobjtype": "r", "nspname": "graphql_public", "owner": "supabase_admin"}
+{"defaclobjtype": "S", "nspname": "public", "owner": "supabase_admin"}
+{"defaclobjtype": "f", "nspname": "public", "owner": "supabase_admin"}
+{"defaclobjtype": "r", "nspname": "public", "owner": "supabase_admin"}
+{"defaclobjtype": "S", "nspname": "realtime", "owner": "supabase_admin"}
+{"defaclobjtype": "f", "nspname": "realtime", "owner": "supabase_admin"}
+{"defaclobjtype": "r", "nspname": "realtime", "owner": "supabase_admin"}
+{"defaclobjtype": "S", "nspname": "auth", "owner": "supabase_auth_admin"}
+{"defaclobjtype": "f", "nspname": "auth", "owner": "supabase_auth_admin"}
+{"defaclobjtype": "r", "nspname": "auth", "owner": "supabase_auth_admin"}
+
+## auth_rel_owners (rows=1)
+{"count": 27, "owner": "supabase_auth_admin"}
+

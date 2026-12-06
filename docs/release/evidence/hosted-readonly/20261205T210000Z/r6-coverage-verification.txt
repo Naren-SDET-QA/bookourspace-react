@@ -1,0 +1,17 @@
+=== BookOurSpace — R-6 rollback/recovery coverage verification ===
+
+pending_count=8
+rollback_files=['20261104_hardening_down.sql', '20261112_business_ownership_rollback.sql', '20261203050000_gate_public_stay_quote_and_calendar.sql', '20261204120000_ad_public_projection_security_invoker.sql']
+
+20261129100000: forward-only recovery plan documented (R-6 table)  [rollback_sql=False r6_documented=True]
+20261130120000: forward-only recovery plan documented (R-6 table)  [rollback_sql=False r6_documented=True]
+20261201000000: forward-only recovery plan documented (R-6 table)  [rollback_sql=False r6_documented=True]
+20261203050000: ROLLBACK SQL present  [rollback_sql=True r6_documented=False]
+20261203120000: forward-only recovery plan documented (R-6 table)  [rollback_sql=False r6_documented=True]
+20261204120000: ROLLBACK SQL present  [rollback_sql=True r6_documented=False]
+20261205123000: forward-only recovery plan documented (R-6 table)  [rollback_sql=False r6_documented=True]
+20261205140000: forward-only recovery plan documented (R-6 table)  [rollback_sql=False r6_documented=True]
+
+r6_table_rows_for_pending=6 expected=6 (six forward-only)
+rollback_sql_for_pending=2 expected=2 (20261203050000, 20261204120000)
+coverage_complete=True

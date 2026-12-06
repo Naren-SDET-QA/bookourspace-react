@@ -1,0 +1,69 @@
+Pager usage is off.
+BEGIN
+ section  |     current_user      |     session_user      | ro | tls |  ver   
+----------+-----------------------+-----------------------+----+-----+--------
+ IDENTITY | bos_recovery_readonly | bos_recovery_readonly | on | t   | 170011
+(1 row)
+
+    section    | total | readable | writable 
+---------------+-------+----------+----------
+ PUBLIC_TABLES |    92 |       92 |        0
+(1 row)
+
+    section    | relname | can_select 
+---------------+---------+------------
+ STORAGE_SCOPE | buckets | t
+ STORAGE_SCOPE | objects | t
+(2 rows)
+
+  section  | total | readable | writable 
+-----------+-------+----------+----------
+ SEQUENCES |    14 |       14 |        0
+(1 row)
+
+ section |  nspname   | can_usage | can_create 
+---------+------------+-----------+------------
+ SCHEMAS | auth       | f         | f
+ SCHEMAS | extensions | t         | f
+ SCHEMAS | public     | t         | f
+ SCHEMAS | storage    | t         | f
+(4 rows)
+
+ section  | can_connect | can_temp | can_create 
+----------+-------------+----------+------------
+ DATABASE | t           | t        | f
+(1 row)
+
+    section    | can_read_bytes | can_read_metadata 
+---------------+----------------+-------------------
+ LARGE_OBJECTS | f              | t
+(1 row)
+
+psql:/tmp/bos_role_verify.sql:41: ERROR:  permission denied for schema auth
+psql:/tmp/bos_role_verify.sql:49: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+ROLLBACK
+BEGIN
+SET
+psql:/tmp/bos_role_verify.sql:53: ERROR:  query would be affected by row-level security policy for table "profiles"
+ROLLBACK
+psql:/tmp/bos_role_verify.sql:55: ERROR:  permission denied for schema auth
+LINE 1: ...elect 'AUTH_READ_PROBE' as section, count(*) from auth.users...
+                                                             ^
+Pager usage is off.
+BEGIN
+     section      | rls_tables | rls_blocked_for_role | rls_readable_for_role 
+------------------+------------+----------------------+-----------------------
+ RLS_COMPLETENESS |        102 |                  100 |                     2
+(1 row)
+
+  section   | direct_temp_grants | direct_schema_create 
+------------+--------------------+----------------------
+ DIRECT_ACL |                  0 |                    0
+(1 row)
+
+   section   | membership_count 
+-------------+------------------
+ MEMBERSHIPS |                0
+(1 row)
+
+COMMIT

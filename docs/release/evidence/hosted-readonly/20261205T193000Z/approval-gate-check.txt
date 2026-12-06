@@ -1,0 +1,80 @@
+=== BookOurSpace — owner approval record check (read-only) ===
+captured_utc=2026-12-05T13:57:20Z
+
+C1: owner approval register
+CHECK C1 exit=0
+24:## Approved in this session
+25-
+26-- None. No restricted operation was performed.
+27-
+28-## Local work performed without approval (allowed)
+29-
+---
+C2: explicit approval markers anywhere in repo docs/config
+CHECK C2 exit=0
+./docs/recovery/BOOKOURSPACE_DISPOSABLE_PG17_RESTORE_REHEARSAL_RUNBOOK.md
+---
+C3: approval-named files changed in the last 2 days
+CHECK C3 exit=0
+docs/release/evidence/hosted-readonly/20261205T193000Z/approval-gate-check.txt
+---
+C4: approval-related environment variables
+CHECK C4 exit=0
+
+---
+C5: uncommitted approval artifacts
+CHECK C5 exit=0
+ M supabase/tests/stay_owner_approval_test.sql
+?? BOOKOURSPACE_HOSTED_MIGRATION_APPROVAL_PLAN.md
+?? BOOKOURSPACE_OWNER_APPROVAL_CHECKLIST.md
+?? BOOKOURSPACE_OWNER_APPROVAL_REQUIRED.md
+?? BOOKOURSPACE_PHASE10_OWNER_APPROVAL_MATRIX.md
+?? BOOKOURSPACE_PHASE11_OWNER_APPROVAL_MATRIX.md
+?? BOOKOURSPACE_PHASE12_OWNER_APPROVAL_MATRIX.md
+?? BOOKOURSPACE_PHASE13_OWNER_APPROVAL_MATRIX.md
+?? BOOKOURSPACE_PHASE14_OWNER_APPROVAL_MATRIX.md
+?? BOOKOURSPACE_PHASE15_OWNER_APPROVAL_MATRIX.md
+?? BOOKOURSPACE_PHASE2_OWNER_APPROVAL_MATRIX.md
+?? BOOKOURSPACE_PHASE6D_APPROVAL_MATRIX.md
+?? BOOKOURSPACE_PHASE6_OWNER_APPROVAL_REQUEST.md
+?? BOOKOURSPACE_PHASE7_OWNER_APPROVAL_REQUEST.md
+?? BOOKOURSPACE_PHASE8_HOSTED_EXECUTION_APPROVAL.md
+?? BOOKOURSPACE_PRODUCTION_OWNER_APPROVAL_REGISTER.md
+?? docs/release/BOOKOURSPACE_PHASE46_MANIFEST_AND_SESSION_APPROVAL_REPORT.md
+?? docs/release/BOOKOURSPACE_PHASE52B3_OWNER_APPROVAL_READINESS.md
+?? docs/release/BOOKOURSPACE_PHASE52B5_FINAL_OWNER_APPROVAL_REVIEW.md
+---
+C6: backlog still reports unresolved decision/approval gates
+CHECK C6 exit=0
+5
+---
+C7: approval record directories
+CHECK C7 exit=0
+
+---
+C8: certifying preflight approval reference (must be set only when recorded)
+CHECK C8 exit=0
+unset
+---
+
+C9: explicit APPROVED decision lines in owner-approval artifacts
+CHECK C9 exit=0
+
+---
+C10: files modified since the backlog register was written (19:23 local)
+CHECK C10 exit=0
+./docs/release/evidence/hosted-readonly/20261205T190000Z/summary.md
+./docs/release/evidence/hosted-readonly/20261205T193000Z/approval-gate-check.txt
+./BOOKOURSPACE_FINAL_PRODUCTION_BLOCKER_CLOSURE.md
+---
+C11: approval register / matrices last-modified timestamps
+CHECK C11 exit=0
+-rw-r--r--@ 1 aa  staff   1737 Dec  3 03:35 BOOKOURSPACE_PRODUCTION_OWNER_APPROVAL_REGISTER.md
+-rw-r--r--@ 1 aa  staff   1316 Dec  1 16:26 BOOKOURSPACE_HOSTED_MIGRATION_APPROVAL_PLAN.md
+-rw-r--r--@ 1 aa  staff  16772 Nov 30 00:22 docs/release/BOOKOURSPACE_PHASE52B5_FINAL_OWNER_APPROVAL_REVIEW.md
+-rw-r--r--@ 1 aa  staff  13168 Nov 25 12:23 BOOKOURSPACE_OWNER_APPROVAL_CHECKLIST.md
+---
+C12: grep for our specific change approvals (ACL remediation / recovery strategy / restore rehearsal)
+CHECK C12 exit=0
+BOOKOURSPACE_OWNER_APPROVAL_CHECKLIST.md:65:**Evidence to keep:** `SHA256SUMS` verification output, restore object-count comparison, backup directory name and timestamp, PITR window and owner confirmation, and the date of the last successful restore rehearsal.
+---

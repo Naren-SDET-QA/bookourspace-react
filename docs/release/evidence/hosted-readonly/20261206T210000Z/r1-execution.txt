@@ -1,0 +1,16 @@
+=== R-1 execution — approved window ===
+executed_utc=2026-12-06T15:30:06Z
+payload_sha256=abd00c35f7158f0e9b091274121a906a6f18b30daa0ebba6b7ccfab27ad15c44
+armed_payload_http=400
+armed_payload_body={"message":"Failed to run sql query: ERROR:  P0001: POSTCHECK_FAILED: USAGE on schema extensions remains\nCONTEXT:  PL/pgSQL function inline_code_block line 45 at RAISE\n"}
+
+after_state_http=201
+after_state=[{"auth_grants":16,"outer_defaults":2,"extensions_usage":true,"public_readable":92,"public_total":92,"public_writable":0,"role_login":true,"role_memberships":0}]
+
+## root cause (read-only follow-up)
+extensions_schema_acl={postgres=UC/postgres,anon=U/postgres,authenticated=U/postgres,service_role=U/postgres,dashboard_user=UC/postgres,=U/postgres,bos_recovery_readonly=U/postgres}
+meaning: PUBLIC (grantee OID 0) holds USAGE on schema extensions in addition to the direct role grant.
+effective: bos_recovery_readonly extensions USAGE = true; PUBLIC extensions USAGE = true.
+conclusion: the approved five REVOKEs cannot satisfy the expected after-state "extensions USAGE false".
+transaction_outcome=rolled back atomically; after_state unchanged (16 auth grants, 2 outer defaults, extensions USAGE true).
+retry_performed=false; scope_expanded=false; hosted_writes_persisted=0.

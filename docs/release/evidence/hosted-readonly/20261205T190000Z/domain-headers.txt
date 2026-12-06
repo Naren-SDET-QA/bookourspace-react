@@ -1,0 +1,15 @@
+=== security headers / served page (read-only) ===
+captured_utc=2026-12-05T13:46:23Z
+--- https://bookourspace.com
+  HTTP/2 200 
+  cf-cache-status: HIT
+  cache-control: public, max-age=0, must-revalidate
+  server: cloudflare
+--- https://www.bookourspace.com
+  HTTP/2 200 
+  cf-cache-status: HIT
+  cache-control: public, max-age=0, must-revalidate
+  server: cloudflare
+--- page markers
+  <title>BookOurSpace — Find your space</title>
+  BookOurSpace

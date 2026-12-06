@@ -1,0 +1,21 @@
+=== BookOurSpace — status verification (read-only) 2026-12-05T21:05 IST ===
+captured_utc=2026-12-05T15:32:48Z
+
+## approval state
+R-1 record status: | **Record status** | **PREPARED — AWAITING OWNER COMPLETION. NOT APPROVED. NOT EXECUTED.** |
+R-1 owner fields filled: 0/6
+approval artifacts/register: R-1-ACL-REMEDIATION-APPROVAL-RECORD.md
+---
+1
+R-2/R-3/R-5: no decision record exists in docs/release/approvals (awaiting owner); R-4 case id not recorded
+
+## hosted state (must show no changes)
+migration ledger: exit=0 [{"ledger_rows": 85, "latest": "20261127170000"}]
+ACL state: exit=0 [{"auth_grants": 16, "outer_defaults": 2, "extensions_usage": true, "role_login": true}]
+backups: exit=0 pitr=False walg=True count=8
+
+## claim verification
+rollback/recovery coverage: VERIFIED (see r6-coverage-verification.txt; 8/8: 2 rollback SQL + 6 documented forward-only plans)
+manifest validation: PASS baseline+92 unique sha256 (manifest-validation.txt)
+pending validator: PASS (pending-validation.txt)
+no hosted writes performed: confirmed by unchanged ACL state/role flags/ledger

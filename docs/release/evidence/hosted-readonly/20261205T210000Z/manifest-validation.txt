@@ -1,0 +1,2 @@
+PASS manifest verified: baseline + 92 migrations, unique versions, sha256 match
+manifest_exit=0

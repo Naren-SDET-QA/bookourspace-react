@@ -1,0 +1,28 @@
+BEGIN
+ database_name |     current_user      | transaction_read_only | ssl |                                server_version                                 
+---------------+-----------------------+-----------------------+-----+-------------------------------------------------------------------------------
+ postgres      | bos_recovery_readonly | on                    | t   | PostgreSQL 17.11 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit
+(1 row)
+
+        rolname        | rolcanlogin | rolsuper | rolinherit | rolcreaterole | rolcreatedb | rolbypassrls | rolreplication | rolconnlimit | rolvaliduntil 
+-----------------------+-------------+----------+------------+---------------+-------------+--------------+----------------+--------------+---------------
+ bos_recovery_readonly | t           | f        | f          | f             | f           | f            | f              |            2 | 
+(1 row)
+
+ member_role | granted_role | inherit_option | set_option | admin_option 
+-------------+--------------+----------------+------------+--------------
+(0 rows)
+
+ schema_name | can_usage | can_create 
+-------------+-----------+------------
+ auth        | f         | f
+ extensions  | t         | f
+ public      | t         | f
+ storage     | t         | f
+(4 rows)
+
+ schema_name | relname | relkind | owner_name 
+-------------+---------+---------+------------
+(0 rows)
+
+psql:supabase/recovery/production_readonly_role_audit.sql:47: ERROR:  permission denied for schema auth

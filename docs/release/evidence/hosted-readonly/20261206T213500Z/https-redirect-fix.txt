@@ -1,0 +1,26 @@
+=== Production API HTTPS redirect hardening (local) ===
+captured_utc=2026-12-06T15:53:13Z
+defect: API served explicit x-forwarded-proto:http requests without redirect; HSTS only set when already secure
+fix: src/server/httpsRedirect.ts middleware mounted before routes; 308 to APP_URL origin; health probes exempt; fail-closed 500 if APP_URL not canonical HTTPS
+
+## focused tests
+✔ disabled outside production (no redirect in tests/dev) (0.685333ms)
+✔ already secure requests pass through (0.083583ms)
+✔ explicit plaintext downgrade is redirected to the canonical HTTPS origin (0.175166ms)
+✔ forwarded proto lists use the first value and case-insensitively match https (0.076583ms)
+✔ requests without a proxy scheme header are not redirected (0.063833ms)
+✔ health probes are exempt so plaintext liveness checks still work (0.082917ms)
+✔ plaintext is refused when the canonical HTTPS origin is unusable (0.140084ms)
+✔ httpsOrigin only accepts a clean HTTPS origin (0.065ms)
+✔ the production server wires the redirect middleware before routing (0.528917ms)
+ℹ tests 9
+ℹ pass 9
+ℹ fail 0
+
+## server-import regression
+ℹ tests 26
+ℹ pass 26
+ℹ fail 0
+
+## typecheck
+tsc_exit=0

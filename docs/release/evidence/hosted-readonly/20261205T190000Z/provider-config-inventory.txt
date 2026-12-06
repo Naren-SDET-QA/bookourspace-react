@@ -1,0 +1,42 @@
+BookOurSpace — provider configuration inventory (static, read-only; no secret values)
+captured_utc=2026-12-05T13:47Z
+
+## razorpay
+RAZORPAY_KEY_ID: set
+RAZORPAY_KEY_SECRET: set
+RAZORPAY_WEBHOOK_SECRET: unset
+VITE_RAZORPAY_KEY_ID: set
+
+## google_oauth
+GOOGLE_CLIENT_ID: unset
+GOOGLE_CLIENT_SECRET: unset
+VITE_GOOGLE_CLIENT_ID: unset
+
+## maps
+GOOGLE_MAPS_PLACES_API_KEY: unset
+
+## whatsapp
+WHATSAPP_ACCESS_TOKEN: set
+WHATSAPP_PHONE_NUMBER_ID: set
+WHATSAPP_BUSINESS_ACCOUNT_ID: set
+WHATSAPP_PROVIDER: set
+
+## email_sms_push
+SMTP_HOST: unset
+SMTP_USER: unset
+SMTP_PASS: unset
+TWILIO_ACCOUNT_SID: unset
+SENDGRID_API_KEY: unset
+FIREBASE_PROJECT_ID: unset
+FCM_SERVER_KEY: unset
+
+razorpay_local_key_mode=test
+google_local_client_id_present=False google_local_client_id_suffix=n/a
+
+hosted_auth_settings (from Management API /config/auth):
+disable_signup=False external_google_enabled=True external_email_enabled=False external_phone_enabled=False
+password_hibp_enabled=False security_captcha_enabled=False mailer_autoconfirm=False
+smtp_host_set=False smtp_user_set=False smtp_pass_set=False
+sms_provider=twilio sms_twilio_account_sid_set=False sms_twilio_auth_token_set=False
+hook_send_email_enabled=False hook_send_sms_enabled=False mfa_totp_enroll_enabled=True mfa_phone_enroll_enabled=False
+external_google_client_id_set=True external_google_secret_set=True

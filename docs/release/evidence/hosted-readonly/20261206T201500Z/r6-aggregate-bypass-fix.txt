@@ -1,0 +1,42 @@
+=== R-6 aggregate approval bypass fix (2026-12-06 20:15 IST) ===
+captured_utc=2026-12-06T14:36:54Z
+defect: install_mumbai_migrations.sh passed BOS_MIGRATION_APPROVALS to validate-migration-approvals.mjs, which ignored argv and checked register text only
+fix: aggregate validator now requires the evidence file and delegates every pending file to the strict singular per-file guard
+
+## focused tests
+✔ missing approval evidence refuses every migration (4.175375ms)
+✔ a PREPARED/blank approval is refused (1.861667ms)
+✔ a hash mismatch is refused (3.03675ms)
+✔ a wrong target project is refused (1.197625ms)
+✔ a missing register entry is refused (1.884167ms)
+✔ an expired approval window is refused (1.363083ms)
+✔ a failing certifying preflight refuses authorization (1.014875ms)
+✔ duplicate approvals for one migration are refused (1.466334ms)
+✔ one approval cannot authorize another migration (2.036375ms)
+✔ a migration outside the pending set is refused (set drift) (1.4245ms)
+✔ each migration can be authorized independently, one file only (2.428958ms)
+✔ CLI authorizes one file and refuses without evidence (89.466959ms)
+✔ both R-6 validators derive the same pending set (1.91625ms)
+✔ both R-6 validators refuse the canonical unapproved state (1.62725ms)
+✔ the aggregate validator enforces one evidence-backed approval per file (3.416625ms)
+✔ the plural validator has no hardcoded pending-version list (0.254167ms)
+✔ the Mumbai apply path checks approvals before opening a database connection (0.583625ms)
+✔ installer and validator agree on every pending migration (1.566667ms)
+✔ every pending migration referenced by the installer exists (1.872958ms)
+✔ the installer path keeps its fail-closed preflight requirement (0.38ms)
+✔ the installer enforces per-migration approval on the --apply path (0.245708ms)
+✔ pending production migrations validate locally without connecting (178.706708ms)
+✔ Cloud Run substitution validator refuses placeholders and development refs (18.825ms)
+✔ Cloud Run apply wrapper never deploys without matching owner approval (7.518125ms)
+✔ production installer refuses an unset or development project ref (615.968084ms)
+✔ production installer preflight covers every authoritative pending migration (0.420208ms)
+✔ hosted migration apply requires canonical per-migration approvals before connection (0.864458ms)
+✔ Cloud Run and Docker probes use process liveness, not PostgreSQL readiness (1.6ms)
+✔ hosted RLS harness opens no connection without approval (4.546167ms)
+ℹ tests 29
+ℹ pass 29
+ℹ fail 0
+
+## canonical refusal
+no_evidence_exit=2
+bad_evidence_exit=2

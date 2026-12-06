@@ -1,0 +1,21 @@
+=== BookOurSpace — hosted before-state for approval requests (read-only) ===
+captured_utc=2026-12-05T13:57:39Z
+
+## role_state exit=0
+{"rolbypassrls": false, "rolcanlogin": true, "rolcreatedb": false, "rolcreaterole": false, "rolname": "bos_recovery_readonly", "rolreplication": false, "rolsuper": false, "rolvaliduntil": null}
+{"rolbypassrls": false, "rolcanlogin": false, "rolcreatedb": false, "rolcreaterole": false, "rolname": "cli_login_postgres", "rolreplication": false, "rolsuper": false, "rolvaliduntil": "2026-12-05 06:07:49.634583+00"}
+
+## memberships exit=0
+{"admin_option": false, "granted_role": "postgres", "grantor": "supabase_admin", "inherit_option": false, "member": "cli_login_postgres", "set_option": true}
+{"admin_option": true, "granted_role": "bos_recovery_readonly", "grantor": "supabase_admin", "inherit_option": false, "member": "postgres", "set_option": false}
+
+## acl_drift exit=0
+{"auth_relation_grants": 16, "auth_storage_default_grants": 2, "extensions_usage": true, "public_default_grants": 1, "public_readable": 92, "public_tables": 92}
+
+## migration_ledger exit=0
+{"hosted_ledger_rows": 85, "latest_version": "20261127170000"}
+
+## walg_backups exit=0
+pitr_enabled=false walg_enabled=true backup_count=8
+newest=2026-12-05T02:38:54.272Z status=COMPLETED oldest=2026-11-28T02:38:55.457Z
+

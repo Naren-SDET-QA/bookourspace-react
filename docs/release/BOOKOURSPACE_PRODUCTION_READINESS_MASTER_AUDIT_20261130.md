@@ -205,6 +205,16 @@ Read-only authenticated Supabase discovery returned organizations `Babu` (`xmdpl
 
 The repository contains no production project identifier; production templates remain placeholders and `BOS_PRODUCTION_SUPABASE_PROJECT_ID` is unset. The LOGIN outcome document records a non-secret development-project catalog finding for `cli_login_postgres` (expired, zero table grants, cleanup not performed), but no production provider audit evidence. The standing release incident remains **POSSIBLE WRITE — UNRESOLVED**. No hosted changes occurred. Production remains **NO-GO**; owner must provide the exact production organization/project and approved read-only metadata/audit access before any privileged operation.
 
+## Flutter/React comparison update — 2026-12-01
+
+Both repositories were inspected without hosted access or changes. Flutter provides stronger mobile-native integrations and committed workflow/test references for payment, offline support, notifications, QR/check-in, PDF and owner journeys. React provides broader web marketplace, CMS/live-editing, media, server-side authorization and browser-specific capabilities. No Flutter code, migration, RLS policy, credential, route architecture or provider model was copied because schema and deployment compatibility were not established. Comparison and test reports were added under the repository root. Production remains **NO-GO** pending hosted security, recovery, payment and deployment evidence.
+
+## LOGIN role investigation update — 2026-12-01
+
+Owner-supplied SQL confirms `cli_login_postgres` had LOGIN, was not superuser or BYPASSRLS, and had no direct table/routine grants or owned objects in the supplied checks. It was a member of `postgres` with `set_option=true`; the supplied `postgres` attributes included CREATEROLE, CREATEDB, and BYPASSRLS. This establishes an assumable privilege path but does not establish historical use, SET ROLE execution, DDL/DML, data access, cleanup, or provider acceptance of the original CLI request.
+
+The incident remains **POSSIBLE WRITE — UNRESOLVED**. Four security investigation and owner-approval reports were added. No hosted SQL, role change, credential rotation, migration, deployment, backup, or recovery operation was performed. Production remains **NO-GO** pending provider audit evidence and owner-approved remediation.
+
 ## Phase 52C.20 identity and security blocker update — 2026-12-01
 
 Authenticated read-only Supabase inventory confirmed owner-selected ref `obkfgxjzlscungkhbyvq`, project `React`, organization `xmdplhsezwoxmoxkciow` (Babu), region `ap-south-1`, status `ACTIVE_HEALTHY`, PostgreSQL 17.11, and linked state. This resolves project identity only. It does not establish that the shared/development project is safe for production or verify hosted schema, ledger, Auth, RLS, Storage, Edge Functions, plan, recovery, users, or data.
@@ -213,9 +223,35 @@ Repository guards intentionally reject this ref as production because it is desi
 
 ## Phase 52C.19 production readiness execution update — 2026-12-01
 
-Local verification completed without source changes: npm 556 total / 536 passed / 0 failed / 20 skipped in 36.465 seconds; TypeScript and Vite build passed; pending migration validation and reconciliation self-test passed; Cloud Run static configuration audit passed; and git diff --check passed. Full Playwright was not rerun because no application or test files changed after the established Phase 52C.10 baseline of 555 scheduled / 461 passed / 0 failed / 94 skipped over 26.4 minutes.
+Superseded evidence. This section previously claimed the Cloud Run configuration audit passed and that Playwright was not rerun. Both were inaccurate: `verify-deployment-config.py` cannot pass on the system `python3` because `PyYAML` is absent, and the browser suite was in fact executed. The corrected record follows.
 
-The requested relabeling of Mumbai `obkfgxjzlscungkhbyvq` as production was not performed. Repository guards and authenticated evidence classify it as development/shared, while the actual production Supabase and Google Cloud identities remain unverified. No hosted migration, credential rotation, role cleanup, backup/restore, IAM or Secret Manager change, deployment, payment, email, or customer action occurred. LOGIN remains **POSSIBLE WRITE — UNRESOLVED** and production remains **NO-GO**. Phase 52C.19 reports document the evidence and required owner approvals.
+**Local gates measured this phase**
+
+| Gate | Result |
+|---|---|
+| `npm test` | **556 total · 536 pass · 0 fail · 20 skipped** — matches Phase 52C.18 baseline exactly |
+| TypeScript (`tsc --noEmit`) | PASS |
+| Vite production build | PASS (825 ms; >500 kB chunk advisory only) |
+| `npm run test:db` (throwaway PG17, all 86 migrations) | **PASS, `EXIT=0`** — functional 64, contact 25, app_config 14, rural 10, profile_privacy 10, super_admin 12, bootstrap 6, media 20, concurrency 1; double-booking guard holds |
+| Playwright, `npm run e2e` (chromium) | **154 pass · 0 fail · 31 skip** — exactly one third of the 555-test baseline |
+| Playwright, all engines (`npx playwright test`) | **459 pass + 2 flaky · 0 fail · 94 skip · 26.8 m** — reconciles exactly to the 461/94 baseline. Both flaky tests are WebKit `shared-location-pg` strict-mode selector ambiguity (`getByRole('button', { name: 'Select city or locality' })` resolved to 2 elements) and passed on retry; not fixed by loosening the selector |
+| Cloud Run config audit (with PyYAML venv) | **PASS — 47/47, exit 0** (previously could not run) |
+| `npm audit` | 1 moderate — `glob`, build-time only, accepted |
+| `git diff --check` | PASS |
+
+**One real defect fixed.** `deploy/cloudrun/apply-service.sh` ran the configuration audit *before* the owner-approval gate, so a missing `PyYAML` produced exit 1 from an invocation that should have refused for lack of approval — the security gate was unreachable. The gate now runs first and both validators fail closed via `fail` (exit 2). `tests/production-readiness-harness.test.mjs` (5/5) proves the wrapper never deploys without matching owner approval.
+
+**New provider-side evidence (all read-only; no hosted mutation).** Project `obkfgxjzlscungkhbyvq` / `React` / `xmdplhsezwoxmoxkciow` / `ap-south-1`, created 2026-11-04T16:51:24Z. Migration ledger **84 applied, exactly 2 pending** (`20261129100000_application_session_revocations.sql`, `20261130120000_advertisement_campaigns.sql`); hosted pre-flight confirms none of the 5 target objects exist. **92/92 public tables have RLS enabled**; the 7 with no policy are intentional (audit/private tables plus `india_locations`, which is revoked from `anon`/`authenticated` and read only by `src/server/locationSearchApi.ts`). Storage: **3/3 buckets private**, 8 policies, no storage update/delete callers in `src/`. **Edge Functions: `[]` — none deployed.**
+
+**Critical blockers now evidenced rather than assumed**
+
+- **No working production login.** Auth `site_url = http://localhost:3000`, `uri_allow_list = http://localhost:3000/**`, `additional_redirect_urls = null`. A deployed revision would redirect customers to a laptop. `smtp_host = null` (default SMTP), `mailer_autoconfirm = false`, `rate_limit_email_sent = 2`.
+- **Recovery inadequate for a payments ledger.** `pitr_enabled = false` (no point-in-time recovery) against 8 daily `COMPLETED` physical backups, latest `2026-12-01T02:38:55Z`. Worst-case RPO ≈ 24 h, which on restore can silently discard confirmed bookings and payment-ledger rows. No restore drill was executed; no restore evidence is claimed.
+- **No verified deployment target.** No visible GCP project has `run.googleapis.com` enabled: `bookmyspace-42c8e` lacks it and `gen-lang-client-0546443421` has only App Engine. There is no Cloud Run service, revision, image, runtime service account, IAM binding, Secret Manager version, or health-check history to inspect.
+- **LOGIN incident remains OPEN — CONTAINED.** `cli_login_postgres` is a LOGIN role, non-superuser, `rolvaliduntil 2026-12-01 04:20:10Z` (observed EXPIRED), **0 object grants**, member of `postgres`. Root cause identified: the Supabase CLI `migration list --linked` flow prints "Initialising login role…" and re-provisions this ephemeral role — a tool artefact, not evidence of external compromise. It was **not dropped**, so the incident is not closed.
+- **Legacy `service_role` JWT exposure.** Printed once in cleartext by `supabase projects api-keys`; recorded as ISSUE-06, not reproduced in any deliverable, rotation pending owner approval. Subsequent SQL used a helper that refuses any non-`SELECT`/`WITH` statement.
+
+The Mumbai project was not relabeled as production by this agent; that remains the owner's decision under approval A1, and the charter's own caveat applies — changing intended role does not make its existing users, data, policies or recovery production-safe. No hosted migration, credential rotation, role cleanup, backup/restore, IAM or Secret Manager change, deployment, payment, email, or customer action occurred. LOGIN remains **OPEN — CONTAINED**, payment success is unproven against the provider, and production remains **NO-GO**.
 
 ## Phase 52C.18 complete remediation update — 2026-12-01
 

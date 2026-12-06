@@ -1,0 +1,12 @@
+=== Gate 1 pre-check (read-only) — R-1 ===
+captured_utc=2026-12-06T15:22:49Z
+
+target_ref=obkfgxjzlscungkhbyvq name=React region=ap-south-1 pg=17.11.0.011
+target_ok=True
+
+sql_sha256=cbc7f2af4ee42631b47ac55b7d092ee4fb846a37bfba2b2a26a0c698259387e3
+sql_hash_ok=True
+
+before_state={"auth_grants": 16, "outer_defaults": 2, "extensions_usage": true, "public_readable": 92, "public_total": 92, "public_writable": 0, "role_login": true, "role_memberships": 0}
+drift={}
+gate1_readonly_ok=True

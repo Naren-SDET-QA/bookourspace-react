@@ -1,0 +1,19 @@
+=== BookOurSpace — R-1 execution attempt: Gate 1 re-check (read-only) ===
+captured_utc=2026-12-05T14:07:51Z
+approval source: docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md + BOOKOURSPACE_PRODUCTION_OWNER_APPROVAL_REGISTER.md
+
+| Check | Exit | Result | Approval-complete condition met |
+|---|---|---|---|
+| B1 R-1 record status reads APPROVED | 0 | | **Record status** | **PREPARED — AWAITING OWNER COMPLETION. NOT APPROVED. NOT EXECUTED.** | | NO |
+| B2 all 6 owner fields completed | 0 | 0/6 filled; 6 blank | NO |
+| B3 all safety confirmations ticked | 0 | 12 unselected checkbox marker(s) | NO |
+| B4 approval register records R-1 | 0 | register section: None recorded | NO |
+| B5 target project identity | 0 | ref=obkfgxjzlscungkhbyvq name=React region=ap-south-1 pg=17.11.0.011 | YES |
+| B6 approved SQL SHA-256 | 0 | cbc7f2af4ee42631b47ac55b7d092ee4fb846a37bfba2b2a26a0c698259387e3  supabase/recovery/recovery_role_least_privilege_remediation.sql | YES |
+| B7 before-state evidence SHA-256 | 0 | 39784dde78a5dc7dfeba5cf3dc090dc3788215c72e6a5f088bfa664f72c0945a  docs/release/evidence/hosted-readonly/20261205T193000Z/before-state-for-approval.txt | YES |
+| B8 hosted before-state unchanged (no drift) | 0 | {"auth_grants": 16, "outer_defaults": 2, "extensions_usage": true, "public_readable": 92, "public_total": 92, "public_writable": 0, "role_login": true, "role_memberships": 0} | YES |
+
+GATE1_VERDICT=FAIL — STOP
+execution_performed=false
+hosted_writes=0
+stop_reason=owner approval record is incomplete and the register records no approval

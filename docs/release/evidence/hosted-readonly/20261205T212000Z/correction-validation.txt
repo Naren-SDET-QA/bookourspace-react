@@ -1,0 +1,29 @@
+=== BookOurSpace — input-change correction validation (2026-12-05T21:20 IST) ===
+captured_utc=2026-12-05T15:53:53Z
+
+## input change
+new migration: 20261205124500_stay_confirm_booking_revoke_authenticated.sql
+acd576d852d0e8cb564656139573c6236a11db8ae61e6ab876b4785a4a9e51d1  supabase/migrations/20261205124500_stay_confirm_booking_revoke_authenticated.sql
+1af57701a50145ac11293253eed470da8e5cc02e8b2fca7365cfe84748cc931d  supabase/migrations/20261205123000_stay_confirmation_grants_forward.sql
+
+## manifest validation
+PASS manifest verified: baseline + 93 migrations, unique versions, sha256 match
+exit=0
+
+## pending validator (extended)
+PASS: all 9 pending migrations sha256, transaction checks, NOLOGIN role safety, grant/revoke boundaries, search-path conformance, manifest.
+Hosted apply remains unauthorized.
+exit=0
+
+## regression tests
+✔ CI workflow parses and keeps the core release gates (11.897708ms)
+✔ CI verifies the migration manifest and pending migration package (2.49625ms)
+✔ CI verifies the recovery preflight guards (2.312875ms)
+✔ pending migration validator uses a portable SHA-256 utility (2.668667ms)
+✔ pending-migration validator pins the actual bytes of every file it names (1.631125ms)
+✔ pending-migration validator covers every locally pending migration (0.79025ms)
+✔ owner runbook pins the actual SHA-256 of every migration it names (0.866458ms)
+ℹ tests 7
+ℹ pass 7
+ℹ fail 0
+exit=0

@@ -1,19 +1,44 @@
 # Supabase development environment setup
 
+> **Status: HISTORICAL SECTIONS BELOW — READ THIS BANNER FIRST (verified 2026-12-03).**
+>
+> Sections 1–2 and the opening of section 5 record the repository as it was on
+> 2026-11-09. Parts of them are now false. Current verified facts:
+>
+> - `.env` and `.env.local` **exist** locally, are Git-ignored, and select Supabase
+>   project reference `obkfgxjzlscungkhbyvq`. Their values are never printed.
+> - `supabase/migrations/` contains **87** files, not 6; the baseline
+>   `supabase/schema_and_rls.sql` still exists.
+> - `supabase/config.toml` is still **absent**, so the checkout is not CLI-linked.
+> - Offline preflight passes for `obkfgxjzlscungkhbyvq`. **Owner decision: that
+>   project is shared by production and development**; local PostgreSQL is the
+>   local data plane. `supabaseProductionGuard.ts` no longer lists it as a
+>   development reference. Isolation is logical only, so every hosted write still
+>   requires explicit, scoped approval.
+> - The migration-ordering table in section 3 covers only the six original
+>   migrations; it is not the current 87-file plan.
+>
+> **Do not follow the "create a new project" instructions below to reconfigure an
+> already-configured checkout.** For current local startup, preflight, and safety
+> rules see `BOOKOURSPACE_LOCAL_DEVELOPMENT_SETUP.md`,
+> `BOOKOURSPACE_LOCAL_PRODUCTION_SUPABASE_CONNECTION.md`,
+> `BOOKOURSPACE_PRODUCTION_DATA_SAFETY_RULES.md`, and
+> `BOOKOURSPACE_LOCAL_DEVELOPMENT_VALIDATION.md` at the repository root.
+
 Status: **read-only cloud metadata checks only; no cloud writes or migrations.**
 This document records the verified state of the repo, why the existing project
 cannot be used, and the exact steps needed before any cloud migration is applied.
 
-## 1. Verified current state
+## 1. Verified current state (as of 2026-11-09 — see banner)
 
 | Item | Result |
 | --- | --- |
 | Supabase CLI | installed — `/Users/aa/.local/bin/supabase`, version **2.117.0** (update to 2.122.0 offered) |
 | `supabase/config.toml` | **absent** — the project has never been `supabase init`/`link`ed |
 | Linked project | **none** (`supabase/config.toml` and `supabase/.temp/project-ref` absent) |
-| `.env` / `.env.local` | **absent** — no `VITE_SUPABASE_URL`, no publishable key |
+| `.env` / `.env.local` | **absent at the time of writing**; they now exist — see the banner |
 | Baseline schema | `supabase/schema_and_rls.sql` — **tracked**; creates the app tables (`profiles`, `listings`, `bookings`, …) |
-| Migrations | 6 files in `supabase/migrations/`, applied in filename order after the baseline |
+| Migrations | 6 files when written; **87** today — see the banner |
 | Docker / psql | both present (Docker available if a local stack is wanted) |
 
 ## 2. Why `bookmyspace-dev` cannot be used
@@ -27,9 +52,9 @@ read-only with the Supabase MCP schema tools. It is a **different application**:
 
 Do not point this repository at it.
 
-It is the only project visible to the connected Supabase account, so there is
-currently no verified compatible BookOurSpace development target. The project
-contains existing data and is not safe to repurpose for this migration.
+It was the only project visible to the connected account when this document was
+written. A different project reference is now configured locally; the statement
+below is historical and must not be used to re-point the checkout.
 
 ## 3. Schema prerequisites for this application
 
@@ -138,10 +163,12 @@ exposure settings for `public`; RLS and the migration's SQL grants still apply.
 
 ## 5. Migration review and proposed order
 
-The current development target is unknown and unconfigured, so target-schema
-conflicts cannot yet be checked. A clean local PostgreSQL 17.11 run has already
-validated the baseline and six migration files; this does not establish that a
-cloud project's schema is empty or compatible.
+A target is now configured locally (`obkfgxjzlscungkhbyvq`), but its environment
+role is unconfirmed and its schema/migration history has not been verified here,
+so target-schema conflicts still cannot be treated as checked. A clean local
+PostgreSQL 17.11 run validated the baseline and the six migration files listed
+below (a historical subset of today's 87); this does not establish that a cloud
+project's schema is empty or compatible.
 
 | Order | File | Dependencies and effect | Main risk / rollback |
 | --- | --- | --- | --- |

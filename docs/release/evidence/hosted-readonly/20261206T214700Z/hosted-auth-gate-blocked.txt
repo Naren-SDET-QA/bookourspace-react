@@ -1,0 +1,34 @@
+=== Hosted authorization verification gate — BLOCKED (no execution) ===
+captured_utc=2026-12-06T16:16:56Z
+target_candidate=obkfgxjzlscungkhbyvq (Mumbai development/QA; NOT a dedicated production project)
+target_approval_ref=absent
+
+## environment prerequisites observed (names only; no values read or printed)
+BOS_HOSTED_RLS_APPROVED=unset
+BOS_HOSTED_RLS_TARGET=unset
+BOS_HOSTED_RLS_DATABASE_URL=unset
+BOS_HOSTED_RLS_PROJECT_REF=unset
+test_account_env_names_in_env_files=none
+
+## harness probe
+BLOCKED: Set BOS_HOSTED_RLS_APPROVED=<project-ref> after owner yes. No hosted connection was opened.
+harness_exit=2
+hosted_connection_opened=false
+writes=0
+
+## required before execution
+1. Owner-approved hosted-auth run: exact project ref + approval reference + window.
+2. Role-separated identities: anonymous (none), customer A, customer B (other-user records), provider, active admin, super admin, plus an inactive/suspended user.
+3. For each identity: user id/email, role, account_status, and an approved access-token/magic-link channel (credentials never stored in reports).
+4. A read-only SQL/PostgREST capability that can act AS those identities (the recovery read-only role cannot impersonate anon/authenticated).
+5. Fixtures: records owned by customer A vs B, a provider listing, and an admin target; or separate exact approval to create fixtures (mutation).
+6. Separate exact approval before any mutating negative test; default plan is read-only transaction + rollback.
+7. RLS expectation baseline after the 9 pending migrations is decided (R-6), or tests may fail on pre-migration policy expectations.
+
+## test matrix prepared
+anon: denied admin mutations, provider-only APIs, private rows
+customer A: cannot read customer B bookings, cannot admin, cannot provider mutations
+provider: cannot admin, cannot read other provider inventory/bookings
+admin: operational reads/mutations allowed; money moves require super-admin scope
+super_admin: intended money/role operations allowed; self-approval forbidden
+inactive/suspended: denied privileged operations despite old session token

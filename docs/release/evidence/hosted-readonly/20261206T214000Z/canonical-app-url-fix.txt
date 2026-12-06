@@ -1,0 +1,30 @@
+=== Canonical APP_URL validation hardening (local) ===
+captured_utc=2026-12-06T15:56:56Z
+defect: production APP_URL gate accepted credentials/path/query/fragment/non-default port; APP_URL feeds OAuth callbacks and redirects
+fix: shared parseCanonicalHttpsOrigin() enforced by production startup gate and HTTPS redirect middleware
+
+## focused tests
+✔ accepts canonical HTTPS origins only (0.5065ms)
+✔ rejects non-canonical or unsafe APP_URL values (0.163083ms)
+✔ production server enforces canonical APP_URL before listening (0.776ms)
+✔ HTTPS redirect middleware reuses the canonical validator (0.13625ms)
+✔ disabled outside production (no redirect in tests/dev) (0.587ms)
+✔ already secure requests pass through (0.084458ms)
+✔ explicit plaintext downgrade is redirected to the canonical HTTPS origin (0.144792ms)
+✔ forwarded proto lists use the first value and case-insensitively match https (0.073625ms)
+✔ requests without a proxy scheme header are not redirected (0.067792ms)
+✔ health probes are exempt so plaintext liveness checks still work (0.228917ms)
+✔ plaintext is refused when the canonical HTTPS origin is unusable (0.198458ms)
+✔ httpsOrigin only accepts a canonical HTTPS origin (0.595125ms)
+✔ the production server wires the redirect middleware before routing (0.753958ms)
+ℹ tests 13
+ℹ pass 13
+ℹ fail 0
+
+## production fail-closed
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+
+## typecheck
+tsc_exit=0

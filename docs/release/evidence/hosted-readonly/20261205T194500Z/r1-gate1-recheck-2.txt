@@ -1,0 +1,21 @@
+=== BookOurSpace — R-1 execution attempt #2: Gate 1 validation (read-only) ===
+captured_utc=2026-12-05T14:13:57Z
+claim under test: 'the owner has completed and recorded the R-1 approval'
+
+| Check | Exit | Result | Gate condition met |
+|---|---|---|---|
+| C1 R-1 record status reads APPROVED | 0 | | **Record status** | **PREPARED — AWAITING OWNER COMPLETION. NOT APPROVED. NOT EXECUTED.** | | NO |
+| C2 owner fields completed | 0 | 0/6 filled | NO |
+| C3 safety confirmations ticked | 0 | 12 unselected checkbox marker(s) | NO |
+| C4 approval register entry | 0 | None recorded | NO |
+| C5 signed-artifact search | 0 | files=docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md, BOOKOURSPACE_HOSTED_MIGRATION_APPROVAL_PLAN.md, BOOKOURSPACE_OWNER_APPROVAL_CHECKLIST.md, BOOKOURSPACE_OWNER_APPROVAL | signature_matches=none | YES |
+| C6 approval artifact timestamps | 0 | 2026-12-05T19:35:01 docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md | 2026-12-03T03:35:50 BOOKOURSPACE_PRODUCTION_OWNER_APPROVAL_REGISTER.md | INFO |
+| C7 pinned SQL SHA-256 | 0 | cbc7f2af4ee42631b47ac55b7d092ee4fb846a37bfba2b2a26a0c698259387e3  supabase/recovery/recovery_role_least_privilege_remediation.sql | YES |
+| C8 pinned before-state SHA-256 | 0 | 39784dde78a5dc7dfeba5cf3dc090dc3788215c72e6a5f088bfa664f72c0945a  docs/release/evidence/hosted-readonly/20261205T193000Z/before-state-for-approval.txt | YES |
+| C9 target project identity | 0 | ref=obkfgxjzlscungkhbyvq name=React region=ap-south-1 pg=17.11.0.011 | YES |
+| C10 live ACL before-state (no drift) | 0 | {"auth_grants": 16, "outer_defaults": 2, "extensions_usage": true, "public_readable": 92, "public_total": 92, "public_writable": 0, "role_login": true, "role_memberships": 0} | YES |
+
+GATE1_VERDICT=FAIL — STOP
+execution_performed=false
+hosted_writes=0
+stop_reason=owner sign-off is not genuinely recorded: record still PREPARED with blank fields/unticked confirmations and register still 'None'
