@@ -2648,3 +2648,17 @@ PASS. Chromium e2e last run: **159 passed**. No hosted operation was performed.
   R-6 per-file and aggregate validators exit 2 (no approvals); native release build exit 2
   without `VITE_NATIVE_API_ORIGIN`; provider preflight reports Razorpay/OAuth/Maps
   `NOT_CONFIGURED` without printing values.
+
+## R-1 paperwork vs execution-authorization distinction — 2026-12-08 00:05 IST
+
+- `validate-r1-approval` now prints `EXECUTION WINDOW: OPEN|CLOSED|NOT_OPEN` and states that a
+  complete record does not authorize execution. Its exit code keeps the documented
+  paperwork-completeness meaning; `prepare-r1-remediation` independently refuses a window that
+  is closed or not yet open. Tests cover an expired and an open window.
+- **Commit:** `0282027`. **Verification:** `npm test` exit 0 at **803 tests, 802 pass, 0 fail,
+  1 skip**; lint exit 0; build exit 0; Cloud Run audit 47/47; local-safety harness PASS;
+  migration manifest PASS (93); pending validator PASS (9, hosted apply unauthorized); bundle
+  secret scan PASS (221). Chromium e2e last run: 159 passed. No hosted operation occurred.
+
+**R-1 remains APPROVED-but-EXPIRED for Change A and Change B; no payload was armed or
+executed. Production stays NO-GO.**
