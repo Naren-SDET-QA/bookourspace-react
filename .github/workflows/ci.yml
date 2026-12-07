@@ -32,6 +32,9 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Install deployment-audit dependency
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml
+
       - name: Install dependencies
         run: npm ci
 
@@ -48,6 +51,9 @@ jobs:
         run: |
           node supabase/tests/migration_manifest.mjs
           bash supabase/tests/validate_pending_production_migrations.sh
+
+      - name: Verify Cloud Run deployment configuration
+        run: bash deploy/cloudrun/verify-deployment-config.sh
 
       - name: Type-check
         run: npm run lint

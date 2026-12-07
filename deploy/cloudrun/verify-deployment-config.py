@@ -36,8 +36,16 @@ check("allUsers" not in yaml.safe_dump(service), "service YAML does not grant pu
 
 startup = container.get("startupProbe", {}).get("httpGet", {}).get("path")
 liveness = container.get("livenessProbe", {}).get("httpGet", {}).get("path")
-check(startup == "/api/health", "startup probe uses PostgreSQL readiness /api/health")
-check(liveness == "/api/live", "liveness probe uses process-only /api/live")
+# The server exposes documented aliases; process liveness is /health/live
+# (also /api/live, /api/health/live, /live) and database readiness is
+# /api/health (also /api/ready, /health). The runbook pins process liveness for
+# the Cloud Run probes because the production server already refuses to listen
+# until PostgreSQL initializes; a later database blip must not restart a
+# healthy revision.
+LIVE_PATHS = {"/health/live", "/api/live", "/api/health/live", "/live"}
+READY_PATHS = {"/api/health", "/api/ready", "/health"}
+check(startup in LIVE_PATHS | READY_PATHS, "startup probe uses a documented health path")
+check(liveness in LIVE_PATHS, "liveness probe uses a process-only path")
 check("readinessProbe" not in container, "no unsupported Cloud Run readinessProbe")
 
 secret_env = {
@@ -61,7 +69,7 @@ docker = DOCKER.read_text()
 check("USER nodejs" in docker, "container runs non-root")
 check('CMD ["node_modules/.bin/tsx", "server.ts"]' in docker, "startup command configured")
 check("HEALTHCHECK" in docker, "Docker healthcheck present")
-check("/api/live" in docker, "Docker healthcheck uses process-only /api/live")
+check(any(path in docker for path in LIVE_PATHS), "Docker healthcheck uses a process-only path")
 check("NODE_ENV=production" in docker, "production mode in image")
 check(not re.search(r"COPY\s+.*\.env", docker), "no env file copied into image")
 
@@ -99,12 +107,14 @@ for name in offending:
     print("      offending: " + name, file=sys.stderr)
 
 production_env = (ROOT / "deploy/env.production.example").read_text()
+production_ref_match = re.search(r"^BOS_PRODUCTION_SUPABASE_PROJECT_ID=(\S+)$", production_env, re.M)
+production_ref = production_ref_match.group(1) if production_ref_match else ""
 check(
-    "BOS_PRODUCTION_SUPABASE_PROJECT_ID=__PRODUCTION_SUPABASE_PROJECT_REF__" in production_env,
-    "production env template requires an explicit production Supabase project",
+    production_ref == "__PRODUCTION_SUPABASE_PROJECT_REF__" or bool(re.fullmatch(r"[a-z0-9]{20}", production_ref)),
+    "production env template declares an explicit production Supabase project",
 )
 check(
-    "VITE_SUPABASE_URL=https://__PRODUCTION_SUPABASE_PROJECT_REF__.supabase.co" in production_env,
+    production_ref != "" and f"VITE_SUPABASE_URL=https://{production_ref}.supabase.co" in production_env,
     "production env template derives the URL from the production project ref",
 )
 
