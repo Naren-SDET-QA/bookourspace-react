@@ -2694,3 +2694,33 @@ rotation, provider call or deployment.
   their own session flags.
 - **R-3 and R-4 inputs were not supplied in this exchange** (no target/recovery point, no case
   ID/disposition), so both remain PREPARED. Production stays **NO-GO**.
+
+## Email login (Supabase Auth + Resend) — implementation, gate NOT complete — 2026-12-08 00:20 IST
+
+Owner statement: login is handled by Supabase Auth, with Resend delivering OTP/magic-link email.
+The repository contradicted "only a check remains": `signInWithMagicLinkOtp` previously threw
+(“Email OTP sign-in is disabled”) and the last hosted read-only evidence
+(`20261205T190000Z`) recorded the email provider disabled with `smtp_host` unset; Resend was
+wired only for transactional booking email.
+
+Implemented locally (`f400e2c`):
+
+- `signInWithMagicLinkOtp` now calls `supabase.auth.signInWithOtp({ shouldCreateUser: false,
+  emailRedirectTo })` only when the public build flag `VITE_BOS_EMAIL_LOGIN_ENABLED=1`;
+  default remains **off** (Google-only).
+- The sign-in modal shows the email-link form only when the flag is on and the shell is not
+  native; tests cover flag parsing, the magic-link call and the UI gating
+  (`tests/email-login-flag.test.mjs`).
+- `.env.example`, `deploy/env.production.example`, the Cloud Run Dockerfile and Cloud Build
+  default the flag to 0.
+
+**Not verified / not marked complete.** Remaining owner/provider actions: (1) enable the
+Supabase Auth Email provider; (2) configure its SMTP with Resend (host/port/user/API key,
+verified sender domain); (3) set the production `site_url` and redirect allow-list and review
+email rate limits/templates; (4) build with `VITE_BOS_EMAIL_LOGIN_ENABLED=1` only after that;
+(5) send a real magic link and confirm delivery plus an authenticated session in the intended
+environment, archiving the evidence. Until then the Resend login gate stays **UNVERIFIED** and
+production stays **NO-GO**.
+
+**Verification:** `npm test` exit 0 at **807 tests, 806 pass, 0 fail, 1 skip**; lint exit 0;
+build exit 0; Cloud Run audit 47/47.
