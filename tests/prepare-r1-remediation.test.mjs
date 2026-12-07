@@ -26,17 +26,22 @@ const CANONICAL_REGISTER = fs.readFileSync(
 );
 
 const CHANGE_REF = 'CHG-R1-2026-001';
+// A live window keeps the positive fixtures valid regardless of when the suite
+// runs; the preparer now refuses an expired or not-yet-open window.
+const WINDOW_START = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+const WINDOW_END = new Date(Date.now() + 60 * 60 * 1000).toISOString();
 const BLOCK = {
   'R-1 Decision': 'APPROVED',
   'Change reference': CHANGE_REF,
   Approver: 'Dana Owner — Platform Owner',
   'Approval date/time': '2026-12-06T10:00+05:30',
-  'Execution window': '2026-12-06T10:00+05:30 to 2026-12-06T11:00+05:30',
+  'Execution window': `${WINDOW_START} to ${WINDOW_END}`,
   'Conditions/exclusions': 'none',
   'Signature/record link': 'https://records.example.invalid/r1-signoff',
 };
 
-function approvedRecord() {
+function approvedRecord(overrides = {}) {
+  const block = { ...BLOCK, ...overrides };
   return CANONICAL_RECORD.split('\n')
     .map((line) => {
       if (/^\| \*\*Record status\*\*/.test(line)) {
@@ -45,8 +50,8 @@ function approvedRecord() {
       const cells = line.split('|');
       if (line.trim().startsWith('|') && cells.length === 5 && /^\s*\d+\s*$/.test(cells[1])) {
         const id = Number(cells[1]);
-        const value = [BLOCK['R-1 Decision'], BLOCK['Change reference'], BLOCK.Approver,
-          BLOCK['Approval date/time'], BLOCK['Execution window'], BLOCK['Conditions/exclusions']][id - 1];
+        const value = [block['R-1 Decision'], block['Change reference'], block.Approver,
+          block['Approval date/time'], block['Execution window'], block['Conditions/exclusions']][id - 1];
         if (value) {
           cells[3] = ` ${value} `;
           return cells.join('|');
@@ -56,8 +61,8 @@ function approvedRecord() {
           return cells.join('|');
         }
       }
-      if (line.startsWith('R-1 Decision:')) return `R-1 Decision:            ${BLOCK['R-1 Decision']}   (APPROVED / DENIED)`;
-      for (const [label, value] of Object.entries(BLOCK)) {
+      if (line.startsWith('R-1 Decision:')) return `R-1 Decision:            ${block['R-1 Decision']}   (APPROVED / DENIED)`;
+      for (const [label, value] of Object.entries(block)) {
         if (line.startsWith(`${label}:`)) return `${label}: ${value}`;
       }
       if (/^Confirmations 7[–-]12:/.test(line)) {
@@ -102,6 +107,36 @@ test('the canonical approved record still cannot produce an armed payload withou
   assert.equal(result.ok, false);
   assert.equal(result.sql, null);
   assert.ok(result.blockers.some((blocker) => /Gate 1 before-state evidence/.test(blocker)));
+});
+
+test('an expired execution window refuses to arm a payload', (t) => {
+  const paths = makeFixtures(t, {
+    recordText: approvedRecord({ 'Execution window': '2026-01-01T00:00:00Z to 2026-01-01T01:00:00Z' }),
+  });
+  const result = prepareR1Remediation({
+    recordPath: paths.recordPath,
+    registerPath: paths.registerPath,
+    sqlPath: paths.sqlPath,
+    gate1EvidencePath: paths.gate1Path,
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.sql, null);
+  assert.ok(result.blockers.some((blocker) => /Execution window current/.test(blocker)));
+});
+
+test('a not-yet-open execution window refuses to arm a payload', (t) => {
+  const paths = makeFixtures(t, {
+    recordText: approvedRecord({ 'Execution window': '2099-01-01T00:00:00Z to 2099-01-01T01:00:00Z' }),
+  });
+  const result = prepareR1Remediation({
+    recordPath: paths.recordPath,
+    registerPath: paths.registerPath,
+    sqlPath: paths.sqlPath,
+    gate1EvidencePath: paths.gate1Path,
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.sql, null);
+  assert.ok(result.blockers.some((blocker) => /Execution window current/.test(blocker)));
 });
 
 test('a complete approval plus matching Gate 1 evidence emits only the reviewed payload', (t) => {

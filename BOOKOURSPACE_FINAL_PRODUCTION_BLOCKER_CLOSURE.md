@@ -2602,3 +2602,25 @@ certifying `PASS:`; AUTH, providers, signing, hosting/DNS/TLS and legal publicat
 **Verification:** `node scripts/validate-r1-approval.mjs` exit 0; full suite **795 tests, 794
 pass, 0 fail, 1 skip**; `npm run lint` exit 0; `npm run build` exit 0. Approval records are
 paperwork, not execution or recovery evidence. **NO-GO.**
+
+## R-1 safety enforcement and re-approval preparation — 2026-12-07 23:35 IST
+
+Local-only change. No hosted connection, SQL, role/ACL change, migration, restore, credential
+rotation, provider call or deployment.
+
+- **Fixed (window enforcement):** `scripts/prepare-r1-remediation.mjs` now refuses to arm a
+  payload when the recorded execution window is closed or not yet open, in addition to the
+  record, hash, statement-set, arming-gate and Gate 1 checks. The canonical record is expired,
+  so the preparer now refuses it. New regression tests cover expired and future windows
+  (`tests/prepare-r1-remediation.test.mjs`).
+- **Change A isolation:** the existing `role_membership_containment.sql` also revokes
+  `cli_login_postgres` (an R-4 action), so it cannot execute Change A alone. A single-scope
+  artifact was prepared at
+  `supabase/recovery/recovery_role_membership_containment_change_a.sql` with focused tests
+  (`tests/r1-change-a-membership-sql.test.mjs`); it is inert, unwired to any approval, and was
+  not executed.
+- **Re-approval packet:** R-1 record §9 now lists the exact fields, pinned artifacts, Gate 1
+  JSON schema, verifier/rollback owner and rollback statements required for fresh Change A and
+  Change B approvals. No change reference, window, approver, hash or evidence was invented.
+- **Status:** R-1 remains APPROVED-but-EXPIRED for both changes; execution is not authorized.
+  Production stays **NO-GO**.

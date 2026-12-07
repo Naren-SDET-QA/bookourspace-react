@@ -59,6 +59,8 @@ values mean **not approved** and execution stops at Gate 1:
 
 1. Re-run Gate 1: confirm this record is complete and reads APPROVED; confirm the SQL
    SHA-256 still matches; confirm the before-state still matches the recorded fingerprint.
+   The sanctioned preparer (`scripts/prepare-r1-remediation.mjs`) additionally refuses an
+   execution window that is closed or not yet open; run only inside the recorded window.
 2. Execute the SQL with the arming flag in one owner session; capture Phase A, B and C output
    verbatim (no secrets exist in this artifact).
 3. Capture the hosted after-state with the same queries used for before-state; compare.
@@ -141,3 +143,42 @@ other revised SQL.
 Signed: Thodeti Narendra Babu — Owner — `2026-12-06T22:30:00+05:30`.
 Window closed at `2026-12-07T13:00+05:30` with no execution attempt and no Gate 1 run. This approval is expired and cannot be reused; re-approval with a new window is required.
 
+
+
+## 9. Re-approval packet — Change A and Change B (PREPARED, blank)
+
+**Status: PREPARED — no approval exists.** The `CHG-R1-20261207-02` / `-03` windows closed
+`2026-12-07T13:00+05:30` without execution. Expired approvals cannot be reused; a fresh record
+and matching register entry is required for each change.
+
+**Change A artifact:** the existing `supabase/recovery/role_membership_containment.sql` also
+revokes `cli_login_postgres FROM postgres`, which is an R-4 incident-membership action outside
+Change A. Reusing it would execute unapproved scope. The single-scope artifact is
+`supabase/recovery/recovery_role_membership_containment_change_a.sql`; its focused tests are in
+`tests/r1-change-a-membership-sql.test.mjs`.
+
+Owner must supply, per change (separate approvals):
+
+1. New change reference, approver name and role, approval date/time, execution window
+   (start–end with timezone), and decision.
+2. Pinned artifact hash:
+   - Change A: SHA-256 of `supabase/recovery/recovery_role_membership_containment_change_a.sql`.
+   - Change B: SHA-256 of
+     `supabase/recovery/recovery_role_least_privilege_public_usage_revision_draft.sql`
+     (`3c09a246…9a0a` today; re-hash after any edit — an edit invalidates the approval).
+3. Fresh Gate 1 evidence JSON plus the read-only membership/role/effective-privilege evidence
+   named in §7:
+   `{"target_ref":"obkfgxjzlscungkhbyvq","sql_sha256":"<pinned>","captured_at":"<ISO8601+tz>","before_state":{…}}`
+4. Named verifier and rollback owner.
+5. Hosted authorization for the exact target and a separate execution confirmation inside the
+   window.
+
+**Sanctioned preparer:** `scripts/prepare-r1-remediation.mjs` refuses unless the record is
+complete, the register entry matches, the pinned hash and statement set match, the arming gate
+is present, Gate 1 evidence matches, and the execution window is currently open. A refusal
+prints no SQL. Verified by `tests/prepare-r1-remediation.test.mjs`.
+
+**Rollback (separate approvals only):** Change A `grant bos_recovery_readonly to postgres;`;
+Change B `grant usage on schema extensions to public;`. Never an automatic fallback.
+
+No field above may be filled without the owner's explicit values.

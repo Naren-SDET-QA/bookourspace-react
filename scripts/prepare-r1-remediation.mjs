@@ -27,7 +27,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateR1Approval } from './validate-r1-approval.mjs';
+import { DEFAULT_RECORD_PATH, validateR1Approval } from './validate-r1-approval.mjs';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const TARGET_REF = 'obkfgxjzlscungkhbyvq';
@@ -47,6 +47,9 @@ export const EXPECTED_BEFORE_STATE = Object.freeze({
   role_login: true,
   role_memberships: 0,
 });
+const WINDOW_RANGE =
+  /(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d{1,6})?(?:Z|[+-]\d{2}:?\d{2}))\s*(?:-{1,2}|–|—|\bto\b|\buntil\b)\s*(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d{1,6})?(?:Z|[+-]\d{2}:?\d{2}))/i;
+
 export const REQUIRED_REVOKES = Object.freeze([
   'revoke select on all tables in schema auth from bos_recovery_readonly',
   'revoke select on all sequences in schema auth from bos_recovery_readonly',
@@ -94,6 +97,36 @@ export function prepareR1Remediation(options = {}) {
     approval.ok,
     approval.ok ? 'record complete and register entry matches' : approval.blockers.join(' | '),
   );
+
+  // 1b. The approval is only usable inside its recorded execution window.
+  // Completeness alone must never arm a payload after the window has closed or
+  // before it opens.
+  const recordPath = options.recordPath ?? DEFAULT_RECORD_PATH;
+  const now = options.now === undefined ? Date.now() : new Date(options.now).getTime();
+  let windowText = null;
+  try {
+    const recordText = fs.readFileSync(recordPath, 'utf8');
+    windowText = recordText.match(/^Execution window:\s*(.+)$/m)?.[1] ?? null;
+  } catch {
+    windowText = null;
+  }
+  const windowMatch = windowText ? windowText.match(WINDOW_RANGE) : null;
+  if (!Number.isFinite(now)) {
+    add('Execution window current', false, `invalid clock value for window comparison`);
+  } else if (!windowMatch) {
+    add('Execution window current', false, 'record has no parseable start/end execution window');
+  } else {
+    const start = Date.parse(windowMatch[1]);
+    const end = Date.parse(windowMatch[2]);
+    const current = start <= now && now <= end;
+    add(
+      'Execution window current',
+      current,
+      current
+        ? `inside ${windowMatch[1]} to ${windowMatch[2]}`
+        : `window ${windowMatch[1]} to ${windowMatch[2]} is not open now (${new Date(now).toISOString()})`,
+    );
+  }
 
   // 2. Pinned SQL artifact.
   let sql = null;
