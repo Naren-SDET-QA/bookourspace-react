@@ -2630,3 +2630,21 @@ rotation, provider call or deployment.
 migration manifest PASS (93); pending-migration validator PASS (9, hosted apply unauthorized);
 R-1 approval validator exit 0; bundle secret scan PASS (221 artifacts); local-safety harness
 PASS. Chromium e2e last run: **159 passed**. No hosted operation was performed.
+
+## Cloud Run configuration audit fix and CI wiring — 2026-12-07 23:50 IST
+
+- **Fixed:** `deploy/cloudrun/verify-deployment-config.py` was rejecting the reviewed
+  configuration: it required `/api/health` for the startup probe and `/api/live` for
+  liveness/Docker, while the runbook and files use the equivalent documented process-liveness
+  path `/health/live`; it also still required a dedicated-project placeholder although the
+  owner decision is the shared Supabase project. The audit now accepts the documented
+  live/readiness aliases and an explicit shared project reference (or placeholder) with
+  matching URLs, while keeping every safety check.
+- **Regression test:** `tests/deployment-config-audit.test.mjs` runs the audit in the unit
+  suite. **CI:** the workflow now installs `python3-yaml` and runs the audit.
+- **Commit:** `1746853`. **Verification:** `npm test` exit 0 at **802 tests, 801 pass, 0 fail,
+  1 skip**; `npm run lint` exit 0; `npm run build` exit 0; audit 47/47 checks pass.
+- **Fail-closed preparations re-verified:** hosted AUTH harness exit 2 (no connection opened);
+  R-6 per-file and aggregate validators exit 2 (no approvals); native release build exit 2
+  without `VITE_NATIVE_API_ORIGIN`; provider preflight reports Razorpay/OAuth/Maps
+  `NOT_CONFIGURED` without printing values.
