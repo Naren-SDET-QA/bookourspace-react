@@ -14,8 +14,8 @@ plans, this register or prepared records are **not** approval. Every item below 
 
 | ID | Item | Status | Canonical record |
 |---|---|---|---|
-| R-1a / **Change B** | `extensions` PUBLIC-USAGE remediation decision | **OWNER APPROVED** — `CHG-R1-20261207-03` (pinned SHA-256 `3c09a246…9a0a`); **execution not authorized** (Gate 1 + explicit confirmation + hosted authorization pending) | `docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md` §8 + `docs/release/approvals/R-1-PUBLIC-USAGE-REVISION-DRAFT.md` |
-| R-1b / **Change A** | Recovery-role membership containment (`REVOKE bos_recovery_readonly FROM postgres`) | **OWNER APPROVED (conditional)** — `CHG-R1-20261207-02`; fresh membership evidence, verifier/rollback owner and execution confirmation pending | R-1 record §7 + R-4 (incident membership) |
+| R-1a / **Change B** | `extensions` PUBLIC-USAGE remediation decision | **OWNER APPROVED — EXPIRED** — `CHG-R1-20261207-03` (window closed 2026-12-07T13:00+05:30 without execution; **re-approval required**) | `docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md` §8 + `docs/release/approvals/R-1-PUBLIC-USAGE-REVISION-DRAFT.md` |
+| R-1b / **Change A** | Recovery-role membership containment (`REVOKE bos_recovery_readonly FROM postgres`) | **OWNER APPROVED — EXPIRED** — `CHG-R1-20261207-02` (window closed 2026-12-07T13:00+05:30 without execution; fresh evidence and **re-approval required**) | R-1 record §7 + R-4 (incident membership) |
 | R-2 | Recovery strategy `C` or `A2` | **OWNER APPROVED** — decision `C` (decision only); review 2027-03-06 | `docs/release/approvals/R-2-RECOVERY-STRATEGY-DECISION-RECORD.md` |
 | R-3 | Disposable restore-rehearsal prerequisites | **OWNER ACTION REQUIRED** (PREPARED; R-2 `C` recorded, target/values absent) | `docs/release/approvals/R-3-RESTORE-REHEARSAL-APPROVAL-RECORD.md` |
 | R-4 | `cli_login_postgres` Support case / disposition | **OWNER/PROVIDER ACTION REQUIRED** (PREPARED) | `docs/release/approvals/R-4-CLI-LOGIN-SUPPORT-CASE-RECORD.md` |
@@ -62,7 +62,8 @@ before any execution. The draft authorizes nothing.
 
 **Owner decision recorded 2026-12-06T22:30:00+05:30:** **APPROVED (conditional)** —
 `REVOKE bos_recovery_readonly FROM postgres`, change `CHG-R1-20261207-02`, window
-`2026-12-07T09:00–13:00+05:30`. Execution remains conditional on the fresh evidence listed
+`2026-12-07T09:00–13:00+05:30`, which closed on 2026-12-07T13:00+05:30 without execution
+(approval expired; re-issue required). Execution remains conditional on the fresh evidence listed
 below (membership row/options, role attributes, effective privileges, provider constraints,
 impact, named verifier and rollback owner) plus hosted authorization and a separate execution
 confirmation. A rollback `GRANT` needs its own approval.

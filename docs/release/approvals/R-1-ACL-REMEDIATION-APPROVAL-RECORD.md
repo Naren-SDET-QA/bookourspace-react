@@ -101,7 +101,7 @@ Change B.
 
 | | |
 |---|---|
-| **Amendment status** | **APPROVED — conditional; execution is separately confirmed.** |
+| **Amendment status** | **APPROVED — EXPIRED without execution (window closed 2026-12-07T13:00+05:30). A new approval and window are required.** |
 | Change reference | `CHG-R1-20261207-02` |
 | Decision | Approve `REVOKE bos_recovery_readonly FROM postgres` (remove the grant that makes `postgres` a member of the recovery role) |
 | Approver | Thodeti Narendra Babu — Owner |
@@ -113,6 +113,8 @@ Change B.
 | Evidence basis | Existing direction evidence: `docs/release/evidence/hosted-readonly/20261205T183000Z/acl-inventory.txt`; fresh pre-execution evidence is still required |
 
 Signed: Thodeti Narendra Babu — Owner — `2026-12-06T22:30:00+05:30`.
+Window closed at `2026-12-07T13:00+05:30` with no execution attempt and no Gate 1 run. This approval is expired and cannot be reused; re-approval with a new window is required.
+
 
 ## 8. Change B amendment — `extensions` PUBLIC-USAGE revoke
 
@@ -123,7 +125,7 @@ other revised SQL.
 
 | | |
 |---|---|
-| **Amendment status** | **APPROVED — execution is separately confirmed.** |
+| **Amendment status** | **APPROVED — EXPIRED without execution (window closed 2026-12-07T13:00+05:30). A new approval and window are required.** |
 | Change reference | `CHG-R1-20261207-03` |
 | Decision | Execute the revision artifact: `revoke usage on schema extensions from bos_recovery_readonly;` plus `revoke usage on schema extensions from public;` with the artifact's Phase-C postchecks |
 | Artifact | `supabase/recovery/recovery_role_least_privilege_public_usage_revision_draft.sql` |
@@ -137,3 +139,5 @@ other revised SQL.
 | Evidence basis | Revision draft + role-impact analysis: `docs/release/approvals/R-1-PUBLIC-USAGE-REVISION-DRAFT.md`; draft tests: `tests/r1-public-usage-revision.test.mjs` |
 
 Signed: Thodeti Narendra Babu — Owner — `2026-12-06T22:30:00+05:30`.
+Window closed at `2026-12-07T13:00+05:30` with no execution attempt and no Gate 1 run. This approval is expired and cannot be reused; re-approval with a new window is required.
+
