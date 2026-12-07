@@ -2724,3 +2724,34 @@ production stays **NO-GO**.
 
 **Verification:** `npm test` exit 0 at **807 tests, 806 pass, 0 fail, 1 skip**; lint exit 0;
 build exit 0; Cloud Run audit 47/47.
+
+## Resend and communications preservation — 2026-12-08 00:25 IST
+
+- **Resend path:** the single shared sender in `src/server/transactionalEmail.ts` keeps
+  `BOS_TRANSACTIONAL_EMAIL_PROVIDER=none|smtp|resend` and Resend (`api.resend.com/emails`,
+  Bearer key from the server environment) as the only email provider implementation. It now
+  accepts validated attachments (safe basename, base64, max 5 files/~10 MiB) and passes them to
+  Resend unchanged and to SMTP as base64; malformed or path-like attachments are refused before
+  any provider call. Tests: `tests/transactional-email.test.mjs` (9 tests, 2 new).
+- **Authentication email:** Supabase Auth owns OTP/magic-link delivery through its configured
+  SMTP (Resend hosted-side). The app only calls `signInWithOtp` behind
+  `VITE_BOS_EMAIL_LOGIN_ENABLED=1` (default 0); it deliberately does not call the Resend API for
+  auth, avoiding a duplicate delivery path.
+- **Transactional call sites:** the booking/refund/account templates exist, but no caller of
+  `sendTransactionalEmail` exists in the application today — no booking/notification email is
+  currently sent. **PDF email:** no implementation exists; receipts/tickets are generated and
+  downloaded client-side (`src/lib/stayReceiptPdf.ts`, ticket PDF URL). The client references
+  `/api/movies/bookings/:id/ticket.pdf` and `/resend`, but no matching server routes were found.
+  Wiring those triggers is a product decision, not a provider change.
+- **WhatsApp:** untouched. Existing deep-link/contact integration, provider configuration,
+  templates and delivery behavior are unchanged; contact-path tests 11/11 pass.
+- **November 15 OTP evidence:** no evidence artifact and no matching commit exists in this
+  repository. Nothing here is represented as a new live OTP test.
+- No email or WhatsApp message was sent and no hosted/provider setting changed. Hosted
+  Supabase SMTP=Resend, live OTP/magic-link delivery and the transactional/PDF trigger wiring
+  remain owner actions. The Resend login gate stays **UNVERIFIED** and production stays
+  **NO-GO**.
+
+**Commit:** `4ce3a2d` (attachment support). **Verification:** focused communications tests
+27/27; full suite **809 tests, 808 pass, 0 fail, 1 skip**; lint exit 0; build exit 0; Cloud Run
+audit 47/47.
