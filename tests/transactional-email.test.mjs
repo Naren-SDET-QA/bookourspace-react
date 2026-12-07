@@ -132,3 +132,51 @@ test('mail status never exposes credentials', async () => {
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('resend delivers PDF attachments through the same email path', async () => {
+  const calls = [];
+  const env = {
+    BOS_TRANSACTIONAL_EMAIL_PROVIDER: 'resend',
+    BOS_TRANSACTIONAL_EMAIL_FROM: 'BookOurSpace <noreply@example.com>',
+    RESEND_API_KEY: 're_test_not_for_production',
+  };
+  const pdf = Buffer.from('%PDF-1.4\n% test receipt\n').toString('base64');
+  const result = await sendTransactionalEmail({
+    to: 'guest@example.com',
+    subject: 'Booking confirmed: stay-1',
+    text: 'Confirmed',
+    attachments: [{ filename: 'receipt-stay-1.pdf', content: pdf }],
+  }, env, async (input, init = {}) => {
+    calls.push({ url: String(input), init });
+    return new Response('{}', { status: 200 });
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.provider, 'resend');
+  const body = JSON.parse(calls[0].init.body);
+  assert.deepEqual(body.attachments, [{ filename: 'receipt-stay-1.pdf', content: pdf }]);
+  assert.equal(JSON.stringify(calls[0].init.headers).includes('re_test_not_for_production'), true);
+});
+
+test('malformed or path-like attachments are refused before delivery', async () => {
+  const env = {
+    BOS_TRANSACTIONAL_EMAIL_PROVIDER: 'resend',
+    BOS_TRANSACTIONAL_EMAIL_FROM: 'BookOurSpace <noreply@example.com>',
+    RESEND_API_KEY: 're_test_not_for_production',
+  };
+  for (const attachment of [
+    { filename: '../receipt.pdf', content: Buffer.from('%PDF').toString('base64') },
+    { filename: 'receipt.pdf', content: 'not base64 !!' },
+    { filename: 'receipt.pdf', content: '' },
+  ]) {
+    const result = await sendTransactionalEmail({
+      to: 'guest@example.com',
+      subject: 'Booking',
+      text: 'Confirmed',
+      attachments: [attachment],
+    }, env, async () => {
+      throw new Error('delivery must not run for invalid attachments');
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.error, 'MAIL_INVALID');
+  }
+});

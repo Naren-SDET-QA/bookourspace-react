@@ -2,11 +2,20 @@ import type { Express, Request, Response } from 'express';
 
 export type TransactionalEmailProvider = 'none' | 'smtp' | 'resend';
 
+export interface TransactionalEmailAttachment {
+  /** Safe basename only (e.g. receipt-1234.pdf); never a path. */
+  filename: string;
+  /** Base64 content; validated before any provider call. */
+  content: string;
+}
+
 export interface TransactionalEmailMessage {
   to: string;
   subject: string;
   text: string;
   html?: string;
+  /** Optional PDF/document attachments, delivered by the same configured provider. */
+  attachments?: TransactionalEmailAttachment[];
 }
 
 export interface TransactionalEmailResult {
@@ -41,6 +50,24 @@ export function buildTransactionalEmail(
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ATTACHMENT_FILENAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/;
+const BASE64_CONTENT = /^[A-Za-z0-9+/]+={0,2}$/;
+const MAX_ATTACHMENTS = 5;
+const MAX_ATTACHMENT_BASE64_LENGTH = 14 * 1024 * 1024; // ~10 MiB decoded
+
+function attachmentsValid(attachments: TransactionalEmailAttachment[]): boolean {
+  if (attachments.length > MAX_ATTACHMENTS) return false;
+  return attachments.every((attachment) => (
+    attachment
+    && typeof attachment.filename === 'string'
+    && ATTACHMENT_FILENAME.test(attachment.filename)
+    && !attachment.filename.includes('..')
+    && typeof attachment.content === 'string'
+    && attachment.content.length > 0
+    && attachment.content.length <= MAX_ATTACHMENT_BASE64_LENGTH
+    && BASE64_CONTENT.test(attachment.content)
+  ));
+}
 
 export function resolveTransactionalEmailProvider(
   environment: Record<string, string | undefined> = process.env,
@@ -77,7 +104,13 @@ export async function sendTransactionalEmail(
   fetchImpl: typeof fetch = fetch,
 ): Promise<TransactionalEmailResult> {
   const provider = resolveTransactionalEmailProvider(environment);
-  if (invalidRecipient(message.to) || !message.subject.trim() || !message.text.trim()) {
+  const attachments = message.attachments ?? [];
+  if (
+    invalidRecipient(message.to)
+    || !message.subject.trim()
+    || !message.text.trim()
+    || !attachmentsValid(attachments)
+  ) {
     return { ok: false, error: 'MAIL_INVALID', provider };
   }
   if (!transactionalEmailConfigured(environment)) {
@@ -97,6 +130,9 @@ export async function sendTransactionalEmail(
         subject: message.subject.trim(),
         text: message.text,
         html: message.html || message.text,
+        ...(attachments.length > 0
+          ? { attachments: attachments.map(({ filename, content }) => ({ filename, content })) }
+          : {}),
       }),
     });
     if (!response.ok) return { ok: false, error: 'MAIL_REJECTED', provider };
@@ -124,6 +160,15 @@ export async function sendTransactionalEmail(
         subject: message.subject.trim(),
         text: message.text,
         html: message.html || message.text,
+        ...(attachments.length > 0
+          ? {
+              attachments: attachments.map(({ filename, content }) => ({
+                filename,
+                content,
+                encoding: 'base64',
+              })),
+            }
+          : {}),
       });
       return { ok: true, provider };
     } catch {
