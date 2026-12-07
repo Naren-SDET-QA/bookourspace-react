@@ -36,4 +36,5 @@ No hosted, credential, migration, role, policy, payment, backup, or provider cha
 
 ## Verdict
 
-**BLOCKED** — all production-affecting changes await explicit owner approval.
+**BLOCKED** — all production-affecting changes await explicit owner approval.- R-1 Change A — CHG-R1-20261208-04 — APPROVED by Thodeti Narendra Babu — Owner on 2026-12-07T23:55:00+05:30 — fresh membership containment, sha256 f6f59f89adacdb937a245a254756ce1a7235e694a08478559af5a5279d3303dd, target obkfgxjzlscungkhbyvq, window 2026-12-08T09:00:00+05:30–2026-12-08T13:00:00+05:30, conditional on fresh Gate 1 evidence, verifier/rollback owner, hosted authorization and separate execution confirmation (record: docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md §10).
+- R-1 Change B — CHG-R1-20261208-05 — APPROVED by Thodeti Narendra Babu — Owner on 2026-12-07T23:55:00+05:30 — fresh broader `extensions` PUBLIC-USAGE revoke, sha256 44454be5a7f7d9ff151822ed3433280c9066aa4bdd2e21a967e3527c93a224b9, target obkfgxjzlscungkhbyvq, window 2026-12-08T09:00:00+05:30–2026-12-08T13:00:00+05:30, conditional on fresh Gate 1, hosted authorization and separate execution confirmation (record: docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md §11).

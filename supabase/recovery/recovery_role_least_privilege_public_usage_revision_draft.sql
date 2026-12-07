@@ -7,6 +7,15 @@
 
 begin;
 
+-- Arming gate: this revision is inert unless the owner session sets the flag.
+do $$
+begin
+  if current_setting('bos.change_b_public_usage_revision_approved', true) is distinct from 'yes' then
+    raise exception 'CHANGE_B_NOT_ARMED: set bos.change_b_public_usage_revision_approved = ''yes'' in this session';
+  end if;
+end
+$$;
+
 -- Retain the original direct revoke and remove inherited PUBLIC USAGE.
 revoke usage on schema extensions from bos_recovery_readonly;
 revoke usage on schema extensions from public;

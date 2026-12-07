@@ -147,7 +147,7 @@ Window closed at `2026-12-07T13:00+05:30` with no execution attempt and no Gate 
 
 ## 9. Re-approval packet — Change A and Change B (PREPARED, blank)
 
-**Status: PREPARED — no approval exists.** The `CHG-R1-20261207-02` / `-03` windows closed
+**Status: PREPARED checklist — fresh approvals recorded in §10/§11.** The `CHG-R1-20261207-02` / `-03` windows closed
 `2026-12-07T13:00+05:30` without execution. Expired approvals cannot be reused; a fresh record
 and matching register entry is required for each change.
 
@@ -182,3 +182,47 @@ prints no SQL. Verified by `tests/prepare-r1-remediation.test.mjs`.
 Change B `grant usage on schema extensions to public;`. Never an automatic fallback.
 
 No field above may be filled without the owner's explicit values.
+
+
+## 10. Fresh Change A approval — 2026-12-07 (supersedes expired §7)
+
+| | |
+|---|---|
+| **Amendment status** | **APPROVED — fresh; execution requires the prerequisites below and a separate confirmation inside the window.** |
+| Change reference | `CHG-R1-20261208-04` |
+| Decision | `REVOKE bos_recovery_readonly FROM postgres` only; `cli_login_postgres` is untouched (R-4) |
+| Approver | Thodeti Narendra Babu — Owner |
+| Approval date/time | `2026-12-07T23:55:00+05:30` |
+| Execution window | `2026-12-08T09:00:00+05:30` to `2026-12-08T13:00:00+05:30` |
+| Target | `obkfgxjzlscungkhbyvq` only |
+| Artifact | `supabase/recovery/recovery_role_membership_containment_change_a.sql` |
+| SQL SHA-256 | `f6f59f89adacdb937a245a254756ce1a7235e694a08478559af5a5279d3303dd` |
+| Arming flag | `bos.change_a_membership_containment_approved = 'yes'` in the same session |
+| Conditions | (a) a fresh Gate 1 JSON must match this target, artifact hash and before-state; (b) fresh `pg_auth_members`/role/effective-privilege evidence and a named verifier and rollback owner must be supplied; (c) hosted authorization and a separate explicit execution confirmation are required inside the window; (d) a rollback `GRANT bos_recovery_readonly TO postgres` needs its own approval; (e) any edit to the artifact voids this approval. |
+| Post-change acceptance | Zero `postgres` membership rows for `bos_recovery_readonly`; captured Phase output; no role-attribute, grant, policy, data, schema or migration change beyond the membership removal |
+
+Signed: Thodeti Narendra Babu — Owner — `2026-12-07T23:55:00+05:30`.
+
+## 11. Fresh Change B approval — 2026-12-07 (supersedes expired §8)
+
+| | |
+|---|---|
+| **Amendment status** | **APPROVED — fresh; execution requires the prerequisites below and a separate confirmation inside the window.** |
+| Change reference | `CHG-R1-20261208-05` |
+| Decision | Execute the pinned revision artifact: revoke the recovery role's direct `extensions` USAGE and `REVOKE USAGE ON SCHEMA extensions FROM PUBLIC`, with postchecks |
+| Approver | Thodeti Narendra Babu — Owner |
+| Approval date/time | `2026-12-07T23:55:00+05:30` |
+| Execution window | `2026-12-08T09:00:00+05:30` to `2026-12-08T13:00:00+05:30` |
+| Target | `obkfgxjzlscungkhbyvq` only |
+| Artifact | `supabase/recovery/recovery_role_least_privilege_public_usage_revision_draft.sql` |
+| SQL SHA-256 | `44454be5a7f7d9ff151822ed3433280c9066aa4bdd2e21a967e3527c93a224b9` |
+| Arming flag | `bos.change_b_public_usage_revision_approved = 'yes'` in the same session |
+| Conditions | (a) the artifact is inert until armed and executes exactly as pinned; any edit voids the approval; (b) postchecks must show zero PUBLIC `extensions` USAGE, no effective USAGE for `bos_recovery_readonly`, and retained USAGE for `postgres`, `anon`, `authenticated`, `service_role`, `dashboard_user`; (c) a fresh Gate 1 and hosted authorization are required; (d) a separate explicit execution confirmation is required inside the window; (e) a rollback `GRANT USAGE ON SCHEMA extensions TO PUBLIC` needs its own approval. |
+| Post-change acceptance | Captured Phase output, hosted after-state matching the postchecks, certifying preflight re-run (expected to stop at the RLS gate, not PASS, until R-2/R-3 recovery) |
+
+Signed: Thodeti Narendra Babu — Owner — `2026-12-07T23:55:00+05:30`.
+
+**Execution note:** the sanctioned five-REVOKE preparer (`scripts/prepare-r1-remediation.mjs`)
+covers only the original `CHG-R1-20261206-01` artifact. These amendments are self-guarded by
+their own session arming flags and must be run only under this record, a fresh Gate 1, hosted
+authorization and a separate execution confirmation.

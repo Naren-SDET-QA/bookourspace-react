@@ -27,8 +27,7 @@ review `2027-03-06`), all recorded `2026-12-06T22:30:00+05:30` under approver
 `Thodeti Narendra Babu — Owner`. None of these is execution or verification evidence: the R-1
 amendments still require a fresh Gate 1, the evidence named in their conditions, hosted
 authorization and a separate execution confirmation inside the window; R-2 and R-5 are
-decisions only. Both R-1 amendment windows closed on `2026-12-07T13:00+05:30` without
-execution; those approvals are expired and require re-approval with a new window. R-3, R-4 and R-6 remain without execution prerequisites (disposable target,
+decisions only. The earlier R-1 amendment windows closed on `2026-12-07T13:00+05:30` without execution. Fresh approvals were recorded on `2026-12-07T23:55:00+05:30`: **Change A `CHG-R1-20261208-04`** and **Change B `CHG-R1-20261208-05`**, both window `2026-12-08T09:00–13:00+05:30`; execution still requires fresh Gate 1, hosted authorization and a separate confirmation. R-3, R-4 and R-6 remain without execution prerequisites (disposable target,
 provider case, recovery evidence). Outstanding decisions are indexed in
 `docs/release/BOOKOURSPACE_OWNER_DBA_PROVIDER_ACTION_REGISTER.md`.
 
@@ -36,7 +35,7 @@ provider case, recovery evidence). Outstanding decisions are indexed in
 
 | Gate | Status | Latest basis |
 |---|---|---|
-| R-1 least-privilege revoke (hosted ACL) | **APPROVED — execution BLOCKED** (no changes persisted) | Original `CHG-R1-20261206-01` failed Phase C postcheck (`extensions` PUBLIC USAGE) and rolled back; validator exit 0. **Change A** `CHG-R1-20261207-02` approved conditionally (fresh membership evidence, verifier/rollback owner) and **Change B** `CHG-R1-20261207-03` approved with the revised SQL pinned at SHA-256 `3c09a246…9a0a`; both windows closed `2026-12-07T13:00+05:30` without execution (expired; re-approval required) |
+| R-1 least-privilege revoke (hosted ACL) | **APPROVED — execution BLOCKED** (no changes persisted) | Original `CHG-R1-20261206-01` failed Phase C postcheck (`extensions` PUBLIC USAGE) and rolled back; validator exit 0. **Change A** `CHG-R1-20261207-02` approved conditionally (fresh membership evidence, verifier/rollback owner) and **Change B** `CHG-R1-20261207-03` approved with the revised SQL pinned at SHA-256 `3c09a246…9a0a`; fresh amendments `CHG-R1-20261208-04` (A) and `-05` (B), window `2026-12-08T09:00–13:00+05:30`; execution requires fresh Gate 1, hosted authorization and separate confirmation |
 | R-2 recovery strategy (`C` / `A2`) | **APPROVED** — decision `C` (decision only) | Provider physical-only recovery recorded `2026-12-06T22:30:00+05:30`; review `2027-03-06`; authorizes no operation |
 | R-3 disposable restore rehearsal | **PREPARED** | Local harness verified; `BOS_RESTORE_APPROVAL_REF`, recovery point and target absent |
 | R-4 `cli_login_postgres` Support case | **PREPARED** | Investigation-only draft not submitted; no case id or disposition |
@@ -64,8 +63,8 @@ read-only inspection or local work.
 
 ### Owner actions still open
 
-1. **R-1 / Change A:** supply the fresh `pg_auth_members`/role/effective-privilege evidence and a named verifier and rollback owner; re-approve with a new window, then execute only after a fresh Gate 1, hosted authorization and a separate execution confirmation inside that window.
-2. **R-1 / Change B:** re-approve with a new window, then execute the pinned revision artifact only after a fresh Gate 1, hosted authorization and a separate execution confirmation; any SQL edit needs a new approval.
+1. **R-1 / Change A:** supply the fresh `pg_auth_members`/role/effective-privilege evidence and a named verifier and rollback owner; execute (fresh approval `CHG-R1-20261208-04`) only after a fresh Gate 1, hosted authorization and a separate execution confirmation inside `2026-12-08T09:00–13:00+05:30`.
+2. **R-1 / Change B:** execute the pinned revision artifact (fresh approval `CHG-R1-20261208-05`) only after a fresh Gate 1, hosted authorization and a separate execution confirmation; any SQL edit needs a new approval.
 3. **R-3:** `BOS_RESTORE_APPROVAL_REF`, recovery point, disposable target, data handling, window,
    cleanup owner and verifier (R-2 `C` is recorded).
 4. **R-4:** submit the Support case and record its id and disposition.
@@ -2674,3 +2673,24 @@ executed. Production stays NO-GO.**
   unauthorized); bundle secret scan PASS (221). Chromium e2e last run: 159 passed.
 - **Status:** R-4 remains PREPARED until the owner submits the case and records the real
   disposition. Production stays **NO-GO**.
+
+## Fresh R-1 Change A/B approvals recorded — 2026-12-07 23:55 IST
+
+Record-only update; no hosted connection, SQL, role/ACL change, migration, restore, credential
+rotation, provider call or deployment.
+
+- **Change A `CHG-R1-20261208-04`** — APPROVED by Thodeti Narendra Babu — Owner at
+  `2026-12-07T23:55:00+05:30`, window `2026-12-08T09:00–13:00+05:30`, artifact
+  `supabase/recovery/recovery_role_membership_containment_change_a.sql` (SHA-256
+  `f6f59f8…03dd`), arming flag `bos.change_a_membership_containment_approved`.
+- **Change B `CHG-R1-20261208-05`** — APPROVED, same window, hardened artifact
+  `supabase/recovery/recovery_role_least_privilege_public_usage_revision_draft.sql` (SHA-256
+  `44454be5…224b9`) now inert until `bos.change_b_public_usage_revision_approved = 'yes'` and
+  still carrying the PUBLIC/role postchecks.
+- **Execution not authorized:** both require a fresh Gate 1 matching the pinned artifacts,
+  fresh Change A membership/role evidence, named verifier and rollback owner, hosted
+  authorization and a separate execution confirmation inside the window. The sanctioned
+  five-REVOKE preparer covers only `CHG-R1-20261206-01`; these amendments are self-guarded by
+  their own session flags.
+- **R-3 and R-4 inputs were not supplied in this exchange** (no target/recovery point, no case
+  ID/disposition), so both remain PREPARED. Production stays **NO-GO**.

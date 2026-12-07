@@ -15,6 +15,13 @@ test('R-1 PUBLIC usage revision is narrowly scoped and transactional', () => {
   assert.match(sql, /revoke usage on schema extensions from bos_recovery_readonly;/i);
   assert.match(sql, /revoke usage on schema extensions from public;/i);
   assert.match(sql, /raise exception 'POSTCHECK_FAILED: PUBLIC still has extensions USAGE'/i);
+  assert.match(sql, /current_setting\('bos\.change_b_public_usage_revision_approved', true\)/i);
+  assert.match(sql, /CHANGE_B_NOT_ARMED/);
+  assert.ok(
+    sql.indexOf("current_setting('bos.change_b_public_usage_revision_approved'") <
+      sql.indexOf('revoke usage on schema extensions from public'),
+    'the arming gate must precede the PUBLIC revoke',
+  );
   assert.match(sql, /raise exception 'POSTCHECK_FAILED: bos_recovery_readonly still has effective extensions USAGE'/i);
   assert.match(sql, /commit;\s*$/m);
   const executable = sql.split(/\r?\n/).filter((line) => !line.trim().startsWith('--')).join('\n');

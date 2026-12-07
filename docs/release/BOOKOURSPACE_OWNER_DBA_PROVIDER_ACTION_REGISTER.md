@@ -14,8 +14,8 @@ plans, this register or prepared records are **not** approval. Every item below 
 
 | ID | Item | Status | Canonical record |
 |---|---|---|---|
-| R-1a / **Change B** | `extensions` PUBLIC-USAGE remediation decision | **OWNER APPROVED — EXPIRED** — `CHG-R1-20261207-03` (window closed 2026-12-07T13:00+05:30 without execution; **re-approval required**) | `docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md` §8 + `docs/release/approvals/R-1-PUBLIC-USAGE-REVISION-DRAFT.md` |
-| R-1b / **Change A** | Recovery-role membership containment (`REVOKE bos_recovery_readonly FROM postgres`) | **OWNER APPROVED — EXPIRED** — `CHG-R1-20261207-02` (window closed 2026-12-07T13:00+05:30 without execution; fresh evidence and **re-approval required**) | R-1 record §7 + R-4 (incident membership) |
+| R-1a / **Change B** | `extensions` PUBLIC-USAGE remediation decision | **OWNER APPROVED (fresh)** — `CHG-R1-20261208-05`, window 2026-12-08T09:00–13:00+05:30; **execution prerequisites pending** (fresh Gate 1, hosted authorization, separate confirmation) | `docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md` §8 + `docs/release/approvals/R-1-PUBLIC-USAGE-REVISION-DRAFT.md` |
+| R-1b / **Change A** | Recovery-role membership containment (`REVOKE bos_recovery_readonly FROM postgres`) | **OWNER APPROVED (fresh)** — `CHG-R1-20261208-04`, window 2026-12-08T09:00–13:00+05:30; **execution prerequisites pending** (fresh evidence, Gate 1, hosted authorization, confirmation) | R-1 record §7 + R-4 (incident membership) |
 | R-2 | Recovery strategy `C` or `A2` | **OWNER APPROVED** — decision `C` (decision only); review 2027-03-06 | `docs/release/approvals/R-2-RECOVERY-STRATEGY-DECISION-RECORD.md` |
 | R-3 | Disposable restore-rehearsal prerequisites | **OWNER ACTION REQUIRED** (PREPARED; R-2 `C` recorded, target/values absent) | `docs/release/approvals/R-3-RESTORE-REHEARSAL-APPROVAL-RECORD.md` |
 | R-4 | `cli_login_postgres` Support case / disposition | **OWNER/PROVIDER ACTION REQUIRED** (PREPARED) | `docs/release/approvals/R-4-CLI-LOGIN-SUPPORT-CASE-RECORD.md` |
