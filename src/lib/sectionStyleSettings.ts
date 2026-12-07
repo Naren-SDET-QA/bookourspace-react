@@ -9,7 +9,7 @@
 export type PgStyle = 'style1' | 'style2' | 'style3';
 export type StayStyle = 'old' | 'airbnb' | 'style3';
 export type ServicesStyle = 'old' | 'triangle' | 'noddyy';
-export type ClassesStyle = 'cards' | 'timetable' | 'style3';
+export type ClassesStyle = 'cards' | 'timetable' | 'style3' | 'style4';
 export type VenuesStyle = 'showcase' | 'agenda' | 'style3';
 export type MoviesStyle = 'experience' | 'classic' | 'style3';
 
@@ -42,7 +42,7 @@ const VALID_VALUES: Record<keyof SectionStyles, readonly string[]> = {
   pg: ['style1', 'style2', 'style3'],
   stay: ['old', 'airbnb', 'style3'],
   services: ['old', 'triangle', 'noddyy'],
-  classes: ['cards', 'timetable', 'style3'],
+  classes: ['cards', 'timetable', 'style3', 'style4'],
   venues: ['showcase', 'agenda', 'style3'],
   movies: ['experience', 'classic', 'style3'],
 };
@@ -96,11 +96,11 @@ function saveLocalCache(next: SectionStyles) {
 }
 
 const DEFAULTS: SectionStyles = {
-  // PG is locked to Style 3. Classes and the other unlocked sections open on Style 1.
+  // PG is locked to Style 3. Classes open on Style 4 (admissions marketplace).
   pg: 'style3',
   stay: 'old',
   services: 'old',
-  classes: 'cards',
+  classes: 'style4',
   venues: 'agenda',
   movies: 'experience',
 };
@@ -121,7 +121,7 @@ export function loadSectionStyles(): SectionStyles {
         parsed.services === 'old' || parsed.services === 'triangle' || parsed.services === 'noddyy'
           ? parsed.services
           : DEFAULTS.services,
-      classes: parsed.classes === 'cards' || parsed.classes === 'timetable' || parsed.classes === 'style3' ? parsed.classes : DEFAULTS.classes,
+      classes: parsed.classes === 'cards' || parsed.classes === 'timetable' || parsed.classes === 'style3' || parsed.classes === 'style4' ? parsed.classes : DEFAULTS.classes,
       venues: parsed.venues === 'agenda' || parsed.venues === 'style3' ? parsed.venues : DEFAULTS.venues,
       movies: parsed.movies === 'classic' || parsed.movies === 'style3' ? parsed.movies : DEFAULTS.movies,
       ...preferences,
@@ -147,7 +147,7 @@ export function applyRemoteSectionStyles(value: unknown, sectionStylesVersion?: 
       ? 'old'
       : parsed.stay === 'old' || parsed.stay === 'airbnb' || parsed.stay === 'style3' ? parsed.stay : loadSectionStyles().stay,
     services: parsed.services === 'old' || parsed.services === 'triangle' || parsed.services === 'noddyy' ? parsed.services : loadSectionStyles().services,
-    classes: parsed.classes === 'cards' || parsed.classes === 'timetable' || parsed.classes === 'style3' ? parsed.classes : loadSectionStyles().classes,
+    classes: parsed.classes === 'cards' || parsed.classes === 'timetable' || parsed.classes === 'style3' || parsed.classes === 'style4' ? parsed.classes : loadSectionStyles().classes,
     venues: parsed.venues === 'agenda' || parsed.venues === 'style3' ? parsed.venues : 'showcase',
     movies: parsed.movies === 'classic' || parsed.movies === 'style3' ? parsed.movies : 'experience',
   } as SectionStyles;

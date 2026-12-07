@@ -3470,7 +3470,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700">
                     <span className="text-[12px] font-bold text-slate-800 dark:text-slate-100">BookOurSpace Classes</span>
                     <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
-                      {[['cards', 'Style 1'], ['timetable', 'Style 2'], ['style3', 'Style 3']].map(([val, label]) => (
+                      {[['cards', 'Style 1'], ['timetable', 'Style 2'], ['style3', 'Style 3'], ['style4', 'Style 4']].map(([val, label]) => (
                         <button
                           key={val}
                           type="button"

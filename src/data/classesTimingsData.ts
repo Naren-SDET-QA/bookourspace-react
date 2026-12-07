@@ -1,6 +1,8 @@
 // Classes & Training — universal India-wide discovery module (image-only demo data).
 // No database writes. Sample listings are explicitly marked `demo: true`.
 
+export type CoursePathway = 'Academic' | 'Skill';
+
 export type CourseCategory =
   | 'Academic'
   | 'Professional & IT'
@@ -78,6 +80,11 @@ export interface CourseListing {
   id: string;
   title: string;
   category: CourseCategory | string;
+  /**
+   * Academic = tuition, entrance and admission content. Skill = career, hobby
+   * or training. Optional on older fixtures; discovery fills it from taxonomy.
+   */
+  pathway?: CoursePathway;
   description: string;
   provider: string;
   /** Optional provider WhatsApp number; absent means open WhatsApp contact picker. */

@@ -86,7 +86,7 @@ import { hashForMarketSection, parentModuleHash, pinSectionRoute } from './lib/m
 function applyRouteStyleToSectionStyles(base: SectionStyles): SectionStyles {
   if (typeof window === 'undefined') return base;
   const [section, raw = ''] = window.location.hash.replace('#', '').toLowerCase().split('/');
-  const style = raw === '1' || raw === 'style1' ? 1 : raw === '2' || raw === 'style2' ? 2 : raw === '3' || raw === 'style3' ? 3 : 0;
+  const style = raw === '1' || raw === 'style1' ? 1 : raw === '2' || raw === 'style2' ? 2 : raw === '3' || raw === 'style3' ? 3 : raw === '4' || raw === 'style4' ? 4 : 0;
   // Stays and Services ship non-numeric style segments (#stays/airbnb,
   // #services/triangle). Honour them explicitly so a deep link survives the
   // later published-config merge, mirroring styleFromHash in the sections.
@@ -106,6 +106,9 @@ function applyRouteStyleToSectionStyles(base: SectionStyles): SectionStyles {
     if (raw === 'cards' || raw === '1' || raw === 'style1') return { ...base, classes: 'cards' };
     if (raw === 'timetable' || raw === '2' || raw === 'style2') return { ...base, classes: 'timetable' };
     if (raw === 'style3' || raw === '3') return { ...base, classes: 'style3' };
+    if (raw === 'style4' || raw === '4' || raw === 'academic-education' || raw === 'competitive-exams' || raw === 'professional-career' || raw === 'personal-hobbies' || !raw) {
+      return { ...base, classes: 'style4' };
+    }
     return base;
   }
   if (!style) return base;
@@ -591,7 +594,8 @@ function MarketplaceAppContent() {
         const classesRouteStyle = rawStyle === 'cards' || rawStyle === '1' || rawStyle === 'style1' ? 'cards'
           : rawStyle === 'timetable' || rawStyle === '2' || rawStyle === 'style2' ? 'timetable'
             : rawStyle === 'style3' || rawStyle === '3' ? 'style3'
-              : null;
+              : rawStyle === 'style4' || rawStyle === '4' || rawStyle === 'academic-education' || rawStyle === 'competitive-exams' || rawStyle === 'professional-career' || rawStyle === 'personal-hobbies' || !rawStyle ? 'style4'
+                : null;
         if (classesRouteStyle) {
           setSectionStylesState((previous) => ({ ...previous, classes: classesRouteStyle }));
         }

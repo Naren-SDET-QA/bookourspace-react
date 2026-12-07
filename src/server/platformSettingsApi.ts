@@ -613,7 +613,7 @@ export function registerPlatformSettingsApi(
         pg: ['style1', 'style2', 'style3'],
         stay: ['old', 'airbnb', 'style3'],
         services: ['old', 'triangle', 'noddyy'],
-        classes: ['cards', 'timetable', 'style3'],
+        classes: ['cards', 'timetable', 'style3', 'style4'],
         venues: ['showcase', 'agenda', 'style3'],
         movies: ['experience', 'classic', 'style3'],
       };

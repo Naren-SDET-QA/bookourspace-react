@@ -1,9 +1,10 @@
 import React from 'react';
 
-export type SectionStyleNumber = 1 | 2 | 3;
+export type SectionStyleNumber = 1 | 2 | 3 | 4;
 
 /**
- * The single Style 1 / Style 2 / Style 3 switcher shown in every section.
+ * The Style 1 / Style 2 / Style 3 switcher shown in every section.
+ * Classes also exposes Style 4 (the admissions marketplace).
  * Switching changes the section immediately and keeps the deep link in sync.
  */
 export function SectionStyleTabs({
@@ -11,16 +12,19 @@ export function SectionStyleTabs({
   onChange,
   label,
   className = '',
+  count = 3,
 }: {
   active: SectionStyleNumber;
   onChange: (style: SectionStyleNumber) => void;
   label: string;
   className?: string;
+  count?: 3 | 4;
 }) {
   const options: Array<{ value: SectionStyleNumber; label: string }> = [
     { value: 1, label: 'Style 1' },
     { value: 2, label: 'Style 2' },
     { value: 3, label: 'Style 3' },
+    ...(count === 4 ? [{ value: 4 as const, label: 'Style 4' }] : []),
   ];
   return (
     <div className={`flex justify-center px-3 py-2 ${className}`}>
