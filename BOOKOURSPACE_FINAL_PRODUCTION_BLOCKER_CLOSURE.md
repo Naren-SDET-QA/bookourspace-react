@@ -2624,3 +2624,9 @@ rotation, provider call or deployment.
   Change B approvals. No change reference, window, approver, hash or evidence was invented.
 - **Status:** R-1 remains APPROVED-but-EXPIRED for both changes; execution is not authorized.
   Production stays **NO-GO**.
+
+**Commit:** `9b86c13`. **Clean-checkout verification:** `npm ci` exit 0; `npm test` exit 0 at
+**801 tests, 800 pass, 0 fail, 1 skip**; `npm run lint` exit 0; `npm run build` exit 0;
+migration manifest PASS (93); pending-migration validator PASS (9, hosted apply unauthorized);
+R-1 approval validator exit 0; bundle secret scan PASS (221 artifacts); local-safety harness
+PASS. Chromium e2e last run: **159 passed**. No hosted operation was performed.
