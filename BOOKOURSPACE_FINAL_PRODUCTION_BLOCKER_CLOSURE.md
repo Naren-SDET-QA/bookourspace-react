@@ -2755,3 +2755,35 @@ build exit 0; Cloud Run audit 47/47.
 **Commit:** `4ce3a2d` (attachment support). **Verification:** focused communications tests
 27/27; full suite **809 tests, 808 pass, 0 fail, 1 skip**; lint exit 0; build exit 0; Cloud Run
 audit 47/47.
+
+## Blocker-closure pass — 2026-12-08 00:30 IST
+
+Local-only pass; no hosted connection, SQL, migration, restore, role/ACL change, credential
+rotation, provider call, deployment or email/WhatsApp message.
+
+- **Added:** `tests/r1-amendment-pins.test.mjs` (commit `a46d2cd`) pins the §10/§11 Change A/B
+  artifact hashes (`f6f59f8…03dd`, `44454be5…24b9`), references
+  (`CHG-R1-20261208-04/-05`), window (`2026-12-08T09:00–13:00+05:30`), target and scope
+  separation, so a later artifact edit cannot silently drift from its approval.
+- **R-1 — BLOCKED:** the fresh window opens at 09:00 IST (current time 00:20); fresh Gate 1
+  evidence matching the pinned artifacts, Change A membership/role evidence, verifier and
+  rollback owner, hosted authorization and a separate execution confirmation are absent. No
+  SQL was armed or executed.
+- **R-3 — BLOCKED:** no disposable non-production PG17 target or verified recovery point was
+  supplied. The local disposable PG17 restore rehearsal test passes; no restore ran.
+- **R-4 — OWNER ACTION REQUIRED:** package, timeline and evidence bundle are ready; the owner
+  must submit the Support case and record the real ID/disposition. The incident stays open.
+- **R-6 — BLOCKED:** recovery is not `VERIFIED`; `validate-migration-approvals.mjs` exits 2 and
+  no owner approvals JSON exists. Nothing was applied.
+- **AUTH — BLOCKED:** `run_hosted_rls_two_account.sh` exits 2 with no connection opened.
+- **Payments — local VERIFIED:** 65 focused authorization/payment/Razorpay tests pass; live
+  Razorpay keys, webhook reachability and refunds remain owner evidence.
+- **Signing/legal — local prepared, owner action:** native release gate exits 2 without an
+  approved origin; Android signing configuration is covered by `native-release-config`; Play
+  identity and store submission, Apple (only if iOS ships), counsel-certified text and
+  publication remain owner actions.
+- **Verification:** full suite **812 tests, 811 pass, 0 fail, 1 skip**; lint exit 0; build
+  exit 0; Cloud Run audit 47/47; fail-closed checks: migration approvals exit 2, hosted AUTH
+  harness exit 2, native release gate exit 2.
+
+**Production remains NO-GO.**
