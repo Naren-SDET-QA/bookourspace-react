@@ -301,7 +301,26 @@ export function validateR1Approval(options = {}) {
   const register = checkRegisterEntry(registerText, changeRef);
   add('Register entry', register.ok, register.detail);
 
-  return finish();
+  // Execution-window status is reported separately from paperwork completeness.
+  // A complete record whose window is closed or not yet open is still "not
+  // executable"; the CLI prints this line and the sanctioned preparer refuses.
+  const windowValue = resolveField(FIELDS[4], table1, block).value;
+  const windowMatch = windowValue.match(WINDOW_RANGE);
+  let windowState = { state: 'UNKNOWN', start: null, end: null };
+  if (windowMatch) {
+    const start = Date.parse(windowMatch[1]);
+    const end = Date.parse(windowMatch[2]);
+    const current = Date.now();
+    windowState = {
+      state: current < start ? 'NOT_OPEN' : current > end ? 'CLOSED' : 'OPEN',
+      start: windowMatch[1],
+      end: windowMatch[2],
+    };
+  }
+
+  const result = finish();
+  result.window = windowState;
+  return result;
 }
 
 export function formatReport(result) {
@@ -315,6 +334,12 @@ export function formatReport(result) {
     lines.push(`  ${check.ok ? 'PASS' : 'FAIL'}  ${check.label.padEnd(32)} ${check.detail}`);
   }
   lines.push('');
+  if (result.window && result.window.state !== 'UNKNOWN') {
+    lines.push(`EXECUTION WINDOW: ${result.window.state} (${result.window.start} to ${result.window.end}).`);
+    lines.push('  Completeness does not authorize execution; the sanctioned preparer also refuses a');
+    lines.push('  window that is not open.');
+    lines.push('');
+  }
   if (result.ok) {
     lines.push('RESULT: RECORD COMPLETE — six owner fields, six confirmations, signature and the');
     lines.push('matching register entry are present. Next: re-run Gate 1 (SQL SHA-256 + before-state)');

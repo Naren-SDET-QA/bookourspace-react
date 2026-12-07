@@ -159,6 +159,24 @@ test('the canonical record is complete and approved for CHG-R1-20261206-01', () 
   assert.equal(result.ok, true);
 });
 
+test('reports the execution window separately from paperwork completeness', (t) => {
+  const expiredPaths = fixtures(
+    t,
+    completedRecord({ window: '2026-01-01T00:00:00Z–2026-01-01T01:00:00Z' }),
+    registerWith(R1_ENTRY),
+  );
+  const expired = validateR1Approval(expiredPaths);
+  assert.equal(expired.ok, true, expired.blockers.join('\n'));
+  assert.equal(expired.window.state, 'CLOSED');
+
+  const now = Date.now();
+  const openWindow = `${new Date(now - 60 * 60 * 1000).toISOString()}–${new Date(now + 60 * 60 * 1000).toISOString()}`;
+  const openPaths = fixtures(t, completedRecord({ window: openWindow }), registerWith(R1_ENTRY));
+  const open = validateR1Approval(openPaths);
+  assert.equal(open.ok, true, open.blockers.join('\n'));
+  assert.equal(open.window.state, 'OPEN');
+});
+
 test('a fully owner-completed record and matching register entry pass', (t) => {
   const paths = fixtures(t, completedRecord(), registerWith(R1_ENTRY));
   const result = validateR1Approval(paths);
@@ -248,6 +266,8 @@ test('the CLI exits 0 on the approved canonical record and 1 on an incomplete fi
   const canonical = spawnSync(process.execPath, [VALIDATOR], { encoding: 'utf8' });
   assert.equal(canonical.status, 0, canonical.stdout + canonical.stderr);
   assert.match(canonical.stdout, /RESULT: RECORD COMPLETE/);
+  // Paperwork is complete, but the canonical execution window has closed.
+  assert.match(canonical.stdout, /EXECUTION WINDOW: CLOSED/);
 
   const paths = fixtures(t, completedRecord({ changeRef: '____' }), registerWith(''));
   const incomplete = spawnSync(
