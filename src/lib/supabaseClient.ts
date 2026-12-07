@@ -111,9 +111,46 @@ export async function signUpWithEmailPassword(
   throw new Error('Email registration is disabled. Use Google Sign-In.');
 }
 
-export async function signInWithMagicLinkOtp(email: string) {
-  void email;
-  throw new Error('Email OTP sign-in is disabled. Use Google Sign-In.');
+/**
+ * Email OTP/magic-link sign-in is opt-in and off unless the public build flag
+ * VITE_BOS_EMAIL_LOGIN_ENABLED=1 is set. It sends a Supabase Auth magic link
+ * (delivered through the project's SMTP provider, e.g. Resend); the session is
+ * created only after the link is opened and verified.
+ *
+ * shouldCreateUser is false so enabling the link does not silently turn on open
+ * registration: only an existing profile can receive a sign-in link. Hosted
+ * Supabase Auth email/SMTP configuration and live delivery remain owner actions.
+ */
+export function isEmailLoginEnabled(
+  env: Record<string, string | undefined> | undefined = typeof import.meta !== 'undefined'
+    ? (import.meta as { env?: Record<string, string | undefined> }).env
+    : undefined,
+): boolean {
+  return String(env?.VITE_BOS_EMAIL_LOGIN_ENABLED ?? '').trim() === '1';
+}
+
+export async function signInWithMagicLinkOtp(email: string): Promise<{ sent: true }> {
+  if (!isEmailLoginEnabled()) {
+    throw new Error('Email OTP sign-in is disabled. Use Google Sign-In.');
+  }
+  const normalized = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+    throw new Error('Enter a valid email address.');
+  }
+  if (!supabase) {
+    throw new Error('Email sign-in is unavailable because Supabase is not configured.');
+  }
+  const redirectTo =
+    SUPABASE_AUTH_CALLBACK_URL ||
+    (typeof window !== 'undefined' ? `${window.location.origin}/auth/callback` : undefined);
+  const { error } = await supabase.auth.signInWithOtp({
+    email: normalized,
+    options: { shouldCreateUser: false, emailRedirectTo: redirectTo },
+  });
+  if (error) {
+    throw new Error(error.message || 'Could not send the sign-in link. Please try again.');
+  }
+  return { sent: true };
 }
 
 export async function signOutSupabase() {

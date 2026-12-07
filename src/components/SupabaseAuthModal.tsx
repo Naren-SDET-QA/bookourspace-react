@@ -19,6 +19,8 @@ import {
   isSupabaseConfigured,
   fetchGoogleOAuthConfig,
   signInWithSupabaseGoogleOAuth,
+  signInWithMagicLinkOtp,
+  isEmailLoginEnabled,
 } from '../lib/supabaseClient';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { launchGoogleOAuthWindow } from '../lib/googleOAuthLauncher';
@@ -64,6 +66,9 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
   const [syncing, setSyncing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [emailLoginEmail, setEmailLoginEmail] = useState('');
+  const [emailLoginLoading, setEmailLoginLoading] = useState(false);
+  const emailLoginEnabled = isEmailLoginEnabled();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   // Last element the user pressed. Safari/WebKit does not focus buttons on
@@ -306,6 +311,22 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
   const handleGoogleDirectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await handlePopupGoogleSignIn();
+  };
+
+  const handleEmailLinkSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setEmailLoginLoading(true);
+    try {
+      await signInWithMagicLinkOtp(emailLoginEmail);
+      setInfoMsg('Check your email for a BookOurSpace sign-in link. It opens a verified session.');
+      setEmailLoginEmail('');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not send the sign-in link. Please try again.');
+    } finally {
+      setEmailLoginLoading(false);
+    }
   };
 
   const handleSaveProfile = async () => {
@@ -621,6 +642,35 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
+
+            {emailLoginEnabled && !Capacitor.isNativePlatform() && (
+              <form onSubmit={handleEmailLinkSubmit} className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <label htmlFor="bos-email-login" className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
+                  Email sign-in link
+                </label>
+                <input
+                  id="bos-email-login"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={emailLoginEmail}
+                  onChange={(e) => setEmailLoginEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={emailLoginLoading}
+                  className="w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-black hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 cursor-pointer transition"
+                >
+                  {emailLoginLoading ? 'Sending sign-in link…' : 'Email me a sign-in link'}
+                </button>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Only existing accounts receive a link. It is delivered through Supabase Auth's configured email
+                  provider; Google sign-in remains available.
+                </p>
+              </form>
+            )}
           </div>
         )}
       </div>
