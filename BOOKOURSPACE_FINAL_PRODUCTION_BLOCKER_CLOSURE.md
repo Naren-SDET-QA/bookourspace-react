@@ -2662,3 +2662,15 @@ PASS. Chromium e2e last run: **159 passed**. No hosted operation was performed.
 
 **R-1 remains APPROVED-but-EXPIRED for Change A and Change B; no payload was armed or
 executed. Production stays NO-GO.**
+
+## R-4 investigation package completed — 2026-12-08 00:15 IST
+
+- `BOOKOURSPACE_CLI001_SUPABASE_SUPPORT_REQUEST.md` now carries the recorded incident
+  timeline, the non-secret evidence-bundle list and the owner-only submission steps. No case
+  was filed, no case ID or disposition was invented, and the agent did not contact the provider.
+- **Commit:** `1206941`. **Verification:** `npm test` exit 0 at **803 tests, 802 pass, 0 fail,
+  1 skip**; lint exit 0; build exit 0; R-1 validator exit 0 (`EXECUTION WINDOW: CLOSED`);
+  Cloud Run audit 47/47; migration manifest PASS (93); pending validator PASS (9, hosted apply
+  unauthorized); bundle secret scan PASS (221). Chromium e2e last run: 159 passed.
+- **Status:** R-4 remains PREPARED until the owner submits the case and records the real
+  disposition. Production stays **NO-GO**.
