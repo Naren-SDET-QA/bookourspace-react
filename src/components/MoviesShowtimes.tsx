@@ -186,7 +186,7 @@ export function MoviesShowtimes({ selectedCity = 'All Cities', inline = false, o
     <div className={shellClass} role={inline ? undefined : 'dialog'} aria-modal={inline ? undefined : true} aria-label="Movies and showtimes">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-3 py-2.5 sm:px-5">
-          {!inline && onClose && (
+          {onClose && (
             <button type="button" onClick={onClose} aria-label="Back to all sections" className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200">
               <ArrowLeft className="h-4 w-4" />
             </button>

@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
 import {defineConfig} from 'vite';
+import {resolveViteAllowedHosts} from './src/server/viteAllowedHosts.ts';
 
 export default defineConfig(() => {
   // Demo fixtures are never injected by the build. Every build — including the
@@ -77,6 +78,13 @@ export default defineConfig(() => {
       },
     },
     server: {
+      // Bind on every interface so a phone on the same Wi-Fi can open the LAN
+      // IP. Express already listens on 0.0.0.0; this covers `vite` / `vite preview`.
+      host: '0.0.0.0',
+      // Extra Host headers only. Vite already allows localhost and raw IPs.
+      // Never `true` or `.trycloudflare.com` — set BOS_VITE_ALLOWED_HOSTS to
+      // the exact preview hostname when using a Cloudflare tunnel.
+      allowedHosts: resolveViteAllowedHosts(process.env),
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
@@ -89,6 +97,10 @@ export default defineConfig(() => {
         // trigger full-page reloads while lazy route chunks are being fetched.
         ignored: ['**/.local/**', '**/test-results/**', '**/playwright-report/**', '**/android/**', '**/ios/**'],
       },
+    },
+    preview: {
+      host: '0.0.0.0',
+      allowedHosts: resolveViteAllowedHosts(process.env),
     },
   };
 });

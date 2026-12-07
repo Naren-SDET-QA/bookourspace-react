@@ -10,6 +10,8 @@
  * need to learn its name.
  */
 
+import { hashForMarketSection, parseMarketHash } from '../lib/marketplaceRoute';
+
 export type ModuleId =
   | 'hotels'
   | 'pg'
@@ -217,8 +219,13 @@ export function getModule(id: string): ModuleContract | null {
 }
 
 export function moduleForRoute(hash: string): ModuleContract | null {
-  const normalised = hash.startsWith('#') ? hash : `#${hash}`;
-  return MODULE_REGISTRY.find((module) => module.route && module.route === normalised) ?? null;
+  const normalised = (hash.startsWith('#') ? hash : `#${hash}`).toLowerCase();
+  const exact = MODULE_REGISTRY.find((module) => module.route && module.route === normalised);
+  if (exact) return exact;
+  const { section } = parseMarketHash(normalised);
+  if (!section) return null;
+  const canonical = `#${hashForMarketSection(section)}`;
+  return MODULE_REGISTRY.find((module) => module.route === canonical) ?? null;
 }
 
 export type ModuleConfigValues = Partial<Record<ModuleConfigField['key'], string | number>>;

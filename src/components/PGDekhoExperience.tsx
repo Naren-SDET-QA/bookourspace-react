@@ -1027,7 +1027,7 @@ export function PgDekhoExperience({ onClose, onSwitchToOld, inline = false, list
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       if (contact) setContact(null);
-      else if (route.name === 'detail') goTo('#pg/search');
+      else if (route.name === 'detail') goTo('#pg');
       else onClose();
     };
     window.addEventListener('keydown', onKey);
@@ -1070,7 +1070,7 @@ export function PgDekhoExperience({ onClose, onSwitchToOld, inline = false, list
       ) : (
         <header className="shrink-0 bg-gradient-to-r from-[#2563eb] to-[#3b82f6]">
           <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-3 px-4">
-            <button type="button" onClick={() => goTo('#pg/search')} aria-label="BookOurSpace home" className="flex shrink-0 items-center">
+            <button type="button" onClick={() => goTo('#pg')} aria-label="PGs & Hostels" className="flex shrink-0 items-center">
               <span className="rounded-lg bg-white px-2 py-1"><BookOurSpaceLogo className="text-lg" /></span>
             </button>
             <div className="ml-auto flex items-center gap-2">
@@ -1082,9 +1082,9 @@ export function PgDekhoExperience({ onClose, onSwitchToOld, inline = false, list
       )}
 
       {route.name === 'detail' && liveDetailListing ? (
-        <LivePgDetail listing={liveDetailListing} onBack={() => goTo('#pg/search')} />
+        <LivePgDetail listing={liveDetailListing} onBack={() => goTo('#pg')} />
       ) : route.name === 'detail' && detailListing ? (
-        <DetailPage listing={detailListing} onBack={() => goTo('#pg/search')} onContact={() => setContact(detailListing)} />
+        <DetailPage listing={detailListing} onBack={() => goTo('#pg')} onContact={() => setContact(detailListing)} />
       ) : (
         <SearchPage filters={filters} setFilters={setFilters} onOpen={(l) => goTo(`#pg/pg/${l.id}`)} onContact={(l) => setContact(l)} demoMode={DEMO_DATA_ENABLED} liveListings={listings.filter((listing) => listing.status === 'active' && (listing.categoryId.startsWith('pg-') || listing.customFieldValues?.sectionType === 'pg_hostels'))} onOpenLive={(listing) => goTo(`#pg/pg/${encodeURIComponent(listing.id)}`)} />
       )}

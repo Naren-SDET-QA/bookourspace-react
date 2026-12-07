@@ -24,3 +24,9 @@ test('Spotlight module tabs preserve accessible selection and keyboard navigatio
 test('Spotlight module tabs add no heavy animation runtime', () => {
   assert.doesNotMatch(component, /three|webgl|gsap|lenis|canvas/i);
 });
+
+test('Spotlight module cards use a 3-column grid on mobile and 6 columns from md up', () => {
+  assert.match(component, /grid-cols-3/);
+  assert.match(component, /md:grid-cols-6/);
+  assert.doesNotMatch(component, /overflow-x-auto/);
+});

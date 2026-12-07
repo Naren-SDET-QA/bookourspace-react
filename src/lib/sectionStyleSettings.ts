@@ -27,15 +27,15 @@ const KEY = 'bos_section_styles_v2';
 const PREFS_KEY = 'bos_section_style_prefs_v1';
 export const SECTION_STYLES_EVENT = 'bos-section-styles-changed';
 
-/** Product decision: PG and Classes ship only the Style 3 experience. */
-export const STYLE3_LOCKED_SECTIONS = ['pg', 'classes'] as const;
+/** Product decision: PG ships only the Style 3 experience. Classes keep Style 1/2/3. */
+export const STYLE3_LOCKED_SECTIONS = ['pg'] as const;
 export function isStyle3Locked(section: keyof SectionStyles): boolean {
-  return section === 'pg' || section === 'classes';
+  return section === 'pg';
 }
 
 function applyStyleLocks(value: SectionStyles): SectionStyles {
-  // Halls ships only the Style 2 (agenda) experience.
-  return { ...value, pg: 'style3', classes: 'style3', venues: 'agenda' };
+  // Halls ships only the Style 2 (agenda) experience. PG stays Style 3.
+  return { ...value, pg: 'style3', venues: 'agenda' };
 }
 
 const VALID_VALUES: Record<keyof SectionStyles, readonly string[]> = {
@@ -64,9 +64,8 @@ export function loadStylePreferences(): Partial<SectionStyles> {
   try {
     if (typeof localStorage === 'undefined') return {};
     const parsed = validStyles(JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'));
-    // A stored Style 1/2 choice is stale for the locked sections.
+    // A stored Style 1/2 choice is stale for locked PG; Halls stays agenda.
     if (parsed.pg) parsed.pg = 'style3';
-    if (parsed.classes) parsed.classes = 'style3';
     if (parsed.venues) parsed.venues = 'agenda';
     return parsed;
   } catch {
@@ -97,12 +96,11 @@ function saveLocalCache(next: SectionStyles) {
 }
 
 const DEFAULTS: SectionStyles = {
-  // PG and Classes are locked to Style 3; the other sections keep Style 1 as
-  // their first view for a fresh visitor.
+  // PG is locked to Style 3. Classes and the other unlocked sections open on Style 1.
   pg: 'style3',
   stay: 'old',
   services: 'old',
-  classes: 'style3',
+  classes: 'cards',
   venues: 'agenda',
   movies: 'experience',
 };
@@ -123,7 +121,7 @@ export function loadSectionStyles(): SectionStyles {
         parsed.services === 'old' || parsed.services === 'triangle' || parsed.services === 'noddyy'
           ? parsed.services
           : DEFAULTS.services,
-      classes: parsed.classes === 'timetable' || parsed.classes === 'style3' ? parsed.classes : DEFAULTS.classes,
+      classes: parsed.classes === 'cards' || parsed.classes === 'timetable' || parsed.classes === 'style3' ? parsed.classes : DEFAULTS.classes,
       venues: parsed.venues === 'agenda' || parsed.venues === 'style3' ? parsed.venues : DEFAULTS.venues,
       movies: parsed.movies === 'classic' || parsed.movies === 'style3' ? parsed.movies : DEFAULTS.movies,
       ...preferences,
@@ -138,7 +136,7 @@ export function applyRemoteSectionStyles(value: unknown, sectionStylesVersion?: 
   const parsed = value as Partial<SectionStyles> & { sectionStylesVersion?: number };
   // Configs published before the unified Style 1/2/3 switch carried the old
   // defaults (PG Style 2 / Stay Style 2). Stay keeps the one-time legacy
-  // mapping; PG/Classes are always forced to Style 3 by applyStyleLocks.
+  // mapping; PG is always forced to Style 3 by applyStyleLocks.
   const legacyDefaults = (sectionStylesVersion ?? parsed.sectionStylesVersion) !== 2;
   const next = {
     ...loadSectionStyles(),
@@ -149,7 +147,7 @@ export function applyRemoteSectionStyles(value: unknown, sectionStylesVersion?: 
       ? 'old'
       : parsed.stay === 'old' || parsed.stay === 'airbnb' || parsed.stay === 'style3' ? parsed.stay : loadSectionStyles().stay,
     services: parsed.services === 'old' || parsed.services === 'triangle' || parsed.services === 'noddyy' ? parsed.services : loadSectionStyles().services,
-    classes: parsed.classes === 'timetable' || parsed.classes === 'style3' ? parsed.classes : 'cards',
+    classes: parsed.classes === 'cards' || parsed.classes === 'timetable' || parsed.classes === 'style3' ? parsed.classes : loadSectionStyles().classes,
     venues: parsed.venues === 'agenda' || parsed.venues === 'style3' ? parsed.venues : 'showcase',
     movies: parsed.movies === 'classic' || parsed.movies === 'style3' ? parsed.movies : 'experience',
   } as SectionStyles;
@@ -161,8 +159,8 @@ export function applyRemoteSectionStyles(value: unknown, sectionStylesVersion?: 
 }
 
 export async function saveSectionStyles(next: SectionStyles): Promise<SectionStyleSaveResult> {
-  // PG and Classes are locked to Style 3. Force the lock before the request so
-  // a stale admin form can never publish Style 1/2 for them.
+  // PG is locked to Style 3. Force the lock before the request so a stale
+  // admin form can never publish Style 1/2 for PG.
   const locked = applyStyleLocks(next);
   // The API re-verifies the signed session and the database role. Never treat
   // a browser cache write as a published setting.
@@ -210,7 +208,7 @@ export function getServicesStyle(): ServicesStyle {
 }
 
 export function getClassesStyle(): ClassesStyle {
-  return 'style3';
+  return loadSectionStyles().classes;
 }
 
 export function getVenuesStyle(): VenuesStyle {

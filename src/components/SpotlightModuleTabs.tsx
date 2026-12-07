@@ -103,12 +103,13 @@ export const SpotlightModuleTabs: React.FC<SpotlightModuleTabsProps> = ({
       role="tablist"
       aria-label="Marketplace modules"
       className={compact
-        ? 'flex gap-1.5 overflow-x-auto no-scrollbar'
-        : 'relative grid grid-cols-6 gap-1 sm:gap-2.5 pt-0.5 w-full'}
+        ? 'grid w-full grid-cols-3 gap-1.5 md:grid-cols-6'
+        : 'relative grid w-full grid-cols-3 gap-1 pt-0.5 sm:gap-2.5 md:grid-cols-6'}
     >
       {SPOTLIGHT_MODULE_TABS.map((tab, index) => {
         const isActive = activeMarketSection === tab.id;
-        const label = labels?.[tab.id] || (compact ? tab.shortLabel : tab.label);
+        const shortLabel = labels?.[tab.id] || tab.shortLabel;
+        const fullLabel = labels?.[tab.id] || tab.label;
         return (
           <button
             key={tab.id}
@@ -117,6 +118,7 @@ export const SpotlightModuleTabs: React.FC<SpotlightModuleTabsProps> = ({
             aria-selected={isActive}
             aria-pressed={isActive}
             aria-current={isActive ? 'page' : undefined}
+            aria-label={fullLabel}
             tabIndex={isActive ? 0 : -1}
             data-testid={`market-section-${tab.id}`}
             onClick={() => onSelectMarketSection(tab.id)}
@@ -125,7 +127,7 @@ export const SpotlightModuleTabs: React.FC<SpotlightModuleTabsProps> = ({
               'group relative min-w-0 overflow-hidden border font-extrabold transition-[transform,box-shadow,background-color,border-color] duration-200',
               'motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700',
               compact
-                ? 'min-h-10 shrink-0 rounded-lg px-3 text-xs'
+                ? 'min-h-11 rounded-lg px-1 py-1.5 text-[10px]'
                 : 'rounded-2xl px-0.5 py-1.5 sm:px-3 sm:py-2.5',
               isActive
                 ? `bg-gradient-to-b ${tab.accent} border-transparent text-white shadow-[0_8px_20px_-4px_rgba(79,70,229,0.38)] ring-2 ring-indigo-300/80 dark:ring-indigo-500/70`
@@ -138,12 +140,15 @@ export const SpotlightModuleTabs: React.FC<SpotlightModuleTabsProps> = ({
                 className="pointer-events-none absolute inset-x-1/4 top-0 h-0.5 rounded-full bg-white/90 shadow-[0_0_14px_rgba(255,255,255,0.9)]"
               />
             )}
-            <span className="relative flex items-center justify-center gap-1 sm:gap-1.5">
+            <span className="relative flex flex-col items-center justify-center gap-0.5 sm:flex-row sm:gap-1.5">
               <span aria-hidden="true" className="text-base leading-none sm:text-xl">
                 {tab.emoji}
               </span>
-              <span className="truncate text-[9px] leading-tight tracking-tight sm:text-xs">
-                {label}
+              <span className="max-w-full text-center text-[10px] leading-tight tracking-tight md:hidden">
+                {shortLabel}
+              </span>
+              <span className="hidden max-w-full truncate text-xs md:inline">
+                {compact ? shortLabel : fullLabel}
               </span>
             </span>
           </button>

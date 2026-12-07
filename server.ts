@@ -1,5 +1,6 @@
 import express from 'express';
 import { createServer } from 'node:http';
+import os from 'node:os';
 import dotenv from 'dotenv';
 import { hasAdminAuthorization } from './src/server/adminAuthorization';
 import { acceptsGzip, assetHasExtension, cacheControlFor, compressedIndexHtml, staticCompression } from './src/server/staticAssets';
@@ -61,6 +62,7 @@ import { createDistributedApiRateLimitMiddleware } from './src/server/distribute
 import { apiRouteNotFound } from './src/server/apiRouteNotFound';
 import { apiNoStoreByDefault } from './src/server/apiCachePrivacy';
 import { logSafeError } from './src/server/safeLogging';
+import { resolveViteAllowedHosts } from './src/server/viteAllowedHosts';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -5956,6 +5958,7 @@ Task:
         ws: { server: httpServer },
         hmr: hmrDisabled ? false : undefined,
         watch: hmrDisabled ? null : {},
+        allowedHosts: resolveViteAllowedHosts(process.env),
       },
       appType: 'spa',
     });
@@ -6058,6 +6061,15 @@ Task:
 
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`BookOurSpace Full-Stack Server running on http://0.0.0.0:${PORT}`);
+    console.log(`Desktop: http://127.0.0.1:${PORT}`);
+    for (const nets of Object.values(os.networkInterfaces())) {
+      for (const net of nets ?? []) {
+        const ipv4 = net.family === 'IPv4' || net.family === 4;
+        if (ipv4 && !net.internal) {
+          console.log(`LAN (same Wi-Fi phone): http://${net.address}:${PORT}`);
+        }
+      }
+    }
   });
   httpServer.on('close', () => {
     void closeSharedPostgresPool();

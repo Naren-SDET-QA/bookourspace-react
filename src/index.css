@@ -149,29 +149,29 @@
   }
 }
 
-/* Keep the full mobile action set visible without squeezing the brand row. */
+/* Brand, + Post, and Google stay on one mobile row. Extra actions live in the menu. */
 @media (max-width: 520px) {
   .bos-brand-actions-row {
-    flex-wrap: wrap;
-    row-gap: 0.35rem;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
   }
 
   .bos-header-actions {
-    flex: 1 0 100%;
-    flex-wrap: wrap;
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
     justify-content: flex-end;
     min-width: 0;
   }
 
   .bos-header-actions > button {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: 1.75rem;
+    min-height: 1.75rem;
   }
 
   .bos-header-actions > button[aria-label='Continue with Google'] {
     min-width: 0;
-    padding-inline: 0.75rem;
-    font-size: 0.6875rem;
+    padding-inline: 0.4rem;
+    font-size: 0.625rem;
   }
 
   .bos-header-theme-action,

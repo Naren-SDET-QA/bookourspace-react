@@ -46,6 +46,8 @@ import { ClassesStyleThreeDetail } from './classes/ClassesStyleThreeDetail';
 import type { MarketplaceListing } from '../types/marketplace';
 import { canContactOwner } from '../lib/servicesStayRules';
 import { useOwnerContact } from '../lib/useOwnerContact';
+import { saveStylePreference } from '../lib/sectionStyleSettings';
+import { SectionStyleTabs } from './sectionStyle/SectionStyleTabs';
 
 interface ClassesTimingsExperienceProps {
   onClose: () => void;
@@ -742,9 +744,14 @@ export function mapProviderCourse(listing: MarketplaceListing): CourseListing {
 }
 
 export function ClassesTimingsExperience({ onClose, inline = false, listings = [], style = 'cards' }: ClassesTimingsExperienceProps) {
-  // Classes are locked to Style 3 by product decision.
-  const [activeStyle] = useState<'cards' | 'timetable' | 'style3'>('style3');
-  useEffect(() => { /* Style 1 and Style 2 are disabled for Classes. */ }, [style]);
+  const [activeStyle, setActiveStyle] = useState<'cards' | 'timetable' | 'style3'>(style);
+  useEffect(() => { setActiveStyle(style); }, [style]);
+  const changeStyle = (value: 1 | 2 | 3) => {
+    const next = value === 1 ? 'cards' : value === 2 ? 'timetable' : 'style3';
+    saveStylePreference('classes', next);
+    setActiveStyle(next);
+    window.location.hash = `classes/style${value}`;
+  };
   const [mode, setMode] = useState<'All' | CourseMode>('All');
   const [timing, setTiming] = useState<'All' | TimingSlot>('All');
   const [feeBand, setFeeBand] = useState<'All' | 'Free' | 'Under3k' | '3k8k' | '8kPlus'>('All');
@@ -881,6 +888,12 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
             <Plus className="h-3.5 w-3.5" /> List course
           </button>
         </div>
+        <SectionStyleTabs
+          active={activeStyle === 'cards' ? 1 : activeStyle === 'timetable' ? 2 : 3}
+          onChange={changeStyle}
+          label="Classes display style"
+          className="border-t border-[#ece8fb] bg-white"
+        />
 
         {/* Filters */}
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-1.5 px-3 pb-2.5 sm:px-5">

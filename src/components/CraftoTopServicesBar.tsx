@@ -643,8 +643,8 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
       <div className="px-2.5 sm:px-6 pt-2 pb-2 relative">
         <div className="max-w-7xl mx-auto flex flex-col gap-2">
           {/* Row 1: BOSBrandLogo (Left, with 360° Rotating Middle O & Interactive VERIFIED Pill) + Clean Non-Overlapping Right Actions */}
-          <div className="bos-brand-actions-row flex items-center justify-between gap-1 sm:gap-2">
-            <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink-0">
+          <div className="bos-brand-actions-row flex min-w-0 flex-nowrap items-center justify-between gap-1 sm:gap-2">
+            <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
               {onBackToHomeHub && (
                 <button
                   type="button"
@@ -673,7 +673,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
             </div>
 
             {/* Right Actions: Language (md+) + Post Free + Theme Toggle + Notification Bell + Hamburger Menu */}
-            <div className="bos-header-actions flex items-center gap-1 sm:gap-2 shrink-0">
+            <div className="bos-header-actions flex shrink-0 flex-nowrap items-center gap-1 sm:gap-2">
               {/* Language Switcher (Desktop/Tablet) */}
               <div className="hidden md:flex items-center gap-1 bg-white dark:bg-[#17133A] px-2.5 py-1.5 rounded-full border border-slate-200/90 dark:border-indigo-500/30 shadow-2xs">
                 <Globe className="w-3.5 h-3.5 text-[#5B21B6] dark:text-indigo-400 shrink-0" />
@@ -747,10 +747,16 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
                   type="button"
                   onClick={onOpenGoogleSignIn}
                   aria-label="Continue with Google"
-                  className="h-7 sm:h-9 px-2 sm:px-3 rounded-full bg-white dark:bg-[#17133A] hover:bg-indigo-50 dark:hover:bg-indigo-950 border border-indigo-200 dark:border-indigo-700 text-[#4338CA] dark:text-indigo-300 text-[9px] sm:text-[11px] font-black flex items-center justify-center gap-1 sm:gap-1.5 shadow-2xs transition shrink-0 cursor-pointer whitespace-nowrap"
+                  className="h-7 sm:h-9 px-1.5 sm:px-3 rounded-full bg-white dark:bg-[#17133A] hover:bg-indigo-50 dark:hover:bg-indigo-950 border border-indigo-200 dark:border-indigo-700 text-[#4338CA] dark:text-indigo-300 text-[9px] sm:text-[11px] font-black flex items-center justify-center gap-1 sm:gap-1.5 shadow-2xs transition shrink-0 cursor-pointer whitespace-nowrap"
                 >
-                  <Globe className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#4285F4]" aria-hidden="true" />
-                  <span>Continue with Google</span>
+                  <svg className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.7 12.3c0-.7-.1-1.4-.2-2.1H12v4.5h6.6c-.3 1.5-1.1 2.8-2.4 3.7v3h3.9c2.3-2.1 3.6-5.2 3.6-9.1z" />
+                    <path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1C3.4 21.4 7.4 24 12 24z" />
+                    <path fill="#FBBC05" d="M5.4 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4V6.5H1.4C.5 8.2 0 10 0 12s.5 3.8 1.4 5.5l4-3.1z" />
+                    <path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.5 1.7l3.4-3.4C17.9 1.1 15.2 0 12 0 7.4 0 3.4 2.6 1.4 6.5l4 3.1C6.3 6.8 8.9 4.8 12 4.8z" />
+                  </svg>
+                  <span className="sm:hidden">Google</span>
+                  <span className="hidden sm:inline">Continue with Google</span>
                 </button>
               )}
 
@@ -1036,7 +1042,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
               </div>
 
               {/* All 6 Sections Quick Jump */}
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5">
                 {[
                   { id: 'pg_hostels', emoji: '🏠', label: ui.secPG },
                   { id: 'classes', emoji: '🎓', label: ui.secClasses },
