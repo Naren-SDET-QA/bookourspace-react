@@ -72,6 +72,8 @@ import {
 } from './data/moduleCategories';
 import type { MarketSectionType } from './data/moduleCategories';
 import { playAlertChime } from './utils/audio';
+import { dismissRazorpayCheckoutOverlay, installRazorpayLeftoverClickThrough, requestStayChromeBack } from './utils/razorpayLoader';
+import { clearLiveMarketplaceOverlays, clearTransientMarketplaceSession, consumeReloadToMarketplaceHub, marketplaceHubHref, resetMarketplaceToHubLocation } from './lib/marketplaceBaseState';
 import { canAccessAdminConsole } from './lib/accessControl';
 import type { SuperAdminSectionId } from './components/AdminDashboard';
 import { applyLivePageOverrides } from './lib/livePageOverrides';
@@ -157,6 +159,7 @@ function useIdleReady(enabled: boolean, delayMs = 1000): boolean {
 import { setStoredAuthoritativeSession } from './lib/supabaseClient';
 import { supabase } from './lib/supabaseClient';
 import { SectionErrorBoundary } from './components/SectionErrorBoundary';
+import { ModuleHomeBackButton } from './components/ModuleHomeBackButton';
 import { SkipToContent } from './components/SkipToContent';
 import { DEMO_DATA_ENABLED } from './lib/demoDataPolicy';
 import { popularAreasList, distanceRadiuses } from './data/filterOptions';
@@ -214,6 +217,9 @@ const BookOurSpaceEntryExperience = lazy(() => import('./components/BookOurSpace
 const ProfileScreen = lazy(() => import('./components/ProfileScreen').then((module) => ({ default: module.ProfileScreen })));
 import {
   AppLanguage,
+  allIndianLanguages,
+  persistAppLanguage,
+  readStoredAppLanguage,
   translations,
   getSubcategoryDisplayName,
   subcategoryTranslations,
@@ -221,7 +227,7 @@ import {
   getListingTitle,
   getPriceUnitDisplayName
 } from './utils/translations';
-import { includesServiceToken, looksLikeServiceVoiceQuery } from './lib/speechRecognition';
+import { includesServiceToken, looksLikeServiceVoiceQuery, storeVoiceLang } from './lib/speechRecognition';
 import {
   getUILabels,
   localizeAreaName
@@ -362,6 +368,7 @@ function marketSectionFromLocationHash(): MarketSectionType | null {
 }
 
 function MarketplaceAppContent() {
+  consumeReloadToMarketplaceHub();
   const {
     listings,
     categories,
@@ -656,7 +663,10 @@ function MarketplaceAppContent() {
       } else if (!hash) {
         setOpenSection(null);
         setSelectedDetailListing(null);
+        setPgOpenListingId(null);
+        setPgOpenOwnerTab(false);
         setActiveMarketSection((prev) => (prev === 'movies' ? 'pg_hostels' : prev));
+        setIsBentoLandingActive(true);
       } else if (hash.startsWith('listing-') || hash.startsWith('listing/')) {
         return;
       } else if (hash === 'admin' || hash.startsWith('admin/')) {
@@ -801,63 +811,48 @@ function MarketplaceAppContent() {
         setIsAuthModalOpen(true);
       }
     }
+    const landOnMarketplaceHub = () => {
+      clearTransientMarketplaceSession();
+      clearLiveMarketplaceOverlays();
+      setActiveView('marketplace');
+      setActiveMarketSection('pg_hostels');
+      setIsServicesDiscoveryOpen(false);
+      setIsFormerLocalServicesOpen(false);
+      setOpenSection(null);
+      setPgOpenListingId(null);
+      setPgOpenOwnerTab(false);
+      setSelectedDetailListing(null);
+      setIsBentoLandingActive(true);
+      setIsLoginPageOpen(false);
+      setIsAuthModalOpen(false);
+      setChatListing(null);
+      setIsVoiceSearchOpen(false);
+      window.history.replaceState(window.history.state, '', marketplaceHubHref());
+    };
     const handleOAuthRedirect = (e: Event) => {
       void e;
       let returnTarget = '';
-      let returnSection: MarketSectionType = 'pg_hostels';
-      let returnHash = '';
-      let returnPath = '/';
       try {
         returnTarget = sessionStorage.getItem('bos_profile_after_auth') || '';
         sessionStorage.removeItem('bos_profile_after_auth');
-        const savedSection = sessionStorage.getItem('bos_oauth_return_section_v1');
-        const allowedSections: MarketSectionType[] = ['pg_hostels', 'classes', 'venues', 'services', 'hotel_stay', 'movies'];
-        if (savedSection && allowedSections.includes(savedSection as MarketSectionType)) {
-          returnSection = savedSection as MarketSectionType;
-        }
-        const savedHash = sessionStorage.getItem('bos_oauth_return_hash_v1') || '';
-        if (savedHash.startsWith('#') && !savedHash.startsWith('#//')) returnHash = savedHash;
-        const savedPath = sessionStorage.getItem('bos_oauth_return_path_v1') || '/';
-        if (savedPath.startsWith('/') && !savedPath.startsWith('//') && !savedPath.startsWith('/auth/callback')) {
-          returnPath = savedPath;
-        }
-        const stayDraft = sessionStorage.getItem('bos_stay_checkout_v1');
-        if (stayDraft) {
-          returnSection = 'hotel_stay';
-          if (!returnHash.startsWith('#stays') && !returnHash.startsWith('#hotels')) {
-            let stayStyle = '';
-            try { stayStyle = String(JSON.parse(stayDraft)?.stayStyle || ''); } catch { stayStyle = ''; }
-            returnHash = stayStyle === 'old' ? '#stays/old' : '#stays';
-          }
-        }
-        sessionStorage.removeItem('bos_oauth_return_section_v1');
-        sessionStorage.removeItem('bos_oauth_return_hash_v1');
-        sessionStorage.removeItem('bos_oauth_return_path_v1');
-      } catch {}
+      } catch { /* ignore */ }
       try { localStorage.setItem('bos_entry_choice_v1', 'signed-in'); } catch { /* ignore storage failures */ }
       setEntryExperience('ready');
-      setActiveView('marketplace');
-      setActiveMarketSection(returnSection);
-      setIsServicesDiscoveryOpen(false);
-      setIsFormerLocalServicesOpen(false);
-      setIsHotelsStayExperienceOpen(returnSection === 'hotel_stay');
-      setIsPGSectionOpen(returnSection === 'pg_hostels');
-      setIsHomeServicesOpen(returnSection === 'services');
-      setIsClassesTimingsOpen(returnSection === 'classes');
-      setIsBentoLandingActive(true);
+      landOnMarketplaceHub();
       setActiveBottomTab(returnTarget === 'profile' ? 'profile' : returnTarget === 'bookings' ? 'bookings' : returnTarget === 'favorites' ? 'favorites' : 'home');
       setIsFooterProfileOpen(returnTarget === 'profile');
       setIsMyBookingsOpen(returnTarget === 'bookings');
       if (returnTarget === 'favorites') setActiveQuickModal('favorites');
-      window.history.replaceState(null, '', `${returnPath}${returnHash}`);
-      if (returnHash) window.dispatchEvent(new HashChangeEvent('hashchange'));
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
     };
     const handleOAuthLogout = () => {
       try { localStorage.removeItem('bos_entry_choice_v1'); } catch { /* ignore storage failures */ }
       setEntryExperience('ready');
-      setActiveView('marketplace');
-      setIsBentoLandingActive(true);
+      landOnMarketplaceHub();
       setActiveBottomTab('home');
+      setIsFooterProfileOpen(false);
+      setIsMyBookingsOpen(false);
+      setActiveQuickModal(null);
     };
     window.addEventListener('bos-google-oauth-redirect', handleOAuthRedirect);
     window.addEventListener('bos-google-oauth-logout', handleOAuthLogout);
@@ -893,13 +888,7 @@ function MarketplaceAppContent() {
   };
 
   // Vernacular Multi-Language state: English ('en') default, Telugu ('te'), Hindi ('hi'), etc.
-  const [currentLang, setCurrentLang] = useState<AppLanguage>(() => {
-    try {
-      const saved = localStorage.getItem('bos_language');
-      if (saved === 'en' || saved === 'te' || saved === 'hi') return saved;
-    } catch {}
-    return 'en';
-  });
+  const [currentLang, setCurrentLang] = useState<AppLanguage>(() => readStoredAppLanguage('en'));
   const t = translations[currentLang] || translations.en;
   const ui = getUILabels(currentLang);
 
@@ -1298,6 +1287,23 @@ function MarketplaceAppContent() {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 4000);
   };
+
+  const applyAppLanguage = (lang: AppLanguage) => {
+    setCurrentLang(lang);
+    persistAppLanguage(lang);
+    storeVoiceLang(lang);
+    showToast(
+      lang === 'te'
+        ? 'భాష: తెలుగు'
+        : lang === 'hi'
+        ? 'भाषा: हिंदी'
+        : `Language: ${lang.toUpperCase()}`
+    );
+  };
+
+  useEffect(() => {
+    persistAppLanguage(currentLang);
+  }, [currentLang]);
 
   const openLocationSelector = (options?: { autoDetectGps?: boolean }) => {
     if (options?.autoDetectGps) beginBrowserPositionFromUserGesture();
@@ -2115,6 +2121,8 @@ function MarketplaceAppContent() {
   };
 
   const goToMarketplaceHub = () => {
+    clearTransientMarketplaceSession();
+    clearLiveMarketplaceOverlays();
     closeSectionScreens();
     if (homeScreenStyle === 'bento_landing_hub') setIsBentoLandingActive(true);
     window.scrollTo(0, 0);
@@ -2125,8 +2133,17 @@ function MarketplaceAppContent() {
       setChatListing(null);
       return;
     }
+    if (activeSectionExperience === 'hotel_stay') {
+      requestStayChromeBack();
+    }
+    dismissRazorpayCheckoutOverlay();
     goToMarketplaceHub();
   };
+
+  useEffect(() => {
+    if (activeSectionExperience !== 'hotel_stay') return undefined;
+    return installRazorpayLeftoverClickThrough();
+  }, [activeSectionExperience]);
 
   const isBentoHomeScreen =
     activeView === 'marketplace' &&
@@ -2149,18 +2166,29 @@ function MarketplaceAppContent() {
   };
 
   const quickHomeHeader = (
-    <header data-testid="universal-marketplace-header" className="sticky top-0 z-40 w-full border-b border-indigo-100 bg-white/95 px-3 py-2 shadow-xs backdrop-blur dark:border-indigo-950 dark:bg-slate-950/95">
+    <header data-testid="universal-marketplace-header" className={`sticky top-0 w-full border-b border-indigo-100 bg-white/95 px-3 py-2 shadow-xs backdrop-blur dark:border-indigo-950 dark:bg-slate-950/95 ${activeSectionExperience === 'hotel_stay' ? 'z-[200]' : 'z-40'}`}>
       <div className="mx-auto flex max-w-7xl flex-col gap-2">
         <div className="flex min-w-0 items-center gap-2">
           {dedicatedPageOpen && (
-            <button type="button" onClick={goBackFromModuleChrome} aria-label="Back to all sections" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-indigo-200 text-indigo-700">
-              ←
-            </button>
+            <ModuleHomeBackButton onClick={goBackFromModuleChrome} />
           )}
           <button type="button" onClick={() => setIsLocationSelectorOpen(true)} className="min-h-10 max-w-[42%] truncate rounded-lg border border-slate-200 px-2.5 text-xs font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200" aria-label="Select city or locality">
             {selectedLocationLabel || 'All Cities'}
           </button>
           <input type="search" value={searchQuery} onFocus={() => setHomeSearchFocused(true)} onBlur={() => setHomeSearchFocused(false)} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search PGs, classes, halls, services, stay, movies..." aria-label="Search PGs, classes, halls, services, stay, movies..." className="min-h-10 min-w-0 flex-1 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-900 outline-hidden focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+          <select
+            value={currentLang}
+            onChange={(event) => applyAppLanguage(event.target.value as AppLanguage)}
+            aria-label="Select Language"
+            className="h-9 max-w-[5.5rem] shrink-0 rounded-full border border-indigo-200 bg-white px-2 text-[11px] font-black text-slate-800 dark:border-indigo-700 dark:bg-slate-900 dark:text-white"
+          >
+            {allIndianLanguages.map((lang) => (
+              <option key={lang.code} value={lang.code}>{lang.label}</option>
+            ))}
+          </select>
+          <button type="button" onClick={() => setIsVoiceSearchOpen(true)} aria-label="Search by voice" title="Search by Voice" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white">
+            <Mic className="h-4 w-4" />
+          </button>
         </div>
         {!dedicatedPageOpen && (
         <SpotlightModuleTabs
@@ -2173,7 +2201,7 @@ function MarketplaceAppContent() {
     </header>
   );
 
-  const sharedMarketplaceHeader = homeEnhancementsReady && !homeSearchFocused ? (
+  const sharedMarketplaceHeader = homeEnhancementsReady ? (
           <Suspense fallback={quickHomeHeader}>
           <CraftoTopServicesBar
             activeMarketSection={activeMarketSection}
@@ -2274,10 +2302,7 @@ function MarketplaceAppContent() {
               showToast(val ? '🎁 Free Demo Trial Classes' : 'All Classes');
             }}
             currentLang={currentLang}
-            onChangeLang={(lang) => {
-              setCurrentLang(lang);
-              showToast(lang === 'te' ? 'భాష: తెలుగు' : lang === 'hi' ? 'भाषा: हिंदी' : `Language: ${lang.toUpperCase()}`);
-            }}
+            onChangeLang={applyAppLanguage}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             onOpenCreate={() => setIsPostWizardOpen(true)}
@@ -2370,6 +2395,7 @@ function MarketplaceAppContent() {
             }}
             hideCategoryRibbon={dedicatedPageOpen}
             compactChrome={dedicatedPageOpen}
+            elevateChrome={activeSectionExperience === 'hotel_stay'}
           />
           </Suspense>
   ) : quickHomeHeader;
@@ -2567,16 +2593,7 @@ function MarketplaceAppContent() {
             openDedicatedCategoryPage(sec, catId);
           }}
           currentLang={currentLang}
-          onChangeLang={(lang) => {
-            setCurrentLang(lang);
-            showToast(
-              lang === 'te'
-                ? 'భాష: తెలుగు'
-                : lang === 'hi'
-                ? 'भाषा: हिंदी'
-                : `Language: ${lang.toUpperCase()}`
-            );
-          }}
+          onChangeLang={applyAppLanguage}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onOpenVoiceSearch={() => setIsVoiceSearchOpen(true)}
@@ -3183,6 +3200,7 @@ function MarketplaceAppContent() {
                         subcategory: selectedSubcategory,
                         search: searchQuery,
                       };
+                      dismissRazorpayCheckoutOverlay();
                       goToMarketplaceHub();
                     }}
                   />
@@ -3198,6 +3216,10 @@ function MarketplaceAppContent() {
               {activeSectionExperience === 'venues' && (
                 <Suspense fallback={<SectionScreenFallback label="Loading venues…" />}>
                 <div className="mx-auto mb-3 w-full max-w-7xl px-3 pb-8 sm:px-6 lg:px-8">
+                  <div className="mb-3 flex items-center gap-2 pt-1">
+                    <ModuleHomeBackButton onClick={goToMarketplaceHub} />
+                    <span className="text-[15px] font-black text-violet-800 dark:text-violet-300">Venues</span>
+                  </div>
                   {isTemplateEnabled('trending_near_me') && (
                     <SelfHealingBoundary moduleId="trending_near_me" moduleName="Trending Near Me">
                       <TrendingNearMeSection
@@ -6090,10 +6112,7 @@ function MarketplaceAppContent() {
                 try { sessionStorage.setItem('bos_profile_after_auth', 'profile'); } catch {}
                 setIsAuthModalOpen(true);
               }}
-              onSelectLanguage={(language) => {
-                setCurrentLang(language);
-                try { localStorage.setItem('bos_language', language); } catch {}
-              }}
+              onSelectLanguage={applyAppLanguage}
               onBookings={() => { setIsFooterProfileOpen(false); setActiveBottomTab('bookings'); setIsMyBookingsOpen(true); }}
               onSaved={() => { setIsFooterProfileOpen(false); setActiveBottomTab('favorites'); setActiveQuickModal('favorites'); }}
               onBusiness={() => {

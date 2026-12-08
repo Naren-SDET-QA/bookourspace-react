@@ -36,8 +36,9 @@ import {
 } from '../lib/staySearchClient';
 import { fetchCurrentAuthSession, supabase } from '../lib/supabaseClient';
 import { useMarketplace } from '../context/MarketplaceContext';
-import { clearStayCheckoutDraft, patchStayCheckoutDraft, readStayCheckoutDraft } from '../lib/stayCheckoutDraft';
+import { clearStayCheckoutDraft, patchStayCheckoutDraft } from '../lib/stayCheckoutDraft';
 import { dismissRazorpayCheckoutOverlay, STAY_CHROME_BACK_EVENT } from '../utils/razorpayLoader';
+import { ModuleHomeBackButton } from './ModuleHomeBackButton';
 import { StayCard } from './stay/StayCard';
 import { StayCheckoutPage } from './stay/StayCheckoutPage';
 import { StaySearchBar, type StaySearchValue } from './stay/StaySearchBar';
@@ -474,18 +475,6 @@ export function AirbnbIndiaExperience({
   }, []);
 
   useEffect(() => {
-    try {
-      if (window.location.hash.startsWith('#admin') || window.location.hash.startsWith('#provider')) return;
-      const draft = readStayCheckoutDraft();
-      const item = draft?.item as StaySearchItem | undefined;
-      if (!item?.id) return;
-      setDetail(item);
-      setCheckoutDraft({ item, checkIn: draft?.checkIn || '', checkOut: draft?.checkOut || '', guests: draft?.guests || 2 });
-      setCheckoutOpen(true);
-    } catch { /* ignore malformed drafts */ }
-  }, []);
-
-  useEffect(() => {
     const city = selectedCity?.trim();
     if (!city) return;
     setFilters((current) => current.destination === city ? current : { ...current, destination: city });
@@ -687,10 +676,11 @@ export function AirbnbIndiaExperience({
         <div className={`mx-auto flex max-w-[1760px] items-center gap-3 px-4 sm:px-6 lg:px-10 ${inline ? 'h-16' : 'h-20'}`}>
           {inline ? (
             <>
+              <ModuleHomeBackButton onClick={() => { dismissRazorpayCheckoutOverlay(); onClose(); }} />
               <span className="shrink-0 text-[15px] font-black text-[#f97316]">BookOurSpace Stays</span>
             </>
           ) : (
-            <button type="button" onClick={() => { dismissRazorpayCheckoutOverlay(); onClose(); }} aria-label="BookOurSpace home" className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={() => { dismissRazorpayCheckoutOverlay(); onClose(); }} aria-label="Back to Home" className="flex shrink-0 items-center gap-2">
               <BookOurSpaceEmblem className="h-8 w-8" />
               <span className="hidden sm:block"><BookOurSpaceWordmark className="text-xl" /></span>
             </button>

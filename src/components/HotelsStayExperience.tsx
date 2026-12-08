@@ -50,6 +50,7 @@ import { useMarketplace } from '../context/MarketplaceContext';
 import { patchStayCheckoutDraft, readStayCheckoutDraft } from '../lib/stayCheckoutDraft';
 import { dismissRazorpayCheckoutOverlay, STAY_CHROME_BACK_EVENT } from '../utils/razorpayLoader';
 import { AirbnbIndiaExperience } from './AirbnbIndiaExperience';
+import { ModuleHomeBackButton } from './ModuleHomeBackButton';
 import { StayCheckoutPanel } from './StayCheckoutPanel';
 import { addLocalIsoDays, applyStayCheckIn, applyStayCheckOut, nightsBetweenLocalIso } from '../lib/bookingDateLimits';
 
@@ -338,21 +339,6 @@ export function HotelsStayExperience({ onClose, inline = false, onStartHosting, 
     if (draft.checkOut) setCheckOut(draft.checkOut);
     if (draft.guests) setGuests(draft.guests);
   }, [experienceTab]);
-
-  useEffect(() => {
-    if (experienceTab !== 'old') return;
-    const draft = readStayCheckoutDraft();
-    if (!draft || draft.stayStyle === 'airbnb' || !draft.listingId) return;
-    if (selectedProperty?.listingId === draft.listingId) return;
-    const match = properties.find((row) => row.listingId === draft.listingId);
-    if (match) {
-      setSelectedProperty(match);
-      return;
-    }
-    if (draft.property && typeof draft.property === 'object' && (draft.property as StayProperty).listingId === draft.listingId) {
-      setSelectedProperty(draft.property as StayProperty);
-    }
-  }, [experienceTab, properties, selectedProperty?.listingId]);
 
   useEffect(() => {
     if (!selectedProperty || experienceTab !== 'old') return;
@@ -705,8 +691,8 @@ export function HotelsStayExperience({ onClose, inline = false, onStartHosting, 
     <div
       className={
         inline
-          ? 'w-full bg-white text-[#222222] dark:bg-slate-950 dark:text-slate-100'
-          : 'fixed inset-0 z-[71] flex flex-col bg-white text-[#222222] dark:bg-slate-950 dark:text-slate-100'
+          ? 'bos-marketplace-module w-full bg-white text-[#222222] dark:bg-slate-950 dark:text-slate-100'
+          : 'bos-marketplace-module fixed inset-0 z-[71] flex flex-col bg-white text-[#222222] dark:bg-slate-950 dark:text-slate-100'
       }
       role={inline ? 'main' : 'dialog'}
       aria-modal={inline ? undefined : true}
@@ -715,14 +701,7 @@ export function HotelsStayExperience({ onClose, inline = false, onStartHosting, 
       {!inline && (
       <header className="shrink-0 border-b border-[#ebebeb] bg-white dark:border-slate-800 dark:bg-slate-950">
         <div className="mx-auto flex h-16 max-w-[1760px] items-center gap-3 px-4 sm:h-20 sm:px-6 lg:px-10">
-          <button
-            type="button"
-            onClick={() => { dismissRazorpayCheckoutOverlay(); onClose(); }}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#222222] transition hover:bg-[#f7f7f7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] dark:text-slate-100 dark:hover:bg-slate-800"
-            aria-label="Back to all sections"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
+          <ModuleHomeBackButton onClick={() => { dismissRazorpayCheckoutOverlay(); onClose(); }} />
 
           <div className="mx-auto hidden w-full max-w-[850px] px-4 md:block">
             <StaySearchForm
@@ -827,6 +806,10 @@ export function HotelsStayExperience({ onClose, inline = false, onStartHosting, 
           {/* Inline section: the stay search lives in the content instead of a branded page header */}
           {inline && (
             <div className="pt-4">
+              <div className="mb-3 flex items-center gap-2">
+                <ModuleHomeBackButton onClick={() => { dismissRazorpayCheckoutOverlay(); onClose(); }} />
+                <span className="text-[15px] font-black text-[#f97316]">Stays</span>
+              </div>
               <StaySearchForm
                 destination={destination}
                 onDestination={setDestination}

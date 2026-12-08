@@ -60,6 +60,7 @@ import {
 import { AppLanguage, translations, allIndianLanguages } from '../utils/translations';
 import { getUILabels, transliterateLatinToScript } from '../utils/i18nEngine';
 import { BOSBrandLogo } from './BOSBrandLogo';
+import { ModuleHomeBackButton } from './ModuleHomeBackButton';
 import {
   loadSpotlightSubcategoriesModuleMap,
   toggleSpotlightSubcategoriesForSection,
@@ -117,7 +118,7 @@ interface CraftoTopServicesBarProps {
   onSelectArea?: (area: string) => void;
   popularAreas?: string[];
   selectedLocationLabel?: string;
-  onOpenLocationSelector?: () => void;
+  onOpenLocationSelector?: (options?: { autoDetectGps?: boolean }) => void;
   unreadNotificationsCount?: number;
   onOpenNotifications?: () => void;
   darkMode?: boolean;
@@ -130,6 +131,10 @@ interface CraftoTopServicesBarProps {
   onChangeHomeScreenStyle?: (style: HomeScreenLayoutStyle) => void;
   /** Hide the movie/section category pills strip (the Movies screen has its own language pills). */
   hideCategoryRibbon?: boolean;
+  /** Compact chrome on dedicated module pages (tighter tabs, hide hub search on small screens). */
+  compactChrome?: boolean;
+  /** Keep Home Hub above stay checkout so Back still receives clicks after Razorpay Cancel. */
+  elevateChrome?: boolean;
 }
 
 export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
@@ -196,6 +201,8 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
   homeScreenStyle = 'bento_landing_hub',
   onChangeHomeScreenStyle,
   hideCategoryRibbon = false,
+  compactChrome = false,
+  elevateChrome = false,
 }) => {
   const {
     authUser,
@@ -635,7 +642,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
   ]);
 
   return (
-    <header data-testid="universal-marketplace-header" className="w-full sticky top-0 z-40 transition-colors duration-200 bg-gradient-to-b from-[#F5F3FF] via-[#FFFFFF] to-[#F8FAFC] dark:from-[#0E0B29] dark:via-[#120F33] dark:to-[#0A0C20] text-[#0F172A] dark:text-white border-b border-indigo-100/80 dark:border-indigo-950/80 shadow-[0_4px_20px_-4px_rgba(79,70,229,0.08)]">
+    <header data-testid="universal-marketplace-header" className={`w-full sticky top-0 transition-colors duration-200 bg-gradient-to-b from-[#F5F3FF] via-[#FFFFFF] to-[#F8FAFC] dark:from-[#0E0B29] dark:via-[#120F33] dark:to-[#0A0C20] text-[#0F172A] dark:text-white border-b border-indigo-100/80 dark:border-indigo-950/80 shadow-[0_4px_20px_-4px_rgba(79,70,229,0.08)] ${elevateChrome ? 'z-[200]' : 'z-40'}`}>
       {/* Decorative Top Wave / Skyline Accent Strip matching Light & Dark screenshots */}
       <div className="h-1.5 w-full bg-gradient-to-r from-[#4338CA] via-[#7C3AED] to-[#F97316]" />
 
@@ -646,15 +653,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
           <div className="bos-brand-actions-row flex min-w-0 flex-nowrap items-center justify-between gap-1 sm:gap-2">
             <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
               {onBackToHomeHub && (
-                <button
-                  type="button"
-                  onClick={onBackToHomeHub}
-                  title="Back to Super-App Home Hub"
-                  className="w-7 h-7 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/90 hover:bg-indigo-100 text-[#4338CA] dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 font-black text-[10px] sm:text-xs flex items-center justify-center gap-1 shrink-0 cursor-pointer transition"
-                >
-                  <span>←</span>
-                  <span className="hidden sm:inline">Home Hub</span>
-                </button>
+                <ModuleHomeBackButton onClick={onBackToHomeHub} />
               )}
               <BOSBrandLogo
                 compact
@@ -670,18 +669,42 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
                 isVerifiedActive={verifiedOnly}
                 onVerifiedClick={onToggleVerifiedOnly}
               />
+              {compactChrome && (
+                <button
+                  type="button"
+                  onClick={() => onOpenLocationSelector?.({ autoDetectGps: true })}
+                  aria-label="Use current location"
+                  title="Use current location"
+                  className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-purple-200 bg-white px-2 text-[10px] font-black text-[#6D28D9] dark:border-purple-800 dark:bg-slate-900 dark:text-purple-300"
+                >
+                  <LocateFixed className="h-3.5 w-3.5" />
+                  <span className="max-w-[7.5rem] truncate">{selectedLocationLabel || 'GPS'}</span>
+                </button>
+              )}
             </div>
 
             {/* Right Actions: Language (md+) + Post Free + Theme Toggle + Notification Bell + Hamburger Menu */}
             <div className="bos-header-actions flex shrink-0 flex-nowrap items-center gap-1 sm:gap-2">
-              {/* Language Switcher (Desktop/Tablet) */}
-              <div className="hidden md:flex items-center gap-1 bg-white dark:bg-[#17133A] px-2.5 py-1.5 rounded-full border border-slate-200/90 dark:border-indigo-500/30 shadow-2xs">
+              {compactChrome && (
+                <button
+                  type="button"
+                  onClick={onOpenVoiceSearch}
+                  aria-label="Search by voice"
+                  title="Search by Voice"
+                  className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#4F46E5] text-white flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(109,40,217,0.45)] cursor-pointer"
+                >
+                  <Mic className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.3]" />
+                </button>
+              )}
+
+              {/* Language Switcher — always visible so module pages keep multi-language */}
+              <div className="flex items-center gap-1 bg-white dark:bg-[#17133A] px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-full border border-slate-200/90 dark:border-indigo-500/30 shadow-2xs">
                 <Globe className="w-3.5 h-3.5 text-[#5B21B6] dark:text-indigo-400 shrink-0" />
                 <select
                   value={currentLang}
                   onChange={(e) => onChangeLang(e.target.value as AppLanguage)}
                   aria-label="Select Language"
-                  className="bg-transparent text-[#0F172A] dark:text-white font-black text-[11px] outline-hidden cursor-pointer"
+                  className="max-w-[4.75rem] sm:max-w-none bg-transparent text-[#0F172A] dark:text-white font-black text-[11px] outline-hidden cursor-pointer"
                 >
                   {allIndianLanguages.map((lang) => (
                     <option
@@ -815,10 +838,10 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
           </div>
 
           {/* Row 2: Location Pill Bar (`📍 Hyderabad ▾ | 🎯 Use current location`) + Desktop Search */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-center">
+          <div className={`grid grid-cols-1 lg:grid-cols-12 gap-2 items-center ${compactChrome ? 'hidden' : ''}`}>
             {/* Location Bar Pill matching reference screenshots without overlapping select arrow */}
             <div className="lg:col-span-5 flex items-center justify-between gap-2 bg-white dark:bg-[#17133A]/95 border border-slate-200/90 dark:border-indigo-500/30 rounded-full px-3 sm:px-3.5 py-1.5 sm:py-2 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-              <div className="relative flex items-center gap-1 min-w-0 max-w-[150px] sm:max-w-[230px]">
+              <div className="relative flex min-w-0 flex-1 items-center gap-1">
                 <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#6D28D9] dark:text-purple-400 fill-[#6D28D9]/15 shrink-0" />
                 <button
                   type="button"
@@ -837,7 +860,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
 
               <button
                 type="button"
-                onClick={() => onOpenLocationSelector?.()}
+                onClick={() => onOpenLocationSelector?.({ autoDetectGps: true })}
                 className="flex min-h-6 items-center gap-1 text-[11px] sm:text-xs font-extrabold text-[#6D28D9] dark:text-purple-300 hover:text-[#4C1D95] dark:hover:text-purple-200 shrink-0 cursor-pointer"
               >
                 <LocateFixed className="w-3.5 h-3.5 text-[#6D28D9] dark:text-purple-400 shrink-0" />
@@ -1089,6 +1112,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
                   <select
                     value={currentLang}
                     onChange={(e) => onChangeLang(e.target.value as AppLanguage)}
+                    aria-label="Select Language"
                     className="bg-transparent text-[#0F172A] dark:text-white font-black text-xs outline-hidden cursor-pointer w-full"
                   >
                     {allIndianLanguages.map((lang) => (
@@ -1136,9 +1160,11 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
             </div>
           )}
 
-          {/* Lightweight Spotlight-style module tabs preserve the existing
-              section navigation callback while improving hierarchy and keyboard access. */}
+          {/* Hub keeps the six module tiles. Dedicated module pages hide them
+              so the destination is a real page, not Home chrome with a spinner. */}
+          {!compactChrome && (
           <SpotlightModuleTabs
+            compact={compactChrome}
             activeMarketSection={activeMarketSection}
             onSelectMarketSection={onSelectMarketSection}
             labels={{
@@ -1150,6 +1176,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
               movies: currentLang === 'en' ? 'Movies' : ui.secMoviesShort,
             }}
           />
+          )}
         </div>
       </div>
 

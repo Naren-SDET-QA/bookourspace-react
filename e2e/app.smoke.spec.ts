@@ -417,8 +417,9 @@ test.describe('module deep links', () => {
         await expect(header).toHaveCount(1);
       }
 
-      const backToHub = page.locator('button[title="Back to Super-App Home Hub"]');
+      const backToHub = header.getByRole('button', { name: 'Back to Home' });
       if (await backToHub.count()) {
+        await expect(backToHub).toContainText('Home');
         await backToHub.click();
         await expect(header).toHaveCount(1);
         await expect(header.getByTestId('market-section-pg_hostels')).toHaveAttribute('aria-pressed', 'true');

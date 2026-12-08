@@ -17,16 +17,11 @@ async function bootApp(page: Page) {
 }
 
 async function waitForModule(page: Page, _hash: string, section: string, loading?: string) {
-  if (section === 'movies') {
-    await expect(page.getByRole('heading', { name: /Movies & showtimes/i }).first()).toBeVisible({ timeout: 20_000 });
-    return;
-  }
-  if (section === 'venues') {
-    await expect(page.getByTestId('market-section-venues')).toHaveAttribute('aria-pressed', 'true');
-    return;
-  }
   const region = page.locator(`section[aria-label="${section} section"]`);
   await expect(region).toBeVisible({ timeout: 20_000 });
+  if (section === 'movies') {
+    await expect(page.getByRole('heading', { name: /Movies & showtimes/i }).first()).toBeVisible({ timeout: 20_000 });
+  }
   if (loading) {
     await expect(region.getByRole('status').filter({ hasText: loading })).toHaveCount(0);
   }
@@ -34,6 +29,14 @@ async function waitForModule(page: Page, _hash: string, section: string, loading
 
 function columnCount(value: string): number {
   return value.split(' ').filter(Boolean).length;
+}
+
+function visibleHomeBack(page: Page) {
+  return page.getByRole('button', { name: 'Back to Home' }).locator('visible=true');
+}
+
+async function clickHomeBack(page: Page) {
+  await visibleHomeBack(page).first().click();
 }
 
 test.describe('marketplace module routing isolation', () => {
@@ -52,18 +55,19 @@ test.describe('marketplace module routing isolation', () => {
     }
   });
 
-  test('tab clicks pin the module hash and restore it after reload', async ({ page }) => {
+  test('tab clicks pin the module hash and a hard refresh returns to the hub', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await bootApp(page);
     const header = page.getByTestId('universal-marketplace-header');
     for (const module of MODULES) {
+      if (await visibleHomeBack(page).first().isVisible().catch(() => false)) await clickHomeBack(page);
       await header.getByTestId(`market-section-${module.section}`).click();
       await expect.poll(async () => page.evaluate(() => window.location.hash)).toBe(module.hash);
       await waitForModule(page, module.hash, module.section, module.loading);
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(page.getByRole('button', { name: 'Open All Sections & Quick Menu' })).toBeVisible({ timeout: 30_000 });
-      await expect.poll(async () => page.evaluate(() => window.location.hash)).toBe(module.hash);
-      await waitForModule(page, module.hash, module.section, module.loading);
+      await expect.poll(async () => page.evaluate(() => window.location.hash)).toBe('');
+      await expect(page.locator(`section[aria-label="${module.section} section"]`)).toHaveCount(0);
     }
   });
 
@@ -71,10 +75,11 @@ test.describe('marketplace module routing isolation', () => {
     await bootApp(page);
     await page.evaluate(() => { window.location.hash = '#movies'; });
     await waitForModule(page, '#movies', 'movies');
+    await clickHomeBack(page);
     await page.getByTestId('universal-marketplace-header').getByTestId('market-section-pg_hostels').click();
     await expect.poll(async () => page.evaluate(() => window.location.hash)).toBe('#pg');
     await waitForModule(page, '#pg', 'pg_hostels', 'Loading PGs…');
-    await page.getByRole('button', { name: 'Back to all sections' }).click();
+    await clickHomeBack(page);
     await expect.poll(async () => page.evaluate(() => window.location.hash)).not.toBe('#movies');
     await expect.poll(async () => page.evaluate(() => window.location.hash)).not.toBe('#pg');
     await expect(page.getByRole('heading', { name: /Movies & showtimes/i })).toHaveCount(0);
@@ -98,28 +103,62 @@ test.describe('marketplace module routing isolation', () => {
   });
 
   test('every module sub-hash stays on its parent and Back does not open Movies', async ({ page }) => {
-    const cases: Array<{ hash: string; section: string; loading?: string; hasBack: boolean }> = [
+    const cases: Array<{ hash: string; expectHash?: string; section: string; loading?: string; hasBack: boolean }> = [
       { hash: '#pg/style3', section: 'pg_hostels', loading: 'Loading PGs…', hasBack: true },
       { hash: '#classes/style3', section: 'classes', loading: 'Loading classes…', hasBack: true },
-      { hash: '#venues/agenda', section: 'venues', hasBack: false },
-      { hash: '#services/triangle', section: 'services', loading: 'Loading services…', hasBack: true },
+      { hash: '#venues/agenda', section: 'venues', hasBack: true },
+      { hash: '#services/triangle', expectHash: '#services', section: 'services', loading: 'Loading services…', hasBack: true },
       { hash: '#stays/airbnb', section: 'hotel_stay', loading: 'Loading stays…', hasBack: true },
       { hash: '#movies/style2', section: 'movies', hasBack: true },
     ];
     await bootApp(page);
     for (const item of cases) {
       await page.evaluate((hash) => { window.location.hash = hash; }, item.hash);
-      await expect.poll(async () => page.evaluate(() => window.location.hash)).toBe(item.hash);
+      await expect.poll(async () => page.evaluate(() => window.location.hash)).toBe(item.expectHash ?? item.hash);
       await waitForModule(page, item.hash, item.section, item.loading);
       await expect(page.evaluate(() => window.location.hash)).resolves.not.toContain('cinema');
       if (!item.hasBack) continue;
-      await page.getByRole('button', { name: 'Back to all sections' }).click();
+      await clickHomeBack(page);
       await expect.poll(async () => page.evaluate(() => window.location.hash)).not.toBe('#movies');
-      await expect.poll(async () => page.evaluate(() => window.location.hash)).not.toContain(item.hash.split('/')[1]);
+      const nested = (item.expectHash ?? item.hash).replace(/^#/, '').split('/')[1];
+      if (nested) {
+        await expect.poll(async () => page.evaluate(() => window.location.hash)).not.toContain(nested);
+      }
       if (item.section !== 'movies') {
         await expect(page.getByRole('heading', { name: /Movies & showtimes/i })).toHaveCount(0);
       }
     }
+  });
+
+  test('module pages replace Home and show a named Home back', async ({ page }) => {
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }] as const) {
+      await page.setViewportSize(viewport);
+      await bootApp(page);
+      for (const module of MODULES) {
+        await page.evaluate((hash) => { window.location.hash = hash; }, module.hash);
+        await waitForModule(page, module.hash, module.section, module.loading);
+        await expect(page.locator('section[aria-label$=" section"]')).toHaveCount(1);
+        await expect(page.getByTestId('universal-marketplace-header').getByRole('button', { name: 'Back to Home' })).toHaveCount(1);
+        await expect(visibleHomeBack(page).first()).toBeVisible();
+        await expect(visibleHomeBack(page).first()).toContainText('Home');
+        await expect(page.getByTestId('bos-global-bottom-nav')).toBeVisible();
+      }
+    }
+  });
+
+  test('venue row opens a detail URL and browser Back returns to Venues', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await bootApp(page);
+    await page.evaluate(() => { window.location.hash = '#venues'; });
+    await waitForModule(page, '#venues', 'venues');
+    const row = page.getByRole('button', { name: /View and book /i }).first();
+    test.skip(!await row.count(), 'No venue listings in this environment');
+    await row.click();
+    await expect.poll(async () => page.evaluate(() => window.location.hash)).toMatch(/^#venue-/);
+    await expect(page.locator('section[aria-label="venues section"]')).toBeVisible();
+    await page.goBack();
+    await expect.poll(async () => page.evaluate(() => window.location.hash)).toBe('#venues');
+    await waitForModule(page, '#venues', 'venues');
   });
 
   test('mobile module cards are 3 per row; desktop stays 6 per row', async ({ page }) => {

@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Clock, Film, Loader2, MapPin, Pencil, RotateCcw, Search, ShieldCheck, X } from 'lucide-react';
+import { Clock, Film, Loader2, MapPin, Pencil, RotateCcw, Search, ShieldCheck, X } from 'lucide-react';
 import { SectionStyleTabs } from './sectionStyle/SectionStyleTabs';
 import { saveStylePreference } from '../lib/sectionStyleSettings';
 import { StyleThreeList } from './sectionStyle/StyleThreeList';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { LastUpdated } from './ui/LastUpdated';
+import { clampDateToMin, localIsoDate } from '../lib/bookingDateLimits';
+import { ModuleHomeBackButton } from './ModuleHomeBackButton';
 
 interface ShowtimeScreen {
   id: string;
@@ -187,9 +189,7 @@ export function MoviesShowtimes({ selectedCity = 'All Cities', inline = false, o
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-3 py-2.5 sm:px-5">
           {onClose && (
-            <button type="button" onClick={onClose} aria-label="Back to all sections" className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200">
-              <ArrowLeft className="h-4 w-4" />
-            </button>
+            <ModuleHomeBackButton onClick={onClose} />
           )}
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white"><Film className="h-4 w-4" /></span>
           <div className="min-w-0 flex-1">
@@ -362,7 +362,7 @@ function EditShowtimeDialog({
   onSave: (values: { showtimes: string; movieTitle: string; showDate: string; city: string; area: string; pincode: string; isVisible: boolean }) => void;
 }) {
   const [showtimes, setShowtimes] = useState(screen.showtimes.join(', '));
-  const [showDate, setShowDate] = useState(screen.showDate || new Date().toISOString().slice(0, 10));
+  const [showDate, setShowDate] = useState(screen.showDate || localIsoDate());
   const [movieTitle, setMovieTitle] = useState(screen.movieTitle || '');
   const [city, setCity] = useState(screen.city || '');
   const [area, setArea] = useState(screen.area || '');
@@ -378,7 +378,7 @@ function EditShowtimeDialog({
         <p className="mt-0.5 text-[11px] text-slate-500">{screen.cinemaTitle} · {screen.screenName}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <label className="text-[10px] font-bold uppercase text-slate-500">Movie title (required)<input value={movieTitle} onChange={(event) => setMovieTitle(event.target.value)} required className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2 text-xs font-semibold" /></label>
-          <label className="text-[10px] font-bold uppercase text-slate-500">Show date (required)<input type="date" value={showDate} onChange={(event) => setShowDate(event.target.value)} required className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2 text-xs font-semibold" /></label>
+          <label className="text-[10px] font-bold uppercase text-slate-500">Show date (required)<input type="date" min={localIsoDate()} value={showDate} onChange={(event) => setShowDate(clampDateToMin(event.target.value, localIsoDate()))} required className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2 text-xs font-semibold" /></label>
           <label className="text-[10px] font-bold uppercase text-slate-500">City<input value={city} onChange={(event) => setCity(event.target.value)} className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2 text-xs font-semibold" /></label>
           <label className="text-[10px] font-bold uppercase text-slate-500">Area<input value={area} onChange={(event) => setArea(event.target.value)} className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2 text-xs font-semibold" /></label>
           <label className="text-[10px] font-bold uppercase text-slate-500">PIN code<input value={pincode} onChange={(event) => setPincode(event.target.value.replace(/\D/g, '').slice(0, 6))} className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2 text-xs font-semibold" /></label>

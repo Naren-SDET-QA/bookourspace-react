@@ -32,9 +32,7 @@ export function SimpleLoginPage({
         return;
       }
       window.localStorage.setItem('bos_session_token_v1', String(data.sessionToken));
-      if (!window.location.hash || window.location.hash.toLowerCase() === '#login') {
-        window.location.hash = '';
-      }
+      window.history.replaceState(window.history.state, '', window.location.pathname || '/');
       window.location.reload();
     } catch {
       setError('Sign-in failed. Check that the API server is running.');

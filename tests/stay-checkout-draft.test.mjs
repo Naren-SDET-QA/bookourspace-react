@@ -45,8 +45,9 @@ test('Stay 1 and Stay 2 checkout keep Continue with Google and Confirm Reservati
   assert.match(panel, /verifyStayRazorpayPayment/);
   assert.match(panel, /paymentMode === 'pay_after_service'/);
   assert.doesNotMatch(detail, /Sign in to book/);
-  assert.match(detail, /onReserve\(\)/);
+  assert.match(detail, /onReserve\(\{/);
   assert.match(page, /Continue with Google/);
   assert.match(stay1, /onSignIn=\{onSignIn\}/);
-  assert.match(app, /stayStyle === 'old' \? '#stays\/old' : '#stays'/);
+  assert.match(app, /landOnMarketplaceHub\(\)/);
+  assert.doesNotMatch(app, /stayStyle === 'old' \? '#stays\/old' : '#stays'/);
 });

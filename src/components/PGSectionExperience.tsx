@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import type { MarketplaceListing } from '../types/marketplace';
+import { ModuleHomeBackButton } from './ModuleHomeBackButton';
 import {
   filterPgListings,
   formatInr,
@@ -310,8 +311,8 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
     <div
       className={
         inline
-          ? 'w-full bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100'
-          : 'fixed inset-0 z-[71] flex flex-col overflow-y-auto bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100'
+          ? 'bos-marketplace-module w-full bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100'
+          : 'bos-marketplace-module fixed inset-0 z-[71] flex flex-col overflow-y-auto bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100'
       }
       role={inline ? undefined : 'dialog'}
       aria-modal={inline ? undefined : true}
@@ -325,16 +326,7 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
         }
       >
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
-          {!inline && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 dark:border-slate-700 dark:hover:bg-slate-800"
-            aria-label="Back to all sections"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-          )}
+          <ModuleHomeBackButton onClick={onClose} />
           <span className="text-base font-black tracking-tight">
             {inline ? (
               <span className="text-violet-700 dark:text-violet-400">PGs &amp; Hostels</span>

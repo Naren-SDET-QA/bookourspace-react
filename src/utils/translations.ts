@@ -23,6 +23,33 @@ export const allIndianLanguages: IndianLanguageOption[] = [
   { code: 'ur', label: 'اردو', englishName: 'Urdu' },
 ];
 
+export const APP_LANGUAGE_STORAGE_KEY = 'bos_language';
+
+export function isAppLanguage(value: string | undefined | null): value is AppLanguage {
+  return Boolean(value && allIndianLanguages.some((lang) => lang.code === value));
+}
+
+export function readStoredAppLanguage(fallback: AppLanguage = 'en'): AppLanguage {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const saved = window.localStorage.getItem(APP_LANGUAGE_STORAGE_KEY);
+    if (isAppLanguage(saved)) return saved;
+  } catch {
+    /* private mode */
+  }
+  return fallback;
+}
+
+export function persistAppLanguage(lang: AppLanguage): void {
+  if (!isAppLanguage(lang) || typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(APP_LANGUAGE_STORAGE_KEY, lang);
+    document.documentElement.lang = lang;
+  } catch {
+    /* private mode */
+  }
+}
+
 export interface TranslationDictionary {
   [key: string]: any;
   appName: string;
