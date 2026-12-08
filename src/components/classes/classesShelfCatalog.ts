@@ -1,26 +1,12 @@
 /**
  * Airbnb-style subcategory shelves for the four Classes sections.
- * Real listings are matched from published fields only. Empty shelves are
- * filled with clearly labelled SAMPLE cards — never fake providers or ratings.
+ * Real listings are matched from published fields only. Empty shelves stay empty.
  */
 import type { CourseListing } from '../../data/classesTimingsData';
 import type { ClassMainSectionId } from '../../data/classesTaxonomy';
 import { schoolClassMatch } from './academicFilters';
 
-export type ShelfSample = {
-  sample: true;
-  id: string;
-  title: string;
-  image: string;
-  location: string;
-  mode: string;
-};
-
-export type ShelfCardItem = CourseListing | ShelfSample;
-
-export function isShelfSample(item: ShelfCardItem): item is ShelfSample {
-  return 'sample' in item && item.sample === true;
-}
+export type ShelfCardItem = CourseListing;
 
 export type ClassesShelfDef = {
   id: string;
@@ -35,9 +21,6 @@ export type ClassesShelfDef = {
   words: string[];
   images: string[];
 };
-
-const photo = (id: string): string =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=86`;
 
 const IMG = {
   maths: 'photo-1509228468518-180dd4864904',
@@ -86,37 +69,15 @@ export function matchesShelf(course: CourseListing, shelf: ClassesShelfDef): boo
   return hasWord(course, shelf.words);
 }
 
-const SAMPLE_MIN = 6;
-
-function sampleCards(shelf: ClassesShelfDef): ShelfSample[] {
-  return Array.from({ length: SAMPLE_MIN }, (_, index) => ({
-    sample: true as const,
-    id: `sample-${shelf.id}-${index + 1}`,
-    title: `Sample ${shelf.title} class ${index + 1}`,
-    image: photo(shelf.images[index % shelf.images.length]),
-    location: 'Sample location',
-    mode: index % 2 === 0 ? 'Online sample' : 'Offline sample',
-  }));
-}
-
 /**
- * Real matches from `courses`. Sample cards appear only when the broader
- * `inventory` has no published listing for this shelf — never to pad a
- * filtered-empty result set.
+ * Real matches from `courses`. Sample filler cards are not shown.
  */
 export function fillShelf(
   courses: CourseListing[],
   shelf: ClassesShelfDef,
-  inventory: CourseListing[] = courses,
-): ShelfCardItem[] {
-  const matched = courses.filter((course) => matchesShelf(course, shelf));
-  const published = inventory.filter((course) => matchesShelf(course, shelf));
-  if (published.length > 0) {
-    if (matched.length === 0) return [];
-    if (matched.length >= SAMPLE_MIN) return matched;
-    return [...matched, ...sampleCards(shelf).slice(0, SAMPLE_MIN - matched.length)];
-  }
-  return sampleCards(shelf);
+  _inventory: CourseListing[] = courses,
+): CourseListing[] {
+  return courses.filter((course) => matchesShelf(course, shelf));
 }
 
 export const ACADEMIC_SHELVES: ClassesShelfDef[] = [

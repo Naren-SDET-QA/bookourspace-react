@@ -76,7 +76,10 @@ import { canAccessAdminConsole } from './lib/accessControl';
 import type { SuperAdminSectionId } from './components/AdminDashboard';
 import { applyLivePageOverrides } from './lib/livePageOverrides';
 import { applyRemoteSectionStyles, loadSectionStyles, saveStylePreference, SECTION_STYLES_EVENT, type SectionStyles } from './lib/sectionStyleSettings';
-import { hashForMarketSection, parentModuleHash, pinSectionRoute } from './lib/marketplaceRoute';
+import { canonicalizeServicesHash, hashForMarketSection, hashForPgListing, parentModuleHash, parseMarketHash, pgListingIdFromHash, pinSectionRoute } from './lib/marketplaceRoute';
+import { hashForServicesRoute, triangleCategoryFromMarketplaceId } from './lib/servicesRoute';
+import { parseClassesRoute } from './lib/classesRoute';
+import { isPgListing } from './lib/sectionExperiences';
 
 /**
  * A deep link such as #classes/style3 must survive the later published-config
@@ -96,19 +99,10 @@ function applyRouteStyleToSectionStyles(base: SectionStyles): SectionStyles {
     if (raw === 'style3' || raw === '3' || raw === 'stay3') return { ...base, stay: 'style3' };
     return base;
   }
-  if (section === 'services') {
-    if (raw === 'old' || raw === '1' || raw === 'services1') return { ...base, services: 'old' };
-    if (raw === 'triangle' || raw === '2' || raw === 'services2') return { ...base, services: 'triangle' };
-    if (raw === 'noddyy' || raw === '3' || raw === 'services3') return { ...base, services: 'noddyy' };
-    return base;
-  }
+  if (section === 'services') return { ...base, services: 'triangle' };
   if (section === 'classes') {
-    if (raw === 'cards' || raw === '1' || raw === 'style1') return { ...base, classes: 'cards' };
-    if (raw === 'timetable' || raw === '2' || raw === 'style2') return { ...base, classes: 'timetable' };
-    if (raw === 'style3' || raw === '3') return { ...base, classes: 'style3' };
-    if (raw === 'style4' || raw === '4' || raw === 'academic-education' || raw === 'competitive-exams' || raw === 'professional-career' || raw === 'personal-hobbies' || !raw) {
-      return { ...base, classes: 'style4' };
-    }
+    const classesRoute = parseClassesRoute(window.location.hash);
+    if (classesRoute?.style) return { ...base, classes: classesRoute.style };
     return base;
   }
   if (!style) return base;
@@ -170,7 +164,8 @@ import { popularAreasList, distanceRadiuses } from './data/filterOptions';
 // Route- and modal-specific surfaces stay out of the initial customer bundle.
 const CraftoTopServicesBar = lazy(() => import('./components/CraftoTopServicesBar').then((module) => ({ default: module.CraftoTopServicesBar })));
 import { LocationSelector, loadPersistedLocation, persistLocation, type SelectedLocation } from './components/LocationSelector';
-import { filterListingsByLocation, matchesSelectedLocation } from './lib/locationCityFilter';
+import { beginBrowserPositionFromUserGesture } from './lib/browserGeolocation';
+import { filterListingsByLocation, isOpenLocationFilter, matchesSelectedLocation } from './lib/locationCityFilter';
 import { isPopularCategoriesVisible } from './lib/homeVisibilitySettings';
 import { applyRemoteMarketplaceVisibility } from './lib/marketplaceVisibility';
 import { firstUsableListingImage, isUsableListingImageSource } from './lib/media/signedStorageUrl';
@@ -188,8 +183,6 @@ const ServicesDiscoverySection = lazy(() => import('./components/ServicesDiscove
 const FormerLocalServicesSection = lazy(() => import('./components/FormerLocalServicesSection').then((module) => ({ default: module.FormerLocalServicesSection })));
 const HotelsStayExperience = lazy(() => import('./components/HotelsStayExperience').then((module) => ({ default: module.HotelsStayExperience })));
 const PGSectionExperience = lazy(() => import('./components/PGSectionExperience').then((module) => ({ default: module.PGSectionExperience })));
-import { DemoBookableCard } from './components/demoBooking/DemoBookableCard';
-import type { DemoSectionKey } from './components/demoBooking/demoBookableData';
 const PgMyBookingsPanel = lazy(() => import('./components/PgBookingPanel').then((module) => ({ default: module.PgMyBookingsPanel })));
 import { resolvePublishedPresentation } from './modules/moduleConfigStore';
 import type { ModuleConfigResolution } from './modules/registry';
@@ -228,6 +221,7 @@ import {
   getListingTitle,
   getPriceUnitDisplayName
 } from './utils/translations';
+import { includesServiceToken, looksLikeServiceVoiceQuery } from './lib/speechRecognition';
 import {
   getUILabels,
   localizeAreaName
@@ -357,6 +351,16 @@ function prepareListingMedia(items: MarketplaceListing[]): MarketplaceListing[] 
   });
 }
 
+function marketSectionFromLocationHash(): MarketSectionType | null {
+  if (typeof window === 'undefined') return null;
+  const raw = window.location.hash;
+  const parsed = parseMarketHash(raw);
+  if (parsed.section) return parsed.section;
+  if (raw.replace(/^#/, '').toLowerCase().startsWith('venue-')) return 'venues';
+  if (/^#listing[-/]/i.test(raw)) return null;
+  return null;
+}
+
 function MarketplaceAppContent() {
   const {
     listings,
@@ -402,22 +406,31 @@ function MarketplaceAppContent() {
   const [activeView, setActiveView] = useState<'marketplace' | 'provider_portal' | 'admin_console'>('marketplace');
 
   // Active Market Section: 'pg_hostels' | 'classes' | 'venues' | 'services' | 'hotel_stay' | 'movies'
-  const [activeMarketSection, setActiveMarketSection] = useState<MarketSectionType>('pg_hostels');
+  const [activeMarketSection, setActiveMarketSection] = useState<MarketSectionType>(() => marketSectionFromLocationHash() ?? 'pg_hostels');
   const [isServicesDiscoveryOpen, setIsServicesDiscoveryOpen] = useState(false);
   const [isFormerLocalServicesOpen, setIsFormerLocalServicesOpen] = useState(false);
   const [formerLocalInitialCategory, setFormerLocalInitialCategory] = useState<string | undefined>(undefined);
-  const [isHotelsStayExperienceOpen, setIsHotelsStayExperienceOpen] = useState(false);
-  const [isPGSectionOpen, setIsPGSectionOpen] = useState(false);
-  const [isHomeServicesOpen, setIsHomeServicesOpen] = useState(false);
-  const [isClassesTimingsOpen, setIsClassesTimingsOpen] = useState(false);
-  // These screens are mutually exclusive. Keeping the four legacy booleans
-  // in sync through one setter prevents a stale section from winning the
-  // render precedence after a hash navigation or a page reload.
+  const initialOpenSection = marketSectionFromLocationHash();
+  const [isHotelsStayExperienceOpen, setIsHotelsStayExperienceOpen] = useState(initialOpenSection === 'hotel_stay');
+  const [isPGSectionOpen, setIsPGSectionOpen] = useState(initialOpenSection === 'pg_hostels');
+  const [pgOpenListingId, setPgOpenListingId] = useState<string | null>(() =>
+    typeof window === 'undefined' ? null : pgListingIdFromHash(window.location.hash),
+  );
+  const [pgOpenOwnerTab, setPgOpenOwnerTab] = useState(false);
+  const [isHomeServicesOpen, setIsHomeServicesOpen] = useState(initialOpenSection === 'services');
+  const [isClassesTimingsOpen, setIsClassesTimingsOpen] = useState(initialOpenSection === 'classes');
+  const [isVenuesSectionOpen, setIsVenuesSectionOpen] = useState(initialOpenSection === 'venues');
+  const [isMoviesSectionOpen, setIsMoviesSectionOpen] = useState(initialOpenSection === 'movies');
+  // These screens are mutually exclusive. Keeping the six booleans in sync
+  // through one setter prevents a stale section from winning after a hash
+  // navigation or a page reload.
   const setOpenSection = (section: MarketSectionType | null) => {
     setIsPGSectionOpen(section === 'pg_hostels');
     setIsClassesTimingsOpen(section === 'classes');
     setIsHomeServicesOpen(section === 'services');
     setIsHotelsStayExperienceOpen(section === 'hotel_stay');
+    setIsVenuesSectionOpen(section === 'venues');
+    setIsMoviesSectionOpen(section === 'movies');
   };
   // Published admin presentation (labels/headlines) applied to the section screens.
   const [modulePresentation, setModulePresentation] = useState<Record<string, ModuleConfigResolution>>({});
@@ -433,12 +446,29 @@ function MarketplaceAppContent() {
     pinSectionRoute('', 'replace');
   };
 
-  const activateMarketSection = (section: MarketSectionType) => {
+  const activateMarketSection = (section: MarketSectionType, hashBody?: string) => {
     setIsBentoLandingActive(false);
     setActiveMarketSection(section);
     setIsServicesDiscoveryOpen(false);
-    setOpenSection(section === 'venues' || section === 'movies' ? null : section);
-    pinSectionRoute(hashForMarketSection(section), 'push');
+    setIsRailStreamExplorerOpen(false);
+    setSelectedDetailListing(null);
+    setOpenSection(section);
+    pinSectionRoute(hashBody || hashForMarketSection(section), 'push');
+    window.scrollTo(0, 0);
+  };
+
+  const openDedicatedCategoryPage = (section: MarketSectionType, catId = 'all') => {
+    setSelectedCategory(catId || 'all');
+    setSelectedSubcategory('all');
+    setIsBentoLandingActive(false);
+    let hashBody = hashForMarketSection(section);
+    if (section === 'services') {
+      const triangle = triangleCategoryFromMarketplaceId(catId);
+      if (triangle) {
+        hashBody = hashForServicesRoute({ page: 'categories', category: triangle, itemSlug: null, providerId: null });
+      }
+    }
+    activateMarketSection(section, hashBody);
   };
 
   // View Mode: 'grid' vs 'map' (Toggle between Flipkart Product Grid and Live Map Hero)
@@ -473,13 +503,10 @@ function MarketplaceAppContent() {
 
   // Premium location selector (state → district → city) shared by all modules
   const [isLocationSelectorOpen, setIsLocationSelectorOpen] = useState<boolean>(false);
+  const [locationSelectorAutoDetect, setLocationSelectorAutoDetect] = useState(false);
   const [selectedLocationLabel, setSelectedLocationLabel] = useState<string>('');
   const [selectedPincode, setSelectedPincode] = useState<string | null>(null);
-  const sharedSelectedCity = (() => {
-    const selected = selectedCity.trim();
-    if (!['all', 'all cities', 'all locations'].includes(selected.toLowerCase())) return selected;
-    return selectedLocationLabel.split(',')[0]?.trim() || selected;
-  })();
+  const sharedSelectedCity = isOpenLocationFilter(selectedCity) ? 'All Cities' : selectedCity.trim();
 
   useEffect(() => {
     const saved = loadPersistedLocation();
@@ -570,19 +597,20 @@ function MarketplaceAppContent() {
       if (hash === 'pg' || hash.startsWith('pg/')) {
         setActiveMarketSection('pg_hostels');
         setOpenSection('pg_hostels');
+        setSelectedDetailListing(null);
+        setPgOpenListingId(pgListingIdFromHash(hash));
+        if (!pgListingIdFromHash(hash)) setPgOpenOwnerTab(false);
       } else if (hash === 'services' || hash.startsWith('services/')) {
         setActiveMarketSection('services');
         setOpenSection('services');
-        const servicesRouteStyle = rawStyle === 'old' || rawStyle === '1' || rawStyle === 'services1' ? 'old'
-          : rawStyle === 'triangle' || rawStyle === '2' || rawStyle === 'services2' ? 'triangle'
-            : rawStyle === 'noddyy' || rawStyle === '3' || rawStyle === 'services3' ? 'noddyy'
-              : null;
-        if (servicesRouteStyle) {
-          setSectionStylesState((previous) => ({ ...previous, services: servicesRouteStyle }));
-        }
+        setSelectedDetailListing(null);
+        setSectionStylesState((previous) => ({ ...previous, services: 'triangle' }));
+        const canonical = canonicalizeServicesHash(hash);
+        if (canonical !== hash) pinSectionRoute(canonical, 'replace');
       } else if (hash === 'stays' || hash === 'hotels' || hash.startsWith('stays/') || hash.startsWith('hotels/')) {
         setActiveMarketSection('hotel_stay');
         setOpenSection('hotel_stay');
+        setSelectedDetailListing(null);
         const stayRouteStyle = rawStyle === 'old' || rawStyle === '1' || rawStyle === 'stay1' ? 'old'
           : rawStyle === 'airbnb' || rawStyle === '2' || rawStyle === 'stay2' ? 'airbnb'
             : rawStyle === 'style3' || rawStyle === '3' || rawStyle === 'stay3' ? 'style3'
@@ -591,28 +619,27 @@ function MarketplaceAppContent() {
           setSectionStylesState((previous) => ({ ...previous, stay: stayRouteStyle }));
         }
       } else if (hash === 'classes' || hash.startsWith('classes/')) {
-        const classesRouteStyle = rawStyle === 'cards' || rawStyle === '1' || rawStyle === 'style1' ? 'cards'
-          : rawStyle === 'timetable' || rawStyle === '2' || rawStyle === 'style2' ? 'timetable'
-            : rawStyle === 'style3' || rawStyle === '3' ? 'style3'
-              : rawStyle === 'style4' || rawStyle === '4' || rawStyle === 'academic-education' || rawStyle === 'competitive-exams' || rawStyle === 'professional-career' || rawStyle === 'personal-hobbies' || !rawStyle ? 'style4'
-                : null;
-        if (classesRouteStyle) {
-          setSectionStylesState((previous) => ({ ...previous, classes: classesRouteStyle }));
+        const classesRoute = parseClassesRoute(hash);
+        if (classesRoute?.style) {
+          setSectionStylesState((previous) => ({ ...previous, classes: classesRoute.style! }));
         }
         setActiveMarketSection('classes');
         setOpenSection('classes');
+        setSelectedDetailListing(null);
       } else if (hash === 'venues' || hash === 'halls' || hash.startsWith('venues/') || hash.startsWith('halls/')) {
         if (routeStyleNumber) {
           setSectionStylesState((previous) => ({ ...previous, venues: 'agenda' }));
         }
         setActiveMarketSection('venues');
-        setOpenSection(null);
+        setOpenSection('venues');
+        setSelectedDetailListing(null);
       } else if (hash === 'movies' || hash === 'cinema' || hash.startsWith('movies/') || hash.startsWith('cinema/')) {
         if (routeStyleNumber) {
           setSectionStylesState((previous) => ({ ...previous, movies: routeStyleNumber === 1 ? 'experience' : routeStyleNumber === 2 ? 'classic' : 'style3' }));
         }
         setActiveMarketSection('movies');
-        setOpenSection(null);
+        setOpenSection('movies');
+        setSelectedDetailListing(null);
       } else if (hash === 'provider' || hash.startsWith('provider/')) {
         // A URL hash is unauthenticated input and must never grant a role.
         // Signed-out visitors keep the hash so it applies once the session
@@ -628,7 +655,10 @@ function MarketplaceAppContent() {
         setOpenSection(null);
       } else if (!hash) {
         setOpenSection(null);
+        setSelectedDetailListing(null);
         setActiveMarketSection((prev) => (prev === 'movies' ? 'pg_hostels' : prev));
+      } else if (hash.startsWith('listing-') || hash.startsWith('listing/')) {
+        return;
       } else if (hash === 'admin' || hash.startsWith('admin/')) {
         // A URL hash is unauthenticated input and must never grant a role.
         // Keep the hash while the persisted session is still hydrating or
@@ -661,11 +691,9 @@ function MarketplaceAppContent() {
       const id = hash.slice('venue-'.length);
       const venue = listings.find((l) => l.id === id);
       if (venue) {
-        setIsPGSectionOpen(false);
-        setIsHomeServicesOpen(false);
-        setIsClassesTimingsOpen(false);
-        setIsHotelsStayExperienceOpen(false);
+        setIsBentoLandingActive(false);
         setActiveMarketSection('venues');
+        setOpenSection('venues');
         setSelectedDetailListing(venue);
       }
     };
@@ -684,7 +712,21 @@ function MarketplaceAppContent() {
       if (!id) return;
       const target = listings.find((listing: any) => listing.id === id);
       if (!target) return;
-      setActiveMarketSection(resolveSectionForCategory(target.categoryId));
+      if (isPgListing(target)) {
+        setSelectedDetailListing(null);
+        setBookingListing(null);
+        setPgOpenListingId(target.id);
+        setPgOpenOwnerTab(false);
+        setIsBentoLandingActive(false);
+        setActiveMarketSection('pg_hostels');
+        setOpenSection('pg_hostels');
+        pinSectionRoute(hashForPgListing(target.id), 'replace');
+        return;
+      }
+      const section = resolveSectionForCategory(target.categoryId);
+      setIsBentoLandingActive(false);
+      setActiveMarketSection(section);
+      setOpenSection(section);
       setSelectedDetailListing(target);
     };
     applyListingHash();
@@ -1068,6 +1110,8 @@ function MarketplaceAppContent() {
 
   // Voice Search Modal State
   const [isVoiceSearchOpen, setIsVoiceSearchOpen] = useState(false);
+  const [servicesVoiceQuery, setServicesVoiceQuery] = useState('');
+  const [servicesVoiceNonce, setServicesVoiceNonce] = useState(0);
 
   // Compact Filter Dropdown State (Small Icon toggle)
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
@@ -1226,10 +1270,8 @@ function MarketplaceAppContent() {
 
   const showVoiceRegistrationModule = useLazyAfterOpen(isVoiceRegisterOpen);
   const showPostListingModule = useLazyAfterOpen(isPostWizardOpen);
-  const showListingDetailModule = useLazyAfterOpen(Boolean(selectedDetailListing) && !selectedDetailListing?.categoryId.startsWith('venue-'));
-  const showVenueDetailModule = useLazyAfterOpen(Boolean(selectedDetailListing?.categoryId.startsWith('venue-')));
   const showRunningBatchesModule = useLazyAfterOpen(Boolean(runningBatchesListing));
-  const showBookingEnquiryModule = useLazyAfterOpen(Boolean(bookingListing && !bookingListing.categoryId.startsWith('venue-')));
+  const showBookingEnquiryModule = useLazyAfterOpen(Boolean(bookingListing && !bookingListing.categoryId.startsWith('venue-') && !isPgListing(bookingListing)));
   const showVenueBookingModule = useLazyAfterOpen(Boolean(bookingListing?.categoryId.startsWith('venue-')));
   const showReviewModule = useLazyAfterOpen(Boolean(reviewListing));
   const showChatModule = useLazyAfterOpen(Boolean(chatListing));
@@ -1257,10 +1299,35 @@ function MarketplaceAppContent() {
     setTimeout(() => setToastMessage(null), 4000);
   };
 
+  const openLocationSelector = (options?: { autoDetectGps?: boolean }) => {
+    if (options?.autoDetectGps) beginBrowserPositionFromUserGesture();
+    setLocationSelectorAutoDetect(Boolean(options?.autoDetectGps));
+    setIsLocationSelectorOpen(true);
+  };
+
   const handleSelectLocation = (loc: SelectedLocation) => {
-    setSelectedLocationLabel(loc.label ?? loc.city);
+    if (loc.source === 'geocode' && loc.lat != null && loc.lng != null && (isOpenLocationFilter(loc.city) || loc.city === 'Current location')) {
+      setSelectedLocationLabel(loc.label || 'Current GPS location');
+      setSelectedCity('All Cities');
+      setSelectedArea('all');
+      setSelectedPincode(null);
+      persistLocation(loc);
+      showToast(currentLang === 'te' ? 'GPS లొకేషన్ సెట్ అయింది' : `GPS set to ${loc.label || 'current location'}`);
+      return;
+    }
+    if (isOpenLocationFilter(loc.city) || loc.kind === 'all') {
+      setSelectedLocationLabel('All Cities');
+      setSelectedCity('All Cities');
+      setSelectedArea('all');
+      setSelectedPincode(null);
+      persistLocation(null);
+      showToast(currentLang === 'te' ? 'లొకేషన్: అన్ని నగరాలు' : 'Location reset — listings available in All Cities');
+      return;
+    }
+    const area = loc.area && loc.area !== loc.city && loc.area !== 'all' ? loc.area : '';
+    setSelectedLocationLabel(area ? `${loc.city} · ${area}` : (loc.label ?? loc.city));
     setSelectedCity(loc.city);
-    setSelectedArea(loc.area && loc.area !== loc.city ? loc.area : 'all');
+    setSelectedArea(area || 'all');
     setSelectedPincode(loc.pincode || null);
     // Google Places content is transient under its usage terms; keep external
     // selections in memory for this session only, never in browser storage.
@@ -1297,8 +1364,7 @@ function MarketplaceAppContent() {
     }
   };
 
-  const handleSelectListing = (listing: MarketplaceListing) => {
-    setSelectedDetailListing(listing);
+  const rememberViewedListing = (listing: MarketplaceListing) => {
     setRecentlyViewedIds((prev) => {
       const updated = [listing.id, ...prev.filter(id => id !== listing.id)].slice(0, 10);
       try {
@@ -1306,6 +1372,53 @@ function MarketplaceAppContent() {
       } catch {}
       return updated;
     });
+  };
+
+  const openPgListingInApp = (listing: MarketplaceListing, startTab: 'about' | 'owner' = 'about') => {
+    setSelectedDetailListing(null);
+    setBookingListing(null);
+    setChatListing(null);
+    setPgOpenListingId(listing.id);
+    setPgOpenOwnerTab(startTab === 'owner');
+    setIsBentoLandingActive(false);
+    setActiveMarketSection('pg_hostels');
+    setOpenSection('pg_hostels');
+    pinSectionRoute(hashForPgListing(listing.id), 'push');
+    rememberViewedListing(listing);
+  };
+
+  const handleSelectListing = (listing: MarketplaceListing) => {
+    if (isPgListing(listing)) {
+      openPgListingInApp(listing, 'about');
+      return;
+    }
+    const section = resolveSectionForCategory(listing.categoryId);
+    setIsBentoLandingActive(false);
+    setActiveMarketSection(section);
+    setOpenSection(section);
+    setSelectedDetailListing(listing);
+    rememberViewedListing(listing);
+    if (listing.categoryId.startsWith('venue-')) {
+      pinSectionRoute(`venue-${listing.id}`, 'push');
+      return;
+    }
+    pinSectionRoute(`listing-${encodeURIComponent(listing.id)}`, 'push');
+  };
+
+  const handleBookListing = (listing: MarketplaceListing) => {
+    if (isPgListing(listing)) {
+      openPgListingInApp(listing, 'about');
+      return;
+    }
+    setBookingListing(listing);
+  };
+
+  const handleEnquireListing = (listing: MarketplaceListing) => {
+    if (isPgListing(listing)) {
+      openPgListingInApp(listing, 'owner');
+      return;
+    }
+    setChatListing(listing);
   };
 
   const handleClearRecentlyViewed = () => {
@@ -1528,7 +1641,7 @@ function MarketplaceAppContent() {
       }
 
       // City / PIN filter from the shared India location picker
-      if (!matchesSelectedLocation(item.location, { city: sharedSelectedCity, pincode: selectedPincode })) {
+      if (!matchesSelectedLocation(item.location, { city: sharedSelectedCity, area: selectedArea, pincode: selectedPincode })) {
         return false;
       }
 
@@ -1720,8 +1833,8 @@ function MarketplaceAppContent() {
   // Share the selected header city with experiences that maintain their own
   // category-level filtering and data loading.
   const locationFilteredListings = useMemo(
-    () => filterListingsByLocation(prepareListingMedia(listings), { city: sharedSelectedCity, pincode: selectedPincode }),
-    [listings, sharedSelectedCity, selectedPincode],
+    () => filterListingsByLocation(prepareListingMedia(listings), { city: sharedSelectedCity, area: selectedArea, pincode: selectedPincode }),
+    [listings, sharedSelectedCity, selectedArea, selectedPincode],
   );
 
   // Reset all filters including subcategory, distance radius, price, rating, area, date range, PG, and class-specific filters
@@ -1747,20 +1860,32 @@ function MarketplaceAppContent() {
 
   // Voice Search Handler (Supports PGs, Classes & Venues in Telugu, Hindi & English)
   const handleVoiceSearchResult = (queryText: string) => {
-    setSearchQuery(queryText);
     playAlertChime('confirm');
+    const trimmed = queryText.trim();
+    const lower = trimmed.toLowerCase();
 
-    const lower = queryText.toLowerCase().trim();
-    for (const [subcatKey, trans] of Object.entries(subcategoryTranslations)) {
-      if (
-        lower.includes(subcatKey.toLowerCase()) ||
-        lower.includes(trans.te.toLowerCase()) ||
-        lower.includes(trans.hi.toLowerCase())
-      ) {
-        setSelectedSubcategory(subcatKey);
-        showToast(currentLang === 'te' ? `🎙️ "${queryText}" -> ${trans.te}` : `🎙️ "${queryText}"`);
-        return;
+    const applyServicesSearch = (text: string) => {
+      setSearchQuery(text);
+      setServicesVoiceQuery(text);
+      setServicesVoiceNonce((n) => n + 1);
+      activateMarketSection('services');
+      showToast(currentLang === 'te' ? `🎙️ "${text}"` : `🎙️ ${t.voiceSearchingFor} "${text}"`);
+    };
+
+    const inServices = isHomeServicesOpen || activeMarketSection === 'services';
+    if (inServices || looksLikeServiceVoiceQuery(trimmed, subcategoryTranslations)) {
+      for (const [subcatKey, trans] of Object.entries(subcategoryTranslations)) {
+        if (
+          includesServiceToken(lower, subcatKey) ||
+          includesServiceToken(lower, trans.te) ||
+          includesServiceToken(lower, trans.hi)
+        ) {
+          setSelectedSubcategory(subcatKey);
+          break;
+        }
       }
+      applyServicesSearch(trimmed);
+      return;
     }
 
     // Check PGs & Hostels categories
@@ -1770,6 +1895,7 @@ function MarketplaceAppContent() {
         lower.includes(pgCat.nameTe.toLowerCase()) ||
         lower.includes(pgCat.nameHi.toLowerCase())
       ) {
+        setSearchQuery(trimmed);
         setSelectedCategory(pgCat.id);
         setSelectedSubcategory('all');
         activateMarketSection('pg_hostels');
@@ -1782,6 +1908,7 @@ function MarketplaceAppContent() {
           lower.includes(sub.te.toLowerCase()) ||
           lower.includes(sub.hi.toLowerCase())
         ) {
+          setSearchQuery(trimmed);
           setSelectedCategory(pgCat.id);
           setSelectedSubcategory(sub.en);
           activateMarketSection('pg_hostels');
@@ -1798,6 +1925,7 @@ function MarketplaceAppContent() {
         lower.includes(cCat.nameTe.toLowerCase()) ||
         lower.includes(cCat.nameHi.toLowerCase())
       ) {
+        setSearchQuery(trimmed);
         setSelectedCategory(cCat.id);
         setSelectedSubcategory('all');
         activateMarketSection('classes');
@@ -1810,6 +1938,7 @@ function MarketplaceAppContent() {
           lower.includes(sub.te.toLowerCase()) ||
           lower.includes(sub.hi.toLowerCase())
         ) {
+          setSearchQuery(trimmed);
           setSelectedCategory(cCat.id);
           setSelectedSubcategory(sub.en);
           activateMarketSection('classes');
@@ -1826,6 +1955,7 @@ function MarketplaceAppContent() {
         lower.includes(vCat.nameTe.toLowerCase()) ||
         lower.includes(vCat.nameHi.toLowerCase())
       ) {
+        setSearchQuery(trimmed);
         setSelectedCategory(vCat.id);
         setSelectedSubcategory('all');
         activateMarketSection('venues');
@@ -1838,6 +1968,7 @@ function MarketplaceAppContent() {
           lower.includes(sub.te.toLowerCase()) ||
           lower.includes(sub.hi.toLowerCase())
         ) {
+          setSearchQuery(trimmed);
           setSelectedCategory(vCat.id);
           setSelectedSubcategory(sub.en);
           activateMarketSection('venues');
@@ -1847,7 +1978,7 @@ function MarketplaceAppContent() {
       }
     }
 
-    showToast(`🎙️ ${t.voiceSearchingFor} "${queryText}"`);
+    applyServicesSearch(trimmed);
   };
 
   // Voice Registration Handler
@@ -1947,10 +2078,9 @@ function MarketplaceAppContent() {
     ? hotelStayCategories
     : moviesCategories;
 
-  // Section screens render in the page flow (below the common header) instead of
-  // taking over the whole viewport, so the header stays put while content changes.
-  // Other top-level views (provider portal, admin console) keep their own content.
-  const activeSectionExperience: 'pg_hostels' | 'classes' | 'services' | 'hotel_stay' | 'movies' | null =
+  // Each marketplace module is a dedicated routed page under the global header
+  // and bottom nav. Hub listings are hidden while a module page is open.
+  const activeSectionExperience: MarketSectionType | null =
     activeView !== 'marketplace'
       ? null
       : isPGSectionOpen
@@ -1961,29 +2091,41 @@ function MarketplaceAppContent() {
       ? 'services'
       : isHotelsStayExperienceOpen
       ? 'hotel_stay'
-      : activeMarketSection === 'movies'
+      : isVenuesSectionOpen
+      ? 'venues'
+      : isMoviesSectionOpen
       ? 'movies'
       : null;
 
-  // Exactly one curated, bookable demo card per module (demo mode only).
-  const demoCardSection: DemoSectionKey | null =
-    activeSectionExperience === 'pg_hostels' ? 'pg'
-    : activeSectionExperience === 'classes' ? 'classes'
-    : activeSectionExperience === 'services' ? 'services'
-    : activeSectionExperience === 'hotel_stay' ? 'stay'
-    : activeSectionExperience === 'movies' ? 'movies'
-    : null;
+  const listingDetailOpen = Boolean(
+    selectedDetailListing &&
+    !isPgListing(selectedDetailListing)
+  );
+  const dedicatedPageOpen = Boolean(activeSectionExperience || listingDetailOpen);
 
-  // Leave any open section screen and return to the landing content.
+  // Leave any open module page and return to the landing hub.
   const closeSectionScreens = () => {
-    setIsPGSectionOpen(false);
-    setIsHomeServicesOpen(false);
-    setIsClassesTimingsOpen(false);
-    setIsHotelsStayExperienceOpen(false);
-    // The Movies screen is driven by activeMarketSection, so leaving any
-    // section screen must also return the active section to the home default.
+    setOpenSection(null);
+    setPgOpenListingId(null);
+    setPgOpenOwnerTab(false);
+    setSelectedDetailListing(null);
+    // Empty hash must not keep Movies as the hub default.
     setActiveMarketSection((prev) => (prev === 'movies' ? 'pg_hostels' : prev));
     clearSectionHash();
+  };
+
+  const goToMarketplaceHub = () => {
+    closeSectionScreens();
+    if (homeScreenStyle === 'bento_landing_hub') setIsBentoLandingActive(true);
+    window.scrollTo(0, 0);
+  };
+
+  const goBackFromModuleChrome = () => {
+    if (chatListing) {
+      setChatListing(null);
+      return;
+    }
+    goToMarketplaceHub();
   };
 
   const isBentoHomeScreen =
@@ -2010,16 +2152,23 @@ function MarketplaceAppContent() {
     <header data-testid="universal-marketplace-header" className="sticky top-0 z-40 w-full border-b border-indigo-100 bg-white/95 px-3 py-2 shadow-xs backdrop-blur dark:border-indigo-950 dark:bg-slate-950/95">
       <div className="mx-auto flex max-w-7xl flex-col gap-2">
         <div className="flex min-w-0 items-center gap-2">
+          {dedicatedPageOpen && (
+            <button type="button" onClick={goBackFromModuleChrome} aria-label="Back to all sections" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-indigo-200 text-indigo-700">
+              ←
+            </button>
+          )}
           <button type="button" onClick={() => setIsLocationSelectorOpen(true)} className="min-h-10 max-w-[42%] truncate rounded-lg border border-slate-200 px-2.5 text-xs font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200" aria-label="Select city or locality">
             {selectedLocationLabel || 'All Cities'}
           </button>
           <input type="search" value={searchQuery} onFocus={() => setHomeSearchFocused(true)} onBlur={() => setHomeSearchFocused(false)} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search PGs, classes, halls, services, stay, movies..." aria-label="Search PGs, classes, halls, services, stay, movies..." className="min-h-10 min-w-0 flex-1 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-900 outline-hidden focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
         </div>
+        {!dedicatedPageOpen && (
         <SpotlightModuleTabs
           activeMarketSection={activeMarketSection}
           compact
           onSelectMarketSection={selectMarketSection}
         />
+        )}
       </div>
     </header>
   );
@@ -2058,10 +2207,11 @@ function MarketplaceAppContent() {
             }}
             selectedCategory={selectedCategory}
             onSelectCategory={(catId) => {
-              setSelectedCategory(catId);
-              setSelectedSubcategory('all');
-              if (isTemplateEnabled('category_rail_stream_explorer')) {
-                setIsRailStreamExplorerOpen(true);
+              if (catId !== 'all') {
+                openDedicatedCategoryPage(activeMarketSection, catId);
+              } else {
+                setSelectedCategory('all');
+                setSelectedSubcategory('all');
               }
               if (catId !== 'all') {
                 const pgCat = pg29Categories.find(c => c.id === catId);
@@ -2173,7 +2323,7 @@ function MarketplaceAppContent() {
             }}
             popularAreas={popularAreasList}
             selectedLocationLabel={selectedLocationLabel}
-            onOpenLocationSelector={() => setIsLocationSelectorOpen(true)}
+            onOpenLocationSelector={openLocationSelector}
             unreadNotificationsCount={unreadNotificationsCount}
             onOpenNotifications={() => setShowNotificationsDropdown(true)}
             darkMode={darkMode}
@@ -2203,15 +2353,7 @@ function MarketplaceAppContent() {
                   : 'Showing All Listings'
               );
             }}
-            onBackToHomeHub={
-              homeScreenStyle === 'bento_landing_hub' && !isBentoHomeScreen
-                ? () => {
-                    closeSectionScreens();
-                    setIsBentoLandingActive(true);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }
-                : undefined
-            }
+            onBackToHomeHub={dedicatedPageOpen ? goBackFromModuleChrome : undefined}
             homeScreenStyle={homeScreenStyle}
             onChangeHomeScreenStyle={(nextStyle) => {
               const saved = saveHomeScreenLayoutStyle(nextStyle);
@@ -2226,6 +2368,8 @@ function MarketplaceAppContent() {
             onOpenServicesDiscovery={() => {
               selectMarketSection('services');
             }}
+            hideCategoryRibbon={dedicatedPageOpen}
+            compactChrome={dedicatedPageOpen}
           />
           </Suspense>
   ) : quickHomeHeader;
@@ -2238,7 +2382,13 @@ function MarketplaceAppContent() {
       className={`bos-app-shell ${
         isBentoHomeScreen
           ? 'bos-app-shell-bento min-h-screen overflow-visible pb-20'
-          : 'min-h-screen pb-20'
+          : activeSectionExperience === 'services'
+            ? 'bos-app-shell-services'
+            : activeSectionExperience === 'classes'
+              ? 'bos-app-shell-classes'
+            : dedicatedPageOpen
+              ? 'bos-app-shell-module'
+            : 'min-h-screen pb-20'
       } w-full max-w-full bg-[#F5F4FB] dark:bg-[#0A0C20] text-slate-900 dark:text-slate-100 transition-colors duration-200 flex flex-col box-border`}
       style={{ paddingBottom: 'calc(5rem + env(safe-area-inset-bottom))' }}
     >
@@ -2289,7 +2439,7 @@ function MarketplaceAppContent() {
         </Suspense>
       )}
 
-      {DEMO_DATA_ENABLED && (
+      {DEMO_DATA_ENABLED && !dedicatedPageOpen && (
         <div
           role="status"
           className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-xs font-semibold text-amber-950"
@@ -2359,7 +2509,51 @@ function MarketplaceAppContent() {
       )}
 
       {/* SUPER-APP BENTO HOME & LANDING HUB (WHEN ENABLED BY ADMIN & USER IS ON HOME LANDING VIEW) */}
-      {isBentoHomeScreen ? (
+      {listingDetailOpen ? (
+        <>
+        {sharedMarketplaceHeader}
+        <SectionErrorBoundary sectionKey="listing">
+          <section
+            className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto animate-in fade-in duration-150"
+            aria-label="listing detail"
+          >
+            <Suspense fallback={<SectionScreenFallback label="Loading listing…" />}>
+              {selectedDetailListing?.categoryId.startsWith('venue-') ? (
+                <VenueDetailModal
+                  inline
+                  listing={selectedDetailListing}
+                  onClose={closeListingOrVenueDetail}
+                  onChat={() => {
+                    setChatListing(selectedDetailListing);
+                  }}
+                  onRequestAvailability={() => {
+                    const current = selectedDetailListing;
+                    closeListingOrVenueDetail();
+                    setBookingListing(current);
+                  }}
+                />
+              ) : (
+                <ListingDetailModal
+                  inline
+                  listing={selectedDetailListing}
+                  currentLang={currentLang}
+                  onClose={closeListingOrVenueDetail}
+                  onBookNow={(l) => {
+                    closeListingOrVenueDetail();
+                    handleBookListing(l);
+                  }}
+                  onEnquire={(l) => {
+                    handleEnquireListing(l);
+                  }}
+                  onRequireSignIn={() => setIsAuthModalOpen(true)}
+                />
+              )}
+            </Suspense>
+          </section>
+        </SectionErrorBoundary>
+        </>
+      ) : isBentoHomeScreen ? (
+        <Suspense fallback={<SectionScreenFallback label="Loading home…" />}>
         <SuperAppBentoHomeHub
           sharedHeader={sharedMarketplaceHeader}
           activeMarketSection={activeMarketSection}
@@ -2367,16 +2561,10 @@ function MarketplaceAppContent() {
           verifiedListingCount={listings.filter((listing) => listing.status === 'active' && listing.isVerified).length}
           heroImage={listings.find((listing) => listing.status === 'active' && listing.images?.[0])?.images?.[0]}
           selectedLocationLabel={selectedLocationLabel}
-          onOpenLocationSelector={() => setIsLocationSelectorOpen(true)}
+          onOpenLocationSelector={openLocationSelector}
           onSelectCategoryAndAdvance={(sec, catId = 'all', subcat = 'all') => {
-            setSelectedCategory(catId);
             setSelectedSubcategory(subcat);
-            setIsBentoLandingActive(false);
-            activateMarketSection(sec);
-            if (isTemplateEnabled('category_rail_stream_explorer')) {
-              setIsRailStreamExplorerOpen(true);
-            }
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            openDedicatedCategoryPage(sec, catId);
           }}
           currentLang={currentLang}
           onChangeLang={(lang) => {
@@ -2466,6 +2654,7 @@ function MarketplaceAppContent() {
           externalSearchOpen={activeBottomTab === 'search'}
           onCloseExternalSearch={() => setActiveBottomTab('home')}
         />
+        </Suspense>
       ) : (
         <>
           {/* 1. FLIPKART SIGNATURE TOP BAR & CATEGORY RIBBON */}
@@ -2897,19 +3086,18 @@ function MarketplaceAppContent() {
           )}
 
           {activeSectionExperience ? (
-            /* SECTION SCREEN — rendered in the page flow, directly under the common header */
+            /* Dedicated module page — fills the remaining viewport under the compact global header. */
             <SectionErrorBoundary sectionKey={activeSectionExperience}>
             <section
-              className="w-full flex-1 animate-in fade-in duration-150"
+              className={
+                activeSectionExperience === 'services' || activeSectionExperience === 'classes'
+                  ? 'flex min-h-0 w-full flex-1 flex-col overflow-hidden animate-in fade-in duration-150'
+                  : 'flex min-h-0 w-full flex-1 flex-col overflow-y-auto animate-in fade-in duration-150'
+              }
               aria-label={`${activeSectionExperience} section`}
             >
-              {DEMO_DATA_ENABLED && demoCardSection && selectedCategory === 'all' && (
-                <div className="mx-auto w-full max-w-7xl px-3 pt-3 sm:px-6 lg:px-8">
-                  <DemoBookableCard section={demoCardSection} />
-                </div>
-              )}
               {/* Published builder region: presentation only; the live module experience below keeps its booking, inventory and pricing logic. */}
-              <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 pt-3">
+              <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 pt-3 max-md:hidden">
                 <Suspense fallback={null}><PublishedBuilderRegion pageKey={activeSectionExperience} /></Suspense>
               </div>
 
@@ -2925,36 +3113,35 @@ function MarketplaceAppContent() {
                     selectedCity={sharedSelectedCity}
                     moduleLabel={modulePresentation.pg?.values.label}
                     moduleHeadline={modulePresentation.pg?.values.headline}
+                    initialListingId={pgOpenListingId}
+                    initialOwnerTab={pgOpenOwnerTab}
                     onClose={() => {
                       moduleHeaderStateRef.current.pg_hostels = {
                         category: selectedCategory,
                         subcategory: selectedSubcategory,
                         search: searchQuery,
                       };
-                      setIsPGSectionOpen(false);
-                      clearSectionHash();
+                      goToMarketplaceHub();
                     }}
                   />
                 </Suspense>
               )}
 
               {activeSectionExperience === 'classes' && (
-                <div data-bos-category-style={`classes-${sectionStyles.classes}`}>
+                <div data-bos-category-style={`classes-${sectionStyles.classes}`} className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
                   <Suspense fallback={<SectionScreenFallback label="Loading classes…" />}>
                     <ClassesTimingsExperience
                       inline
                       style={sectionStyles.classes}
                       listings={locationFilteredListings}
-                      onClose={() => {
-                        setIsClassesTimingsOpen(false);
-                        clearSectionHash();
-                      }}
+                      onClose={goToMarketplaceHub}
                     />
                   </Suspense>
                 </div>
               )}
 
               {activeSectionExperience === 'services' && (
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <Suspense fallback={<SectionScreenFallback label="Loading services…" />}>
                   <HomeServicesSection
                     inline
@@ -2962,6 +3149,9 @@ function MarketplaceAppContent() {
                     listings={locationFilteredListings}
                     isLoading={isCatalogLoading}
                     initialCategoryId={selectedCategory === 'all' ? undefined : selectedCategory}
+                    incomingSearchQuery={servicesVoiceQuery}
+                    incomingSearchNonce={servicesVoiceNonce}
+                    onOpenVoiceSearch={() => setIsVoiceSearchOpen(true)}
                     moduleLabel={modulePresentation.services?.values.label}
                     moduleHeadline={modulePresentation.services?.values.headline}
                     onClose={() => {
@@ -2970,11 +3160,11 @@ function MarketplaceAppContent() {
                         subcategory: selectedSubcategory,
                         search: searchQuery,
                       };
-                      setIsHomeServicesOpen(false);
-                      clearSectionHash();
+                      goToMarketplaceHub();
                     }}
                   />
                 </Suspense>
+                </div>
               )}
 
               {activeSectionExperience === 'hotel_stay' && (
@@ -2993,8 +3183,7 @@ function MarketplaceAppContent() {
                         subcategory: selectedSubcategory,
                         search: searchQuery,
                       };
-                      setIsHotelsStayExperienceOpen(false);
-                      clearSectionHash();
+                      goToMarketplaceHub();
                     }}
                   />
                 </Suspense>
@@ -3002,7 +3191,64 @@ function MarketplaceAppContent() {
 
               {activeSectionExperience === 'movies' && (
                 <Suspense fallback={<SectionScreenFallback label="Loading movies…" />}>
-                  <MoviesShowtimes inline selectedCity={sharedSelectedCity} style={sectionStyles.movies} onClose={closeSectionScreens} />
+                  <MoviesShowtimes inline selectedCity={sharedSelectedCity} style={sectionStyles.movies} onClose={goToMarketplaceHub} />
+                </Suspense>
+              )}
+
+              {activeSectionExperience === 'venues' && (
+                <Suspense fallback={<SectionScreenFallback label="Loading venues…" />}>
+                <div className="mx-auto mb-3 w-full max-w-7xl px-3 pb-8 sm:px-6 lg:px-8">
+                  {isTemplateEnabled('trending_near_me') && (
+                    <SelfHealingBoundary moduleId="trending_near_me" moduleName="Trending Near Me">
+                      <TrendingNearMeSection
+                        listings={filteredListings}
+                        currentLang={currentLang}
+                        onSelectListing={handleSelectListing}
+                        onBookListing={handleBookListing}
+                        onRateListing={(item) => setReviewListing(item)}
+                      />
+                    </SelfHealingBoundary>
+                  )}
+                  {sectionStyles.venues === 'style3' ? (
+                    <div className="mx-auto max-w-5xl px-1 py-4">
+                      <StyleThreeList
+                        label="Venues style 3 list"
+                        items={locationFilteredListings
+                          .filter((l) => l.categoryId.startsWith('venue-'))
+                          .map((listing) => ({
+                            id: listing.id,
+                            title: listing.title,
+                            subtitle: [listing.subcategory, listing.location?.area, listing.location?.city].filter(Boolean).join(' · '),
+                            meta: [listing.providerName, listing.priceUnit].filter(Boolean).join(' · '),
+                            price: `${!listing.currency || listing.currency === 'INR' ? '₹' : listing.currency}${Number(listing.price || 0).toLocaleString('en-IN')}`,
+                            image: listing.images?.[0] || null,
+                            badge: listing.isVerified ? 'Verified' : undefined,
+                            onClick: () => handleSelectListing(listing),
+                          }))}
+                        emptyLabel="No venues match these filters."
+                      />
+                    </div>
+                  ) : (
+                    <HallsMandapExperience
+                      listings={locationFilteredListings.filter((l) => l.categoryId.startsWith('venue-'))}
+                      activeType={hallsVenueType}
+                      onSelectType={setHallsVenueType}
+                      onOpenListing={handleSelectListing}
+                      selectedCategory={selectedCategory}
+                      selectedCity={sharedSelectedCity}
+                      selectedArea={selectedArea}
+                      onSelectArea={(area) => {
+                        setSelectedArea(area);
+                        setSelectedLocationLabel(
+                          area === 'all'
+                            ? (sharedSelectedCity === 'All Cities' ? 'All Cities' : sharedSelectedCity)
+                            : `${sharedSelectedCity === 'All Cities' ? 'Hyderabad' : sharedSelectedCity} · ${area}`,
+                        );
+                      }}
+                      style={sectionStyles.venues === 'agenda' ? 'agenda' : 'showcase'}
+                    />
+                  )}
+                </div>
                 </Suspense>
               )}
             </section>
@@ -3559,7 +3805,7 @@ function MarketplaceAppContent() {
                         min={todayLocalIso}
                         value={filterStartDate}
                         onChange={(e) => {
-                          const val = e.target.value;
+                          const val = e.target.value && e.target.value < todayLocalIso ? todayLocalIso : e.target.value;
                           setFilterStartDate(val);
                           if (val && (!filterEndDate || filterEndDate < val)) {
                             setFilterEndDate(shiftIsoDays(val, 1));
@@ -3578,7 +3824,8 @@ function MarketplaceAppContent() {
                         min={filterStartDate || todayLocalIso}
                         value={filterEndDate}
                         onChange={(e) => {
-                          const val = e.target.value;
+                          const floor = filterStartDate || todayLocalIso;
+                          const val = e.target.value && e.target.value < floor ? floor : e.target.value;
                           setFilterEndDate(val);
                           if (val && !filterStartDate) {
                             setFilterStartDate(val);
@@ -3771,6 +4018,7 @@ function MarketplaceAppContent() {
             {/* BLINKIT / FLIPKART / ZEPTO / CLASSCONNECT CATEGORY RAIL & STREAM EXPLORER LAYOUT (ADMIN ENABLE/DISABLE • DEFAULT DISABLED) */}
             {isTemplateEnabled('category_rail_stream_explorer') &&
               (isRailStreamExplorerOpen ? (
+                <Suspense fallback={<SectionScreenFallback label="Loading explorer…" />}>
                 <CategoryRailStreamExplorer
                   activeMarketSection={activeMarketSection}
                   onSelectMarketSection={(sec) => {
@@ -3801,8 +4049,8 @@ function MarketplaceAppContent() {
                     if (listing) handleToggleCompare(listing);
                   }}
                   onSelectListing={handleSelectListing}
-                  onBookNow={(l) => setBookingListing(l)}
-                  onEnquire={(l) => setChatListing(l)}
+                  onBookNow={handleBookListing}
+                  onEnquire={handleEnquireListing}
                   onOpenRunningBatches={(l) => setRunningBatchesListing(l)}
                   onBackToHomeHub={
                     homeScreenStyle === 'bento_landing_hub'
@@ -3816,6 +4064,7 @@ function MarketplaceAppContent() {
                   isSpotlightSubcategoriesEnabled={isPageSectionVisible('spotlight_subcategories')}
                   onNotify={(msg) => showToast(msg)}
                 />
+                </Suspense>
               ) : (
                 <div className="flex items-center justify-between bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/80 rounded-2xl px-3.5 py-2">
                   <div className="flex items-center gap-2 text-xs font-black text-[#1E1B4B] dark:text-white">
@@ -4436,19 +4685,10 @@ function MarketplaceAppContent() {
                     fallbackBadgeGradients[idx % fallbackBadgeGradients.length],
                   isActive: selectedCategory === cat.id,
                   onSelect: () => {
-                    if (selectedCategory === cat.id) {
-                      setSelectedCategory('all');
-                      setSelectedSubcategory('all');
-                      if (activeMarketSection === 'pg_hostels') {
-                        setSelectedPGGender('all');
-                      }
-                    } else {
-                      setSelectedCategory(cat.id);
-                      setSelectedSubcategory('all');
-                      if (activeMarketSection === 'pg_hostels') {
-                        setSelectedPGGender(theme?.pgGenderFilter || 'all');
-                      }
+                    if (activeMarketSection === 'pg_hostels') {
+                      setSelectedPGGender(theme?.pgGenderFilter || 'all');
                     }
+                    openDedicatedCategoryPage(activeMarketSection, cat.id);
                   },
                 };
               });
@@ -4917,13 +5157,6 @@ function MarketplaceAppContent() {
                           type="button"
                           onClick={() => {
                             card.onSelect();
-                            if (isTemplateEnabled('category_rail_stream_explorer')) {
-                              setIsRailStreamExplorerOpen(true);
-                            }
-                            const railEl =
-                              document.getElementById('bos-category-rail-stream-explorer') ||
-                              document.getElementById('bos-listings-feed-grid');
-                            if (railEl) railEl.scrollIntoView({ behavior: 'smooth' });
                           }}
                           className={`group relative rounded-2xl overflow-hidden border transition-all p-1.5 flex flex-col items-center text-center cursor-pointer ${
                             card.isActive
@@ -5453,27 +5686,7 @@ function MarketplaceAppContent() {
               activeSection={activeMarketSection}
             /></Suspense>}
 
-            {/* 4. VENUE TRENDING NEAR ME SECTION (SHOWN FOR FUNCTIONAL HALLS & VENUES) */}
-            {activeMarketSection === 'venues' && isTemplateEnabled('trending_near_me') && (
-              <SelfHealingBoundary moduleId="trending_near_me" moduleName="Trending Near Me">
-                <TrendingNearMeSection
-                  listings={filteredListings}
-                  currentLang={currentLang}
-                  onSelectListing={handleSelectListing}
-                  onBookListing={(item) => setBookingListing(item)}
-                  onRateListing={(item) => setReviewListing(item)}
-                />
-              </SelfHealingBoundary>
-            )}
-
-            {/* 4B. BOOKOURSPACE MOVIES — app-style "Movies in <city>" screen with language pills, date chips and showtime cards. */}
-            {activeMarketSection === 'movies' && (
-              <Suspense fallback={<p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600" role="status">Loading movies…</p>}>
-                <SelfHealingBoundary moduleId="district_movies_section" moduleName="BookOurSpace Movies Section">
-                  <MoviesShowtimes inline selectedCity={sharedSelectedCity} style={sectionStyles.movies} onClose={closeSectionScreens} />
-                </SelfHealingBoundary>
-              </Suspense>
-            )}
+            {/* Venues and Movies render as dedicated module pages, not Home listings. */}
 
             {/* LISTINGCARD SEARCH RESULTS VIEW — DATE-RANGE AVAILABILITY FILTER & RESULTS HEADER (ADMIN ENABLE/DISABLE • PRESENT DISABLED) */}
             {isPageSectionVisible('search_date_range_filter') && (
@@ -5586,7 +5799,7 @@ function MarketplaceAppContent() {
                       min={todayLocalIso}
                       value={filterStartDate}
                       onChange={(e) => {
-                        const val = e.target.value;
+                        const val = e.target.value && e.target.value < todayLocalIso ? todayLocalIso : e.target.value;
                         setFilterStartDate(val);
                         if (val && (!filterEndDate || filterEndDate < val)) {
                           setFilterEndDate(shiftIsoDays(val, 1));
@@ -5609,7 +5822,8 @@ function MarketplaceAppContent() {
                       min={filterStartDate || todayLocalIso}
                       value={filterEndDate}
                       onChange={(e) => {
-                        const val = e.target.value;
+                        const floor = filterStartDate || todayLocalIso;
+                        const val = e.target.value && e.target.value < floor ? floor : e.target.value;
                         setFilterEndDate(val);
                         if (val && !filterStartDate) {
                           setFilterStartDate(val);
@@ -5650,46 +5864,8 @@ function MarketplaceAppContent() {
               </div>
             )}
 
-            {/* LISTINGS FEED GRID (SHOWN FOR ALL SECTIONS, OR WHEN CLASSIC CARDS TOGGLED ON IN MOVIES) */}
-            {/* HALLS — MANDAP-STYLE VENUE TYPES, FILTERS & CARDS */}
-            {activeMarketSection === 'venues' && (
-              <div className="mb-3">
-                {false && <DemoBookableCard section="venues" className="mb-3" />}
-                {sectionStyles.venues === 'style3' ? (
-                  <div className="mx-auto max-w-5xl px-1 py-4">
-                    <StyleThreeList
-                      label="Venues style 3 list"
-                      items={locationFilteredListings
-                        .filter((l) => l.categoryId.startsWith('venue-'))
-                        .map((listing) => ({
-                          id: listing.id,
-                          title: listing.title,
-                          subtitle: [listing.subcategory, listing.location?.area, listing.location?.city].filter(Boolean).join(' · '),
-                          meta: [listing.providerName, listing.priceUnit].filter(Boolean).join(' · '),
-                          price: `${!listing.currency || listing.currency === 'INR' ? '₹' : listing.currency}${Number(listing.price || 0).toLocaleString('en-IN')}`,
-                          image: listing.images?.[0] || null,
-                          badge: listing.isVerified ? 'Verified' : undefined,
-                          onClick: () => handleSelectListing(listing),
-                        }))}
-                      emptyLabel="No venues match these filters."
-                    />
-                  </div>
-                ) : (
-                  <>
-                    <HallsMandapExperience
-                      listings={locationFilteredListings.filter((l) => l.categoryId.startsWith('venue-'))}
-                      activeType={hallsVenueType}
-                      onSelectType={setHallsVenueType}
-                      onOpenListing={handleSelectListing}
-                      selectedCategory={selectedCategory}
-                      style={sectionStyles.venues === 'agenda' ? 'agenda' : 'showcase'}
-                    />
-                  </>
-                )}
-              </div>
-            )}
-
-            {isTemplateEnabled('listings_grid') && activeMarketSection !== 'movies' && !(activeMarketSection === 'venues' && (sectionStyles.venues === 'agenda' || sectionStyles.venues === 'style3')) && (
+            {/* LISTINGS FEED GRID — hub-only; module pages render their own layouts. */}
+            {isTemplateEnabled('listings_grid') && activeMarketSection !== 'movies' && activeMarketSection !== 'venues' && (
               filteredListings.length === 0 ? (
                 <div className="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-slate-200 dark:border-slate-800 space-y-3">
                   <div className="w-14 h-14 bg-purple-50 dark:bg-purple-950/50 rounded-2xl mx-auto flex items-center justify-center text-purple-600 dark:text-purple-400">
@@ -5730,8 +5906,8 @@ function MarketplaceAppContent() {
                           : undefined
                       }
                       onSelect={(l) => handleSelectListing(l)}
-                      onBookNow={(l) => setBookingListing(l)}
-                      onEnquire={(l) => setChatListing(l)}
+                      onBookNow={handleBookListing}
+                      onEnquire={handleEnquireListing}
                       onRateReview={(l) => setReviewListing(l)}
                       onOpenRunningBatches={(l) => setRunningBatchesListing(l)}
                       isCompared={comparedListingIds.includes(listing.id)}
@@ -5828,7 +6004,7 @@ function MarketplaceAppContent() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              setBookingListing(item);
+                              handleBookListing(item);
                             }}
                             className="px-2.5 py-1 rounded-lg bg-[#4A148C] text-white font-extrabold text-[10px] hover:bg-purple-900 transition-colors"
                           >
@@ -5953,8 +6129,9 @@ function MarketplaceAppContent() {
       {/* STICKY BOTTOM NAVIGATION FOOTER */}
       <nav
         aria-label="Bottom Navigation"
+        data-testid="bos-global-bottom-nav"
         className="fixed bottom-0 left-0 right-0 z-40 w-full max-w-full overflow-hidden bg-white dark:bg-slate-900 rounded-t-3xl border-t border-slate-200/90 dark:border-slate-800 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] box-border"
-        style={{ height: 'calc(56px + env(safe-area-inset-bottom))' }}
+        style={{ height: 'calc(var(--bos-bottom-nav-height) + env(safe-area-inset-bottom))' }}
       >
         <div className={`max-w-md sm:max-w-2xl mx-auto h-[56px] px-1.5 sm:px-6 grid ${isAdminSession ? 'grid-cols-6' : 'grid-cols-5'} items-center`}>
           {/* 1. Home */}
@@ -6312,7 +6489,7 @@ function MarketplaceAppContent() {
                       onOpenDetails={(listing) => {
                         setIsMyBookingsOpen(false);
                         setActiveBottomTab('home');
-                        setSelectedDetailListing(listing);
+                        handleSelectListing(listing);
                       }}
                       onCancelBooking={(targetBk) => {
                         cancelBooking(targetBk.id);
@@ -6361,6 +6538,8 @@ function MarketplaceAppContent() {
         </div>
       )}
 
+      {/* Lazy overlays stay inside a local Suspense so they never replace the whole app with Loading BookOurSpace. */}
+      <Suspense fallback={null}>
       {/* EASY VOICE REGISTRATION & POST MODAL */}
       {showVoiceRegistrationModule && <VoiceRegistrationModal
         isOpen={isVoiceRegisterOpen}
@@ -6408,38 +6587,7 @@ function MarketplaceAppContent() {
         }}
       />}
 
-      {/* LISTING DETAIL MODAL */}
-      {showVenueDetailModule && selectedDetailListing?.categoryId.startsWith('venue-') ? (
-        <VenueDetailModal
-          listing={selectedDetailListing}
-          onClose={closeListingOrVenueDetail}
-          onChat={() => {
-            const current = selectedDetailListing;
-            closeListingOrVenueDetail();
-            setChatListing(current);
-          }}
-          onRequestAvailability={() => {
-            const current = selectedDetailListing;
-            closeListingOrVenueDetail();
-            setBookingListing(current);
-          }}
-        />
-      ) : showListingDetailModule && selectedDetailListing ? (
-        <ListingDetailModal
-          listing={selectedDetailListing}
-          currentLang={currentLang}
-          onClose={closeListingOrVenueDetail}
-          onBookNow={(l) => {
-            closeListingOrVenueDetail();
-            setBookingListing(l);
-          }}
-          onEnquire={(l) => {
-            closeListingOrVenueDetail();
-            setChatListing(l);
-          }}
-          onRequireSignIn={() => setIsAuthModalOpen(true)}
-        />
-      ) : null}
+      {/* Listing and venue details render as dedicated pages above, not as overlays. */}
 
       {/* CURRENT RUNNING BATCHES MODAL (CONFIGURABLE SCHEDULE LINK & ALL-FORMAT IMAGES) */}
       {showRunningBatchesModule && <RunningBatchesModal
@@ -6472,13 +6620,13 @@ function MarketplaceAppContent() {
           showToast('✓ Running Batch Schedule Link & Images updated!');
         }}
         onBookBatch={(l) => {
-          setBookingListing(l);
+          handleBookListing(l);
         }}
       />}
 
       {/* UNIVERSAL BOOKING & APPLICATION MODAL */}
       {showBookingEnquiryModule && <BookingEnquiryModal
-        listing={bookingListing && !bookingListing.categoryId.startsWith('venue-') ? bookingListing : null}
+        listing={bookingListing && !bookingListing.categoryId.startsWith('venue-') && !isPgListing(bookingListing) ? bookingListing : null}
         currentLang={currentLang}
         initialDateRange={
           filterStartDate
@@ -6515,7 +6663,7 @@ function MarketplaceAppContent() {
         onClose={() => setChatListing(null)}
         onBookNow={(l) => {
           setChatListing(null);
-          setBookingListing(l);
+          handleBookListing(l);
         }}
       />}
 
@@ -6559,14 +6707,15 @@ function MarketplaceAppContent() {
         onSelectListing={handleSelectListing}
         onBookTrial={(l: MarketplaceListing) => {
           setIsCompareModalOpen(false);
-          setBookingListing(l);
+          handleBookListing(l);
         }}
         onEnquire={(l: MarketplaceListing) => {
           setIsCompareModalOpen(false);
-          setChatListing(l);
+          handleEnquireListing(l);
         }}
         currentLang={currentLang}
       />}
+      </Suspense>
 
       {/* QUICK ACTION MODALS (MY FAVORITES, WALLET & LEDGER, SUPPORT, REFER & EARN, HELP CENTRE) */}
       <Suspense fallback={null}>
@@ -6575,8 +6724,8 @@ function MarketplaceAppContent() {
             activeModal={activeQuickModal}
             onClose={() => setActiveQuickModal(null)}
             currentLang={currentLang}
-            onSelectListing={(l) => setSelectedDetailListing(l)}
-            onBookListing={(l) => setBookingListing(l)}
+            onSelectListing={handleSelectListing}
+            onBookListing={handleBookListing}
           />
         )}
       </Suspense>
@@ -6694,7 +6843,7 @@ function MarketplaceAppContent() {
             if (prefs?.checkOutDate && !filterEndDate) {
               setFilterEndDate(prefs.checkOutDate);
             }
-            setBookingListing(selectedListing);
+            handleBookListing(selectedListing);
             playAlertChime('confirm');
             showToast(
               currentLang === 'te'
@@ -6704,7 +6853,7 @@ function MarketplaceAppContent() {
           }}
           onViewListingDetails={(l) => {
             setIsQuickBookOpen(false);
-            setSelectedDetailListing(l);
+            handleSelectListing(l);
           }}
         />
       )}
@@ -6712,8 +6861,12 @@ function MarketplaceAppContent() {
       {/* PREMIUM LOCATION SELECTOR (state → district → city) */}
       <LocationSelector
         open={isLocationSelectorOpen}
-        onClose={() => setIsLocationSelectorOpen(false)}
-        selected={{ city: selectedCity, area: selectedArea, label: selectedLocationLabel || undefined }}
+        autoDetectGps={locationSelectorAutoDetect}
+        onClose={() => {
+          setIsLocationSelectorOpen(false);
+          setLocationSelectorAutoDetect(false);
+        }}
+        selected={{ city: selectedCity, area: selectedArea, pincode: selectedPincode || undefined, label: selectedLocationLabel || undefined }}
         onSelect={handleSelectLocation}
       />
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PgStyle } from '../lib/sectionStyleSettings';
 import {
   ArrowLeft,
@@ -35,14 +35,16 @@ import type {
 } from '../lib/sectionExperiences';
 import { canContactOwner } from '../lib/servicesStayRules';
 import { useOwnerContact } from '../lib/useOwnerContact';
+import { pgListingIdFromHash, pinSectionRoute } from '../lib/marketplaceRoute';
 import { FilterChip, Pagination, SafeImage, SkeletonGrid, StatePanel } from './sectionChrome';
 import { PgDekhoExperience } from './PGDekhoExperience';
 import { PGListingCard } from './pg/PGListingCard';
-import { DEMO_DATA_ENABLED } from '../lib/demoDataPolicy';
-import { DEMO_PG_LISTINGS } from '../data/demoPgListings';
+
 import { PgStyleThreeCards } from './pg/PgStyleThreeCards';
 import { PgStyleThreeDetail } from './pg/PgStyleThreeDetail';
+import { PgPhotoSideView } from './pg/PgPhotoSideView';
 import { PgBookingPanel } from './PgBookingPanel';
+import { isOpenLocationFilter } from '../lib/locationCityFilter';
 
 interface PGSectionExperienceProps {
   listings: MarketplaceListing[];
@@ -60,6 +62,10 @@ interface PGSectionExperienceProps {
   selectedCategory?: string;
   /** Header subcategory selection (`all` shows everything). */
   selectedSubcategory?: string;
+  /** App deep link (`#pg/pg/<id>`) so listing clicks from App open Style 3 detail. */
+  initialListingId?: string | null;
+  /** Open the owner/contact tab when App routes a Call action. */
+  initialOwnerTab?: boolean;
 }
 
 const GENDER_TABS: Array<{ value: PgGenderFilter; label: string }> = [
@@ -120,7 +126,7 @@ function DetailList({ title, rows }: { title: string; rows: Array<{ label: strin
   );
 }
 
-export function PGSectionExperience({ listings, isLoading = false, moduleLabel, moduleHeadline, onClose, inline = false, selectedCity, style, selectedCategory = 'all', selectedSubcategory = 'all' }: PGSectionExperienceProps) {
+export function PGSectionExperience({ listings, isLoading = false, moduleLabel, moduleHeadline, onClose, inline = false, selectedCity, style, selectedCategory = 'all', selectedSubcategory = 'all', initialListingId = null, initialOwnerTab = false }: PGSectionExperienceProps) {
   const [queryInput, setQueryInput] = useState('');
   const [query, setQuery] = useState('');
   const [gender, setGender] = useState<PgGenderFilter>('all');
@@ -134,7 +140,7 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
   const [kind, setKind] = useState<PgKindFilter>('any');
   const [city, setCity] = useState(() => {
     const value = selectedCity?.trim();
-    return value && !['all', 'all cities', 'all locations'].includes(value.toLowerCase()) ? value : 'all';
+    return value && !isOpenLocationFilter(value) ? value : 'all';
   });
   const [minRentValue, setMinRentValue] = useState(1000);
   const [maxRentValue, setMaxRentValue] = useState(100000);
@@ -142,6 +148,7 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<PgCard | null>(null);
   const [style3StartTab, setStyle3StartTab] = useState<'about' | 'owner'>('about');
+  const [photoViewer, setPhotoViewer] = useState<number | null>(null);
   // PG is locked to Style 3 by product decision.
   const [experienceTab] = useState<'old' | 'pgdekho' | 'style3'>('style3');
   const owner = useOwnerContact('pg');
@@ -159,24 +166,25 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
     if (experienceTab === 'pgdekho') return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      if (selected) setSelected(null);
+      if (photoViewer !== null) {
+        setPhotoViewer(null);
+        return;
+      }
+      if (selected) {
+        closeDetails();
+        return;
+      }
       else if (filtersOpen) setFiltersOpen(false);
       else onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose, selected, filtersOpen, experienceTab]);
+  }, [onClose, selected, filtersOpen, experienceTab, photoViewer]);
 
-  // Demo mode guarantees enough PG cards for every style (>= 10 on page one),
-  // without changing production inventory.
   const allListings = useMemo(() => {
-    const existing = new Set(listings.map((item) => item.id));
-    const combined = DEMO_DATA_ENABLED
-      ? [...listings, ...DEMO_PG_LISTINGS.filter((listing) => !existing.has(listing.id))]
-      : listings;
     const categoryId = String(selectedCategory || 'all');
     const subcategory = String(selectedSubcategory || 'all').trim().toLowerCase();
-    return combined.filter((listing) => {
+    return listings.filter((listing) => {
       if (categoryId !== 'all' && listing.categoryId !== categoryId) return false;
       if (subcategory !== 'all') {
         const haystack = [
@@ -203,7 +211,7 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
 
   useEffect(() => {
     const value = selectedCity?.trim();
-    setCity(value && !['all', 'all cities', 'all locations'].includes(value.toLowerCase()) ? value : 'all');
+    setCity(value && !isOpenLocationFilter(value) ? value : 'all');
   }, [selectedCity]);
 
   const filtered = useMemo(() => {
@@ -254,8 +262,33 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
   const openDetails = (card: PgCard, startTab: 'about' | 'owner' = 'about') => {
     setSelected(card);
     setStyle3StartTab(startTab);
+    setPhotoViewer(null);
     void owner.open(card.id);
   };
+
+  const closeDetails = () => {
+    setSelected(null);
+    setPhotoViewer(null);
+    if (pgListingIdFromHash(typeof window === 'undefined' ? '' : window.location.hash)) {
+      pinSectionRoute('pg', 'replace');
+    }
+  };
+
+  const deepLinkRef = useRef<string | null>(null);
+  useEffect(() => {
+    const listingId = String(initialListingId || '').trim() || null;
+    if (listingId) {
+      deepLinkRef.current = listingId;
+      const card = cards.find((item) => item.id === listingId);
+      if (card) openDetails(card, initialOwnerTab ? 'owner' : 'about');
+      return;
+    }
+    if (deepLinkRef.current) {
+      setSelected((current) => (current?.id === deepLinkRef.current ? null : current));
+      deepLinkRef.current = null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialListingId, initialOwnerTab, cards]);
 
   const canCall = selected ? canContactOwner(owner.access, owner.details, owner.isSignedIn, 'call') : false;
   const canWhatsapp = selected ? canContactOwner(owner.access, owner.details, owner.isSignedIn, 'whatsapp') : false;
@@ -292,6 +325,7 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
         }
       >
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
+          {!inline && (
           <button
             type="button"
             onClick={onClose}
@@ -300,6 +334,7 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
+          )}
           <span className="text-base font-black tracking-tight">
             {inline ? (
               <span className="text-violet-700 dark:text-violet-400">PGs &amp; Hostels</span>
@@ -540,7 +575,7 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
             <div className="mx-auto flex max-w-4xl items-center gap-3">
               <button
                 type="button"
-                onClick={() => setSelected(null)}
+                onClick={closeDetails}
                 className="inline-flex min-h-10 items-center gap-2 rounded-full border border-slate-200 px-4 text-sm font-semibold transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 dark:border-slate-700 dark:hover:bg-slate-800"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All PGs
@@ -551,16 +586,30 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
 
           <div className="mx-auto max-w-4xl px-4 pb-20 pt-6">
             <div className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <SafeImage category="pg" src={selected.photos[0] ?? null} alt={selected.title} className="aspect-[16/10] rounded-2xl" />
+              <button
+                type="button"
+                onClick={() => selected.photos[0] && setPhotoViewer(0)}
+                className="overflow-hidden rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600"
+                aria-label={selected.photos[0] ? `Open photo gallery for ${selected.title}` : selected.title}
+              >
+                <SafeImage category="pg" src={selected.photos[0] ?? null} alt={selected.title} className="aspect-[16/10] rounded-2xl" />
+              </button>
               <div className="grid gap-2 sm:grid-rows-2">
                 {[1, 2].map((index) => (
-                  <SafeImage
+                  <button
                     key={index}
-                    category="pg"
-                    src={selected.photos[index] ?? null}
-                    alt={selected.photos[index] ? `${selected.title} photo ${index + 1}` : 'No additional photo'}
-                    className="aspect-[16/10] rounded-2xl sm:aspect-auto"
-                  />
+                    type="button"
+                    onClick={() => selected.photos[index] && setPhotoViewer(index)}
+                    className="overflow-hidden rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600"
+                    aria-label={selected.photos[index] ? `Open side view, photo ${index + 1}` : 'No additional photo'}
+                  >
+                    <SafeImage
+                      category="pg"
+                      src={selected.photos[index] ?? null}
+                      alt={selected.photos[index] ? `${selected.title} photo ${index + 1}` : 'No additional photo'}
+                      className="aspect-[16/10] rounded-2xl sm:aspect-auto"
+                    />
+                  </button>
                 ))}
               </div>
             </div>
@@ -644,7 +693,7 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
                 <button
                   type="button"
                   onClick={() => void owner.contact('call')}
-                  disabled={!canCall || owner.busy}
+                  disabled={owner.busy}
                   className="inline-flex min-h-11 items-center gap-2 rounded-full bg-violet-700 px-5 text-sm font-bold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
                 >
                   <Phone className="h-4 w-4" aria-hidden="true" /> Call owner
@@ -652,7 +701,7 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
                 <button
                   type="button"
                   onClick={() => void owner.contact('whatsapp')}
-                  disabled={!canWhatsapp || owner.busy}
+                  disabled={owner.busy}
                   className="inline-flex min-h-11 items-center gap-2 rounded-full border border-violet-700 px-5 text-sm font-bold text-violet-800 transition hover:bg-violet-50 disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-400 dark:text-violet-300 dark:hover:bg-violet-950"
                 >
                   WhatsApp owner
@@ -664,8 +713,7 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
                 </p>
               )}
               <p className="mt-4 rounded-2xl border border-slate-200 p-3 text-xs leading-5 text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                Online booking is not enabled for PGs. Rent, deposit and move-in dates are agreed directly with the owner —
-                BookOurSpace does not take payments here.
+                Call the owner to confirm rent, deposit and move-in dates.
               </p>
             </section>
 
@@ -683,14 +731,25 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
         <PgStyleThreeDetail
           card={selected}
           initialTab={style3StartTab}
-          onClose={() => setSelected(null)}
+          onClose={closeDetails}
           canCall={canCall}
           canWhatsapp={canWhatsapp}
           ownerBusy={owner.busy}
           ownerState={owner.state}
           contactNote={contactNote}
+          ownerPhone={owner.details?.phone || null}
+          ownerWhatsapp={owner.details?.whatsapp || null}
           onCall={() => void owner.contact('call')}
           onWhatsapp={() => void owner.contact('whatsapp')}
+        />
+      )}
+      {selected && photoViewer !== null && selected.photos.length > 0 && (
+        <PgPhotoSideView
+          title={selected.title}
+          photos={selected.photos}
+          index={photoViewer}
+          onIndex={setPhotoViewer}
+          onClose={() => setPhotoViewer(null)}
         />
       )}
     </div>

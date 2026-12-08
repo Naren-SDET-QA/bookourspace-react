@@ -1,15 +1,12 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CourseListing } from '../../data/classesTimingsData';
-import SafeImage from '../SafeImage';
 import { pickKindShowcase } from './classesListingKind';
 import { ClassesServiceCard } from './ClassesServiceCard';
 import {
   fillShelf,
-  isShelfSample,
   type ClassesShelfDef,
   type ShelfCardItem,
-  type ShelfSample,
 } from './classesShelfCatalog';
 
 type CarouselProps = {
@@ -21,43 +18,10 @@ type CarouselProps = {
   showHeading?: boolean;
 };
 
-function SampleCard({ item, onSelect }: { item: ShelfSample; onSelect: () => void }) {
-  return (
-    <article className="bos-svc-card bos-svc-card--airbnb min-w-0 text-left">
-      <button
-        type="button"
-        onClick={onSelect}
-        className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffe500]"
-        aria-label={`${item.title} (sample preview)`}
-      >
-        <span className="bos-svc-photo relative block aspect-[4/3] overflow-hidden rounded-xl bg-[#ebebeb]">
-          <SafeImage
-            src={item.image}
-            alt=""
-            category="classes"
-            className="absolute inset-0 h-full w-full object-cover"
-            sizes="(max-width: 639px) 46vw, (max-width: 1023px) 24vw, 14vw"
-          />
-          <span className="absolute left-2 top-2 rounded-md bg-white/95 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#222]">
-            Sample
-          </span>
-        </span>
-        <span className="mt-2 block">
-          <span className="line-clamp-2 text-[13px] font-semibold leading-snug text-[#222]">{item.title}</span>
-          <span className="mt-0.5 block truncate text-[12px] text-[#6a6a6a]">Sample preview</span>
-          <span className="block truncate text-[12px] text-[#6a6a6a]">{item.location}</span>
-          <span className="block truncate text-[12px] text-[#6a6a6a]">{item.mode} · fees not published</span>
-        </span>
-      </button>
-    </article>
-  );
-}
-
 export function ClassesListingCarousel({ title, count, items, onOpen, onViewAll, showHeading = true }: CarouselProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
-  const [sampleNotice, setSampleNotice] = useState<string | null>(null);
 
   const syncArrows = useCallback(() => {
     const node = scroller.current;
@@ -97,9 +61,7 @@ export function ClassesListingCarousel({ title, count, items, onOpen, onViewAll,
                 <span className="text-[12px] font-medium text-[#6a6a6a]">
                   {count} {count === 1 ? 'listing' : 'listings'}
                 </span>
-              ) : (
-                <span className="text-[12px] font-medium text-[#6a6a6a]">Sample preview</span>
-              )}
+              ) : null}
             </div>
           ) : (
             <span className="sr-only">{title}</span>
@@ -138,43 +100,10 @@ export function ClassesListingCarousel({ title, count, items, onOpen, onViewAll,
       </div>
 
       <div ref={scroller} className="bos-listing-carousel">
-        {items.map((item) =>
-          isShelfSample(item) ? (
-            <SampleCard key={item.id} item={item} onSelect={() => setSampleNotice(item.title)} />
-          ) : (
-            <ClassesServiceCard key={item.id} course={item} onOpen={onOpen} layout="shelf" />
-          ),
-        )}
+        {items.map((item) => (
+          <ClassesServiceCard key={item.id} course={item} onOpen={onOpen} layout="shelf" />
+        ))}
       </div>
-
-      {sampleNotice ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="sample-preview-title"
-          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
-          onClick={() => setSampleNotice(null)}
-        >
-          <div
-            className="max-w-sm rounded-2xl bg-white p-4 shadow-xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <p id="sample-preview-title" className="text-[15px] font-semibold text-[#222]">
-              Sample content
-            </p>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-[#6a6a6a]">
-              {sampleNotice} is labelled sample layout preview. It is not a published class, provider or rating.
-            </p>
-            <button
-              type="button"
-              onClick={() => setSampleNotice(null)}
-              className="mt-3 rounded-lg bg-[#222] px-3 py-2 text-[13px] font-semibold text-white"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      ) : null}
     </section>
   );
 }
@@ -202,7 +131,7 @@ export function ClassesSectionShelves({
       {shelves.map((shelf) => {
         const items = fillShelf(courses, shelf, inventory);
         if (items.length === 0) return null;
-        const count = items.filter((item) => !isShelfSample(item)).length;
+        const count = items.length;
         return (
           <ClassesListingCarousel
             key={shelf.id}

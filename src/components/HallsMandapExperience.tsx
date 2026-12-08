@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import SafeImage from './SafeImage';
-import { ArrowRight, ArrowUpDown, Check, Heart, MapPin, Phone, Search, SlidersHorizontal, ShieldCheck, Star, Users, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Heart, MapPin, Phone, Search, SlidersHorizontal, ShieldCheck, Star, Users, X } from 'lucide-react';
 import type { MarketplaceListing } from '../types/marketplace';
 import type { VenuesStyle } from '../lib/sectionStyleSettings';
 import { VenueAgendaView } from './VenueAgendaView';
 import { HALL_VENUE_TYPES } from '../data/hallsVenueTypes';
-import { initialVenueListings } from '../data/venueData';
-import { DEMO_DATA_ENABLED } from '../lib/demoDataPolicy';
+import { areasForCity, popularAreasList } from '../data/filterOptions';
 import { BOS_CALL_HREF } from '../lib/contactNumbers';
+import { listingImageSources } from '../lib/media/signedStorageUrl';
 
 interface HallsMandapExperienceProps {
   listings: MarketplaceListing[];
@@ -15,6 +15,9 @@ interface HallsMandapExperienceProps {
   onSelectType: (id: string) => void;
   onOpenListing: (listing: MarketplaceListing) => void;
   selectedCategory?: string;
+  selectedCity?: string;
+  selectedArea?: string;
+  onSelectArea?: (area: string) => void;
   /**
    * The venues section is locked to the agenda rows; the card grid remains the
    * showcase presentation for when that decision changes. The prop is required
@@ -27,7 +30,7 @@ type VenueCategory={id:string;label:string;emoji:string;subcategories:string[];a
 const formatPrice = (listing: MarketplaceListing) =>
   `₹${listing.price.toLocaleString('en-IN')} ${listing.priceUnit || ''}`.trim();
 
-export function HallsMandapExperience({ listings, activeType, onSelectType, onOpenListing, selectedCategory = 'all', style }: HallsMandapExperienceProps) {
+export function HallsMandapExperience({ listings, activeType, onSelectType, onOpenListing, selectedCategory = 'all', selectedCity = 'All Cities', selectedArea = 'all', onSelectArea, style }: HallsMandapExperienceProps) {
   const [categories,setCategories]=useState<VenueCategory[]>([]);
   const [sortBy, setSortBy] = useState('Recommended');
   const [priceMax, setPriceMax] = useState<'all' | 50000 | 100000 | 200000>('all');
@@ -39,22 +42,13 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
   const [filterOpen, setFilterOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [venueTypeFilters, setVenueTypeFilters] = useState<string[]>([]);
-  const [maxPrice, setMaxPrice] = useState(300000);
-  const [guestRange, setGuestRange] = useState('all');
-  const [foodTypes, setFoodTypes] = useState<string[]>([]);
+  const typeRailRef = useRef<HTMLDivElement>(null);
 
   useEffect(()=>{let live=true;fetch('/api/venues/categories').then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(live)setCategories(Array.isArray(d.categories)?d.categories.filter((c:VenueCategory)=>c.active):[]);}).catch(()=>{if(live)setCategories([]);});return()=>{live=false;};},[]);
   const activeTile = HALL_VENUE_TYPES.find((t) => t.id === activeType) ?? null;
   const activeCategory=categories.find(category=>category.id===activeType)||null;
 
-  const allListings = useMemo(() => {
-    if (!DEMO_DATA_ENABLED) return listings;
-    // The database fixture named "Mock Venue Image" has no overview or
-    // amenities. In demo mode, show the fully populated demo halls instead.
-    const realListings = listings.filter((listing) => !/^mock\b/i.test(listing.title.trim()));
-    const existing = new Set(realListings.map((listing) => listing.id));
-    return [...realListings, ...initialVenueListings.filter((listing) => !existing.has(listing.id))];
-  }, [listings]);
+  const allListings = listings;
 
   const filtered = useMemo(() => {
     let list = [...allListings];
@@ -70,31 +64,6 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
           if (type === 'lawn') return /lawn|garden|mandap/.test(haystack);
           if (type === 'convention') return /convention|conference|expo/.test(haystack);
           return /meeting|board.?room/.test(haystack);
-        });
-      });
-    }
-    if (maxPrice < 300000) {
-      list = list.filter((listing) => listing.price <= maxPrice);
-    }
-    if (guestRange !== 'all') {
-      list = list.filter((listing) => {
-        const raw = String(listing.customFieldValues?.capacity ?? listing.customFieldValues?.seatingCapacity ?? '');
-        const capacity = Number(raw.match(/\d[\d,]*/)?.[0]?.replaceAll(',', '') || 0);
-        if (guestRange === 'under100') return capacity > 0 && capacity < 100;
-        if (guestRange === '100-250') return capacity >= 100 && capacity <= 250;
-        if (guestRange === '250-500') return capacity > 250 && capacity <= 500;
-        if (guestRange === '500-1000') return capacity > 500 && capacity <= 1000;
-        return capacity > 1000;
-      });
-    }
-    if (foodTypes.length > 0) {
-      list = list.filter((listing) => {
-        const policy = String(listing.customFieldValues?.cateringPolicy ?? '').toLowerCase();
-        const title = listing.title.toLowerCase();
-        return foodTypes.some((type) => {
-          if (type === 'veg') return /veg/.test(policy) && !/non.?veg/.test(policy);
-          if (type === 'nonveg') return /non.?veg/.test(policy) || /non.?veg/.test(title);
-          return /outside/.test(policy);
         });
       });
     }
@@ -149,9 +118,26 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     if (sortBy === 'Price: Low to High') list.sort((a, b) => a.price - b.price);
     if (sortBy === 'Price: High to Low') list.sort((a, b) => b.price - a.price);
     return list;
-  }, [allListings, selectedCategory, activeTile, activeCategory, priceMax, minimumCapacity, foodFilter, amenityFilter, cateringFilter, sortBy, searchTerm, venueTypeFilters, maxPrice, guestRange, foodTypes]);
+  }, [allListings, selectedCategory, activeTile, activeCategory, priceMax, minimumCapacity, foodFilter, amenityFilter, cateringFilter, sortBy, searchTerm, venueTypeFilters]);
 
   const heading = activeTile ? activeTile.label : activeCategory?.label||'All Venues & Halls';
+  const cityForAreas = /all cities|all locations|all india/i.test(selectedCity) ? 'Hyderabad' : selectedCity;
+  const areaOptions = areasForCity(cityForAreas).length > 0
+    ? areasForCity(cityForAreas)
+    : popularAreasList.filter((area) => area !== 'All Areas in City');
+  const visibleAreas = searchTerm.trim()
+    ? areaOptions.filter((area) => area.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+    : areaOptions;
+  const activeFilterCount = [
+    sortBy !== 'Recommended',
+    priceMax !== 'all',
+    minimumCapacity !== 'all',
+    foodFilter !== 'all',
+    amenityFilter !== 'all',
+    cateringFilter !== 'all',
+    venueTypeFilters.length > 0,
+    Boolean(activeTile),
+  ].filter(Boolean).length;
 
   return (
     <section className="w-full">
@@ -166,79 +152,73 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
         Every card shows only what the venue listed — sample listings are marked demo.
       </p>
 
-      {/* Filters row */}
-      <div id="hall-filters" className="mt-3 hidden flex-wrap items-center gap-1.5 sm:flex">
-        <span className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600">
-          <SlidersHorizontal className="h-3 w-3" />
-        </span>
-        <label className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700">
-          <span className="hidden sm:inline">Sort by</span>
-          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="bg-transparent text-[11px] font-bold outline-none">
-            <option>Recommended</option>
-            <option>Price: Low to High</option>
-            <option>Price: High to Low</option>
-          </select>
-        </label>
-        <button type="button" onClick={() => onSelectType('all')} aria-label="Clear venue type filter" className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#e11d48] bg-rose-50 px-2.5 text-[11px] font-bold text-[#e11d48]">
-          {activeTile ? 'Clear venue type' : 'All types'}
-        </button>
-        <label className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700">
-          Price range
-          <select value={String(priceMax)} onChange={(e) => setPriceMax(e.target.value === 'all' ? 'all' : Number(e.target.value) as 50000 | 100000 | 200000)} className="bg-transparent text-[11px] font-bold outline-none">
-            <option value="all">Any</option>
-            <option value="50000">Up to ₹50k</option>
-            <option value="100000">Up to ₹1L</option>
-            <option value="200000">Up to ₹2L</option>
-          </select>
-        </label>
-        <label className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700">
-          Capacity
-          <select value={minimumCapacity} onChange={(event) => setMinimumCapacity(event.target.value)} className="max-w-24 bg-transparent text-[11px] font-bold outline-none">
-            <option value="all">Any</option><option value="100">100+ guests</option><option value="250">250+ guests</option><option value="500">500+ guests</option><option value="1000">1,000+ guests</option>
-          </select>
-        </label>
-        <label className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700">
-          Food
-          <select value={foodFilter} onChange={(event) => setFoodFilter(event.target.value)} className="max-w-28 bg-transparent text-[11px] font-bold outline-none">
-            <option value="all">Any</option><option value="vegetarian">Vegetarian</option><option value="outside">Outside catering</option><option value="in_house">In-house</option>
-          </select>
-        </label>
-        <label className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700">
-          Amenities
-          <select value={amenityFilter} onChange={(event) => setAmenityFilter(event.target.value)} className="max-w-28 bg-transparent text-[11px] font-bold outline-none">
-            <option value="all">Any</option><option value="ac">AC</option><option value="parking">Parking listed</option><option value="power">Power backup listed</option>
-          </select>
-        </label>
-        <label className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700">
-          Catering
-          <select value={cateringFilter} onChange={(event) => setCateringFilter(event.target.value)} className="max-w-28 bg-transparent text-[11px] font-bold outline-none">
-            <option value="all">Any</option><option value="outside">Outside allowed</option><option value="in_house">In-house</option><option value="included">Included</option>
-          </select>
-        </label>
-      </div>
-
-      {/* Mobile search, filters and sort */}
-      <div className="mt-3 flex items-center gap-2 sm:hidden">
+      <div id="hall-filters" className="mt-3 flex items-center gap-2">
         <label className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 dark:border-slate-700 dark:bg-slate-900">
           <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-          <input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Hyderabad, Area or Venue" className="min-w-0 flex-1 bg-transparent text-[11px] font-semibold text-slate-800 outline-none placeholder:text-slate-400 dark:text-white" />
+          <input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search Hyderabad, Kukatpally or venue" className="min-w-0 flex-1 bg-transparent text-[11px] font-semibold text-slate-800 outline-none placeholder:text-slate-400 dark:text-white" />
         </label>
         <button type="button" onClick={() => setFilterOpen(true)} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-violet-200 bg-white px-2.5 text-[11px] font-black text-violet-800 dark:border-violet-800 dark:bg-slate-900 dark:text-violet-200">
           <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
-          {(venueTypeFilters.length + foodTypes.length + (guestRange !== 'all' ? 1 : 0) + (maxPrice < 300000 ? 1 : 0)) > 0 && (
-            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-violet-700 px-1 text-[9px] text-white">{venueTypeFilters.length + foodTypes.length + (guestRange !== 'all' ? 1 : 0) + (maxPrice < 300000 ? 1 : 0)}</span>
+          {activeFilterCount > 0 && (
+            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-violet-700 px-1 text-[9px] text-white">{activeFilterCount}</span>
           )}
         </button>
-        <label className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 text-[11px] font-black text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-          <ArrowUpDown className="h-3.5 w-3.5" />
-          <select value={sortBy} onChange={(event) => setSortBy(event.target.value)} className="bg-transparent text-[10px] font-bold outline-none">
-            <option>Recommended</option><option>Price: Low to High</option><option>Price: High to Low</option>
-          </select>
-        </label>
+      </div>
+
+      <div className="relative mt-3">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Venue types</p>
+          <div className="flex gap-1">
+            <button type="button" aria-label="Scroll venue types left" onClick={() => typeRailRef.current?.scrollBy({ left: -220, behavior: 'smooth' })} className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700"><ChevronLeft className="h-4 w-4" /></button>
+            <button type="button" aria-label="Scroll venue types right" onClick={() => typeRailRef.current?.scrollBy({ left: 220, behavior: 'smooth' })} className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700"><ChevronRight className="h-4 w-4" /></button>
+          </div>
+        </div>
+        <div ref={typeRailRef} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {HALL_VENUE_TYPES.map((type) => {
+            const selected = activeType === type.id;
+            return (
+              <button
+                key={type.id}
+                type="button"
+                onClick={() => onSelectType(selected ? 'all' : type.id)}
+                aria-pressed={selected}
+                className={`w-[7.5rem] shrink-0 overflow-hidden rounded-2xl border text-left ${selected ? 'border-violet-700 ring-2 ring-violet-200' : 'border-slate-200'}`}
+              >
+                <span className="block h-16 w-full overflow-hidden bg-slate-100">
+                  <SafeImage src={type.image} alt={type.label} category="venues" className="h-full w-full object-cover" sizes="120px" />
+                </span>
+                <span className="block truncate px-2 py-1.5 text-[10px] font-black text-slate-800">{type.emoji} {type.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950">
+        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{cityForAreas} areas</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => onSelectArea?.('all')}
+            className={`rounded-full border px-2.5 py-1 text-[10.5px] font-bold ${selectedArea === 'all' ? 'border-violet-700 bg-violet-700 text-white' : 'border-slate-200 bg-white text-slate-700'}`}
+          >
+            All {cityForAreas}
+          </button>
+          {visibleAreas.map((area) => (
+            <button
+              key={area}
+              type="button"
+              onClick={() => onSelectArea?.(area)}
+              className={`rounded-full border px-2.5 py-1 text-[10.5px] font-bold ${selectedArea === area ? 'border-violet-700 bg-violet-700 text-white' : 'border-slate-200 bg-white text-slate-700'}`}
+            >
+              {area.replace(' / ', ' · ')}
+            </button>
+          ))}
+        </div>
       </div>
 
       {filterOpen && (
-        <div className="fixed inset-0 z-[130] bg-slate-950/45 sm:hidden" role="presentation" onClick={() => setFilterOpen(false)}>
+        <div className="fixed inset-0 z-[130] bg-slate-950/45" role="presentation" onClick={() => setFilterOpen(false)}>
           <div role="dialog" aria-modal="true" aria-label="Hall filters" onClick={(event) => event.stopPropagation()} className="absolute inset-y-0 right-0 flex w-full max-w-sm flex-col bg-white shadow-2xl dark:bg-slate-950">
             <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
               <h2 className="text-lg font-black text-slate-900 dark:text-white">Filters</h2>
@@ -246,6 +226,15 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
             </div>
             <div className="flex-1 overflow-y-auto px-4 py-4">
               <section>
+                <h3 className="text-[13px] font-black text-slate-900 dark:text-white">Sort</h3>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {['Recommended', 'Price: Low to High', 'Price: High to Low'].map((value) => (
+                    <button key={value} type="button" onClick={() => setSortBy(value)} className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-bold ${sortBy === value ? 'border-violet-700 bg-violet-700 text-white' : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'}`}>{value}</button>
+                  ))}
+                </div>
+              </section>
+
+              <section className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800">
                 <h3 className="flex items-center gap-2 text-[13px] font-black text-slate-900 dark:text-white"><ShieldCheck className="h-4 w-4" /> Venue Type</h3>
                 <div className="mt-2 space-y-2">
                   {[['banquet', 'Banquet Hall'], ['lawn', 'Marriage Garden / Lawn'], ['convention', 'Convention Hall'], ['meeting', 'Meeting Room']].map(([value, label]) => (
@@ -258,32 +247,56 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
               </section>
 
               <section className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800">
-                <h3 className="text-[13px] font-black text-slate-900 dark:text-white">₹ Price (per day)</h3>
-                <input type="range" min={0} max={300000} step={10000} value={maxPrice} onChange={(event) => setMaxPrice(Number(event.target.value))} className="mt-3 w-full accent-violet-700" aria-label="Maximum price per day" />
-                <div className="flex items-center justify-between text-[10px] font-bold text-slate-500"><span>₹0</span><span>₹{maxPrice.toLocaleString('en-IN')}+</span></div>
+                <h3 className="text-[13px] font-black text-slate-900 dark:text-white">Price range</h3>
+                <select value={String(priceMax)} onChange={(e) => setPriceMax(e.target.value === 'all' ? 'all' : Number(e.target.value) as 50000 | 100000 | 200000)} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[12px] font-bold text-slate-800">
+                  <option value="all">Any</option>
+                  <option value="50000">Up to ₹50k</option>
+                  <option value="100000">Up to ₹1L</option>
+                  <option value="200000">Up to ₹2L</option>
+                </select>
               </section>
 
               <section className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800">
-                <h3 className="flex items-center gap-2 text-[13px] font-black text-slate-900 dark:text-white"><Users className="h-4 w-4" /> Guests</h3>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {[['all', 'Any'], ['under100', '< 100'], ['100-250', '100 – 250'], ['250-500', '250 – 500'], ['500-1000', '500 – 1,000'], ['1000+', '> 1,000']].map(([value, label]) => (
-                    <button key={value} type="button" onClick={() => setGuestRange(value)} className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-bold ${guestRange === value ? 'border-violet-700 bg-violet-700 text-white' : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'}`}>{label}</button>
-                  ))}
-                </div>
+                <h3 className="flex items-center gap-2 text-[13px] font-black text-slate-900 dark:text-white"><Users className="h-4 w-4" /> Capacity</h3>
+                <select value={minimumCapacity} onChange={(event) => setMinimumCapacity(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[12px] font-bold text-slate-800">
+                  <option value="all">Any</option>
+                  <option value="100">100+ guests</option>
+                  <option value="250">250+ guests</option>
+                  <option value="500">500+ guests</option>
+                  <option value="1000">1,000+ guests</option>
+                </select>
               </section>
 
               <section className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800">
                 <h3 className="text-[13px] font-black text-slate-900 dark:text-white">Food</h3>
-                <div className="mt-2 space-y-2">
-                  {[['veg', 'Veg'], ['nonveg', 'Non-Veg'], ['outside', 'Outside Caterers Allowed']].map(([value, label]) => (
-                    <label key={value} className="flex items-center gap-2 text-[12px] font-semibold text-slate-700 dark:text-slate-200">
-                      <input type="checkbox" checked={foodTypes.includes(value)} onChange={() => setFoodTypes((prev) => prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value])} className="h-4 w-4 rounded border-slate-300 accent-violet-700" />
-                      {label}
-                    </label>
-                  ))}
-                </div>
+                <select value={foodFilter} onChange={(event) => setFoodFilter(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[12px] font-bold text-slate-800">
+                  <option value="all">Any</option>
+                  <option value="vegetarian">Vegetarian</option>
+                  <option value="outside">Outside catering</option>
+                  <option value="in_house">In-house</option>
+                </select>
               </section>
-              <button type="button" onClick={() => { setVenueTypeFilters([]); setFoodTypes([]); setGuestRange('all'); setMaxPrice(300000); setSearchTerm(''); }} className="mt-5 w-full rounded-lg border border-slate-200 py-2 text-[11px] font-black text-slate-600 dark:border-slate-700 dark:text-slate-300">Clear all</button>
+
+              <section className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <h3 className="text-[13px] font-black text-slate-900 dark:text-white">Amenities</h3>
+                <select value={amenityFilter} onChange={(event) => setAmenityFilter(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[12px] font-bold text-slate-800">
+                  <option value="all">Any</option>
+                  <option value="ac">AC</option>
+                  <option value="parking">Parking listed</option>
+                  <option value="power">Power backup listed</option>
+                </select>
+              </section>
+
+              <section className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <h3 className="text-[13px] font-black text-slate-900 dark:text-white">Catering</h3>
+                <select value={cateringFilter} onChange={(event) => setCateringFilter(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[12px] font-bold text-slate-800">
+                  <option value="all">Any</option>
+                  <option value="outside">Outside allowed</option>
+                  <option value="in_house">In-house</option>
+                  <option value="included">Included</option>
+                </select>
+              </section>
+              <button type="button" onClick={() => { setVenueTypeFilters([]); setSortBy('Recommended'); setPriceMax('all'); setMinimumCapacity('all'); setFoodFilter('all'); setAmenityFilter('all'); setCateringFilter('all'); setSearchTerm(''); onSelectType('all'); }} className="mt-5 w-full rounded-lg border border-slate-200 py-2 text-[11px] font-black text-slate-600 dark:border-slate-700 dark:text-slate-300">Clear all</button>
             </div>
             <div className="border-t border-slate-200 p-3 dark:border-slate-800">
               <button type="button" onClick={() => setFilterOpen(false)} className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-violet-700 text-sm font-black text-white">Show {filtered.length} Results</button>
@@ -310,9 +323,9 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
             <article key={listing.id} className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-lg dark:border-slate-800 dark:bg-slate-950">
               <div className="relative">
                 <button type="button" onClick={() => onOpenListing(listing)} className="block aspect-[16/10] w-full overflow-hidden" aria-label={`View and book ${listing.title}`}>
-                  {listing.images[0]?.trim() ? (
+                  {listingImageSources(listing)[0] ? (
                     <SafeImage category="venues"
-                      src={listing.images[0]}
+                      src={listingImageSources(listing)[0]}
                       alt={listing.title}
                       loading="lazy"
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"

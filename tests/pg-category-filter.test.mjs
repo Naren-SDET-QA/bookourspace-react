@@ -15,15 +15,15 @@ test('PG cards respect the header category and subcategory selection', () => {
   assert.match(app, /selectedSubcategory=\{selectedSubcategory\}/);
 });
 
-test('Service Apartments has demo inventory so its filter is not empty', () => {
-  const demo = source('src/data/demoPgListings.ts');
-  assert.match(demo, /category: 'pg-service-apartments'/);
-  assert.match(demo, /Hitech City Service Apartments/);
+test('PG section does not merge extra demo listing cards', () => {
+  const pg = source('src/components/PGSectionExperience.tsx');
+  assert.doesNotMatch(pg, /DEMO_PG_LISTINGS/);
 });
 
-test('the generic demo card is hidden while a category filter is active', () => {
+test('the generic demo bookable card is not rendered', () => {
   const app = source('src/App.tsx');
-  assert.match(app, /DEMO_DATA_ENABLED && demoCardSection && selectedCategory === 'all'/);
+  assert.doesNotMatch(app, /DemoBookableCard/);
+  assert.doesNotMatch(app, /demoCardSection/);
 });
 
 test('category checks persist and unchecking the selected category clears it', () => {
