@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { debounceMsForQuery, searchIndiaLocations, type IndiaLocationSuggestion } from '../../lib/indiaLocationSearch';
 import { localDateInputValue } from '../../lib/stayFilters';
+import { addLocalIsoDays, applyStayCheckIn, applyStayCheckOut, stayDateRangeMessage } from '../../lib/bookingDateLimits';
 
 export interface StaySearchValue {
   destination: string;
@@ -80,13 +81,22 @@ export function StaySearchBar({
   const whoRef = useRef<HTMLDivElement>(null);
   const whereRef = useRef<HTMLLabelElement>(null);
 
+  const [dateHint, setDateHint] = useState('');
+
   useEffect(() => {
     setWhere(initial.destination);
+  }, [initial.destination]);
+
+  useEffect(() => {
     setCheckIn(initial.checkIn);
     setCheckOut(initial.checkOut);
+    setDateHint(initial.checkIn || initial.checkOut ? stayDateRangeMessage(initial.checkIn, initial.checkOut) : '');
+  }, [initial.checkIn, initial.checkOut]);
+
+  useEffect(() => {
     setAdults(Math.max(1, initial.guests));
     setPets(initial.petsAllowed);
-  }, [initial.destination, initial.checkIn, initial.checkOut, initial.guests, initial.petsAllowed]);
+  }, [initial.guests, initial.petsAllowed]);
 
   useEffect(() => {
     const needle = where.trim();
@@ -124,11 +134,19 @@ export function StaySearchBar({
     pets ? 'pets' : '',
   ].filter(Boolean).join(', ');
 
-  const submit = () => {
+  const submit = (nextCheckIn = checkIn, nextCheckOut = checkOut) => {
+    if (nextCheckIn || nextCheckOut) {
+      const error = stayDateRangeMessage(nextCheckIn, nextCheckOut);
+      if (error) {
+        setDateHint(error);
+        return;
+      }
+    }
+    setDateHint('');
     onSearch({
       destination: where.trim(),
-      checkIn,
-      checkOut,
+      checkIn: nextCheckIn,
+      checkOut: nextCheckOut,
       guests: Math.max(1, guestCount),
       petsAllowed: pets,
     });
@@ -136,6 +154,7 @@ export function StaySearchBar({
   };
 
   return (
+    <div className="w-full">
     <form
       role="search"
       aria-label="Search stays by destination, dates and guests"
@@ -194,13 +213,13 @@ export function StaySearchBar({
           value={checkIn}
           min={today}
           onChange={(event) => {
-            const next = event.target.value;
-            setCheckIn(next);
-            if (next && (!checkOut || checkOut <= next)) {
-              const nextDay = new Date(`${next}T00:00:00`);
-              nextDay.setDate(nextDay.getDate() + 1);
-              setCheckOut(`${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`);
-            }
+            const previousOut = checkOut;
+            const next = applyStayCheckIn(event.target.value, checkOut, today);
+            setCheckIn(next.checkIn);
+            setCheckOut(next.checkOut);
+            const reversed = Boolean(event.target.value && previousOut && previousOut <= event.target.value);
+            setDateHint(reversed ? 'Check-out must be after check-in. Checkout was moved to the next day.' : '');
+            if (next.checkIn && next.checkOut) submit(next.checkIn, next.checkOut);
           }}
           aria-label="Check-in date"
           className="w-full bg-transparent text-sm text-[#222222] outline-none dark:text-slate-200"
@@ -212,8 +231,16 @@ export function StaySearchBar({
         <input
           type="date"
           value={checkOut}
-          min={checkIn || today}
-          onChange={(event) => setCheckOut(event.target.value)}
+          min={checkIn ? addLocalIsoDays(checkIn, 1) : addLocalIsoDays(today, 1)}
+          onChange={(event) => {
+            const raw = event.target.value;
+            const next = applyStayCheckOut(checkIn, raw, today);
+            setCheckIn(next.checkIn);
+            setCheckOut(next.checkOut);
+            const reversed = Boolean(raw && checkIn && raw <= checkIn);
+            setDateHint(reversed ? 'Check-out must be after check-in. Checkout was moved to the next day.' : '');
+            if (next.checkIn && next.checkOut) submit(next.checkIn, next.checkOut);
+          }}
           aria-label="Check-out date"
           className="w-full bg-transparent text-sm text-[#222222] outline-none dark:text-slate-200"
         />
@@ -265,5 +292,11 @@ export function StaySearchBar({
         <span className="sr-only">Search</span>
       </button>
     </form>
+    {dateHint ? (
+      <p role="alert" className="mt-2 px-1 text-[12px] font-medium text-rose-600 dark:text-rose-400">
+        {dateHint}
+      </p>
+    ) : null}
+    </div>
   );
 }

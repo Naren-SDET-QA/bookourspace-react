@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { ArrowLeft, CalendarDays, CheckCircle2, LockKeyhole, ShieldCheck, Users } from 'lucide-react';
 import type { StayProperty } from '../../lib/stayDiscoveryData';
@@ -6,6 +6,7 @@ import { fetchStayBookingReceipt, formatPaise, type StayQuote, type StayReceipt 
 import { StayCheckoutPanel } from '../StayCheckoutPanel';
 import SafeImage from '../SafeImage';
 import { StayReceiptModal } from './StayReceiptModal';
+import { endRazorpayCheckoutOverlay, scheduleDismissRazorpayCheckoutOverlay } from '../../utils/razorpayLoader';
 
 function formatDate(iso: string): string {
   if (!iso) return 'Add date';
@@ -61,6 +62,11 @@ export function StayCheckoutPage({
   const nights = quote?.nights || 0;
   const authEmail = (() => { try { const raw = window.localStorage.getItem('bos_session_token_v1'); if (!raw) return ''; const payload = JSON.parse(atob(raw.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))); return String(payload?.email || ''); } catch { return ''; } })();
   const image = property.images?.[0];
+  const closeCheckout = useCallback(() => {
+    endRazorpayCheckoutOverlay();
+    scheduleDismissRazorpayCheckoutOverlay();
+    onClose();
+  }, [onClose]);
 
   useEffect(() => {
     if (!result?.bookingId) return;
@@ -77,25 +83,25 @@ export function StayCheckoutPage({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') closeCheckout();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [closeCheckout]);
 
   if (result) {
     const paid = result.kind === 'paid';
     const requested = result.kind === 'requested';
     const method = receipt?.paymentMode === 'pay_after_service' ? 'Pay at hotel' : receipt?.paymentMode === 'razorpay' ? 'Razorpay Checkout' : receipt?.paymentMode === 'upi' ? 'UPI / QR' : requestMode ? 'Request to book' : 'Pending';
     return (
-      <div className="fixed inset-0 z-[130] overflow-y-auto bg-white text-[#222222] dark:bg-slate-950 dark:text-slate-100" role="dialog" aria-modal="true" aria-label="Booking result">
+      <div className="fixed inset-0 z-[210] overflow-y-auto bg-white text-[#222222] dark:bg-slate-950 dark:text-slate-100" role="dialog" aria-modal="true" aria-label="Booking result">
         <style>{`
           @keyframes bos-success-pop { 0% { transform: scale(.55); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
           @keyframes bos-confetti { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(72px) rotate(220deg); opacity: 0; } }
         `}</style>
         <header className="border-b border-[#ebebeb] dark:border-slate-800">
           <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3 sm:px-6">
-            <button type="button" onClick={onClose} aria-label="Close booking result" className="flex h-10 w-10 items-center justify-center rounded-full border border-[#dddddd] dark:border-slate-700"><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
+            <button type="button" onClick={closeCheckout} aria-label="Close booking result" className="flex h-10 w-10 items-center justify-center rounded-full border border-[#dddddd] dark:border-slate-700"><ArrowLeft className="h-5 w-5" aria-hidden="true" /></button>
             <h1 className="text-lg font-semibold">{property.localTestFixture ? 'Local test reservation created' : paid ? 'Payment successful' : requested ? 'Request sent' : 'Booking confirmed'}</h1>
             <img src="/assets/brand/bos-logo-lockup.webp" srcSet="/assets/brand/bos-logo-lockup-560-5771e9b215e6.webp 560w, /assets/brand/bos-logo-lockup-1120-bea9629c0067.webp 1120w" sizes="160px" width="1560" height="320" decoding="async" alt="BookOurSpace" className="ml-auto h-8 w-auto max-w-40 object-contain object-right" />
           </div>
@@ -153,7 +159,7 @@ export function StayCheckoutPage({
           <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
             {onViewTrips && <button type="button" onClick={onViewTrips} className="min-h-[46px] rounded-xl bg-[#f97316] px-5 text-sm font-semibold text-white">My stay bookings</button>}
             <button type="button" onClick={() => setReceiptOpen(true)} className="min-h-[46px] rounded-xl border border-[#222222] px-5 text-sm font-semibold dark:border-white">{paid ? 'Receipt / PDF' : 'Booking confirmation / PDF'}</button>
-            <button type="button" onClick={onClose} className="min-h-[46px] rounded-xl border border-[#dddddd] px-5 text-sm font-semibold dark:border-slate-700">Done</button>
+            <button type="button" onClick={closeCheckout} className="min-h-[46px] rounded-xl border border-[#dddddd] px-5 text-sm font-semibold dark:border-slate-700">Done</button>
           </div>
           <p className="mt-3 text-center text-[11px] text-[#717171] dark:text-slate-400">Your booking QR is available in My Trips. The host scans it to verify and check you in.</p>
           <div className="mt-6 border-t border-[#ebebeb] pt-4 text-center dark:border-slate-800">
@@ -172,10 +178,10 @@ export function StayCheckoutPage({
   // STAY_DEMO_NOT_BOOKABLE, so say it here instead of showing a dead form.
   if (property.demo && !property.demoBookable) {
     return (
-      <div className="fixed inset-0 z-[130] overflow-y-auto bg-white text-[#222222] dark:bg-slate-950 dark:text-slate-100" role="dialog" aria-modal="true" aria-label="Confirm and pay">
+      <div className="fixed inset-0 z-[210] overflow-y-auto bg-white text-[#222222] dark:bg-slate-950 dark:text-slate-100" role="dialog" aria-modal="true" aria-label="Confirm and pay">
         <header className="sticky top-0 z-10 border-b border-[#ebebeb] bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
           <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3 sm:px-6">
-            <button type="button" onClick={onClose} aria-label="Back to stay" className="flex h-10 w-10 items-center justify-center rounded-full border border-[#dddddd] hover:shadow-sm dark:border-slate-700">
+            <button type="button" onClick={closeCheckout} aria-label="Back to stay" className="flex h-10 w-10 items-center justify-center rounded-full border border-[#dddddd] hover:shadow-sm dark:border-slate-700">
               <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             </button>
             <h1 className="text-lg font-semibold sm:text-xl">Confirm and pay</h1>
@@ -190,7 +196,7 @@ export function StayCheckoutPage({
             </p>
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
-            <button type="button" onClick={onClose} className="min-h-[46px] rounded-xl bg-[#f97316] px-5 text-sm font-semibold text-white">Back to stay</button>
+            <button type="button" onClick={closeCheckout} className="min-h-[46px] rounded-xl bg-[#f97316] px-5 text-sm font-semibold text-white">Back to stay</button>
             {onViewTrips && <button type="button" onClick={onViewTrips} className="min-h-[46px] rounded-xl border border-[#dddddd] px-5 text-sm font-semibold dark:border-slate-700">My stay bookings</button>}
           </div>
         </main>
@@ -199,10 +205,10 @@ export function StayCheckoutPage({
   }
 
   return (
-    <div className="fixed inset-0 z-[130] overflow-y-auto bg-white text-[#222222] dark:bg-slate-950 dark:text-slate-100" role="dialog" aria-modal="true" aria-label="Confirm and pay">
+    <div className="fixed inset-0 z-[210] overflow-y-auto bg-white text-[#222222] dark:bg-slate-950 dark:text-slate-100" role="dialog" aria-modal="true" aria-label="Confirm and pay">
       <header className="sticky top-0 z-10 border-b border-[#ebebeb] bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
-          <button type="button" onClick={onClose} aria-label="Back to stay" className="flex h-10 w-10 items-center justify-center rounded-full border border-[#dddddd] hover:shadow-sm dark:border-slate-700">
+          <button type="button" onClick={closeCheckout} aria-label="Back to stay" className="flex h-10 w-10 items-center justify-center rounded-full border border-[#dddddd] hover:shadow-sm dark:border-slate-700">
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </button>
           <h1 className="text-lg font-semibold sm:text-xl">Confirm and pay</h1>
@@ -345,14 +351,14 @@ export function StayCheckoutPage({
                   <p className="mt-0.5 text-xs text-[#717171] dark:text-slate-400">{formatDate(checkIn)} – {formatDate(checkOut)}</p>
                   {nights > 0 && <p className="text-xs text-[#717171] dark:text-slate-400">{nights} night{nights === 1 ? '' : 's'}</p>}
                 </div>
-                <button type="button" onClick={onClose} className="rounded-lg border border-[#dddddd] px-3 py-1.5 text-xs font-semibold dark:border-slate-700">Change</button>
+                <button type="button" onClick={closeCheckout} className="rounded-lg border border-[#dddddd] px-3 py-1.5 text-xs font-semibold dark:border-slate-700">Change</button>
               </div>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold">Guests</p>
                   <p className="mt-0.5 text-xs text-[#717171] dark:text-slate-400">{guests} guest{guests === 1 ? '' : 's'}</p>
                 </div>
-                <button type="button" onClick={onClose} className="rounded-lg border border-[#dddddd] px-3 py-1.5 text-xs font-semibold dark:border-slate-700">Change</button>
+                <button type="button" onClick={closeCheckout} className="rounded-lg border border-[#dddddd] px-3 py-1.5 text-xs font-semibold dark:border-slate-700">Change</button>
               </div>
             </div>
 

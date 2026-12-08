@@ -48,8 +48,10 @@ import {
 import { supabase, fetchCurrentAuthSession } from '../lib/supabaseClient';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { patchStayCheckoutDraft, readStayCheckoutDraft } from '../lib/stayCheckoutDraft';
+import { dismissRazorpayCheckoutOverlay, STAY_CHROME_BACK_EVENT } from '../utils/razorpayLoader';
 import { AirbnbIndiaExperience } from './AirbnbIndiaExperience';
 import { StayCheckoutPanel } from './StayCheckoutPanel';
+import { addLocalIsoDays, applyStayCheckIn, applyStayCheckOut, nightsBetweenLocalIso } from '../lib/bookingDateLimits';
 
 interface HotelsStayExperienceProps {
   onClose: () => void;
@@ -107,11 +109,7 @@ function formatINR(amount: number): string {
 }
 
 function nightsBetween(checkIn: string, checkOut: string): number {
-  if (!checkIn || !checkOut) return 0;
-  const start = Date.parse(`${checkIn}T00:00:00Z`);
-  const end = Date.parse(`${checkOut}T00:00:00Z`);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
-  return Math.round((end - start) / 86_400_000);
+  return nightsBetweenLocalIso(checkIn, checkOut);
 }
 
 function plural(count: number, word: string): string {
@@ -195,7 +193,11 @@ function StaySearchForm({
           type="date"
           min={today}
           value={checkIn}
-          onChange={(event) => onCheckIn(event.target.value)}
+          onChange={(event) => {
+            const next = applyStayCheckIn(event.target.value, checkOut, today);
+            onCheckIn(next.checkIn);
+            onCheckOut(next.checkOut);
+          }}
           aria-label="Check-in date"
           className="w-full bg-transparent text-sm text-[#717171] outline-none dark:text-slate-300"
         />
@@ -204,9 +206,13 @@ function StaySearchForm({
         <span className="block text-[11px] font-bold text-[#222222] dark:text-slate-100">Check out</span>
         <input
           type="date"
-          min={checkIn || today}
+          min={checkIn ? addLocalIsoDays(checkIn, 1) : addLocalIsoDays(today, 1)}
           value={checkOut}
-          onChange={(event) => onCheckOut(event.target.value)}
+          onChange={(event) => {
+            const next = applyStayCheckOut(checkIn, event.target.value, today);
+            onCheckIn(next.checkIn);
+            onCheckOut(next.checkOut);
+          }}
           aria-label="Check-out date"
           className="w-full bg-transparent text-sm text-[#717171] outline-none dark:text-slate-300"
         />
@@ -476,6 +482,29 @@ export function HotelsStayExperience({ onClose, inline = false, onStartHosting, 
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose, selectedProperty, filtersOpen, menuOpen, experienceTab]);
 
+  useEffect(() => {
+    if (experienceTab === 'airbnb' || experienceTab === 'style3') return;
+    const onChromeBack = (event: Event) => {
+      if (menuOpen) {
+        event.preventDefault();
+        setMenuOpen(false);
+        return;
+      }
+      if (filtersOpen) {
+        event.preventDefault();
+        setFiltersOpen(false);
+        return;
+      }
+      if (selectedProperty) {
+        event.preventDefault();
+        dismissRazorpayCheckoutOverlay();
+        setSelectedProperty(null);
+      }
+    };
+    window.addEventListener(STAY_CHROME_BACK_EVENT, onChromeBack);
+    return () => window.removeEventListener(STAY_CHROME_BACK_EVENT, onChromeBack);
+  }, [experienceTab, menuOpen, filtersOpen, selectedProperty]);
+
   const visibleProperties = useMemo(() => properties.filter((property) => {
     if (propertyType !== 'all' && property.propertyType !== propertyType) return false;
     if (maxNightlyPrice) {
@@ -688,7 +717,7 @@ export function HotelsStayExperience({ onClose, inline = false, onStartHosting, 
         <div className="mx-auto flex h-16 max-w-[1760px] items-center gap-3 px-4 sm:h-20 sm:px-6 lg:px-10">
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => { dismissRazorpayCheckoutOverlay(); onClose(); }}
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#222222] transition hover:bg-[#f7f7f7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] dark:text-slate-100 dark:hover:bg-slate-800"
             aria-label="Back to all sections"
           >
@@ -731,7 +760,7 @@ export function HotelsStayExperience({ onClose, inline = false, onStartHosting, 
                   Refresh availability
                 </button>
                 <div className="my-1 border-t border-[#ebebeb] dark:border-slate-800" />
-                <button type="button" role="menuitem" onClick={onClose} className="block w-full px-4 py-2.5 text-left text-sm font-medium hover:bg-[#f7f7f7] dark:hover:bg-slate-800">
+                <button type="button" role="menuitem" onClick={() => { dismissRazorpayCheckoutOverlay(); onClose(); }} className="block w-full px-4 py-2.5 text-left text-sm font-medium hover:bg-[#f7f7f7] dark:hover:bg-slate-800">
                   Back to marketplace
                 </button>
               </div>
@@ -798,13 +827,6 @@ export function HotelsStayExperience({ onClose, inline = false, onStartHosting, 
           {/* Inline section: the stay search lives in the content instead of a branded page header */}
           {inline && (
             <div className="pt-4">
-              <button
-                type="button"
-                onClick={onClose}
-                className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[#f97316] hover:underline"
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All sections
-              </button>
               <StaySearchForm
                 destination={destination}
                 onDestination={setDestination}
@@ -1121,14 +1143,14 @@ export function HotelsStayExperience({ onClose, inline = false, onStartHosting, 
               <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-3 px-4 sm:px-6">
                 <button
                   type="button"
-                  onClick={() => setSelectedProperty(null)}
+                  onClick={() => { dismissRazorpayCheckoutOverlay(); setSelectedProperty(null); }}
                   className="inline-flex h-9 items-center gap-2 rounded-full px-2 text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#222222]"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to stays
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSelectedProperty(null)}
+                  onClick={() => { dismissRazorpayCheckoutOverlay(); setSelectedProperty(null); }}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-[#f7f7f7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#222222] dark:hover:bg-slate-800"
                   aria-label="Close property details"
                 >
@@ -1289,11 +1311,11 @@ export function HotelsStayExperience({ onClose, inline = false, onStartHosting, 
                       <div className="grid grid-cols-2 divide-x divide-[#b0b0b0] dark:divide-slate-600">
                         <label className="px-3 py-2">
                           <span className="block text-[11px] font-bold uppercase tracking-wide">Check in</span>
-                          <input type="date" min={today} value={checkIn} onChange={(event) => setCheckIn(event.target.value)} aria-label="Check-in date" className="w-full bg-transparent text-sm outline-none dark:text-slate-200" />
+                          <input type="date" min={today} value={checkIn} onChange={(event) => { const next = applyStayCheckIn(event.target.value, checkOut, today); setCheckIn(next.checkIn); setCheckOut(next.checkOut); }} aria-label="Check-in date" className="w-full bg-transparent text-sm outline-none dark:text-slate-200" />
                         </label>
                         <label className="px-3 py-2">
                           <span className="block text-[11px] font-bold uppercase tracking-wide">Check out</span>
-                          <input type="date" min={checkIn || today} value={checkOut} onChange={(event) => setCheckOut(event.target.value)} aria-label="Check-out date" className="w-full bg-transparent text-sm outline-none dark:text-slate-200" />
+                          <input type="date" min={checkIn ? addLocalIsoDays(checkIn, 1) : addLocalIsoDays(today, 1)} value={checkOut} onChange={(event) => { const next = applyStayCheckOut(checkIn, event.target.value, today); setCheckIn(next.checkIn); setCheckOut(next.checkOut); }} aria-label="Check-out date" className="w-full bg-transparent text-sm outline-none dark:text-slate-200" />
                         </label>
                       </div>
                       <div className="border-t border-[#b0b0b0] px-3 py-2 dark:border-slate-600">

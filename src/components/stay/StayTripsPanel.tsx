@@ -12,7 +12,7 @@ import {
   type StayBookingRow,
 } from '../../lib/stayCheckoutClient';
 import { buildAuthHeaders } from '../../lib/supabaseClient';
-import { loadRazorpayScript } from '../../utils/razorpayLoader';
+import { beginRazorpayCheckoutOverlay, dismissRazorpayCheckoutOverlay, endRazorpayCheckoutOverlay, loadRazorpayScript, scheduleDismissRazorpayCheckoutOverlay } from '../../utils/razorpayLoader';
 import { StayReceiptModal } from './StayReceiptModal';
 
 function todayIso(): string {
@@ -92,6 +92,7 @@ export function StayTripsPanel({
       return;
     }
     try {
+      beginRazorpayCheckoutOverlay();
       const rzp = new window.Razorpay({
         key: booking.razorpayKeyId,
         amount: booking.totalPaise,
@@ -100,7 +101,19 @@ export function StayTripsPanel({
         description: booking.propertyName || 'Stay booking',
         order_id: booking.razorpayOrderId,
         theme: { color: '#f97316' },
+        modal: {
+          escape: true,
+          confirm_close: false,
+          ondismiss: () => {
+            setPayBusy(null);
+            endRazorpayCheckoutOverlay();
+            scheduleDismissRazorpayCheckoutOverlay();
+            setNotice('Payment cancelled. Nothing was charged. You can go back or open Razorpay again.');
+          },
+        },
         handler: async (resp: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature?: string }) => {
+          endRazorpayCheckoutOverlay();
+          scheduleDismissRazorpayCheckoutOverlay();
           const verified = await verifyStayRazorpayPayment({
             intentId: booking.paymentIntentId as string,
             razorpayOrderId: resp.razorpay_order_id,
@@ -119,11 +132,15 @@ export function StayTripsPanel({
       });
       rzp.on?.('payment.failed', () => {
         setPayBusy(null);
+        endRazorpayCheckoutOverlay();
+        scheduleDismissRazorpayCheckoutOverlay();
         setError('Razorpay reported a failed payment. Nothing was marked as paid.');
       });
       rzp.open();
     } catch {
       setPayBusy(null);
+      endRazorpayCheckoutOverlay();
+      scheduleDismissRazorpayCheckoutOverlay();
       setError('Razorpay Checkout could not be opened. The room stays held until the payment window expires.');
     }
   };

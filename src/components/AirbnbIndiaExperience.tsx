@@ -1,6 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   BedDouble,
   CalendarDays,
   ChevronLeft,
@@ -38,6 +37,7 @@ import {
 import { fetchCurrentAuthSession, supabase } from '../lib/supabaseClient';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { clearStayCheckoutDraft, patchStayCheckoutDraft, readStayCheckoutDraft } from '../lib/stayCheckoutDraft';
+import { dismissRazorpayCheckoutOverlay, STAY_CHROME_BACK_EVENT } from '../utils/razorpayLoader';
 import { StayCard } from './stay/StayCard';
 import { StayCheckoutPage } from './stay/StayCheckoutPage';
 import { StaySearchBar, type StaySearchValue } from './stay/StaySearchBar';
@@ -413,6 +413,50 @@ export function AirbnbIndiaExperience({
 
 
   useEffect(() => {
+    const onChromeBack = (event: Event) => {
+      if (checkoutOpen) {
+        event.preventDefault();
+        dismissRazorpayCheckoutOverlay();
+        setCheckoutOpen(false);
+        setCheckoutDraft(null);
+        clearStayCheckoutDraft();
+        return;
+      }
+      if (detail) {
+        event.preventDefault();
+        setDetail(null);
+        return;
+      }
+      if (tripsOpen) {
+        event.preventDefault();
+        setTripsOpen(false);
+        return;
+      }
+      if (wishlistsOpen) {
+        event.preventDefault();
+        setWishlistsOpen(false);
+        return;
+      }
+      if (hostOpen) {
+        event.preventDefault();
+        setHostOpen(false);
+        return;
+      }
+      if (filtersOpen) {
+        event.preventDefault();
+        setFiltersOpen(false);
+        return;
+      }
+      if (menuOpen) {
+        event.preventDefault();
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener(STAY_CHROME_BACK_EVENT, onChromeBack);
+    return () => window.removeEventListener(STAY_CHROME_BACK_EVENT, onChromeBack);
+  }, [checkoutOpen, detail, tripsOpen, wishlistsOpen, hostOpen, filtersOpen, menuOpen]);
+
+  useEffect(() => {
     const closeCheckoutForConsole = () => {
       setCheckoutOpen(false);
       setCheckoutDraft(null);
@@ -643,18 +687,10 @@ export function AirbnbIndiaExperience({
         <div className={`mx-auto flex max-w-[1760px] items-center gap-3 px-4 sm:px-6 lg:px-10 ${inline ? 'h-16' : 'h-20'}`}>
           {inline ? (
             <>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Back to all sections"
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#ebebeb] transition hover:bg-[#f7f7f7] dark:border-slate-700 dark:hover:bg-slate-800"
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
               <span className="shrink-0 text-[15px] font-black text-[#f97316]">BookOurSpace Stays</span>
             </>
           ) : (
-            <button type="button" onClick={onClose} aria-label="BookOurSpace home" className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={() => { dismissRazorpayCheckoutOverlay(); onClose(); }} aria-label="BookOurSpace home" className="flex shrink-0 items-center gap-2">
               <BookOurSpaceEmblem className="h-8 w-8" />
               <span className="hidden sm:block"><BookOurSpaceWordmark className="text-xl" /></span>
             </button>
@@ -727,7 +763,7 @@ export function AirbnbIndiaExperience({
                     Switch to Stay 1 layout
                   </button>
                   <div className="my-1 border-t border-[#ebebeb] dark:border-slate-800" />
-                  <button type="button" role="menuitem" onClick={onClose} className="block w-full px-4 py-3 text-left text-sm font-medium hover:bg-[#f7f7f7] dark:hover:bg-slate-800">
+                  <button type="button" role="menuitem" onClick={() => { dismissRazorpayCheckoutOverlay(); onClose(); }} className="block w-full px-4 py-3 text-left text-sm font-medium hover:bg-[#f7f7f7] dark:hover:bg-slate-800">
                     Back to marketplace
                   </button>
                 </div>
@@ -1091,21 +1127,21 @@ export function AirbnbIndiaExperience({
           saved={savedIds.includes(detail.listingId)}
           onSave={() => toggleSaved(detail.listingId, detail)}
           onClose={() => { setDetail(null); }}
-          onReserve={() => {
+          onReserve={({ checkIn, checkOut, guests }) => {
             try { window.sessionStorage.removeItem('bos_stay_booking_result_v1'); } catch { /* ignore */ }
-            const draft = { item: detail, checkIn: filters.checkIn, checkOut: filters.checkOut, guests: filters.guests };
+            const draft = { item: detail, checkIn, checkOut, guests };
             setCheckoutDraft(draft);
             patchStayCheckoutDraft({
               stayStyle: 'airbnb',
               listingId: detail.listingId,
               item: detail,
-              checkIn: filters.checkIn,
-              checkOut: filters.checkOut,
-              guests: filters.guests,
+              checkIn,
+              checkOut,
+              guests,
             });
             setCheckoutOpen(true);
           }}
-          onPickDates={(checkIn, checkOut) => updateFilters({ ...filters, checkIn, checkOut })}
+          onPickDates={(checkIn, checkOut) => setFilters((current) => ({ ...current, checkIn, checkOut }))}
           onGuestChange={(guests) => updateFilters({ ...filters, guests })}
           onOpenTrips={() => setTripsOpen(true)}
           onShare={() => void shareStay(detail)}
@@ -1125,6 +1161,7 @@ export function AirbnbIndiaExperience({
           requestMode={!detail.instantBook}
           cancellationPolicy={detail.cancellationPolicy}
           onClose={() => {
+            dismissRazorpayCheckoutOverlay();
             setCheckoutOpen(false);
             setCheckoutDraft(null);
             clearStayCheckoutDraft();

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   AlertTriangle,
@@ -38,7 +38,8 @@ import {
   type StayRequestResult,
   verifyStayRazorpayPayment,
 } from '../lib/stayCheckoutClient';
-import { loadRazorpayScript } from '../utils/razorpayLoader';
+import { loadRazorpayScript, beginRazorpayCheckoutOverlay, endRazorpayCheckoutOverlay, scheduleDismissRazorpayCheckoutOverlay } from '../utils/razorpayLoader';
+import { stayDateRangeMessage } from '../lib/bookingDateLimits';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { isStayOnlineMethodAvailable, stayPaymentStatusPresentation, staySettlementMessage } from '../lib/stayPaymentStatus';
 import { patchStayCheckoutDraft, readStayCheckoutDraft } from '../lib/stayCheckoutDraft';
@@ -181,7 +182,8 @@ export const StayCheckoutPanel: React.FC<StayCheckoutPanelProps> = ({
     onQuoteChange?.(quote);
   }, [quote, onQuoteChange]);
 
-  const validDates = Boolean(checkIn && checkOut && checkOut > checkIn);
+  const dateRangeError = stayDateRangeMessage(checkIn, checkOut);
+  const validDates = !dateRangeError;
 
   useEffect(() => {
     if (roomTypes.length && !roomTypes.some((room) => room.id === roomTypeId)) {
@@ -250,6 +252,16 @@ export const StayCheckoutPanel: React.FC<StayCheckoutPanelProps> = ({
   const loadQuote = useCallback(async () => {
     if (!roomTypeId || !validDates) {
       setQuote(null);
+      if (dateRangeError) setQuoteError(dateRangeError);
+      else setQuoteError(null);
+      return;
+    }
+    const selectedRoom = propertyRoomTypes.find((room) => room.id === roomTypeId)
+      || (serverRoomTypes || []).find((room) => room.roomTypeId === roomTypeId);
+    const maxAdults = selectedRoom?.maxAdults;
+    if (maxAdults && guests > maxAdults * Math.max(1, units)) {
+      setQuote(null);
+      setQuoteError(`This room type allows up to ${maxAdults} guest${maxAdults === 1 ? '' : 's'} per room. Reduce guests or add rooms.`);
       return;
     }
     setQuoteBusy(true);
@@ -267,7 +279,7 @@ export const StayCheckoutPanel: React.FC<StayCheckoutPanelProps> = ({
       setQuote(null);
       setQuoteError((result as { message?: string }).message || 'A price could not be confirmed for these dates.');
     }
-  }, [checkIn, checkOut, property.listingId, roomTypeId, units, validDates]);
+  }, [checkIn, checkOut, dateRangeError, guests, property.listingId, propertyRoomTypes, roomTypeId, serverRoomTypes, units, validDates]);
 
   useEffect(() => {
     void loadQuote();
@@ -306,8 +318,14 @@ export const StayCheckoutPanel: React.FC<StayCheckoutPanelProps> = ({
   }, [checkout?.intentId, phase]);
 
   const startCheckout = async () => {
+    if (creating || checkoutLock.current) return;
     setError(null);
     setBookingNotice(null);
+    const dateError = stayDateRangeMessage(checkIn, checkOut);
+    if (dateError) {
+      setError(dateError);
+      return;
+    }
     if (!quote || !roomTypeId) {
       setError('Choose a room type and dates before booking.');
       return;
@@ -347,6 +365,7 @@ export const StayCheckoutPanel: React.FC<StayCheckoutPanelProps> = ({
       setError('Razorpay Checkout is not configured. Choose verified UPI or pay at the property.');
       return;
     }
+    checkoutLock.current = true;
     setCreating(true);
     if (requestMode) {
       const requested = await createStayRequest({
@@ -364,6 +383,7 @@ export const StayCheckoutPanel: React.FC<StayCheckoutPanelProps> = ({
         idempotencyKey: newIdempotencyKey('stay-request'),
         expiryHours: 24,
       });
+      checkoutLock.current = false;
       setCreating(false);
       if (!requested.ok) {
         setPhase('failed');
@@ -406,6 +426,7 @@ export const StayCheckoutPanel: React.FC<StayCheckoutPanelProps> = ({
       guestAddress: guestAddress.trim() || undefined,
       idempotencyKey: newIdempotencyKey('stay'),
     });
+    checkoutLock.current = false;
     setCreating(false);
     if (!result.ok) {
       setPhase('failed');
@@ -430,6 +451,18 @@ export const StayCheckoutPanel: React.FC<StayCheckoutPanelProps> = ({
     }
   };
 
+  const razorpayRef = useRef<{ close?: () => void } | null>(null);
+  const razorpayOpenGen = useRef(0);
+  const checkoutLock = useRef(false);
+
+  const closeRazorpayCheckout = (options?: { dismissOverlay?: boolean }) => {
+    razorpayOpenGen.current += 1;
+    try { razorpayRef.current?.close?.(); } catch { /* overlay may already be gone */ }
+    razorpayRef.current = null;
+    endRazorpayCheckoutOverlay();
+    if (options?.dismissOverlay !== false) scheduleDismissRazorpayCheckoutOverlay();
+  };
+
   const openRazorpayCheckout = async (created: StayCheckoutResult) => {
     const loaded = await loadRazorpayScript();
     if (!loaded || typeof window === 'undefined' || !window.Razorpay) {
@@ -437,6 +470,9 @@ export const StayCheckoutPanel: React.FC<StayCheckoutPanelProps> = ({
       return;
     }
     try {
+      closeRazorpayCheckout({ dismissOverlay: false });
+      const gen = razorpayOpenGen.current;
+      beginRazorpayCheckoutOverlay();
       const rzp = new window.Razorpay({
         key: created.razorpayKeyId,
         amount: created.amountPaise,
@@ -445,7 +481,22 @@ export const StayCheckoutPanel: React.FC<StayCheckoutPanelProps> = ({
         description: created.listingTitle || 'Stay booking',
         order_id: created.razorpayOrderId,
         theme: { color: '#f97316' },
+        modal: {
+          escape: true,
+          confirm_close: false,
+          ondismiss: () => {
+            if (gen !== razorpayOpenGen.current) return;
+            razorpayRef.current = null;
+            endRazorpayCheckoutOverlay();
+            scheduleDismissRazorpayCheckoutOverlay();
+            setNotice('Payment cancelled. Nothing was charged. You can go back or open Razorpay again.');
+          },
+        },
         handler: async (resp: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature?: string }) => {
+          if (gen !== razorpayOpenGen.current) return;
+          razorpayRef.current = null;
+          endRazorpayCheckoutOverlay();
+          scheduleDismissRazorpayCheckoutOverlay();
           setVerificationInProgress(true);
           setIntentStatus('processing');
           try {
@@ -472,11 +523,20 @@ export const StayCheckoutPanel: React.FC<StayCheckoutPanelProps> = ({
           }
         },
       });
+      rzp.on?.('payment.failed', () => {
+        if (gen !== razorpayOpenGen.current) return;
+        closeRazorpayCheckout();
+        setNotice('Payment was not completed. Nothing was charged. You can go back or try Razorpay again.');
+      });
+      razorpayRef.current = rzp;
       rzp.open();
     } catch {
+      closeRazorpayCheckout();
       setError('Razorpay Checkout could not be opened. The room is held until the payment window expires.');
     }
   };
+
+  useEffect(() => () => { closeRazorpayCheckout(); }, []);
 
   const reset = () => {
     setPhase('idle');
@@ -600,7 +660,7 @@ export const StayCheckoutPanel: React.FC<StayCheckoutPanelProps> = ({
           </div>
 
           <div aria-live="polite" className="min-h-[20px] text-[11px]">
-            {!validDates && <span className="text-slate-600 dark:text-slate-400">Pick check-in and check-out dates to see the total.</span>}
+            {!validDates && <span className="text-rose-600 dark:text-rose-400">{dateRangeError || 'Pick check-in and check-out dates to see the total.'}</span>}
             {quoteBusy && <span className="text-slate-600 dark:text-slate-400" aria-busy="true">Checking price and availability…</span>}
             {quoteError && <span className="text-rose-600 dark:text-rose-400">{quoteError}</span>}
             {quote && !quoteBusy && (

@@ -35,6 +35,8 @@ import {
   propertyTypeLabel,
   type StayFilters,
 } from '../../lib/stayFilters';
+import { dismissRazorpayCheckoutOverlay } from '../../utils/razorpayLoader';
+import { addLocalIsoDays, applyStayCheckIn, applyStayCheckOut, localIsoDate, nightsBetweenLocalIso, stayDateRangeMessage } from '../../lib/bookingDateLimits';
 
 const FreeMap = lazy(() => import('../FreeMap').then((module) => ({ default: module.FreeMap })));
 import SafeImage from '../SafeImage';
@@ -49,16 +51,7 @@ const CANCELLATION_LABEL: Record<string, string> = {
 };
 
 function isoLocal(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function addDays(date: Date, days: number): Date {
-  const next = new Date(date);
-  next.setDate(next.getDate() + days);
-  return next;
+  return localIsoDate(date);
 }
 
 function formatDate(iso: string): string {
@@ -70,14 +63,6 @@ function formatDate(iso: string): string {
 
 function monthKey(date: Date): string {
   return `${date.getFullYear()}-${date.getMonth()}`;
-}
-
-function nightsBetweenLocal(from: string, to: string): number {
-  if (!from || !to) return 0;
-  const start = Date.parse(`${from}T00:00:00Z`);
-  const end = Date.parse(`${to}T00:00:00Z`);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
-  return Math.round((end - start) / 86_400_000);
 }
 
 function amenityIcon(amenity: string): React.ElementType {
@@ -130,12 +115,13 @@ export function StayDetail({
   onShare: () => void;
   onToast: (message: string) => void;
   onSignIn?: () => void;
-  onReserve: () => void;
+  onReserve: (selection: { checkIn: string; checkOut: string; guests: number }) => void;
 }) {
-  const today = useMemo(() => isoLocal(new Date()), []);
+  const today = useMemo(() => localIsoDate(), []);
   const [checkIn, setCheckIn] = useState(filters.checkIn);
   const [checkOut, setCheckOut] = useState(filters.checkOut);
   const [guests, setGuests] = useState(filters.guests);
+  const [dateHint, setDateHint] = useState('');
   const [month, setMonth] = useState(() => {
     const base = filters.checkIn ? new Date(`${filters.checkIn}T00:00:00`) : new Date();
     return new Date(base.getFullYear(), base.getMonth(), 1);
@@ -173,7 +159,26 @@ export function StayDetail({
     return () => window.removeEventListener('keydown', onKey);
   }, [lightbox, onClose, item.images.length]);
 
-  const nights = nightsBetweenLocal(checkIn, checkOut);
+  const nights = nightsBetweenLocalIso(checkIn, checkOut);
+  const dateError = stayDateRangeMessage(checkIn, checkOut, today);
+
+  const commitDates = (nextIn: string, nextOut: string, hint = '') => {
+    setCheckIn(nextIn);
+    setCheckOut(nextOut);
+    setDateHint(hint);
+    if (nextIn && nextOut && nextOut > nextIn) onPickDates(nextIn, nextOut);
+  };
+
+  const reserveWithDates = () => {
+    if (previewOnly) return;
+    if (dateError) {
+      setDateHint(dateError);
+      document.getElementById('stay-booking-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.querySelector<HTMLInputElement>('#stay-booking-panel input[type="date"]')?.focus();
+      return;
+    }
+    onReserve({ checkIn, checkOut, guests });
+  };
   // Demo catalog rows are discoverable preview inventory. The server always
   // refuses to hold or book them (STAY_DEMO_NOT_BOOKABLE), so the detail page
   // must say so instead of walking the guest into an empty checkout.
@@ -227,17 +232,17 @@ export function StayDetail({
   const firstWeekday = new Date(month.getFullYear(), month.getMonth(), 1).getDay();
 
   const pickDate = (date: string) => {
+    if (date < today) return;
     const night = availability[date];
     if (night && night.availableUnits <= 0) return;
     if (!checkIn || (checkIn && checkOut) || date <= checkIn) {
-      const next = isoLocal(addDays(new Date(`${date}T00:00:00`), 1));
-      setCheckIn(date);
-      setCheckOut(next);
-      onPickDates(date, next);
+      const next = applyStayCheckIn(date, '', today);
+      commitDates(next.checkIn, next.checkOut);
       return;
     }
-    setCheckOut(date);
-    onPickDates(checkIn, date);
+    const next = applyStayCheckOut(checkIn, date, today);
+    const reversed = date <= checkIn;
+    commitDates(next.checkIn, next.checkOut, reversed ? 'Check-out must be after check-in. Checkout was moved to the next day.' : '');
   };
 
   const property = useMemo(() => toStayProperty(item), [item]);
@@ -258,7 +263,7 @@ export function StayDetail({
         <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-3 px-4 sm:px-6">
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => { dismissRazorpayCheckoutOverlay(); onClose(); }}
             className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-3 text-sm font-semibold transition hover:bg-[#f7f7f7] dark:hover:bg-slate-800"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to stays
@@ -657,11 +662,10 @@ export function StayDetail({
                       value={checkIn}
                       min={today}
                       onChange={(event) => {
-                        const nextIn = event.target.value;
-                        setCheckIn(nextIn);
-                        const nextOut = nextIn && (!checkOut || checkOut <= nextIn) ? isoLocal(addDays(new Date(`${nextIn}T00:00:00`), 1)) : checkOut;
-                        setCheckOut(nextOut);
-                        onPickDates(nextIn, nextOut);
+                        const previousOut = checkOut;
+                        const next = applyStayCheckIn(event.target.value, checkOut, today);
+                        const reversed = Boolean(event.target.value && previousOut && previousOut <= event.target.value);
+                        commitDates(next.checkIn, next.checkOut, reversed ? 'Check-out must be after check-in. Checkout was moved to the next day.' : '');
                       }}
                       className="w-full bg-transparent text-sm outline-none dark:text-slate-100"
                     />
@@ -671,11 +675,12 @@ export function StayDetail({
                     <input
                       type="date"
                       value={checkOut}
-                      min={checkIn || today}
+                      min={checkIn ? addLocalIsoDays(checkIn, 1) : addLocalIsoDays(today, 1)}
                       onChange={(event) => {
-                        const nextOut = event.target.value;
-                        setCheckOut(nextOut);
-                        onPickDates(checkIn, nextOut);
+                        const raw = event.target.value;
+                        const next = applyStayCheckOut(checkIn, raw, today);
+                        const reversed = Boolean(raw && checkIn && raw <= checkIn);
+                        commitDates(next.checkIn, next.checkOut, reversed ? 'Check-out must be after check-in. Checkout was moved to the next day.' : '');
                       }}
                       className="w-full bg-transparent text-sm outline-none dark:text-slate-100"
                     />
@@ -697,19 +702,12 @@ export function StayDetail({
                 </div>
               </div>
 
+              {(dateHint || dateError) && (
+                <p role="alert" className="mt-3 text-xs font-medium text-rose-600 dark:text-rose-400">{dateHint || dateError}</p>
+              )}
               <button
                 type="button"
-                onClick={() => {
-                  if (previewOnly) return;
-                  if (nights <= 0) {
-                    // Never leave the primary action as a dead disabled button:
-                    // guide the guest to the dates the server needs.
-                    document.getElementById('stay-booking-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    document.querySelector<HTMLInputElement>('#stay-booking-panel input[type="date"]')?.focus();
-                    return;
-                  }
-                  onReserve();
-                }}
+                onClick={reserveWithDates}
                 disabled={previewOnly}
                 className="mt-4 hidden min-h-[50px] w-full items-center justify-center rounded-xl bg-[#f97316] px-4 text-base font-bold text-white transition hover:bg-[#ea580c] disabled:cursor-not-allowed disabled:opacity-60 lg:flex"
               >
@@ -813,14 +811,7 @@ export function StayDetail({
           </div>
           <button
             type="button"
-            onClick={() => {
-              if (previewOnly) return;
-              if (nights <= 0) {
-                document.getElementById('stay-booking-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                return;
-              }
-              onReserve();
-            }}
+            onClick={reserveWithDates}
             disabled={previewOnly}
             className="shrink-0 rounded-xl bg-[#f97316] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#ea580c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] disabled:cursor-not-allowed disabled:opacity-60"
           >
