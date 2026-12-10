@@ -320,11 +320,44 @@ export function MoviesAppExperience({ inline = false, selectedCity, embedded = f
   const [cityOpen, setCityOpen] = useState(false);
   const [cards, setCards] = useState<MovieShow[]>(() => loadCards());
   const [ownerMode, setOwnerMode] = useState(false);
+  const [nearStatus, setNearStatus] = useState('');
   const [editing, setEditing] = useState<CardFormState | null>(null);
+
+  const CITY_COORDS: Record<string, [number, number]> = {
+    Bengaluru: [12.9716, 77.5946],
+    Hyderabad: [17.385, 78.4867],
+    Mumbai: [19.076, 72.8777],
+    Delhi: [28.6139, 77.209],
+  };
+
+  const findNearMe = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setNearStatus('Location is not supported on this device.');
+      return;
+    }
+    setNearStatus('Locating…');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        let nearest = 'Bengaluru';
+        let best = Number.POSITIVE_INFINITY;
+        for (const [name, [lat, lng]] of Object.entries(CITY_COORDS)) {
+          const distance = (lat - latitude) ** 2 + (lng - longitude) ** 2;
+          if (distance < best) { best = distance; nearest = name; }
+        }
+        setCity(nearest);
+        setArea('All areas');
+        setNearStatus(`Near ${nearest}`);
+      },
+      () => setNearStatus('Allow location to use Near me.'),
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 },
+    );
+  };
 
   const dates = useMemo(() => buildDateChips(), []);
   const isAllCities = ['all', 'all cities', 'all locations'].includes(city.trim().toLowerCase());
-  const areas = isAllCities ? ['All areas'] : MOVIE_AREAS[city] ?? ['All areas'];
+  const allAreas = ['All areas', ...Array.from(new Set(Object.values(MOVIE_AREAS).flat().filter((area) => area !== 'All areas')))].sort((a, b) => a === 'All areas' ? -1 : b === 'All areas' ? 1 : a.localeCompare(b));
+  const areas = isAllCities ? allAreas : MOVIE_AREAS[city] ?? ['All areas'];
 
   useEffect(() => {
     if (selectedCity?.trim()) {
@@ -432,16 +465,18 @@ export function MoviesAppExperience({ inline = false, selectedCity, embedded = f
 
       <div className="mx-auto w-full max-w-[560px] px-4 pb-28 pt-3 sm:max-w-4xl">
         {/* Hero banner */}
-        <section className="relative overflow-hidden rounded-2xl bg-[#0b1020]">
-          <SafeImage
-            src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1000&q=80"
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover opacity-70"
-            category="movies"
-            priority
-            sizes="(max-width: 560px) 100vw, 560px"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#1e1b4b]/90 via-[#1e1b4b]/60 to-transparent" />
+        <section className="relative rounded-2xl bg-[#0b1020]">
+          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+            <SafeImage
+              src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1000&q=80"
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover opacity-70"
+              category="movies"
+              priority
+              sizes="(max-width: 560px) 100vw, 560px"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#1e1b4b]/90 via-[#1e1b4b]/60 to-transparent" />
+          </div>
           <div className="relative flex min-h-[150px] flex-col justify-center p-5">
             <div className="mb-2 flex items-center gap-2 text-2xl" aria-hidden="true">
               <span>🎬</span>
@@ -505,11 +540,32 @@ export function MoviesAppExperience({ inline = false, selectedCity, embedded = f
           )}
         </div>
 
+        {embedded ? (
+          <div className="mt-3 flex items-center justify-between rounded-2xl border border-dashed border-[#1d4ed8]/40 bg-[#eef2ff] px-3 py-2">
+            <span className="text-[11px] font-semibold text-[#1e3a8a]">Theatre owner? Manage your cards and showtimes.</span>
+            <button
+              type="button"
+              onClick={() => setOwnerMode((value) => !value)}
+              aria-pressed={ownerMode}
+              className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition ${ownerMode ? 'bg-[#1e3a8a] text-white' : 'border border-[#1d4ed8]/40 bg-white text-[#1d4ed8]'}`}
+            >
+              {ownerMode ? 'Owner mode on' : 'Owner mode'}
+            </button>
+          </div>
+        ) : null}
+
         {/* Area chips — location-aware */}
         <div className="no-scrollbar mt-3 flex items-center gap-2 overflow-x-auto pb-1">
-          <span className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-[#eef2ff] px-3 text-[11px] font-bold text-[#1d4ed8]">
-            <MapPin className="h-3.5 w-3.5" /> Near
-          </span>
+          <button
+            type="button"
+            onClick={findNearMe}
+            className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-[#eef2ff] px-3 text-[11px] font-bold text-[#1d4ed8] transition hover:bg-[#dbeafe]"
+          >
+            <MapPin className="h-3.5 w-3.5" /> {nearStatus === 'Locating…' ? 'Locating…' : 'Near me'}
+          </button>
+          {nearStatus && nearStatus !== 'Locating…' ? (
+            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{nearStatus}</span>
+          ) : null}
           {areas.map((a) => (
             <button
               key={a}
