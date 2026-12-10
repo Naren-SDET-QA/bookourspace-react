@@ -54,8 +54,7 @@ import { CLASS_TAXONOMY_ALL, courseMatchesClassTaxonomy, resolveClassTaxonomyId 
 import type { MarketplaceListing } from '../types/marketplace';
 import { canContactOwner } from '../lib/servicesStayRules';
 import { useOwnerContact } from '../lib/useOwnerContact';
-import { saveStylePreference, type ClassesStyle } from '../lib/sectionStyleSettings';
-import { SectionStyleTabs, type SectionStyleNumber } from './sectionStyle/SectionStyleTabs';
+import type { ClassesStyle } from '../lib/sectionStyleSettings';
 import { pinSectionRoute } from '../lib/marketplaceRoute';
 import { getClassMainSection, isClassMainSectionId, resolveCoursePathway, type ClassMainSectionId } from '../data/classesTaxonomy';
 import { hashForClassesRoute, parseClassesRoute, type ClassesGroup } from '../lib/classesRoute';
@@ -768,32 +767,27 @@ function readSavedStyle4Group(): Style4Group {
   return isClassMainSectionId(saved || '') ? saved as ClassMainSectionId : 'All';
 }
 
-function readRouteStyle(fallback: ClassesStyle) {
-  if (typeof window === 'undefined') return fallback;
-  return parseClassesRoute(window.location.hash)?.style ?? fallback;
-}
-
 export function ClassesTimingsExperience({ onClose, inline = false, listings = [], style = 'style4' }: ClassesTimingsExperienceProps) {
-  const [activeStyle, setActiveStyle] = useState<ClassesStyle>(() => readRouteStyle(style));
+  const [activeStyle, setActiveStyle] = useState<ClassesStyle>('style5');
   const [style4Group, setStyle4Group] = useState<Style4Group>(readSavedStyle4Group);
   const [style5FiltersOpen, setStyle5FiltersOpen] = useState(false);
   const [style5Pane, setStyle5Pane] = useState<StyleFivePane>('home');
   const [admissionRequest, setAdmissionRequest] = useState(0);
   useEffect(() => {
-    const parsed = typeof window === 'undefined' ? null : parseClassesRoute(window.location.hash);
-    if (parsed?.style) {
-      setActiveStyle(parsed.style);
-      return;
-    }
-    if (parsed?.group && parsed.group !== 'All') return;
-    setActiveStyle(style);
+    const syncRoute = () => {
+      const parsed = typeof window === 'undefined' ? null : parseClassesRoute(window.location.hash);
+      const group = parsed?.group && parsed.group !== 'All' ? parsed.group : 'All';
+      setActiveStyle('style5');
+      if (group !== 'All') setStyle4Group(group);
+      const canonical = hashForClassesRoute('style5', group);
+      if (typeof window !== 'undefined' && window.location.hash !== `#${canonical}`) {
+        pinSectionRoute(canonical, 'replace');
+      }
+    };
+    syncRoute();
+    window.addEventListener('hashchange', syncRoute);
+    return () => window.removeEventListener('hashchange', syncRoute);
   }, [style]);
-  const changeStyle = (value: SectionStyleNumber) => {
-    const next: ClassesStyle = value === 1 ? 'cards' : value === 2 ? 'timetable' : value === 3 ? 'style3' : value === 4 ? 'style4' : 'style5';
-    saveStylePreference('classes', next);
-    setActiveStyle(next);
-    pinSectionRoute(hashForClassesRoute(next, style4Group), 'push');
-  };
   const [mode, setMode] = useState<'All' | CourseMode>('All');
   const [timing, setTiming] = useState<'All' | TimingSlot>('All');
   const [feeBand, setFeeBand] = useState<'All' | 'Free' | 'Under3k' | '3k8k' | '8kPlus'>('All');
@@ -1155,13 +1149,7 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
           </button>
         </div>
         )}
-        <SectionStyleTabs
-          active={activeStyle === 'cards' ? 1 : activeStyle === 'timetable' ? 2 : activeStyle === 'style3' ? 3 : activeStyle === 'style4' ? 4 : 5}
-          onChange={changeStyle}
-          label="Classes display style"
-          count={5}
-          className={`border-t border-[#ece8fb] bg-white ${activeStyle === 'style5' ? 'bos-s5-tabs-hidden' : ''}`}
-        />
+
 
         {!(explorerOpen && activeStyle !== 'style5') && activeStyle !== 'style5' && (
           <ClassesTaxonomyRail
@@ -1278,7 +1266,7 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
                 else setEnrollCourse(course);
               }}
               onAdmissions={openAdmissionsShortcut}
-              onOpenTimings={() => changeStyle(2)}
+              onOpenTimings={() => setStyle5Pane('live')}
               onAdmissionSection={(short) => {
                 setAcademicSectionRequest({ short, key: Date.now() });
                 setStyle5Pane('admissions');

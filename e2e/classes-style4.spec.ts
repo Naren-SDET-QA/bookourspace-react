@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const BASE_URL = process.env.E2E_BASE_URL || '';
 
-test.describe('Classes Style 4 admissions marketplace', () => {
+test.describe('Legacy Classes Style 4 routes', () => {
   test.skip(!BASE_URL, 'E2E_BASE_URL is not configured for this run.');
 
   async function dismissPrivacy(page: Page) {
@@ -17,68 +17,44 @@ test.describe('Classes Style 4 admissions marketplace', () => {
     }
   }
 
-  async function openClasses(page: Page, hash = '/#classes/style4') {
+  async function openLegacy(page: Page, hash = '/#classes/style4') {
     await page.addInitScript(() => {
       try { localStorage.setItem('bos_entry_choice_v1', 'guest'); } catch { /* ignore */ }
     });
     await page.goto(hash, { waitUntil: 'domcontentloaded' });
     await dismissPrivacy(page);
-    await expect(page.getByTestId('classes-style4')).toBeVisible({ timeout: 30_000 });
+    const style5 = page.getByTestId('classes-style5');
+    if (!(await style5.isVisible().catch(() => false))) {
+      const classesTab = page.getByRole('button', { name: 'Classes', exact: true }).first();
+      if (await classesTab.isVisible().catch(() => false)) await classesTab.click();
+      await page.evaluate(() => { if (!window.location.hash.includes('classes')) window.location.hash = 'classes/style5'; });
+    }
+    await expect(style5).toBeVisible({ timeout: 30_000 });
   }
 
-  test('bare #classes opens Style 4', async ({ page }) => {
-    await openClasses(page, '/#classes');
-    await expect(page.getByRole('button', { name: /^Academic Education\b/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Style 4' })).toHaveAttribute('aria-pressed', 'true');
+  test('Style 1–4 links resolve to Style 5', async ({ page }) => {
+    for (const legacy of ['/#classes/style1', '/#classes/style2', '/#classes/style3', '/#classes/style4']) {
+      await openLegacy(page, legacy);
+      expect(page.url()).toMatch(/#classes\/style5/);
+      await expect(page.getByRole('button', { name: /^Style [1-4]$/ })).toHaveCount(0);
+    }
   });
 
-  test('landing shows the four sections, Admissions shortcut, and academic pathways', async ({ page }) => {
-    await openClasses(page);
-    await expect(page.getByRole('button', { name: /^Academic Education\b/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Competitive Exams\b/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Admissions', exact: true })).toBeVisible();
-    await expect(page.getByText('Academic pathways', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'School Education' })).toBeVisible();
-  });
-
-  test('Academic Education opens the academic rail and Back stays in Classes', async ({ page }) => {
-    await openClasses(page);
-    await page.getByRole('button', { name: /^Academic Education\b/ }).click();
+  test('admissions explorer opens inside Style 5', async ({ page }) => {
+    await openLegacy(page);
+    await page.getByTestId('classes-style5-nav').getByRole('button', { name: 'Admissions' }).click();
     const rail = page.getByRole('complementary', { name: 'Academic categories' });
     await expect(rail).toBeVisible({ timeout: 15_000 });
     await expect(rail.getByRole('button', { name: 'School', exact: true })).toBeVisible();
-    expect(page.url()).toMatch(/#classes\/academic-education/);
-    await expect(page.getByLabel('Search courses')).toBeVisible();
-    await page.getByRole('button', { name: '← All courses' }).click();
-    await expect(rail).toBeHidden();
-    expect(page.url()).toMatch(/#classes(\/style4)?/);
-    await expect(page.getByRole('button', { name: /^Academic Education\b/ })).toBeVisible();
-  });
-
-  test('Competitive Exams opens its explorer and returns to Style 4', async ({ page }) => {
-    await openClasses(page);
-    await page.getByRole('button', { name: /^Competitive Exams\b/ }).click();
-    await expect(page.getByRole('complementary', { name: 'Academic categories' })).toBeVisible({ timeout: 15_000 });
-    expect(page.url()).toMatch(/#classes\/competitive-exams/);
-    await page.getByRole('button', { name: '← All courses' }).click();
-    await expect(page.getByRole('button', { name: /^Competitive Exams\b/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Style 4' })).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  test('Admissions shortcut opens School in the academic explorer', async ({ page }) => {
-    await openClasses(page);
-    await page.getByRole('button', { name: 'Admissions', exact: true }).click();
-    await expect(page.getByRole('complementary', { name: 'Academic categories' })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('complementary', { name: 'Academic categories' }).getByRole('button', { name: 'School', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect(page.url()).toMatch(/#classes\/style5/);
   });
 
   test('mobile academic rail is a horizontal scroller', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await openClasses(page);
-    await page.getByRole('button', { name: /^Academic Education\b/ }).click();
+    await openLegacy(page);
+    await page.getByTestId('classes-style5-nav').getByRole('button', { name: 'Admissions' }).click();
     const rail = page.getByRole('complementary', { name: 'Academic categories' });
     await expect(rail).toBeVisible({ timeout: 15_000 });
-    const overflowX = await rail.evaluate((node) => getComputedStyle(node).overflowX);
-    expect(overflowX).toMatch(/auto|scroll/);
+    expect(await rail.evaluate((node) => getComputedStyle(node).overflowX)).toMatch(/auto|scroll/);
   });
 });

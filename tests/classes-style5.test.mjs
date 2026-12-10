@@ -13,10 +13,10 @@ test('Style 5 is an image-first Classes layout on its own hash', () => {
 
   assert.match(experience, /import \{ ClassesStyleFive \}/);
   assert.match(experience, /<ClassesStyleFive/);
-  assert.match(experience, /count=\{5\}/);
   assert.match(experience, /activeStyle === 'style5'/);
   assert.match(settings, /'style5'/);
   assert.match(tabs, /Style 5/);
+  assert.doesNotMatch(experience, /<SectionStyleTabs/);
   assert.match(five, /data-testid="classes-style5"/);
   assert.match(five, /aspect-\[4\/3\]/);
   assert.match(five, /Search by voice/);

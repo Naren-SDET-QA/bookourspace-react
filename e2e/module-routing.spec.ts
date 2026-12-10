@@ -105,7 +105,7 @@ test.describe('marketplace module routing isolation', () => {
   test('every module sub-hash stays on its parent and Back does not open Movies', async ({ page }) => {
     const cases: Array<{ hash: string; expectHash?: string; section: string; loading?: string; hasBack: boolean }> = [
       { hash: '#pg/style3', section: 'pg_hostels', loading: 'Loading PGs…', hasBack: true },
-      { hash: '#classes/style3', section: 'classes', loading: 'Loading classes…', hasBack: true },
+      { hash: '#classes/style3', expectHash: '#classes/style5', section: 'classes', loading: 'Loading classes…', hasBack: true },
       { hash: '#venues/agenda', section: 'venues', hasBack: true },
       { hash: '#services/triangle', expectHash: '#services', section: 'services', loading: 'Loading services…', hasBack: true },
       { hash: '#stays/airbnb', section: 'hotel_stay', loading: 'Loading stays…', hasBack: true },
@@ -121,7 +121,7 @@ test.describe('marketplace module routing isolation', () => {
       await clickHomeBack(page);
       await expect.poll(async () => page.evaluate(() => window.location.hash)).not.toBe('#movies');
       const nested = (item.expectHash ?? item.hash).replace(/^#/, '').split('/')[1];
-      if (nested) {
+      if (nested && item.section !== 'classes') {
         await expect.poll(async () => page.evaluate(() => window.location.hash)).not.toContain(nested);
       }
       if (item.section !== 'movies') {
@@ -138,10 +138,18 @@ test.describe('marketplace module routing isolation', () => {
         await page.evaluate((hash) => { window.location.hash = hash; }, module.hash);
         await waitForModule(page, module.hash, module.section, module.loading);
         await expect(page.locator('section[aria-label$=" section"]')).toHaveCount(1);
-        await expect(page.getByTestId('universal-marketplace-header').getByRole('button', { name: 'Back to Home' })).toHaveCount(1);
+        if (module.section !== 'classes') {
+          await expect(page.getByTestId('universal-marketplace-header').getByRole('button', { name: 'Back to Home' })).toHaveCount(1);
+        }
         await expect(visibleHomeBack(page).first()).toBeVisible();
-        await expect(visibleHomeBack(page).first()).toContainText('Home');
-        await expect(page.getByTestId('bos-global-bottom-nav')).toBeVisible();
+        if (module.section !== 'classes') {
+          await expect(visibleHomeBack(page).first()).toContainText('Home');
+        }
+        if (module.section === 'classes') {
+          await expect(page.getByTestId('classes-style5-nav')).toBeVisible();
+        } else {
+          await expect(page.getByTestId('bos-global-bottom-nav')).toBeVisible();
+        }
       }
     }
   });

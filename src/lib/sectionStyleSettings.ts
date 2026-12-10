@@ -117,7 +117,7 @@ const DEFAULTS: SectionStyles = {
   pg: 'style3',
   stay: 'old',
   services: 'triangle',
-  classes: 'style4',
+  classes: 'style5',
   venues: 'agenda',
   movies: 'experience',
 };

@@ -48,20 +48,20 @@ test('rail shorts open the matching Classes section', () => {
   assert.match(explorer, /return 'academic-education'/);
 });
 
-test('subsection hashes keep the current style instead of falling back to the published style', () => {
+test('legacy style and subsection hashes canonicalise to Style 5', () => {
   const experience = source('src/components/ClassesTimingsExperience.tsx');
-  assert.match(experience, /if \(parsed\?\.style\) \{\s*setActiveStyle\(parsed\.style\);/);
-  assert.match(experience, /if \(parsed\?\.group && parsed\.group !== 'All'\) return;/);
+  assert.match(experience, /setActiveStyle\('style5'\)/);
+  assert.match(experience, /hashForClassesRoute\('style5', group\)/);
+  assert.match(experience, /addEventListener\('hashchange', syncRoute\)/);
 });
 
-test('every Classes style stays selectable and the admission rail is not style-gated', () => {
+test('Classes is locked to Style 5 with no style switcher', () => {
   const experience = source('src/components/ClassesTimingsExperience.tsx');
   const tabs = source('src/components/sectionStyle/SectionStyleTabs.tsx');
-  assert.match(experience, /count=\{5\}/);
-  assert.match(experience, /<Style1Cards/);
-  assert.match(experience, /<ClassesAdmissionRail/);
-  assert.match(experience, /hashForClassesRoute\(next, style4Group\), 'push'/);
+  assert.doesNotMatch(experience, /<SectionStyleTabs/);
+  assert.match(experience, /<ClassesStyleFive/);
+  assert.match(experience, /setActiveStyle\('style5'\)/);
+  assert.doesNotMatch(experience, /saveStylePreference\('classes'/);
   assert.match(tabs, /Style 1/);
   assert.match(tabs, /Style 4/);
-  assert.doesNotMatch(experience, /if \(next !== 'style4'\) setStyle4Group\('All'\)/);
 });

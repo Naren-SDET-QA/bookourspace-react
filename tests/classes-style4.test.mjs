@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('Style 4 admissions marketplace is wired into live Classes', () => {
+test('Legacy Style 4 routes render the Style 5 admissions explorer', () => {
   const experience = source('src/components/ClassesTimingsExperience.tsx');
   const app = source('src/App.tsx');
   const settings = source('src/lib/sectionStyleSettings.ts');
@@ -12,10 +12,9 @@ test('Style 4 admissions marketplace is wired into live Classes', () => {
   const explorer = source('src/components/classes/AcademicStreamExplorer.tsx');
 
   assert.match(experience, /import \{ ClassesStyleFour, Style1Cards \}/);
-  assert.match(experience, /activeStyle === 'style4'/);
-  assert.match(experience, /<ClassesStyleFour/);
-  assert.match(experience, /count=\{5\}/);
-  assert.match(settings, /classes: 'style4'/);
+  assert.match(experience, /setActiveStyle\('style5'\)/);
+  assert.match(experience, /<ClassesStyleFive/);
+  assert.match(settings, /classes: 'style5'/);
   assert.match(settings, /'style4'/);
   assert.match(app, /parseClassesRoute/);
   assert.match(four, /label: 'Admissions'/);

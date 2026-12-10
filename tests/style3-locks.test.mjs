@@ -4,13 +4,13 @@ import test from 'node:test';
 
 const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('PG no longer renders the Style 1/2/3 switcher; Classes does', () => {
+test('PG and Classes no longer render a style switcher', () => {
   const pg = source('src/components/PGSectionExperience.tsx');
   const classes = source('src/components/ClassesTimingsExperience.tsx');
   assert.doesNotMatch(pg, /<SectionStyleTabs/);
-  assert.match(classes, /<SectionStyleTabs/);
+  assert.doesNotMatch(classes, /<SectionStyleTabs/);
   assert.match(pg, /PG is locked to Style 3/);
-  assert.match(classes, /label="Classes display style"/);
+  assert.match(classes, /setActiveStyle\('style5'\)/);
 });
 
 test('the public hash cannot re-enable PG Style 1/2 and honours Classes Style 1/2/3', () => {
