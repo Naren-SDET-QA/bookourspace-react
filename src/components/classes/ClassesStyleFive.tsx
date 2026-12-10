@@ -18,6 +18,7 @@ import {
   Search,
   Star,
   User,
+  Users,
   Zap,
 } from 'lucide-react';
 import SafeImage from '../SafeImage';
@@ -35,7 +36,7 @@ import { COURSE_MODES, TIMING_SLOTS, type CourseListing } from '../../data/class
 import { classCategories } from '../../data/moduleCategories';
 import { CLASS_TAXONOMY_ALL, courseMatchesClassTaxonomy } from '../../lib/classTaxonomyFilter';
 
-export type StyleFivePane = 'home' | 'courses' | 'admissions' | 'timings' | 'wishlist' | 'profile';
+export type StyleFivePane = 'home' | 'courses' | 'live' | 'admissions' | 'timings' | 'wishlist' | 'profile';
 
 interface ClassesStyleFiveProps {
   courses: CourseListing[];
@@ -459,6 +460,7 @@ function StyleFiveCard({
   onDemo,
   onJoin,
   onCall,
+  onLive,
 }: {
   course: CourseListing;
   copy: Copy;
@@ -470,6 +472,7 @@ function StyleFiveCard({
   onDemo: () => void;
   onJoin: () => void;
   onCall: () => void;
+  onLive: () => void;
 }) {
   const [favorite, setFavorite] = useState(() => isCourseFavorite(course.id));
   const discount = publishedDiscount(course);
@@ -593,7 +596,7 @@ function StyleFiveCard({
 
         <button
           type="button"
-          onClick={onOpen}
+          onClick={onLive}
           className="inline-flex min-h-9 w-full items-center justify-between rounded-xl bg-[#2563eb] px-3 text-[12px] font-extrabold text-white"
         >
           <span className="inline-flex items-center gap-1.5">
@@ -691,6 +694,10 @@ export function ClassesStyleFive({
   const [leadError, setLeadError] = useState('');
   const [callCourse, setCallCourse] = useState<CourseListing | null>(null);
   const [copiedPhone, setCopiedPhone] = useState(false);
+  const [liveArea, setLiveArea] = useState('All');
+  const [liveInstitute, setLiveInstitute] = useState('All');
+  const [liveFaculty, setLiveFaculty] = useState('All');
+  const [liveSort, setLiveSort] = useState<'recent' | 'nearest'>('recent');
   const [comparedIds, setComparedIds] = useState<string[]>([]);
   const [compareMode, setCompareMode] = useState(false);
   const [listening, setListening] = useState(false);
@@ -850,6 +857,10 @@ export function ClassesStyleFive({
         <button type="button" role="tab" aria-label="Courses" aria-selected={pane === 'courses' && taxonomyIsAll} onClick={() => { onViewAll?.(); onPane('courses'); }} className={`${chipBase} ${pane === 'courses' && taxonomyIsAll ? chipOn : chipOff}`}>
           <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
           {copy.coursesChip}
+        </button>
+        <button type="button" role="tab" aria-label="Live classes" aria-selected={pane === 'live'} onClick={() => onPane('live')} className={`${chipBase} ${pane === 'live' ? chipOn : chipOff}`}>
+          <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+          {te ? 'లైవ్ క్లాసులు' : 'Live classes'}
         </button>
         {visibleCategories.map((entry) => {
           const active = (pane === 'home' || pane === 'courses') && taxonomyCategory === entry.id;
@@ -1343,7 +1354,120 @@ export function ClassesStyleFive({
         </div>
       ) : null}
 
-      {pane === 'admissions' ? (
+      {pane === 'live' ? (() => {
+        const liveCourses = courses
+          .filter((course) => course.batches.length > 0)
+          .filter((course) => liveArea === 'All' || course.area === liveArea)
+          .filter((course) => liveInstitute === 'All' || course.provider === liveInstitute)
+          .filter((course) => liveFaculty === 'All' || course.faculty.name === liveFaculty)
+          .sort((a, b) => liveSort === 'nearest'
+            ? (a.distanceKm ?? 999) - (b.distanceKm ?? 999)
+            : (b.rating ?? 0) - (a.rating ?? 0));
+        const areas = [...new Set(courses.map((course) => course.area).filter(Boolean))].sort();
+        const institutes = [...new Set(courses.map((course) => course.provider).filter(Boolean))].sort();
+        const faculties = [...new Set(courses.map((course) => course.faculty.name).filter(Boolean))].sort();
+        const sections = [
+          { key: 'sports', title: 'Sports Classes', titleTe: 'క్రీడా తరగతులు', subtitle: 'Play · Learn · Grow', subtitleTe: 'ఆడండి · నేర్చుకోండి · ఎదగండి', emoji: '⭐', match: /sport|fitness|yoga|swim|dance/i },
+          { key: 'motivational', title: 'Motivational Classes', titleTe: 'ప్రేరణాత్మక తరగతులు', subtitle: 'Be Inspired · Achieve More', subtitleTe: 'స్ఫూర్తి పొందండి · ఎక్కువ సాధించండి', emoji: '🏆', match: /motivat|community|life|leadership|personality/i },
+        ];
+        const used = new Set(liveCourses.filter((course) => sections.some((section) => section.match.test(`${course.title} ${course.category}`))).map((course) => course.id));
+        const groups: Array<{ key: string; title: string; titleTe: string; subtitle: string; subtitleTe: string; emoji: string; match: RegExp | null; items: CourseListing[] }> = [
+          ...sections.map((section) => ({ ...section, items: liveCourses.filter((course) => section.match.test(`${course.title} ${course.category}`)) })),
+          { key: 'all', title: 'All Classes', titleTe: 'అన్ని తరగతులు', subtitle: 'Explore all classes in one place', subtitleTe: 'అన్ని తరగతులు ఒకే చోట', emoji: '🎓', match: null, items: liveCourses.filter((course) => !used.has(course.id)) },
+        ];
+        const startJoin = (course: CourseListing) => {
+          setJoinCourse(course);
+          setLead({ first: '', last: '', email: '', phone: '' });
+          setLeadError('');
+        };
+        return (
+          <div className="space-y-3">
+            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+              <label className="inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 text-[11px] font-bold text-slate-600">
+                <MapPin className="h-3.5 w-3.5 text-violet-600" aria-hidden="true" />
+                <select value={liveArea} onChange={(event) => setLiveArea(event.target.value)} aria-label="Area" className="max-w-[7rem] appearance-none bg-transparent font-extrabold text-slate-800 outline-none">
+                  <option value="All">{te ? 'అన్ని ప్రాంతాలు' : 'All Areas'}</option>
+                  {areas.map((area) => <option key={area} value={area}>{area}</option>)}
+                </select>
+              </label>
+              <label className="inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 text-[11px] font-bold text-slate-600">
+                <GraduationCap className="h-3.5 w-3.5 text-violet-600" aria-hidden="true" />
+                <select value={liveInstitute} onChange={(event) => setLiveInstitute(event.target.value)} aria-label="Institute" className="max-w-[8rem] appearance-none bg-transparent font-extrabold text-slate-800 outline-none">
+                  <option value="All">{te ? 'అన్ని ఇన్‌స్టిట్యూట్స్' : 'All Institutes'}</option>
+                  {institutes.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </label>
+              <label className="inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 text-[11px] font-bold text-slate-600">
+                <Users className="h-3.5 w-3.5 text-violet-600" aria-hidden="true" />
+                <select value={liveFaculty} onChange={(event) => setLiveFaculty(event.target.value)} aria-label="Faculty" className="max-w-[8rem] appearance-none bg-transparent font-extrabold text-slate-800 outline-none">
+                  <option value="All">{te ? 'అందరు ఫ్యాకల్టీ' : 'All Faculties'}</option>
+                  {faculties.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </label>
+              <label className="inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 text-[11px] font-bold text-slate-600">
+                <ArrowUpDown className="h-3.5 w-3.5 text-violet-600" aria-hidden="true" />
+                <select value={liveSort} onChange={(event) => setLiveSort(event.target.value as 'recent' | 'nearest')} aria-label="Sort by" className="appearance-none bg-transparent font-extrabold text-slate-800 outline-none">
+                  <option value="recent">{te ? 'రేటింగ్' : 'Top rated'}</option>
+                  <option value="nearest">{te ? 'సమీపంలో' : 'Nearest'}</option>
+                </select>
+              </label>
+            </div>
+
+            {groups.map((group) => group.items.length === 0 ? null : (
+              <section key={group.key}>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[20px]" aria-hidden="true">{group.emoji}</span>
+                    <div>
+                      <h2 className="text-[16px] font-black tracking-tight text-[#111827]">{te ? group.titleTe : group.title}</h2>
+                      <p className="text-[10px] font-semibold text-slate-500">{te ? group.subtitleTe : group.subtitle}</p>
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => onPane('courses')} className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[#6d28d9]">
+                    {te ? 'అన్ని చూడండి' : 'View all'} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {group.items.map((course) => (
+                    <article key={course.id} className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_10px_24px_-22px_rgba(15,23,42,0.5)]">
+                      <SafeImage src={course.image} alt="" category="classes" className="h-24 w-24 shrink-0 rounded-xl object-cover" sizes="96px" />
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="line-clamp-2 text-[13px] font-black leading-tight text-[#1e1b4b]">{course.title}</h3>
+                          <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-black text-emerald-700">{course.batches.length} {te ? 'బ్యాచ్' : 'Batch'}</span>
+                        </div>
+                        <p className="truncate text-[10.5px] font-semibold text-slate-500">{course.provider} · {course.area}</p>
+                        <p className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-700">
+                          <CalendarDays className="h-3 w-3" aria-hidden="true" />
+                          {te ? 'ఈ రోజు' : 'Today'} · {course.batches[0]?.label || course.startDate}
+                        </p>
+                        <div className="mt-auto flex items-center justify-between pt-1.5">
+                          <button type="button" onClick={() => onOpen(course)} className="text-[10px] font-bold text-[#6d28d9]">{te ? 'వివరాలు' : 'View details'}</button>
+                          <button type="button" onClick={() => startJoin(course)} className="rounded-full bg-[#7c3aed] px-3 py-1.5 text-[10.5px] font-black text-white">
+                            {te ? 'చేరండి' : 'Join Now'}
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ))}
+
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#f3e8ff] via-[#ede9fe] to-[#e0f2fe] p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[15px] font-black text-[#3b0764]">{te ? 'మీ నేర్చుకునే ప్రయాణాన్ని ప్లాన్ చేయండి' : 'Plan Your Learning Journey'}</p>
+                  <p className="text-[11px] font-semibold text-slate-500">{te ? 'సరైన సమయంలో సరైన క్లాసులు' : 'Find the best classes, at the right time!'}</p>
+                </div>
+                <button type="button" onClick={() => onPane('courses')} className="shrink-0 rounded-full bg-[#6d28d9] px-4 py-2 text-[11px] font-black text-white">
+                  {te ? 'మరింత చూడండి' : 'Explore More'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })() : pane === 'admissions' ? (
         <div data-testid="classes-style5-admissions" className="space-y-2">
           <div className="flex items-center justify-between px-0.5">
             <button type="button" onClick={() => onPane('home')} className="text-[12px] font-bold text-[#6d28d9]">← {te ? 'అన్ని కోర్సులు' : 'All courses'}</button>
@@ -1415,6 +1539,7 @@ export function ClassesStyleFive({
               onDemo={() => setDemoCourse(course)}
               onJoin={() => { setJoinCourse(course); setLead({ first: '', last: '', email: '', phone: '' }); setLeadError(''); }}
               onCall={() => { setCallCourse(course); setCopiedPhone(false); }}
+              onLive={() => onPane('live')}
             />
           ))}
         </div>
