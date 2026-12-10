@@ -773,8 +773,7 @@ export function ClassesStyleFive({
     let scroller: HTMLElement | null = section?.parentElement ?? null;
     while (scroller && scroller.scrollHeight <= scroller.clientHeight + 40) scroller = scroller.parentElement;
     if (!scroller) return;
-    if (typeof scroller.scrollTo === 'function') scroller.scrollTo({ top: 0, behavior: 'smooth' });
-    else scroller.scrollTop = 0;
+    scroller.scrollTop = 0;
   }, [pane]);
 
   const startVoiceSearch = () => {
@@ -976,7 +975,7 @@ export function ClassesStyleFive({
                   </button>
                 </FilterSection>
                 <FilterSection title={copy.extraCategory}>
-                  <div className="max-h-52 space-y-1 overflow-y-auto pr-1">
+                  <div className="space-y-1 pr-1">
                     {classCategories.slice(0, 12).map((entry) => {
                       const count = courses.filter((course) => courseMatchesClassTaxonomy(course, entry.id, CLASS_TAXONOMY_ALL)).length;
                       const checked = taxonomyCategory === entry.id;
@@ -1000,7 +999,7 @@ export function ClassesStyleFive({
                     <Search className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                     <input value={providerQuery} onChange={(event) => setProviderQuery(event.target.value)} aria-label="Search provider" placeholder={te ? 'వెతకండి' : 'Search provider'} className="min-w-0 flex-1 bg-transparent text-[11px] outline-none" />
                   </label>
-                  <div className="max-h-40 space-y-1 overflow-y-auto pr-1">
+                  <div className="space-y-1 pr-1">
                     {visibleProviders.map(([name, count]) => (
                       <label key={name} className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-[11.5px] font-semibold text-slate-600 hover:bg-slate-50">
                         <input

@@ -955,3 +955,11 @@ body.bos-s5-immersive .bos-help-fab {
 @media (prefers-reduced-motion: reduce) {
   .bos-blob { animation: none; }
 }
+
+
+/* Style 5 cards: skip layout/paint for off-screen cards so long catalogues
+   scroll smoothly on phones and low-power laptops. */
+.bos-s5-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
