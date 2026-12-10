@@ -456,6 +456,7 @@ function StyleFiveCard({
   onToggleCompare,
   onOpen,
   onEnroll,
+  onDemo,
 }: {
   course: CourseListing;
   copy: Copy;
@@ -464,6 +465,7 @@ function StyleFiveCard({
   onToggleCompare: () => void;
   onOpen: () => void;
   onEnroll: () => void;
+  onDemo: () => void;
 }) {
   const [favorite, setFavorite] = useState(() => isCourseFavorite(course.id));
   const discount = publishedDiscount(course);
@@ -595,7 +597,7 @@ function StyleFiveCard({
         </div>
 
         <div className="mt-auto grid grid-cols-2 gap-2">
-          <button type="button" onClick={onOpen} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl bg-[#fbbf24] text-[12px] font-extrabold text-slate-900">
+          <button type="button" onClick={onDemo} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl bg-[#fbbf24] text-[12px] font-extrabold text-slate-900">
             <FileText className="h-3.5 w-3.5" aria-hidden="true" /> {copy.demo}
           </button>
           <button type="button" onClick={onEnroll} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl bg-[#f97316] text-[12px] font-extrabold text-white">
@@ -666,6 +668,8 @@ export function ClassesStyleFive({
   const [providerFilter, setProviderFilter] = useState('All');
   const [maxFee, setMaxFee] = useState(0);
   const [heroSlide, setHeroSlide] = useState(0);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [demoCourse, setDemoCourse] = useState<CourseListing | null>(null);
   const [comparedIds, setComparedIds] = useState<string[]>([]);
   const [compareMode, setCompareMode] = useState(false);
   const [listening, setListening] = useState(false);
@@ -1387,6 +1391,7 @@ export function ClassesStyleFive({
               onToggleCompare={() => setComparedIds((prev) => prev.includes(course.id) ? prev.filter((id) => id !== course.id) : [...prev, course.id])}
               onOpen={() => onOpen(course)}
               onEnroll={() => onEnroll(course)}
+              onDemo={() => setDemoCourse(course)}
             />
           ))}
         </div>
@@ -1399,6 +1404,82 @@ export function ClassesStyleFive({
           <p role="status" className="rounded-full bg-slate-900/90 px-4 py-2 text-[11.5px] font-bold text-white shadow-lg backdrop-blur">
             {voiceNote}
           </p>
+        </div>
+      ) : null}
+
+      {comparedIds.length > 0 ? (
+        <div className="fixed inset-x-0 bottom-[66px] z-[70] flex justify-center px-3">
+          <div className="flex items-center gap-2 rounded-full bg-slate-900 px-3 py-2 text-white shadow-xl">
+            <span className="text-[11px] font-bold">{comparedIds.length} {te ? 'ఎంపిక' : 'selected'}</span>
+            <button
+              type="button"
+              onClick={() => setCompareOpen(true)}
+              disabled={comparedIds.length < 2}
+              className="rounded-full bg-white px-3 py-1 text-[11px] font-black text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {te ? 'పోల్చండి' : 'Compare'}
+            </button>
+            <button type="button" onClick={() => setComparedIds([])} className="text-[11px] font-bold text-white/70">×</button>
+          </div>
+        </div>
+      ) : null}
+
+      {compareOpen ? (
+        <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Compare courses" onClick={() => setCompareOpen(false)}>
+          <div className="max-h-[88vh] w-full max-w-4xl overflow-y-auto rounded-t-3xl bg-white p-4 sm:rounded-3xl" onClick={(event) => event.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-[16px] font-black text-[#1e1b4b]">{te ? 'కోర్సులను పోల్చండి' : 'Compare courses'}</h2>
+              <button type="button" onClick={() => setCompareOpen(false)} aria-label="Close compare" className="text-[20px] leading-none text-slate-400">×</button>
+            </div>
+            <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(Math.max(comparedIds.length, 1), 4)}, minmax(0, 1fr))` }}>
+              {courses.filter((course) => comparedIds.includes(course.id)).map((course) => (
+                <div key={course.id} className="flex flex-col overflow-hidden rounded-2xl border border-slate-200">
+                  <SafeImage src={course.image} alt={course.title} category="classes" className="h-24 w-full object-cover" sizes="240px" />
+                  <div className="flex flex-1 flex-col gap-1 p-2.5">
+                    <p className="line-clamp-2 text-[12px] font-black text-[#1e1b4b]">{course.title}</p>
+                    <p className="truncate text-[10px] font-semibold text-slate-500">{course.provider}</p>
+                    <p className="text-[13px] font-black text-[#1e1b4b]">{course.free ? 'Free' : feeLabel(course.fee)}</p>
+                    <p className="text-[10px] font-semibold text-slate-500">{course.mode} · {course.rating ?? '—'} ★ · {course.batches.length} batches</p>
+                    <p className="text-[10px] text-slate-500">{copy.starts} {course.startDate}</p>
+                    <button type="button" onClick={() => { setCompareOpen(false); onEnroll(course); }} className="mt-auto h-8 rounded-lg bg-[#6d28d9] text-[10.5px] font-black text-white">
+                      {copy.contact}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {demoCourse ? (
+        <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Free demo" onClick={() => setDemoCourse(null)}>
+          <div className="w-full max-w-sm rounded-t-3xl bg-white p-5 sm:rounded-3xl" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[9.5px] font-black uppercase tracking-wide text-amber-600">{copy.demo}</p>
+                <h2 className="mt-1 text-[16px] font-black text-[#1e1b4b]">{demoCourse.title}</h2>
+                <p className="mt-0.5 text-[11px] font-semibold text-slate-500">{demoCourse.provider} · {demoCourse.area}</p>
+              </div>
+              <button type="button" onClick={() => setDemoCourse(null)} aria-label="Close demo" className="text-[20px] leading-none text-slate-400">×</button>
+            </div>
+            <div className="mt-3 rounded-xl bg-[#faf9ff] p-3 text-[11px] font-semibold text-slate-600">
+              <p>{demoCourse.batches[0]?.label || 'Batch timing shared on call'}</p>
+              <p className="mt-0.5">{copy.starts} {demoCourse.startDate}</p>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <a href={callHrefForPhone(demoCourse.providerPhone)} className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border border-slate-200 text-[11.5px] font-extrabold text-slate-700">
+                <Phone className="h-3.5 w-3.5" aria-hidden="true" /> {copy.call}
+              </a>
+              <button
+                type="button"
+                onClick={() => { const selectedDemo = demoCourse; setDemoCourse(null); onEnroll(selectedDemo); }}
+                className="inline-flex h-10 items-center justify-center rounded-xl bg-amber-400 text-[11.5px] font-extrabold text-slate-950"
+              >
+                {te ? 'డెమో కోరండి' : 'Request demo'}
+              </button>
+            </div>
+          </div>
         </div>
       ) : null}
 
