@@ -775,7 +775,8 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
   const [admissionRequest, setAdmissionRequest] = useState(0);
   useEffect(() => {
     const syncRoute = () => {
-      const parsed = typeof window === 'undefined' ? null : parseClassesRoute(window.location.hash);
+      if (typeof window === 'undefined' || !/^#classes(?:\/|$)/.test(window.location.hash)) return;
+      const parsed = parseClassesRoute(window.location.hash);
       const group = parsed?.group && parsed.group !== 'All' ? parsed.group : 'All';
       setActiveStyle('style5');
       if (group !== 'All') setStyle4Group(group);
