@@ -561,6 +561,11 @@ function MarketplaceAppContent() {
     return () => window.removeEventListener('bos-classes-immersive', onClassesImmersive);
   }, []);
 
+  useEffect(() => {
+    // Warm the Classes chunk so entering Style 5 never flashes the basic module.
+    void import('./components/ClassesTimingsExperience');
+  }, []);
+
   const serverAuthReady = useRef(false);
   const [isMapExplorerOpen, setIsMapExplorerOpen] = useState<boolean>(false);
   const { favoriteIds, toggleFavorite, supabaseUser, authUser, authoritativeSessionChecked, isAccountBlocked, blockedReason, logoutGoogleSession, updateUserProfile } = useMarketplace();
@@ -3163,7 +3168,10 @@ function MarketplaceAppContent() {
                       inline
                       style={sectionStyles.classes}
                       listings={locationFilteredListings}
-                      onClose={goToMarketplaceHub}
+                      onClose={() => {
+                        goToMarketplaceHub();
+                        setActiveMarketSection('pg_hostels');
+                      }}
                     />
                   </Suspense>
                 </div>

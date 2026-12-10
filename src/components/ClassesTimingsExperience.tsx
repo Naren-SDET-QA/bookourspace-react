@@ -1092,7 +1092,10 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
             <div className="mx-auto flex max-w-6xl items-center gap-2 sm:gap-3">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => {
+                  if (style5Pane !== 'home') setStyle5Pane('home');
+                  else onClose();
+                }}
                 aria-label="Back to Home"
                 title="Back to Home"
                 className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 transition hover:bg-white/25"
