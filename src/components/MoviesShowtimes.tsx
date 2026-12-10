@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Clock, Film, Loader2, MapPin, Pencil, RotateCcw, Search, ShieldCheck, X } from 'lucide-react';
-import { SectionStyleTabs } from './sectionStyle/SectionStyleTabs';
+import { SectionStyleTabs, type SectionStyleNumber } from './sectionStyle/SectionStyleTabs';
 import { saveStylePreference } from '../lib/sectionStyleSettings';
 import { StyleThreeList } from './sectionStyle/StyleThreeList';
+import { MoviesAppExperience } from './MoviesAppExperience';
+import { MOVIES_APP_DATA } from '../data/moviesAppData';
+import { DEMO_DATA_ENABLED } from '../lib/demoDataPolicy';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { LastUpdated } from './ui/LastUpdated';
 import { clampDateToMin, localIsoDate } from '../lib/bookingDateLimits';
@@ -32,7 +35,7 @@ interface MoviesShowtimesProps {
   selectedCity?: string;
   inline?: boolean;
   onClose?: () => void;
-  style?: 'experience' | 'classic' | 'style3';
+  style?: 'experience' | 'classic' | 'style3' | 'style4';
 }
 
 const ALL = 'All cities';
@@ -45,10 +48,36 @@ const ALL = 'All cities';
  * here; the legacy booking engine stays in the codebase but is not rendered.
  */
 export function MoviesShowtimes({ selectedCity = 'All Cities', inline = false, onClose, style = 'experience' }: MoviesShowtimesProps) {
-  const [activeStyle, setActiveStyle] = useState<'experience' | 'classic' | 'style3'>(style);
-  useEffect(() => { setActiveStyle(style); }, [style]);
-  const changeStyle = (value: 1 | 2 | 3) => {
-    const next = value === 1 ? 'experience' : value === 2 ? 'classic' : 'style3';
+  const [activeStyle, setActiveStyle] = useState<'experience' | 'classic' | 'style3' | 'style4'>(style);
+  // Demo preview only: seed BookMyShow-style cards once for Style 4 when the
+  // owner has not posted any yet. Production keeps the honest empty state.
+  useState(() => {
+    if (!DEMO_DATA_ENABLED) return true;
+    try {
+      const raw = localStorage.getItem('bos_movies_cards_v1');
+      if (!raw || JSON.parse(raw).length === 0) {
+        localStorage.setItem('bos_movies_cards_v1', JSON.stringify(MOVIES_APP_DATA));
+      }
+    } catch { /* best effort */ }
+    return true;
+  });
+  useEffect(() => {
+    if (/(?:^#|\/)movies\/style[1-4]/.test(window.location.hash)) return;
+    setActiveStyle(style);
+  }, [style]);
+  useEffect(() => {
+    const readHash = () => {
+      const match = /(?:^#|\/)movies\/style([1-4])/.exec(window.location.hash);
+      if (!match) return;
+      const n = Number(match[1]);
+      setActiveStyle(n === 1 ? 'experience' : n === 2 ? 'classic' : n === 3 ? 'style3' : 'style4');
+    };
+    readHash();
+    window.addEventListener('hashchange', readHash);
+    return () => window.removeEventListener('hashchange', readHash);
+  }, []);
+  const changeStyle = (value: SectionStyleNumber) => {
+    const next = value === 1 ? 'experience' : value === 2 ? 'classic' : value === 3 ? 'style3' : 'style4';
     saveStylePreference('movies', next);
     setActiveStyle(next);
     window.location.hash = `movies/style${value}`;
@@ -184,6 +213,61 @@ export function MoviesShowtimes({ selectedCity = 'All Cities', inline = false, o
     ? 'w-full bg-[#f7f8fc]'
     : 'fixed inset-0 z-[71] overflow-y-auto bg-[#f7f8fc]';
 
+  if (activeStyle === 'style4') {
+    return (
+      <div className={shellClass} role={inline ? undefined : 'dialog'} aria-modal={inline ? undefined : true} aria-label="Movies and showtimes">
+        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-3 py-2.5 sm:px-5">
+            {onClose && <ModuleHomeBackButton onClick={onClose} />}
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white"><Film className="h-4 w-4" /></span>
+            <div className="min-w-0 flex-1">
+              <h1 className="text-[15px] font-black text-slate-900 sm:text-lg">Movies & showtimes</h1>
+              <p className="text-[10.5px] text-slate-500">BookMyShow-style discovery · posters, ratings, languages and cinema showtimes.</p>
+            </div>
+          </div>
+        </header>
+        <SectionStyleTabs
+          active={4}
+          onChange={changeStyle}
+          label="Movies display style"
+          count={4}
+          className="border-b border-slate-200 bg-white"
+        />
+        <MoviesAppExperience embedded inline selectedCity={selectedCity} />
+        <section className="mx-auto max-w-6xl px-3 pb-10 pt-4 sm:px-5" aria-label="Theatre owner details">
+          <div className="mb-2 flex items-end justify-between gap-2">
+            <div>
+              <h2 className="text-[16px] font-black text-slate-900">Theatre owner details</h2>
+              <p className="text-[11px] text-slate-500">Screens and timings supplied by theatre owners or authorized sync.</p>
+            </div>
+            <span className="text-[10px] font-semibold text-slate-500">{filtered.length} screens</span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from(new Map(filtered.map((screen) => [screen.cinemaTitle, filtered.filter((item) => item.cinemaTitle === screen.cinemaTitle)])).entries()).map(([cinema, list]) => (
+              <article key={cinema} className="rounded-2xl border border-slate-200 bg-white p-3">
+                <h3 className="truncate text-[13px] font-black text-slate-900">{cinema}</h3>
+                <p className="mt-0.5 truncate text-[10.5px] font-semibold text-slate-500">
+                  {[list[0]?.area, list[0]?.city, list[0]?.pincode].filter(Boolean).join(' · ')}
+                </p>
+                <div className="mt-2 space-y-1.5">
+                  {list.map((screen) => (
+                    <div key={screen.id} className="rounded-xl bg-slate-50 px-2 py-1.5">
+                      <p className="truncate text-[10.5px] font-bold text-slate-700">
+                        {screen.screenName} · {screen.format || '2D'}{screen.soundSystem ? ` · ${screen.soundSystem}` : ''}
+                      </p>
+                      <p className="truncate text-[10px] text-slate-500">{screen.showtimes.join(' · ') || 'No showtimes yet'}</p>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            ))}
+            {filtered.length === 0 && <p className="col-span-full rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center text-[11px] text-slate-500">No theatre screens have been supplied for this city yet.</p>}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className={shellClass} role={inline ? undefined : 'dialog'} aria-modal={inline ? undefined : true} aria-label="Movies and showtimes">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -203,9 +287,10 @@ export function MoviesShowtimes({ selectedCity = 'All Cities', inline = false, o
       </header>
 
       <SectionStyleTabs
-        active={activeStyle === 'experience' ? 1 : activeStyle === 'classic' ? 2 : 3}
+        active={activeStyle === 'experience' ? 1 : activeStyle === 'classic' ? 2 : activeStyle === 'style3' ? 3 : 4}
         onChange={changeStyle}
         label="Movies display style"
+        count={4}
         className="border-b border-slate-200 bg-white"
       />
 

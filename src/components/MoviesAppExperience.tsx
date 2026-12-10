@@ -29,6 +29,8 @@ interface MoviesAppExperienceProps {
   inline?: boolean;
   /** City selected in the common marketplace header. */
   selectedCity?: string;
+  /** Hide the internal app bar when embedded in the Movies module. */
+  embedded?: boolean;
 }
 
 const BLUE = '#2563eb';
@@ -308,7 +310,7 @@ function Field({
   );
 }
 
-export function MoviesAppExperience({ inline = false, selectedCity }: MoviesAppExperienceProps) {
+export function MoviesAppExperience({ inline = false, selectedCity, embedded = false }: MoviesAppExperienceProps) {
   const [queryInput, setQueryInput] = useState('');
   const [query, setQuery] = useState('');
   const [language, setLanguage] = useState<string>('All Movies');
@@ -398,7 +400,7 @@ export function MoviesAppExperience({ inline = false, selectedCity }: MoviesAppE
 
   return (
     <div className={`bos-marketplace-module ${shell}`}>
-      {/* App bar */}
+      {!embedded ? (
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-[560px] items-center gap-2 px-4 sm:max-w-4xl">
           <button type="button" aria-label="Open menu" className="rounded-full p-1.5 text-slate-700 hover:bg-slate-100">
@@ -426,6 +428,7 @@ export function MoviesAppExperience({ inline = false, selectedCity }: MoviesAppE
           </button>
         </div>
       </header>
+      ) : null}
 
       <div className="mx-auto w-full max-w-[560px] px-4 pb-28 pt-3 sm:max-w-4xl">
         {/* Hero banner */}

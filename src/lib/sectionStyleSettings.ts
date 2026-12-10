@@ -11,7 +11,7 @@ export type StayStyle = 'old' | 'airbnb' | 'style3';
 export type ServicesStyle = 'old' | 'triangle' | 'noddyy';
 export type ClassesStyle = 'cards' | 'timetable' | 'style3' | 'style4' | 'style5';
 export type VenuesStyle = 'showcase' | 'agenda' | 'style3';
-export type MoviesStyle = 'experience' | 'classic' | 'style3';
+export type MoviesStyle = 'experience' | 'classic' | 'style3' | 'style4';
 
 export interface SectionStyles {
   pg: PgStyle;
@@ -49,7 +49,7 @@ const VALID_VALUES: Record<keyof SectionStyles, readonly string[]> = {
   services: ['old', 'triangle', 'noddyy'],
   classes: ['cards', 'timetable', 'style3', 'style4', 'style5'],
   venues: ['showcase', 'agenda', 'style3'],
-  movies: ['experience', 'classic', 'style3'],
+  movies: ['experience', 'classic', 'style3', 'style4'],
 };
 
 function validStyles(input: unknown): Partial<SectionStyles> {
@@ -140,7 +140,7 @@ export function loadSectionStyles(): SectionStyles {
           : DEFAULTS.services,
       classes: parsed.classes === 'cards' || parsed.classes === 'timetable' || parsed.classes === 'style3' || parsed.classes === 'style4' || parsed.classes === 'style5' ? parsed.classes : DEFAULTS.classes,
       venues: parsed.venues === 'agenda' || parsed.venues === 'style3' ? parsed.venues : DEFAULTS.venues,
-      movies: parsed.movies === 'classic' || parsed.movies === 'style3' ? parsed.movies : DEFAULTS.movies,
+      movies: parsed.movies === 'classic' || parsed.movies === 'style3' || parsed.movies === 'style4' ? parsed.movies : DEFAULTS.movies,
       ...preferences,
     });
   } catch {
