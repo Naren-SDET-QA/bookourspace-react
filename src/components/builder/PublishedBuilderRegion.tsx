@@ -247,7 +247,7 @@ export const PublishedBuilderRegion: React.FC<PublishedBuilderRegionProps> = ({ 
       data-builder-version={page.versionNumber}
     >
       {blocks.map((block) => (
-        <RegionBlock key={block.id} block={block} discoveryOnly={pageKey === 'movies'} />
+        <RegionBlock key={block.id} block={block} discoveryOnly={pageKey === 'movies' || pageKey === 'pg_hostels'} />
       ))}
     </div>
   );

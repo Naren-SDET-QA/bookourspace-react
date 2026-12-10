@@ -137,7 +137,6 @@ try {
     assertCheck(`${viewport.name}: the PG detail sheet exposes the live availability panel`, hasAvailability);
 
     if (hasAvailability) {
-      await page.getByRole('button', { name: 'Check live availability' }).click();
       const bedText = page.getByText(/available of .* beds/i);
       const bedsVisible = await bedText.waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
       assertCheck(`${viewport.name}: real bed availability is read from PostgreSQL`, bedsVisible);
@@ -177,7 +176,6 @@ try {
     if (signedInListed) {
       await signedInButton.click();
       await page.getByRole('region', { name: 'PG availability and booking' }).waitFor({ timeout: 15000 });
-      await page.getByRole('button', { name: 'Check live availability' }).click();
       await page.getByText(/available of .* beds/i).waitFor({ timeout: 15000 });
 
       const reserve = page.getByRole('button', { name: 'Reserve beds' });

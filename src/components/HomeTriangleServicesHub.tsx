@@ -4,7 +4,6 @@ import {
   MapPin,
   Star,
   Check,
-  Phone,
   Calendar,
   ShieldCheck,
   Clock,
@@ -37,6 +36,7 @@ import { initialRuralServices } from '../data/formerLocalServicesData';
 import { AppLanguage } from '../utils/translations';
 import { playAlertChime } from '../utils/audio';
 import SafeImage from './SafeImage';
+import { SampleDeskContact } from './SampleDeskContact';
 
 export const renderCategoryVectorIcon = (catId: string, isSelected: boolean = false) => {
   switch (catId) {
@@ -1190,15 +1190,8 @@ export const HomeTriangleServicesHub: React.FC<HomeTriangleServicesHubProps> = (
                       <span className="text-[10px] text-slate-500 font-semibold block">{pkg.unitLabel}</span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 ml-auto">
-                      <a
-                        href="tel:9848012345"
-                        onClick={() => playAlertChime('pop')}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-3 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1"
-                      >
-                        <Phone className="w-3.5 h-3.5" />
-                        <span>{isTe ? 'కాల్' : 'Call'}</span>
-                      </a>
+                    <div className="ml-auto" onClick={() => playAlertChime('pop')}>
+                      <SampleDeskContact compact subject={pkg.subEn} />
                       <button
                         type="button"
                         onClick={() => handleBookPackage(pkg)}

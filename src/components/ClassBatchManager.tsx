@@ -8,6 +8,7 @@ import {
   type ClassBatch,
   type ProviderCourseOption,
 } from '../lib/classesApi';
+import { clampDateToMin, localIsoDate } from '../lib/bookingDateLimits';
 
 const formatINR = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`;
 
@@ -299,10 +300,10 @@ export function ClassBatchManager() {
                 <input aria-label="End time" type="time" value={form.endTime} onChange={update('endTime')} className={inputClass} />
               </Field>
               <Field label="Start date">
-                <input aria-label="Start date" type="date" value={form.startDate} onChange={update('startDate')} className={inputClass} />
+                <input aria-label="Start date" type="date" min={localIsoDate()} value={form.startDate} onChange={(event) => setForm((current) => ({ ...current, startDate: clampDateToMin(event.target.value, localIsoDate()) }))} className={inputClass} />
               </Field>
               <Field label="End date">
-                <input aria-label="End date" type="date" value={form.endDate} onChange={update('endDate')} className={inputClass} />
+                <input aria-label="End date" type="date" min={form.startDate || localIsoDate()} value={form.endDate} onChange={(event) => setForm((current) => ({ ...current, endDate: clampDateToMin(event.target.value, current.startDate || localIsoDate()) }))} className={inputClass} />
               </Field>
               <Field label="Duration">
                 <input aria-label="Duration" value={form.durationLabel} onChange={update('durationLabel')} className={inputClass} placeholder="8 weeks" />

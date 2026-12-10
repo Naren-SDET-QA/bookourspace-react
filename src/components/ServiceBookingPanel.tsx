@@ -10,6 +10,7 @@ import {
   type ServiceBooking,
   type ServicePaymentConfig,
 } from '../lib/servicesBookingClient';
+import { clampDateToMin, localIsoDate } from '../lib/bookingDateLimits';
 import {
   assertServiceBookingWindow,
   computeServiceBookingAmount,
@@ -45,7 +46,9 @@ interface ServiceBookingPanelProps {
 }
 
 function isoPlusDays(days: number): string {
-  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return localIsoDate(date);
 }
 
 function newBookingKey(): string {
@@ -346,7 +349,7 @@ export function ServiceBookingPanel({ listing, categoryConfig, onClose, onBooked
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
                 <span className="mb-1 flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5 text-violet-600" aria-hidden="true" /> Service date</span>
-                <input type="date" required min={isoPlusDays(0)} value={scheduledDate} onChange={(event) => setScheduledDate(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold dark:border-slate-700 dark:bg-slate-800" />
+                <input type="date" required min={isoPlusDays(0)} value={scheduledDate} onChange={(event) => setScheduledDate(clampDateToMin(event.target.value, isoPlusDays(0)))} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold dark:border-slate-700 dark:bg-slate-800" />
               </label>
               <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
                 <span className="mb-1 block">Available time</span>

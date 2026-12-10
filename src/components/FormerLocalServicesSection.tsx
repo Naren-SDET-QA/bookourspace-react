@@ -16,6 +16,7 @@ import {
 } from '../lib/stayDiscoveryData';
 import { useOwnerContact } from '../lib/useOwnerContact';
 import SafeImage from './SafeImage';
+import { SampleDeskContact } from './SampleDeskContact';
 import { fetchPlatformModuleFlags, subscribeToPlatformModuleFlags } from '../lib/stayDiscoveryData';
 import { resolveServicesModuleAccess } from '../lib/servicesStayRules';
 import { supabase } from '../lib/supabaseClient';
@@ -313,12 +314,8 @@ export function FormerLocalServicesSection({ onClose, initialCategoryId }: Forme
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Availability: {availabilityText}</p>
           <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200">{selected.description || 'The provider has not added a description.'}</p>
           {selected.verified && <p className="mt-4 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"><BadgeCheck className="h-4 w-4" /> Verified by BookOurSpace administration</p>}
-          <div className="mt-5 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800"><p className="text-sm font-bold">Contact the provider</p><p className="mt-1 text-xs text-slate-600 dark:text-slate-300">Contact details are shown only after the provider has consented, verified the contact channel and the Services contact setting allows it.</p>
-            {owner.state === 'loading' && <p className="mt-3 text-xs" role="status">Checking authorized contact options…</p>}
-            {(owner.state === 'unavailable' || owner.state === 'error') && <p className="mt-3 text-xs text-slate-600 dark:text-slate-300" role="status">{owner.message || 'Contact information is unavailable for this listing.'}</p>}
-            {!owner.isSignedIn && owner.state === 'ready' && <p className="mt-3 text-xs text-amber-800" role="status">Sign in to contact this provider.</p>}
-            {owner.state === 'ready' && owner.isSignedIn && <div className="mt-3 flex gap-2">{owner.details?.phone && <button type="button" onClick={() => void owner.contact('call')} disabled={owner.busy} className="min-h-10 rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white disabled:opacity-50">Call provider</button>}{owner.details?.whatsapp && <button type="button" onClick={() => void owner.contact('whatsapp')} disabled={owner.busy} className="min-h-10 rounded-xl border border-emerald-800 px-4 text-xs font-bold text-emerald-900 disabled:opacity-50 dark:text-emerald-200">WhatsApp</button>}</div>}
-            {owner.message && owner.state === 'ready' && <p className="mt-2 text-xs text-rose-700" role="alert">{owner.message}</p>}
+          <div className="mt-5 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800"><p className="text-sm font-bold">Contact the provider</p>
+            <div className="mt-3"><SampleDeskContact subject={selected.title} /></div>
           </div>
         </section>
       </div>}

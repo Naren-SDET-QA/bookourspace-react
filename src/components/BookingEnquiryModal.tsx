@@ -42,6 +42,8 @@ import { triggerGlobalGlobeLoader } from './BOSBrandLogo';
 import { useOwnerContact } from '../lib/useOwnerContact';
 import { buildProviderContactMessage, canContactOwner } from '../lib/servicesStayRules';
 import { maskPhone } from './VerifiedPhoneReveal';
+import { SampleDeskContact } from './SampleDeskContact';
+import { BOS_CALL_HREF, BOS_CONTACT_PHONE } from '../lib/contactNumbers';
 import type { ServicesModuleKey } from '../lib/servicesStayRules';
 import {
   createAuthoritativeBookingAtomic,
@@ -902,11 +904,11 @@ export const BookingEnquiryModal: React.FC<BookingEnquiryModalProps> = ({
                 </button>
 
                 <a
-                  href={`tel:${listing.providerPhone}`}
+                  href={contactModuleKey === 'services' ? BOS_CALL_HREF : `tel:${listing.providerPhone}`}
                   className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-md transition active:scale-95"
                 >
                   <PhoneCall className="w-4 h-4" />
-                  <span>{currentLang === 'te' ? `కాల్ చేయండి (${maskPhone(listing.providerPhone)})` : `Call Provider`}</span>
+                  <span>{contactModuleKey === 'services' ? `Call · ${BOS_CONTACT_PHONE}` : (currentLang === 'te' ? `కాల్ చేయండి (${maskPhone(listing.providerPhone)})` : `Call Provider`)}</span>
                 </a>
 
                 <button
@@ -954,14 +956,17 @@ export const BookingEnquiryModal: React.FC<BookingEnquiryModalProps> = ({
                   </div>
                 </div>
 
-                {ownerContact.details?.phone && canContactOwner(ownerContact.access, ownerContact.details, ownerContact.isSignedIn, 'call') && (
+                {contactModuleKey !== 'services' && ownerContact.details?.phone && canContactOwner(ownerContact.access, ownerContact.details, ownerContact.isSignedIn, 'call') && (
                   <button type="button" disabled={ownerContact.busy} onClick={() => void callProvider()} className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs flex items-center gap-1.5 shadow-xs shrink-0 transition-transform disabled:opacity-50">
                     <Phone className="w-3.5 h-3.5" />
                     <span>Call verified provider</span>
                   </button>
                 )}
               </div>
-              {!ownerContact.isSignedIn && ownerContact.state === 'ready' && <p className="text-xs text-slate-500">Sign in to contact this provider.</p>}
+              {contactModuleKey === 'services' && (
+                <SampleDeskContact subject={listing.title} />
+              )}
+              {contactModuleKey !== 'services' && !ownerContact.isSignedIn && ownerContact.state === 'ready' && <p className="text-xs text-slate-500">Sign in to contact this provider.</p>}
               {ownerContact.details?.disclaimer && <p className="text-xs text-slate-500">{ownerContact.details.disclaimer}</p>}
 
               {/* 4-WAY HOTEL STAY DURATION SWITCHER (గంటల వారీ | రోజు వారీ | వారం | నెల) */}
@@ -1152,11 +1157,12 @@ export const BookingEnquiryModal: React.FC<BookingEnquiryModalProps> = ({
                       value={selectedBookingDate}
                       onChange={(e) => {
                         if (e.target.value) {
-                          setSelectedBookingDate(e.target.value);
-                          if (selectedCheckoutDate <= e.target.value) {
-                            setSelectedCheckoutDate(addDaysIso(e.target.value, 1));
+                          const next = e.target.value < todayIso ? todayIso : e.target.value;
+                          setSelectedBookingDate(next);
+                          if (selectedCheckoutDate <= next) {
+                            setSelectedCheckoutDate(addDaysIso(next, 1));
                           }
-                          const [y, m] = e.target.value.split('-').map(Number);
+                          const [y, m] = next.split('-').map(Number);
                           setCalendarMonth({ year: y, month: m - 1 });
                         }
                       }}
@@ -1190,7 +1196,8 @@ export const BookingEnquiryModal: React.FC<BookingEnquiryModalProps> = ({
                         value={selectedCheckoutDate}
                         onChange={(e) => {
                           if (e.target.value) {
-                            setSelectedCheckoutDate(e.target.value);
+                            const floor = isHotel && hotelStayMode === 'hourly' ? selectedBookingDate : addDaysIso(selectedBookingDate, 1);
+                            setSelectedCheckoutDate(e.target.value < floor ? floor : e.target.value);
                           }
                         }}
                         className="w-full bg-white dark:bg-slate-900 border border-indigo-300 dark:border-slate-600 rounded-xl px-2.5 py-1.5 font-black text-xs text-slate-900 dark:text-white outline-hidden focus:border-indigo-600 cursor-pointer"
@@ -1225,10 +1232,11 @@ export const BookingEnquiryModal: React.FC<BookingEnquiryModalProps> = ({
                       </label>
                       <input
                         type="datetime-local"
+                        min={`${todayIso}T00:00`}
                         value={`${selectedBookingDate}T${hotelCheckInTime}`}
                         onChange={(e) => {
                           const [dtPart, tmPart] = e.target.value.split('T');
-                          if (dtPart) setSelectedBookingDate(dtPart);
+                          if (dtPart) setSelectedBookingDate(dtPart < todayIso ? todayIso : dtPart);
                           if (tmPart) setHotelCheckInTime(tmPart.slice(0, 5));
                         }}
                         className="w-full bg-white dark:bg-slate-900 border border-indigo-300 dark:border-slate-600 rounded-xl px-2.5 py-1.5 font-black text-xs text-slate-900 dark:text-white outline-hidden"
@@ -1243,10 +1251,11 @@ export const BookingEnquiryModal: React.FC<BookingEnquiryModalProps> = ({
                       </label>
                       <input
                         type="datetime-local"
+                        min={`${selectedBookingDate}T00:00`}
                         value={`${selectedCheckoutDate}T${hotelCheckOutTime}`}
                         onChange={(e) => {
                           const [dtPart, tmPart] = e.target.value.split('T');
-                          if (dtPart) setSelectedCheckoutDate(dtPart);
+                          if (dtPart) setSelectedCheckoutDate(dtPart < selectedBookingDate ? selectedBookingDate : dtPart);
                           if (tmPart) setHotelCheckOutTime(tmPart.slice(0, 5));
                         }}
                         className="w-full bg-white dark:bg-slate-900 border border-purple-300 dark:border-slate-600 rounded-xl px-2.5 py-1.5 font-black text-xs text-slate-900 dark:text-white outline-hidden"

@@ -231,7 +231,6 @@ try {
     assertCheck('customer: the approved PG listing is rendered', await detailsButton.waitFor({ timeout: 45000 }).then(() => true).catch(() => false));
     await detailsButton.click();
     await page.getByRole('region', { name: 'PG availability and booking' }).waitFor({ timeout: 20000 });
-    await page.getByRole('button', { name: 'Check live availability' }).click();
     await page.getByText(/available of .* beds/i).waitFor({ timeout: 20000 });
     const reserve = page.getByRole('button', { name: 'Reserve beds' });
     const reservable = await reserve.waitFor({ timeout: 15000 }).then(() => true).catch(() => false);

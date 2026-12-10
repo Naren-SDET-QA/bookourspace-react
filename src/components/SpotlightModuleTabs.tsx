@@ -102,9 +102,9 @@ export const SpotlightModuleTabs: React.FC<SpotlightModuleTabsProps> = ({
     <nav
       role="tablist"
       aria-label="Marketplace modules"
-      className={compact
+      className={`bos-module-tabs ${compact
         ? 'grid w-full grid-cols-3 gap-1.5 md:grid-cols-6'
-        : 'relative grid w-full grid-cols-3 gap-1 pt-0.5 sm:gap-2.5 md:grid-cols-6'}
+        : 'relative grid w-full grid-cols-3 gap-1 pt-0.5 sm:gap-2.5 md:grid-cols-6'}`}
     >
       {SPOTLIGHT_MODULE_TABS.map((tab, index) => {
         const isActive = activeMarketSection === tab.id;

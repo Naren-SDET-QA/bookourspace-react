@@ -293,7 +293,6 @@ try {
   assert.equal(updatedProviderInventory.status, 200, JSON.stringify(updatedProviderInventory.body));
   assert.equal(updatedProviderInventory.body?.roomTypes?.[0]?.monthlyRentPaise, 950000);
   await providerPgCard.getByLabel('Move-in date').fill(futureDate(30));
-  await providerPgCard.getByRole('button', { name: 'Check live availability' }).click();
   await providerPgCard.getByText('2 available of 2 beds', { exact: false }).waitFor({ timeout: 20_000 });
   const providerBlocks = providerPgCard.getByRole('region', { name: 'Block PG bed dates' });
   await providerBlocks.waitFor({ timeout: 20_000 });
@@ -380,7 +379,6 @@ try {
   const customerDetail = customerPage.getByRole('region', { name: 'PG availability and booking' });
   await customerDetail.waitFor();
   await customerPage.getByLabel('Move-in date').fill(futureDate(20));
-  await customerPage.getByRole('button', { name: 'Check live availability' }).click();
   await customerPage.getByText('2 available of 2 beds').waitFor({ timeout: 15_000 });
   await customerPage.getByRole('button', { name: 'Reserve beds' }).click();
   await customerDetail.getByRole('status').filter({ hasText: /Reservation .* confirmed/ }).waitFor({ timeout: 20_000 });
@@ -408,7 +406,6 @@ try {
   await customerPage.getByRole('article', { name: `PG listing ${listingTitle}` }).getByRole('button', { name: 'View', exact: true }).click();
   const availability = customerPage.getByRole('region', { name: 'PG availability and booking' });
   await customerPage.getByLabel('Move-in date').fill(futureDate(20));
-  await customerPage.getByRole('button', { name: 'Check live availability' }).click();
   await customerPage.getByText('2 available of 2 beds').waitFor({ timeout: 15_000 });
   console.log('PASS cancellation returns both beds to live PostgreSQL availability');
 } finally {

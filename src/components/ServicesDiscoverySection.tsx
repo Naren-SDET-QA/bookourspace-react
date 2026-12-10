@@ -117,7 +117,7 @@ export function ServicesDiscoverySection({ onClose, onNavigate, onOpenFarmVillag
   );
 
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100" role="dialog" aria-modal="true" aria-labelledby="services-discovery-title">
+    <div className="bos-marketplace-module fixed inset-0 z-[70] overflow-y-auto bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100" role="dialog" aria-modal="true" aria-labelledby="services-discovery-title">
       <div className="mx-auto min-h-full w-full max-w-7xl px-4 py-5 sm:px-7 sm:py-8">
         <div className="flex items-center justify-between gap-3">
           <button type="button" onClick={onClose} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold shadow-sm transition hover:border-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 dark:border-slate-700 dark:bg-slate-900" aria-label="Back to marketplace">

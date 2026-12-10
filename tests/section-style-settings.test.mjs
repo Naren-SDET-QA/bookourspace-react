@@ -66,6 +66,7 @@ test('legacy published defaults open PG as Style 3 and keep Classes Style 1', ()
   assert.equal(applied?.classes, 'cards');
   assert.equal(applied?.stay, 'old');
   assert.equal(applied?.venues, 'agenda');
+  assert.equal(applied?.services, 'triangle');
 });
 
 test('PG stays Style 3 while Classes and other sections keep their published choices', () => {
@@ -75,7 +76,7 @@ test('PG stays Style 3 while Classes and other sections keep their published cho
   assert.equal(applied?.pg, 'style3');
   assert.equal(applied?.classes, 'timetable');
   assert.equal(applied?.stay, 'airbnb');
-  assert.equal(applied?.services, 'noddyy');
+  assert.equal(applied?.services, 'triangle');
   assert.equal(applied?.venues, 'agenda');
   assert.equal(applied?.movies, 'classic');
 });
@@ -86,7 +87,7 @@ test('Style 3 remains a first-class published choice', () => {
   }, 2);
   for (const key of ['pg', 'stay', 'classes', 'movies']) assert.equal(applied?.[key], 'style3');
   assert.equal(applied?.venues, 'agenda');
-  assert.equal(applied?.services, 'noddyy');
+  assert.equal(applied?.services, 'triangle');
 });
 
 

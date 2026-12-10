@@ -26,7 +26,8 @@ export interface TrianglePro {
 export interface VillageService {
   id: string;
   label: string;
-  emoji: string;
+  emoji?: string;
+  image: string;
 }
 
 export interface MarketplaceItem {
@@ -87,16 +88,16 @@ export const homeTrianglePros: TrianglePro[] = [
 /* ------------------------------ MyVilej (village) ------------------------------ */
 
 export const villageServices: VillageService[] = [
-  { id: 'vs-1', label: 'Carpenter', emoji: '🪚' },
-  { id: 'vs-2', label: 'Tractor on rent', emoji: '🚜' },
-  { id: 'vs-3', label: 'Tailor', emoji: '🧵' },
-  { id: 'vs-4', label: 'Electrician', emoji: '💡' },
-  { id: 'vs-5', label: 'Milk collection', emoji: '🥛' },
-  { id: 'vs-6', label: 'Tuition & coaching', emoji: '📚' },
-  { id: 'vs-7', label: 'Grocery & kirana', emoji: '🛒' },
-  { id: 'vs-8', label: 'Barber', emoji: '💈' },
-  { id: 'vs-9', label: 'Veterinary doctor', emoji: '🐄' },
-  { id: 'vs-10', label: 'Plumbing', emoji: '🔧' },
+  { id: 'vs-1', label: 'Carpenter', image: img('photo-1416879595882-3373a0480b5b', 400) },
+  { id: 'vs-2', label: 'Tractor on rent', image: img('photo-1625246333195-78d9c38ad449', 400) },
+  { id: 'vs-3', label: 'Tailor', image: img('photo-1558618666-fcd25c85cd64', 400) },
+  { id: 'vs-4', label: 'Electrician', image: img('photo-1621905251189-08b45d6a269e', 400) },
+  { id: 'vs-5', label: 'Milk collection', image: img('photo-1550583724-b2692b85b150', 400) },
+  { id: 'vs-6', label: 'Tuition & coaching', image: img('photo-1509062522246-3755977927d7', 400) },
+  { id: 'vs-7', label: 'Grocery & kirana', image: img('photo-1542838132-92c53300491e', 400) },
+  { id: 'vs-8', label: 'Barber', image: img('photo-1503951910244-c7bf7c6c326f', 400) },
+  { id: 'vs-9', label: 'Veterinary doctor', image: img('photo-1548199973-03cce0bbc87b', 400) },
+  { id: 'vs-10', label: 'Plumbing', image: img('photo-1607472586893-edb57bdc0e39', 400) },
 ];
 
 export const villageMarketplace: MarketplaceItem[] = [

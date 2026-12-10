@@ -24,6 +24,15 @@ import {
 } from '../lib/locationSearch';
 import { getNativePosition } from '../lib/nativeLocation';
 import type { NativeLocationDiagnostic } from '../lib/nativeLocationPermission';
+import { isOpenLocationFilter } from '../lib/locationCityFilter';
+import {
+  BrowserGeolocationError,
+  gpsUserMessage,
+  readBrowserPosition,
+  takePendingBrowserPosition,
+  type BrowserCoordinates,
+} from '../lib/browserGeolocation';
+import { areasForCity, cityAreaCatalog } from '../data/filterOptions';
 
 export interface SelectedLocation {
   city: string;
@@ -43,10 +52,21 @@ interface LocationSelectorProps {
   onClose: () => void;
   selected?: SelectedLocation | null;
   onSelect: (loc: SelectedLocation) => void;
+  /** Run GPS as soon as the sheet opens (header “Use current location”). */
+  autoDetectGps?: boolean;
 }
 
 const RECENT_KEY = 'bos_recent_locations';
 const SELECTED_KEY = 'bos_selected_location';
+
+/** Shared All Cities reset — listings stay available across every module. */
+export const ALL_CITIES_LOCATION: SelectedLocation = {
+  city: 'All Cities',
+  area: 'all',
+  label: 'All Cities',
+  kind: 'all',
+  source: 'catalog',
+};
 
 function locationLabel(loc: { name: string; district?: string; state: string }): string {
   return loc.name === loc.district ? `${loc.name}, ${loc.state}` : `${loc.name}, ${loc.district || loc.name}, ${loc.state}`;
@@ -100,12 +120,14 @@ function pushRecent(loc: SelectedLocation) {
   }
 }
 
-export function LocationSelector({ open, onClose, selected, onSelect }: LocationSelectorProps) {
+export function LocationSelector({ open, onClose, selected, onSelect, autoDetectGps = false }: LocationSelectorProps) {
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<'home' | 'districts' | 'cities'>('home');
+  const [view, setView] = useState<'home' | 'districts' | 'cities' | 'areas'>('home');
+  const [pendingCity, setPendingCity] = useState<IndiaLocationOption | null>(null);
   const [activeState, setActiveState] = useState<string | null>(null);
   const [activeDistrict, setActiveDistrict] = useState<string | null>(null);
-  const [gps, setGps] = useState<'idle' | 'locating' | 'denied' | 'unsupported' | 'error'>('idle');
+  const [gps, setGps] = useState<'idle' | 'locating' | 'denied' | 'unsupported' | 'insecure' | 'error'>('idle');
+  const autoDetectStarted = useRef(false);
   const [recent, setRecent] = useState<SelectedLocation[]>([]);
   const [offline, setOffline] = useState(typeof navigator !== 'undefined' && navigator.onLine === false);
   const [results, setResults] = useState<IndiaLocationSuggestion[]>([]);
@@ -127,6 +149,7 @@ export function LocationSelector({ open, onClose, selected, onSelect }: Location
     if (!open) return;
     setQuery('');
     setView('home');
+    setPendingCity(null);
     setActiveState(null);
     setActiveDistrict(null);
     setGps('idle');
@@ -245,13 +268,14 @@ export function LocationSelector({ open, onClose, selected, onSelect }: Location
   const districtObj = useMemo(() => districts.find((d) => d.name === activeDistrict) ?? null, [districts, activeDistrict]);
 
   const choose = (loc: Pick<IndiaLocationOption, 'name' | 'state' | 'district' | 'type' | 'lat' | 'lng'>, area?: string) => {
+    const areaName = area && area !== loc.name ? area : undefined;
     const payload: SelectedLocation = {
       city: loc.name,
-      area: area ?? loc.name,
+      area: areaName ?? loc.name,
       state: loc.state,
       district: loc.district,
       kind: loc.type,
-      label: locationLabel(loc),
+      label: areaName ? `${loc.name} · ${areaName}` : locationLabel(loc),
       lat: loc.lat ?? undefined,
       lng: loc.lng ?? undefined,
       source: 'catalog',
@@ -260,6 +284,42 @@ export function LocationSelector({ open, onClose, selected, onSelect }: Location
     onSelect(payload);
     onClose();
   };
+
+  const openCityAreas = (loc: IndiaLocationOption) => {
+    const areas = areasForCity(loc.name);
+    if (areas.length === 0) {
+      choose(loc);
+      return;
+    }
+    setPendingCity(loc);
+    setQuery('');
+    setView('areas');
+  };
+
+  const chooseCityArea = (city: string, area?: string) => {
+    const payload: SelectedLocation = {
+      city,
+      area: area || city,
+      label: area && area !== city ? `${city} · ${area}` : city,
+      kind: area ? 'area' : 'city',
+      source: 'curated',
+    };
+    pushRecent(payload);
+    onSelect(payload);
+    onClose();
+  };
+
+  const areaHits = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (q.length < 2) return [];
+    return Object.entries(cityAreaCatalog)
+      .flatMap(([city, areas]) =>
+        areas
+          .filter((area) => area.toLowerCase().includes(q) || city.toLowerCase().includes(q))
+          .map((area) => ({ city, area })),
+      )
+      .slice(0, 8);
+  }, [query]);
 
   const chooseSuggestion = (hit: IndiaLocationSuggestion) => {
     const city = hit.kind === 'state' || hit.kind === 'district' ? hit.name : hit.name;
@@ -370,6 +430,14 @@ export function LocationSelector({ open, onClose, selected, onSelect }: Location
     onClose();
   };
 
+  const resetToAllCities = () => {
+    persistLocation(null);
+    onSelect(ALL_CITIES_LOCATION);
+    onClose();
+  };
+
+  const showingAllCities = isOpenLocationFilter(selected?.city) && !selected?.pincode;
+
   const detect = async () => {
     if (Capacitor.isNativePlatform()) {
       setGps('locating');
@@ -407,21 +475,58 @@ export function LocationSelector({ open, onClose, selected, onSelect }: Location
       return;
     }
 
-    if (typeof navigator === 'undefined' || !navigator.geolocation) { setGps('unsupported'); return; }
-    setGps('locating');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        void nearestCatalogLocation(pos.coords.latitude, pos.coords.longitude).then((near) => {
-          setGps('idle');
-          choose({ name: near.name, state: near.state, district: near.district, type: near.type, lat: near.lat, lng: near.lng });
-        }).catch(() => setGps('error'));
-      },
-      (err) => {
-        setGps(err.code === err.PERMISSION_DENIED ? 'denied' : 'error');
-      },
-      { enableHighAccuracy: false, timeout: 20000, maximumAge: 0 }
-    );
+    void applyBrowserGps();
   };
+
+  const applyBrowserGps = async (existing?: Promise<BrowserCoordinates> | null) => {
+    setGps('locating');
+    try {
+      const position = await (existing ?? readBrowserPosition());
+      try {
+        const nearest = await nearestCatalogLocation(position.latitude, position.longitude);
+        setGps('idle');
+        const cityName = nearest.type === 'city' || nearest.type === 'district' ? nearest.name : (nearest.district || nearest.name);
+        choose({
+          name: cityName,
+          state: nearest.state,
+          district: nearest.district,
+          type: 'city',
+          lat: position.latitude,
+          lng: position.longitude,
+        });
+      } catch {
+        setGps('idle');
+        const payload: SelectedLocation = {
+          city: 'All Cities',
+          area: `${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`,
+          label: `GPS · ${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`,
+          lat: position.latitude,
+          lng: position.longitude,
+          kind: 'geocode',
+          source: 'geocode',
+        };
+        pushRecent(payload);
+        onSelect(payload);
+        onClose();
+      }
+    } catch (caught) {
+      const code = caught instanceof BrowserGeolocationError ? caught.code : '';
+      if (code === 'PERMISSION_DENIED') setGps('denied');
+      else if (code === 'UNSUPPORTED') setGps('unsupported');
+      else if (code === 'INSECURE_CONTEXT') setGps('insecure');
+      else setGps('error');
+    }
+  };
+
+  useEffect(() => {
+    if (!open) {
+      autoDetectStarted.current = false;
+      return;
+    }
+    if (!autoDetectGps || autoDetectStarted.current) return;
+    autoDetectStarted.current = true;
+    void applyBrowserGps(takePendingBrowserPosition());
+  }, [open, autoDetectGps]);
 
   if (!open) return null;
 
@@ -450,7 +555,7 @@ export function LocationSelector({ open, onClose, selected, onSelect }: Location
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-purple-200">BookOurSpace</p>
               <h2 className="mt-0.5 text-[18px] font-black leading-tight">Select your location</h2>
-              <p className="mt-0.5 text-[11px] text-purple-100">Choose city, town or village — applies to all modules.</p>
+              <p className="mt-0.5 text-[11px] text-purple-100">City first, then area — e.g. Hyderabad → Kukatpally.</p>
             </div>
             <button
               type="button"
@@ -491,11 +596,35 @@ export function LocationSelector({ open, onClose, selected, onSelect }: Location
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
           {/* Search results */}
-          {query.trim() ? (
+          {query.trim() && view !== 'areas' ? (
             <div>
-              {searching && results.length === 0 ? (
+              {areaHits.length > 0 && (
+                <div className="mb-3">
+                  <h3 className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">Areas</h3>
+                  <ul className="space-y-0.5">
+                    {areaHits.map(({ city, area }) => (
+                      <li key={`${city}-${area}`}>
+                        <button
+                          type="button"
+                          onClick={() => chooseCityArea(city, area)}
+                          className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition hover:bg-purple-50"
+                        >
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-purple-100 text-[#7C3AED]">
+                            <MapPin className="h-4 w-4" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-bold text-slate-900">{area.replace(' / ', ' · ')}</span>
+                            <span className="block truncate text-[10.5px] text-slate-500">{city}</span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {searching && results.length === 0 && areaHits.length === 0 ? (
                 <p className="px-2 py-6 text-center text-[12px] font-semibold text-slate-500">Searching India locations…</p>
-              ) : results.length === 0 ? (
+              ) : results.length === 0 && areaHits.length === 0 ? (
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-8 text-center">
                   <MapPin className="mx-auto h-6 w-6 text-[#7C3AED]" />
                   <p className="mt-2 text-[13px] font-bold text-slate-800">No location found for “{query.trim()}”</p>
@@ -571,11 +700,13 @@ export function LocationSelector({ open, onClose, selected, onSelect }: Location
                   </span>
                   <span className="block text-[10.5px] text-slate-500">
                     {gps === 'denied'
-                      ? 'Location permission denied — pick a city below.'
+                      ? gpsUserMessage('PERMISSION_DENIED')
                       : gps === 'unsupported'
-                      ? 'GPS not supported on this device — pick a city below.'
+                      ? gpsUserMessage('UNSUPPORTED')
+                      : gps === 'insecure'
+                      ? gpsUserMessage('INSECURE_CONTEXT')
                       : gps === 'error'
-                      ? 'Could not get your location — pick a city below.'
+                      ? gpsUserMessage('POSITION_UNAVAILABLE')
                       : 'Uses GPS to find the nearest city.'}
                   </span>
                 </span>
@@ -587,6 +718,26 @@ export function LocationSelector({ open, onClose, selected, onSelect }: Location
                 </p>
               )}
 
+              <button
+                type="button"
+                onClick={resetToAllCities}
+                aria-label="Reset location to All Cities"
+                className={`flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition ${
+                  showingAllCities
+                    ? 'border-[#7C3AED] bg-purple-50 shadow-sm'
+                    : 'border-slate-200 bg-white hover:border-purple-300 hover:bg-purple-50/50'
+                }`}
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                  <Map className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-bold text-slate-900">All Cities</span>
+                  <span className="block text-[10.5px] text-slate-500">Reset location — show available listings in every module.</span>
+                </span>
+                {showingAllCities && <Check className="h-4 w-4 shrink-0 text-emerald-500" />}
+              </button>
+
               {/* Popular */}
               <div>
                 <h3 className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">Popular cities</h3>
@@ -595,7 +746,7 @@ export function LocationSelector({ open, onClose, selected, onSelect }: Location
                     <button
                       key={locationKey(loc)}
                       type="button"
-                      onClick={() => choose(loc)}
+                      onClick={() => openCityAreas(loc)}
                       className={`flex flex-col items-center gap-1.5 rounded-2xl border px-1.5 py-2.5 transition ${
                         isSelected(loc.name) ? 'border-[#7C3AED] bg-purple-50' : 'border-slate-200 bg-white hover:border-purple-300 hover:bg-purple-50/50'
                       }`}
@@ -653,6 +804,41 @@ export function LocationSelector({ open, onClose, selected, onSelect }: Location
                   ))}
                 </div>
                 {browseLoading && <p className="mt-2 text-center text-[11px] text-slate-500">Loading catalog…</p>}
+              </div>
+            </div>
+          ) : view === 'areas' && pendingCity ? (
+            <div>
+              <button type="button" onClick={() => { setView('home'); setPendingCity(null); setQuery(''); }} className="mb-2 inline-flex items-center gap-1 text-[11.5px] font-bold text-[#7C3AED]">
+                <ChevronLeft className="h-3.5 w-3.5" /> All cities
+              </button>
+              <h3 className="mb-1 text-[13px] font-black text-slate-900">{pendingCity.name} areas</h3>
+              <p className="mb-3 text-[11px] text-slate-500">Pick an area like Kukatpally, or keep the whole city.</p>
+              <button
+                type="button"
+                onClick={() => choose(pendingCity)}
+                className="mb-3 flex w-full items-center justify-between rounded-xl border border-[#7C3AED] bg-purple-50 px-3 py-2.5 text-left"
+              >
+                <span>
+                  <span className="block text-[13px] font-bold text-slate-900">All of {pendingCity.name}</span>
+                  <span className="block text-[10.5px] text-slate-500">Show every area in this city</span>
+                </span>
+                <Check className="h-4 w-4 text-[#7C3AED]" />
+              </button>
+              <div className="flex flex-wrap gap-1.5">
+                {areasForCity(pendingCity.name)
+                  .filter((area) => !query.trim() || area.toLowerCase().includes(query.trim().toLowerCase()))
+                  .map((area) => (
+                    <button
+                      key={area}
+                      type="button"
+                      onClick={() => choose(pendingCity, area)}
+                      className={`rounded-full border px-3 py-1.5 text-[11.5px] font-bold ${
+                        isSelected(pendingCity.name, area) ? 'border-[#7C3AED] bg-purple-50 text-[#5B21B6]' : 'border-slate-200 bg-white text-slate-700 hover:border-purple-300'
+                      }`}
+                    >
+                      {area.replace(' / ', ' · ')}
+                    </button>
+                  ))}
               </div>
             </div>
           ) : view === 'districts' && stateObj ? (
@@ -723,9 +909,20 @@ export function LocationSelector({ open, onClose, selected, onSelect }: Location
         </div>
 
         <div className="border-t border-slate-100 px-4 py-2.5">
-          <p className="text-center text-[10px] text-slate-400">
-            {selected?.label ? `Current: ${selected.label}` : 'Location results are loaded as needed from the server'}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="min-w-0 truncate text-[10px] text-slate-400">
+              {selected?.label ? `Current: ${selected.label}` : 'Location results are loaded as needed from the server'}
+            </p>
+            {!showingAllCities && (
+              <button
+                type="button"
+                onClick={resetToAllCities}
+                className="shrink-0 rounded-full border border-slate-200 px-2.5 py-1 text-[10px] font-bold text-[#7C3AED] hover:border-purple-300 hover:bg-purple-50"
+              >
+                Reset
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -48,10 +48,21 @@ test.describe('Classes Style 4 admissions marketplace', () => {
     await expect(rail).toBeVisible({ timeout: 15_000 });
     await expect(rail.getByRole('button', { name: 'School', exact: true })).toBeVisible();
     expect(page.url()).toMatch(/#classes\/academic-education/);
-    await page.getByRole('button', { name: /All courses/ }).click();
+    await expect(page.getByLabel('Search courses')).toBeVisible();
+    await page.getByRole('button', { name: '← All courses' }).click();
     await expect(rail).toBeHidden();
     expect(page.url()).toMatch(/#classes(\/style4)?/);
     await expect(page.getByRole('button', { name: /^Academic Education\b/ })).toBeVisible();
+  });
+
+  test('Competitive Exams opens its explorer and returns to Style 4', async ({ page }) => {
+    await openClasses(page);
+    await page.getByRole('button', { name: /^Competitive Exams\b/ }).click();
+    await expect(page.getByRole('complementary', { name: 'Academic categories' })).toBeVisible({ timeout: 15_000 });
+    expect(page.url()).toMatch(/#classes\/competitive-exams/);
+    await page.getByRole('button', { name: '← All courses' }).click();
+    await expect(page.getByRole('button', { name: /^Competitive Exams\b/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Style 4' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('Admissions shortcut opens School in the academic explorer', async ({ page }) => {

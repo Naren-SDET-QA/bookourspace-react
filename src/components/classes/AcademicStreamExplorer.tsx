@@ -1,6 +1,7 @@
 import { Atom, BadgeCheck, CalendarDays, ChevronDown, ChevronRight, GraduationCap, Globe, Languages, LayoutGrid, List, MoreHorizontal, Sigma, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CourseListing } from '../../data/classesTimingsData';
+import type { ClassMainSectionId } from '../../data/classesTaxonomy';
 import SafeImage from '../SafeImage';
 import { ClassesServiceCard } from './ClassesServiceCard';
 import { ClassesListingsStrip, ClassesSectionShelves } from './ClassesListingCarousel';
@@ -294,6 +295,57 @@ const SECTIONS: AcademicSection[] = [
     group: 'Competitive',
   },
 ];
+
+const GROUP_TO_MAIN: Record<NonNullable<AcademicSection['group']>, ClassMainSectionId> = {
+  Personal: 'personal-hobbies',
+  Professional: 'professional-career',
+  Competitive: 'competitive-exams',
+};
+
+/** Map a rail short label (School, Music, JEE) onto the four Classes sections. */
+export function classMainSectionForRailShort(short: string): ClassMainSectionId {
+  const section = SECTIONS.find((entry) => entry.short.toLowerCase() === String(short || '').toLowerCase());
+  if (section?.group) return GROUP_TO_MAIN[section.group];
+  return 'academic-education';
+}
+
+/** Academic admission subsections shown on every Classes style. */
+export const ADMISSION_RAIL_SHORTS = SECTIONS.filter((section) => !section.group).map((section) => section.short);
+
+export function ClassesAdmissionRail({
+  activeShort,
+  onSelect,
+}: {
+  activeShort?: string | null;
+  onSelect: (short: string) => void;
+}) {
+  return (
+    <aside
+      aria-label="Admission categories"
+      data-testid="classes-admission-rail"
+      className="no-scrollbar mb-3 flex snap-x gap-1.5 overflow-x-auto overscroll-contain px-0.5 pb-1"
+    >
+      {ADMISSION_RAIL_SHORTS.map((short) => {
+        const active = activeShort?.toLowerCase() === short.toLowerCase();
+        return (
+          <button
+            key={short}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onSelect(short)}
+            className={`shrink-0 snap-start rounded-full border px-3 py-1.5 text-[11px] font-bold ${
+              active
+                ? 'border-[#2874f0] bg-[#2874f0] text-white'
+                : 'border-[#dbe5f3] bg-white text-[#23324d] hover:bg-[#f0f5fc]'
+            }`}
+          >
+            {short}
+          </button>
+        );
+      })}
+    </aside>
+  );
+}
 
 /** Whole-word, case-insensitive matcher for a section's keyword list. */
 const sectionPattern = (keywords: string[]) =>
@@ -645,10 +697,10 @@ export function AcademicStreamExplorer({ courses, query = '', onOpen, sectionReq
   }, [sectionRequest, sections]);
 
   return (
-    <section className="overflow-hidden bg-white">
-      <div className="flex min-h-[560px] flex-col md:flex-row">
-        {/* Mobile: horizontal rail. Desktop: the existing vertical academic rail. */}
-        <aside aria-label="Academic categories" className="flex w-full shrink-0 overflow-x-auto border-b border-[#e6ecf6] bg-[#f0f5fc] md:max-h-[70vh] md:w-[68px] md:flex-col md:self-start md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r lg:w-[136px]">
+    <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white" data-testid="classes-stream-explorer">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:min-h-[560px] md:flex-row">
+        {/* Mobile: horizontal rail. Desktop: the existing vertical academic rail. Independent of page scroll. */}
+        <aside aria-label="Academic categories" className="flex w-full shrink-0 overflow-x-auto overscroll-contain border-b border-[#e6ecf6] bg-[#f0f5fc] md:max-h-full md:w-[68px] md:flex-col md:self-stretch md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r lg:w-[136px]">
           {sections.map((section, index) => {
             const isActive = index === safeIndex;
             return (
@@ -669,7 +721,7 @@ export function AcademicStreamExplorer({ courses, query = '', onOpen, sectionReq
           })}
         </aside>
 
-        <div className="min-w-0 flex-1">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="px-2.5 py-3 sm:px-5 sm:py-5">
             {active.short === 'School' && schoolSheetOpen ? (
               <div className="rounded-xl border border-[#e8ecf3] bg-white p-2.5">

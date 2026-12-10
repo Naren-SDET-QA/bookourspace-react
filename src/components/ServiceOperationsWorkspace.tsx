@@ -27,6 +27,7 @@ import {
   type ServiceEarnings,
   type ServicePaymentClaim,
 } from '../lib/servicesBookingClient';
+import { clampDateToMin, localIsoDate } from '../lib/bookingDateLimits';
 import { HelperTrackingPublisher } from './tracking/HelperTrackingPublisher';
 import { usePublicServiceCatalog } from '../hooks/usePublicServiceCatalog';
 import { categoryConfigForListing, isMedicineServiceCategory } from '../lib/serviceCatalog';
@@ -472,7 +473,7 @@ export function ServiceOperationsWorkspace({ role, onClose }: ServiceOperationsW
                       )}
                       {role !== 'admin' && ['requested', 'accepted'].includes(booking.status) && (
                         <div className="flex w-full flex-wrap items-end gap-2 rounded-xl border border-slate-200 p-2 dark:border-slate-700">
-                          <label className="text-[10px] font-bold text-slate-500">Reschedule date<input type="date" min={new Date().toISOString().slice(0, 10)} value={draft.date} onChange={(event) => setReschedule((current) => ({ ...current, [booking.id]: { ...draft, date: event.target.value } }))} className="mt-1 block rounded-lg border border-slate-200 px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800" /></label>
+                          <label className="text-[10px] font-bold text-slate-500">Reschedule date<input type="date" min={localIsoDate()} value={draft.date} onChange={(event) => setReschedule((current) => ({ ...current, [booking.id]: { ...draft, date: clampDateToMin(event.target.value, localIsoDate()) } }))} className="mt-1 block rounded-lg border border-slate-200 px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800" /></label>
                           <label className="text-[10px] font-bold text-slate-500">Slot<input value={draft.slot} onChange={(event) => setReschedule((current) => ({ ...current, [booking.id]: { ...draft, slot: event.target.value } }))} className="mt-1 block rounded-lg border border-slate-200 px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800" /></label>
                           <button type="button" disabled={busy} onClick={() => void act(booking, 'reschedule')} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-violet-300 px-3 text-[11px] font-bold text-violet-700 hover:bg-violet-50 disabled:opacity-60 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950"><CalendarClock className="h-3.5 w-3.5" aria-hidden="true" /> Save slot</button>
                         </div>

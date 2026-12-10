@@ -23,7 +23,7 @@ export const HALL_VENUE_TYPES: HallVenueType[] = [
   { id: 'destination', label: 'Destination Wedding', emoji: '💒', image: img('photo-1464366400600-7168b8af9bc3'), categoryIds: ['venue-marriage'] },
   { id: 'mini', label: 'Mini Halls', emoji: '🏠', image: img('photo-1511795409834-ef04bbd61622'), categoryIds: ['venue-community'] },
   { id: 'hotel4', label: '4 Star Hotels', emoji: '🏩', image: img('photo-1551882547-ff40c63fe5fa'), categoryIds: ['venue-corporate'] },
-  { id: 'convention', label: 'Convention Halls', emoji: '🏛️', image: img('photo-1519167758481-83f550bb49b3'), categoryIds: ['venue-marriage', 'venue-corporate'] },
+  { id: 'convention', label: 'Convention Halls', emoji: '🏛️', image: img('photo-1505373877841-8d25f7d46678'), categoryIds: ['venue-marriage', 'venue-corporate'] },
   { id: 'farm', label: 'Farm House', emoji: '🌾', image: img('photo-1500382017468-9049fed747ef'), categoryIds: ['venue-community'] },
   { id: 'fort', label: 'Fort & Palaces', emoji: '🏰', image: img('photo-1524492412937-b28074a5d7da'), categoryIds: ['venue-religious', 'venue-special'] },
 ];

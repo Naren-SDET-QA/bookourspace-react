@@ -1,26 +1,43 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ClipboardList,
-  Home,
-  LayoutGrid,
   MapPin,
-  MessageCircle,
-  Phone,
+  Navigation,
   Search,
   ShieldCheck,
   Star,
-  User,
+  X,
 } from 'lucide-react';
 
 import { HelperJourney } from './HelperJourney';
+import { HelperLiveTracking } from './HelperLiveTracking';
+import { SampleDeskContact } from './SampleDeskContact';
 import SafeImage from './SafeImage';
+import {
+  HUMAN_HELP_BOOKINGS_EVENT,
+  loadHumanHelpBookings,
+  type HumanHelpBooking,
+} from '../lib/humanHelpBookings';
+import { pinSectionRoute } from '../lib/marketplaceRoute';
+import {
+  findItemNameForSlug,
+  hashForServicesRoute,
+  isServicesCategoryId,
+  parseServicesRoute,
+  type ServicesCategoryId,
+} from '../lib/servicesRoute';
+import { filterCategoryGroups, findCategoryForQuery, serviceTextMatchesQuery } from '../lib/servicesTriangleSearch';
+import { englishAliasForSpokenService } from '../lib/speechRecognition';
+import { subcategoryTranslations } from '../utils/translations';
 
 interface HomeTriangleExperienceProps {
   onClose: () => void;
-  onSwitchToOld: () => void;
   /** Render in the page flow under the common header instead of as a full-screen dialog. */
   inline?: boolean;
+  incomingQuery?: string;
+  incomingNonce?: number;
+  onOpenVoiceSearch?: () => void;
 }
 
 /* ---------------------------------- Data ---------------------------------- */
@@ -32,18 +49,19 @@ interface CategoryTile {
   id: string;
   label: string;
   emoji: string;
+  image?: string;
 }
 
 const CATEGORY_TILES: CategoryTile[] = [
-  { id: 'painting', label: 'Painting & Water proofing', emoji: '🎨' },
-  { id: 'movers', label: 'Movers & Storage', emoji: '🚚' },
-  { id: 'renovation', label: 'Renovation', emoji: '🏠' },
-  { id: 'makeup', label: 'Makeup & Styling', emoji: '💄' },
-  { id: 'mosquito', label: 'Mosquito & Safety Net', emoji: '🦟' },
-  { id: 'village', label: 'Village Services', emoji: '🌾' },
-  { id: 'milk', label: 'Milk & Dairy', emoji: '🥛' },
-  { id: 'more', label: 'More Categories', emoji: '⊞' },
-  { id: 'need-helper', label: 'Human Help', emoji: '🤝' },
+  { id: 'painting', label: 'Painting & Water proofing', emoji: '🎨', image: img('photo-1562259949-e8e7689d7828', 400) },
+  { id: 'movers', label: 'Movers & Storage', emoji: '🚚', image: img('photo-1600585154340-be6161a56a0c', 400) },
+  { id: 'renovation', label: 'Renovation', emoji: '🏠', image: img('photo-1503387762-592deb58ef4e', 400) },
+  { id: 'makeup', label: 'Makeup & Styling', emoji: '💄', image: img('photo-1487412947147-5cebf100ffc2', 400) },
+  { id: 'mosquito', label: 'Mosquito & Safety Net', emoji: '🦟', image: img('photo-1493809842364-78817add7ffb', 400) },
+  { id: 'village', label: 'Village Services', emoji: '🌾', image: img('photo-1542838132-92c53300491e', 400) },
+  { id: 'milk', label: 'Milk & Dairy', emoji: '🥛', image: img('photo-1550583724-b2692b85b150', 400) },
+  { id: 'more', label: 'More Categories', emoji: '✨', image: img('photo-1581578731548-c64695cc6952', 400) },
+  { id: 'need-helper', label: 'Human Help', emoji: '🤝', image: img('photo-1521791136064-7986c2920216', 400) },
 ];
 
 interface Banner {
@@ -125,16 +143,16 @@ const MOST_BOOKED: ServiceItem[] = [
 /* ------------------------------ MyVilej (village) ------------------------------ */
 
 const VILLAGE_SERVICES: CategoryTile[] = [
-  { id: 'v-carpenter', label: 'Carpenter', emoji: '🪚' },
-  { id: 'v-tractor', label: 'Tractor on rent', emoji: '🚜' },
-  { id: 'v-tailor', label: 'Tailor', emoji: '🧵' },
-  { id: 'v-electrician', label: 'Electrician', emoji: '💡' },
-  { id: 'v-milk', label: 'Milk collection', emoji: '🥛' },
-  { id: 'v-tuition', label: 'Tuition & coaching', emoji: '📚' },
-  { id: 'v-grocery', label: 'Grocery & kirana', emoji: '🛒' },
-  { id: 'v-barber', label: 'Barber', emoji: '💈' },
-  { id: 'v-vet', label: 'Veterinary doctor', emoji: '🐄' },
-  { id: 'v-plumbing', label: 'Plumbing', emoji: '🔧' },
+  { id: 'v-carpenter', label: 'Carpenter', emoji: '🪚', image: img('photo-1504148455328-c376907d081c', 400) },
+  { id: 'v-tractor', label: 'Tractor on rent', emoji: '🚜', image: img('photo-1560493676-04071c5f467b', 400) },
+  { id: 'v-tailor', label: 'Tailor', emoji: '🧵', image: img('photo-1558618666-fcd25c85cd64', 400) },
+  { id: 'v-electrician', label: 'Electrician', emoji: '💡', image: img('photo-1621905251189-08b45d6a269e', 400) },
+  { id: 'v-milk', label: 'Milk collection', emoji: '🥛', image: img('photo-1550583724-b2692b85b150', 400) },
+  { id: 'v-tuition', label: 'Tuition & coaching', emoji: '📚', image: img('photo-1509062522246-3755977927d7', 400) },
+  { id: 'v-grocery', label: 'Grocery & kirana', emoji: '🛒', image: img('photo-1542838132-92c53300491e', 400) },
+  { id: 'v-barber', label: 'Barber', emoji: '💈', image: img('photo-1621605815971-fbc98d665033', 400) },
+  { id: 'v-vet', label: 'Veterinary doctor', emoji: '🐄', image: img('photo-1548199973-03cce0bbc87b', 400) },
+  { id: 'v-plumbing', label: 'Plumbing', emoji: '🚰', image: img('photo-1607472586893-edb57bdc0e39', 400) },
 ];
 
 const VILLAGE_MARKETPLACE: ServiceItem[] = [
@@ -381,10 +399,10 @@ const PROVIDERS: Provider[] = [
 ];
 
 function providersFor(category: string, item: string): Provider[] {
-  const exact = PROVIDERS.filter((p) => p.category === category && p.service.toLowerCase() === item.toLowerCase());
+  const needle = item.trim().toLowerCase();
+  const exact = PROVIDERS.filter((p) => p.category === category && p.service.toLowerCase() === needle);
   if (exact.length > 0) return exact;
-  const byCategory = PROVIDERS.filter((p) => p.category === category);
-  return byCategory.length > 0 ? byCategory : PROVIDERS.slice(0, 1);
+  return PROVIDERS.filter((p) => p.category === category);
 }
 
 const CATEGORY_SIDEBAR: Array<{ id: string; label: string; image: string }> = [
@@ -393,18 +411,34 @@ const CATEGORY_SIDEBAR: Array<{ id: string; label: string; image: string }> = [
   { id: 'movers', label: 'Movers & Storage', image: img('photo-1600585154340-be6161a56a0c') },
   { id: 'renovation', label: 'Renovation', image: img('photo-1600607687939-ce8a6c25118c') },
   { id: 'makeup', label: 'Makeup & Styling', image: img('photo-1487412947147-5cebf100ffc2') },
-  { id: 'mosquito', label: 'Mosquito & Safety Net', image: img('photo-1581092160562-40aa08e78837') },
+  { id: 'mosquito', label: 'Mosquito & Safety Net', image: img('photo-1493809842364-78817add7ffb') },
   { id: 'village', label: 'Village Services', image: img('photo-1542838132-92c53300491e') },
   { id: 'milk', label: 'Milk & Dairy', image: img('photo-1550583724-b2692b85b150') },
   { id: 'appliances', label: 'Appliances & Repair', image: img('photo-1585659722983-3a675dabf23d') },
   { id: 'handyman', label: 'Handyman Repair', image: img('photo-1555041469-a586c61ea9bc') },
 ];
 
+const CATEGORY_ACCENT: Record<string, { bar: string; bg: string; text: string; ring: string }> = {
+  cleaning: { bar: '#16a34a', bg: '#ecfdf5', text: '#14532d', ring: '#86efac' },
+  painting: { bar: '#2563eb', bg: '#eff6ff', text: '#1e3a8a', ring: '#93c5fd' },
+  movers: { bar: '#ea580c', bg: '#fff7ed', text: '#9a3412', ring: '#fdba74' },
+  renovation: { bar: '#7c3aed', bg: '#f5f3ff', text: '#5b21b6', ring: '#c4b5fd' },
+  makeup: { bar: '#db2777', bg: '#fdf2f8', text: '#9d174d', ring: '#f9a8d4' },
+  mosquito: { bar: '#0f766e', bg: '#f0fdfa', text: '#115e59', ring: '#5eead4' },
+  village: { bar: '#65a30d', bg: '#f7fee7', text: '#3f6212', ring: '#bef264' },
+  milk: { bar: '#0284c7', bg: '#f0f9ff', text: '#075985', ring: '#7dd3fc' },
+  appliances: { bar: '#dc2626', bg: '#fef2f2', text: '#991b1b', ring: '#fca5a5' },
+  handyman: { bar: '#ca8a04', bg: '#fefce8', text: '#854d0e', ring: '#fde047' },
+};
+
+function accentFor(id: string) {
+  return CATEGORY_ACCENT[id] ?? { bar: '#3b82f6', bg: '#eff6ff', text: '#1e3a8a', ring: '#93c5fd' };
+}
+
 const CATEGORY_GROUPS: Record<string, Array<{ heading: string; items: string[] }>> = {
   cleaning: [
     { heading: 'CLEANING', items: ['Full house cleaning', 'Bathroom cleaning', 'Kitchen Cleaning', 'Sofa, Carpet & Mattress Cleaning', 'Water Tank & Sump Cleaning', 'Marble Polishing'] },
     { heading: 'PEST CONTROL', items: ['Pest control', 'Cockroach Control', 'Bed Bug Control'] },
-    { heading: 'APPLIANCE REPAIR', items: ['Chimney Repair & Service', 'Gas Pipeline Installation', 'Microwave Repair & Service', 'Hob Services'] },
   ],
   painting: [
     { heading: 'PAINTING', items: ['Full home painting', 'Single wall painting', 'Texture painting', 'Waterproofing'] },
@@ -432,68 +466,177 @@ const CATEGORY_GROUPS: Record<string, Array<{ heading: string; items: string[] }
     { heading: 'SUBSCRIPTION PLANS', items: ['Daily Delivery', 'Weekly Pack', 'Monthly Family Pack'] },
   ],
   appliances: [
-    { heading: 'APPLIANCE REPAIR', items: ['Microwave Repair', 'Geyser Repair Service', 'Water Purifier Service', 'Washing Machine Repair'] },
+    { heading: 'APPLIANCE REPAIR', items: ['Microwave Repair', 'Geyser Repair Service', 'Water Purifier Service', 'Washing Machine Repair', 'Chimney Repair & Service', 'Gas Pipeline Installation', 'Hob Services'] },
   ],
   handyman: [
     { heading: 'HANDYMAN REPAIR', items: ['Furniture Assembly', 'TV Installation', 'Tile Grouting'] },
   ],
 };
 
-function itemEmoji(name: string): string {
-  const n = name.toLowerCase();
-  if (/bathroom|toilet/.test(n)) return '🚽';
-  if (/kitchen/.test(n)) return '🚰';
-  if (/sofa|carpet|mattress/.test(n)) return '🛋️';
-  if (/water tank|sump/.test(n)) return '🛢️';
-  if (/marble|polish/.test(n)) return '✨';
-  if (/cockroach|bed bug|pest/.test(n)) return '🛡️';
-  if (/chimney/.test(n)) return '🏭';
-  if (/gas/.test(n)) return '🔧';
-  if (/microwave/.test(n)) return '🍲';
-  if (/hob/.test(n)) return '🔥';
-  if (/clean/.test(n)) return '🧹';
-  if (/paint/.test(n)) return '🎨';
-  if (/waterproof|seepage|seal/.test(n)) return '💧';
-  if (/packing|unpacking/.test(n)) return '📦';
-  if (/truck|shifting/.test(n)) return '🚚';
-  if (/storage/.test(n)) return '🏬';
-  if (/ceiling/.test(n)) return '🪟';
-  if (/carpentry/.test(n)) return '🪚';
-  if (/renovation/.test(n)) return '🏠';
-  if (/bridal|party|makeup/.test(n)) return '💄';
-  if (/hair|styling/.test(n)) return '💇';
-  if (/manicure|pedicure/.test(n)) return '💅';
-  if (/mosquito/.test(n)) return '🦟';
-  if (/safety|children/.test(n)) return '🛡️';
-  return '🔧';
+function itemKey(name: string): string {
+  return String(name || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+const ITEM_IMAGES: Record<string, string> = {
+  'full-house-cleaning': img('photo-1581578731548-c64695cc6952', 400),
+  'bathroom-cleaning': img('photo-1600566753190-17f0baa2a6c3', 400),
+  'kitchen-cleaning': img('photo-1556911220-bff31c812dba', 400),
+  'sofa-carpet-mattress-cleaning': img('photo-1493663284031-b7e3aefcae8e', 400),
+  'water-tank-sump-cleaning': img('photo-1571175443880-49e1d25b2bc5', 400),
+  'marble-polishing': img('photo-1600566752355-35792bedcfea', 400),
+  'pest-control': img('photo-1584622650111-993a426fbf0a', 400),
+  'cockroach-control': img('photo-1584622650111-993a426fbf0a', 400),
+  'bed-bug-control': img('photo-1631049307264-da0ec9d70304', 400),
+  'full-home-painting': img('photo-1562259949-e8e7689d7828', 400),
+  'single-wall-painting': img('photo-1589939705384-5185137a7f0f', 400),
+  'texture-painting': img('photo-1502005229762-cf1b2da7c5d6', 400),
+  waterproofing: img('photo-1600607687939-ce8a6c25118c', 400),
+  'terrace-waterproofing': img('photo-1503387762-592deb58ef4e', 400),
+  'bathroom-waterproofing': img('photo-1600566753086-00f18fb6b3ea', 400),
+  'wall-seepage-treatment': img('photo-1562259949-e8e7689d7828', 400),
+  'local-house-shifting': img('photo-1600585154340-be6161a56a0c', 400),
+  'mini-truck-booking': img('photo-1600585154340-be6161a56a0c', 400),
+  'packing-unpacking': img('photo-1484101403633-562f891dc89a', 400),
+  'storage-units': img('photo-1553413077-190dd305871c', 400),
+  'kitchen-renovation': img('photo-1556912173-46c336c7fd55', 400),
+  'bathroom-renovation': img('photo-1600566753086-00f18fb6b3ea', 400),
+  'false-ceiling': img('photo-1600210492486-724fe5c67fb0', 400),
+  'carpentry-work': img('photo-1504148455328-c376907d081c', 400),
+  carpenter: img('photo-1504148455328-c376907d081c', 400),
+  'bridal-makeup': img('photo-1487412947147-5cebf100ffc2', 400),
+  'party-makeup': img('photo-1522337360788-8b13dee7a37e', 400),
+  'hair-styling': img('photo-1560066984-138dadb4c035', 400),
+  'manicure-pedicure': img('photo-1519014816548-bf5fe059798b', 400),
+  'window-mosquito-net': img('photo-1493809842364-78817add7ffb', 400),
+  'balcony-safety-net': img('photo-1564013799919-ab600027ffc6', 400),
+  'children-safety-net': img('photo-1560185127-6ed189bf02f4', 400),
+  'tractor-on-rent': img('photo-1560493676-04071c5f467b', 400),
+  tailor: img('photo-1558618666-fcd25c85cd64', 400),
+  electrician: img('photo-1621905251189-08b45d6a269e', 400),
+  'milk-collection': img('photo-1550583724-b2692b85b150', 400),
+  'tuition-coaching': img('photo-1509062522246-3755977927d7', 400),
+  'grocery-kirana': img('photo-1542838132-92c53300491e', 400),
+  barber: img('photo-1621605815971-fbc98d665033', 400),
+  'veterinary-doctor': img('photo-1548199973-03cce0bbc87b', 400),
+  plumbing: img('photo-1607472586893-edb57bdc0e39', 400),
+  'fresh-vegetables': img('photo-1542838132-92c53300491e', 400),
+  'organic-grains': img('photo-1557844352-761f2565b576', 400),
+  'farm-fresh-fruits': img('photo-1540420773420-3366772f4999', 400),
+  'honey-spices': img('photo-1488459716781-31db52582fe9', 400),
+  'mandi-opens-new-organic-vegetable-stall': img('photo-1542838132-92c53300491e', 400),
+  'free-veterinary-camp-on-sunday': img('photo-1548199973-03cce0bbc87b', 400),
+  'new-milk-collection-centre-timing': img('photo-1550583724-b2692b85b150', 400),
+  'monsoon-crop-advisory': img('photo-1560493676-04071c5f467b', 400),
+  'cow-milk': img('photo-1550583724-b2692b85b150', 400),
+  'buffalo-milk': img('photo-1563636619-e9143da7973b', 400),
+  'fresh-curd': img('photo-1628088062854-d1870b4553da', 400),
+  paneer: img('photo-1631452180519-c014fe946bc7', 400),
+  'desi-ghee': img('photo-1474979266404-7eaacbcd87c5', 400),
+  buttermilk: img('photo-1550583724-b2692b85b150', 400),
+  'daily-delivery': img('photo-1550583724-b2692b85b150', 400),
+  'weekly-pack': img('photo-1628088062854-d1870b4553da', 400),
+  'monthly-family-pack': img('photo-1563636619-e9143da7973b', 400),
+  'microwave-repair': img('photo-1585659722983-3a675dabf23d', 400),
+  'geyser-repair-service': img('photo-1552321554-5fefe8c9ef14', 400),
+  'water-purifier-service': img('photo-1571175443880-49e1d25b2bc5', 400),
+  'washing-machine-repair': img('photo-1626806787461-102c1bfaaea1', 400),
+  'chimney-repair-service': img('photo-1556911220-bff31c812dba', 400),
+  'gas-pipeline-installation': img('photo-1556912173-46c336c7fd55', 400),
+  'hob-services': img('photo-1556911220-e15b29be8c8f', 400),
+  'furniture-assembly': img('photo-1555041469-a586c61ea9bc', 400),
+  'tv-installation': img('photo-1593359677879-a4bb92f829d1', 400),
+  'tile-grouting': img('photo-1600607687939-ce8a6c25118c', 400),
+};
+
+function itemImage(name: string, categoryId?: string): string {
+  const key = itemKey(name);
+  if (ITEM_IMAGES[key]) return ITEM_IMAGES[key];
+  const fromCatalog = [
+    ...SERVICE_SECTIONS.flatMap((section) => section.items),
+    ...MOST_BOOKED,
+    ...VILLAGE_MARKETPLACE,
+  ].find((row) => itemKey(row.name) === key);
+  if (fromCatalog?.image) return fromCatalog.image;
+  const village = VILLAGE_SERVICES.find((row) => itemKey(row.label) === key);
+  if (village?.image) return village.image;
+  return CATEGORY_SIDEBAR.find((row) => row.id === categoryId)?.image ?? img('photo-1581578731548-c64695cc6952', 400);
 }
 
 /* ------------------------------- Sub-views ------------------------------- */
 
-function SearchBar({
+function WhatsAppServiceSearch({
   value,
   onChange,
-  onSubmit,
+  open,
+  onOpen,
+  onClose,
+  className = '',
 }: {
   value: string;
-  onChange: (v: string) => void;
-  onSubmit: () => void;
+  onChange: (value: string) => void;
+  open: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+  className?: string;
 }) {
-  return (
-    <form
-      onSubmit={(e) => { e.preventDefault(); onSubmit(); }}
-      className="flex items-stretch overflow-hidden rounded-xl border border-[#3b82f6] bg-white"
-    >
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="What service do you need?"
-        className="min-w-0 flex-1 bg-transparent px-4 py-3.5 text-[15px] outline-none placeholder:text-[#94a3b8]"
-      />
-      <button type="submit" aria-label="Search" className="flex w-16 shrink-0 items-center justify-center bg-[#3b82f6] text-white">
-        <Search className="h-6 w-6" aria-hidden="true" />
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        data-testid="services-search-icon"
+        aria-label="Search"
+        onClick={onOpen}
+        className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-[#111827] hover:bg-[#f3f4f6] ${className}`.trim()}
+      >
+        <Search className="h-5 w-5" aria-hidden="true" />
       </button>
-    </form>
+    );
+  }
+
+  return (
+    <div className={`flex min-w-0 flex-1 items-center gap-1 ${className}`.trim()} data-testid="services-whatsapp-search">
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close search"
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-[#f3f4f6]"
+      >
+        <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+      </button>
+      <div className="flex min-h-9 min-w-0 flex-1 items-center rounded-lg bg-[#f0f2f5] px-3">
+        <Search className="mr-2 h-4 w-4 shrink-0 text-[#667781]" aria-hidden="true" />
+        <input
+          ref={inputRef}
+          id="triangle-service-search"
+          type="search"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder="Search…"
+          aria-label="Search services"
+          autoComplete="off"
+          className="h-9 min-w-0 flex-1 bg-transparent text-[16px] text-[#111827] outline-none placeholder:text-[#667781] [&::-webkit-search-cancel-button]:hidden"
+        />
+        {value ? (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            aria-label="Clear search"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#667781] hover:bg-[#e9edef]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -501,19 +644,33 @@ function CategoryGrid({ onOpen }: { onOpen: (id: string) => void }) {
   return (
     <div className="grid grid-cols-3 gap-x-3 gap-y-5">
       {CATEGORY_TILES.map((tile) => (
-        <button key={tile.id} type="button" onClick={() => onOpen(tile.id)} className="flex flex-col items-center gap-2 text-center">
-          {tile.id === 'need-helper' ? (
-            <span className="relative flex h-[74px] w-[74px] items-center justify-center rounded-2xl bg-gradient-to-br from-[#f97316] to-[#7c3aed] text-[34px] shadow-md shadow-[#7c3aed]/25">
-              🧑‍🔧
+        <button
+          key={tile.id}
+          type="button"
+          onClick={() => onOpen(tile.id)}
+          data-testid={tile.id === 'need-helper' ? 'human-help-tile' : `services-category-tile-${tile.id}`}
+          className="flex flex-col items-center gap-2 text-center"
+        >
+          <span
+            className={`relative block h-[74px] w-[74px] overflow-hidden rounded-2xl bg-[#f4f5f7] shadow-sm ${
+              tile.id === 'need-helper' ? 'shadow-md shadow-[#7c3aed]/25' : ''
+            }`}
+          >
+            <SafeImage
+              category="services"
+              src={tile.image || itemImage(tile.label, tile.id)}
+              alt=""
+              className="h-full w-full object-cover"
+              loading="lazy"
+              sizes="74px"
+              referrerPolicy="no-referrer"
+            />
+            {tile.id === 'need-helper' ? (
               <span className="absolute -right-1 -top-1 rounded-full bg-[#22c55e] px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wide text-white">
                 New
               </span>
-            </span>
-          ) : (
-            <span className="flex h-[74px] w-[74px] items-center justify-center rounded-2xl bg-[#f4f5f7] text-[34px] shadow-sm">
-              {tile.id === 'more' ? <LayoutGrid className="h-8 w-8 text-[#64748b]" aria-hidden="true" /> : tile.emoji}
-            </span>
-          )}
+            ) : null}
+          </span>
           <span className={`text-[13px] font-medium leading-[1.25] ${tile.id === 'need-helper' ? 'font-bold text-[#7c3aed]' : 'text-[#1f2937]'}`}>{tile.label}</span>
         </button>
       ))}
@@ -521,7 +678,15 @@ function CategoryGrid({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
-function BannerCarousel({ index, setIndex }: { index: number; setIndex: (i: number) => void }) {
+function BannerCarousel({
+  index,
+  setIndex,
+  onBook,
+}: {
+  index: number;
+  setIndex: (i: number) => void;
+  onBook?: (bannerId: string) => void;
+}) {
   const banner = BANNERS[index];
   return (
     <div>
@@ -531,7 +696,7 @@ function BannerCarousel({ index, setIndex }: { index: number; setIndex: (i: numb
         <div className="absolute inset-0 flex flex-col items-start justify-center gap-2 p-5">
           <h3 className="max-w-[60%] text-[22px] font-extrabold leading-[1.1] text-white drop-shadow">{banner.title}</h3>
           <span className="rounded bg-white/25 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur">{banner.pill}</span>
-          <button type="button" className="mt-1 rounded-md bg-white px-4 py-2 text-[13px] font-bold text-[#111827] shadow">
+          <button type="button" onClick={() => onBook?.(banner.id)} className="mt-1 rounded-md bg-white px-4 py-2 text-[13px] font-bold text-[#111827] shadow">
             Book Now
           </button>
         </div>
@@ -551,9 +716,9 @@ function BannerCarousel({ index, setIndex }: { index: number; setIndex: (i: numb
   );
 }
 
-function ServiceCard({ item }: { item: ServiceItem }) {
+function ServiceCard({ item, onOpen }: { item: ServiceItem; onOpen?: () => void }) {
   return (
-    <button type="button" className="w-[132px] shrink-0 text-left">
+    <button type="button" onClick={onOpen} className="w-[132px] shrink-0 text-left">
       <div className="relative overflow-hidden rounded-xl bg-[#f4f5f7]">
         <SafeImage category="services" src={item.image} alt={item.name} className="aspect-square w-full object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.opacity = '0'; }} />
         {item.off && (
@@ -566,7 +731,15 @@ function ServiceCard({ item }: { item: ServiceItem }) {
   );
 }
 
-function SectionRow({ section, onSeeAll }: { section: ServiceSection; onSeeAll: () => void }) {
+function SectionRow({
+  section,
+  onSeeAll,
+  onOpenItem,
+}: {
+  section: ServiceSection;
+  onSeeAll: () => void;
+  onOpenItem: (item: ServiceItem) => void;
+}) {
   return (
     <section>
       <div className="flex items-center justify-between">
@@ -577,7 +750,7 @@ function SectionRow({ section, onSeeAll }: { section: ServiceSection; onSeeAll: 
       </div>
       <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {section.items.map((item) => (
-          <ServiceCard key={item.id} item={item} />
+          <ServiceCard key={item.id} item={item} onOpen={() => onOpenItem(item)} />
         ))}
       </div>
     </section>
@@ -591,53 +764,214 @@ function CategoriesView({
   onActiveId,
   onBack,
   onSelectItem,
+  query,
+  onQueryChange,
+  searchOpen,
+  onOpenSearch,
+  onCloseSearch,
+  searching,
+  selectedItem,
+  onOpenBookings,
 }: {
   activeId: string;
   onActiveId: (id: string) => void;
   onBack: () => void;
   onSelectItem: (item: string) => void;
+  query: string;
+  onQueryChange: (value: string) => void;
+  searchOpen: boolean;
+  onOpenSearch: () => void;
+  onCloseSearch: () => void;
+  searching: boolean;
+  selectedItem: string | null;
+  onOpenBookings?: () => void;
 }) {
-  const groups = CATEGORY_GROUPS[activeId] ?? CATEGORY_GROUPS.cleaning;
+  const groups = CATEGORY_GROUPS[activeId] ?? [];
+  const [headingFilter, setHeadingFilter] = useState('all');
+  const railRef = useRef<HTMLElement | null>(null);
+  const resultsRef = useRef<HTMLDivElement | null>(null);
+  const accent = accentFor(activeId);
+
+  useEffect(() => {
+    setHeadingFilter('all');
+  }, [activeId]);
+
+  useEffect(() => {
+    const selected = railRef.current?.querySelector<HTMLElement>(`[data-category-id="${activeId}"]`);
+    selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    resultsRef.current?.scrollTo({ top: 0 });
+  }, [activeId, query, headingFilter]);
+
+  const filteredGroups = useMemo(() => filterCategoryGroups(groups, query, headingFilter), [groups, query, headingFilter]);
+  const activeLabel = CATEGORY_SIDEBAR.find((cat) => cat.id === activeId)?.label ?? 'Services';
+
   return (
-    <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-[#e5e7eb] bg-white px-4 py-3">
-        <button type="button" onClick={onBack} aria-label="Back" className="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-[#f3f4f6]">
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <h1 className="text-[18px] font-bold">Categories</h1>
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="services-categories-split" data-services-page="category">
+      <header className="flex shrink-0 items-center gap-2 border-b border-[#e5e7eb] bg-white px-4 py-3">
+        {searchOpen ? (
+          <WhatsAppServiceSearch
+            value={query}
+            onChange={onQueryChange}
+            open
+            onOpen={onOpenSearch}
+            onClose={onCloseSearch}
+          />
+        ) : (
+          <>
+            <button type="button" onClick={onBack} aria-label="Back" className="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-[#f3f4f6]">
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-[18px] font-bold">Categories</h1>
+              <p className="truncate text-[12px] font-semibold text-[#64748b]">{activeLabel}</p>
+            </div>
+            <WhatsAppServiceSearch
+              value={query}
+              onChange={onQueryChange}
+              open={false}
+              onOpen={onOpenSearch}
+              onClose={onCloseSearch}
+            />
+            {onOpenBookings && (
+              <button
+                type="button"
+                onClick={onOpenBookings}
+                data-testid="human-help-my-bookings"
+                className="inline-flex h-9 shrink-0 items-center rounded-full border border-[#c7d2fe] bg-[#eef2ff] px-3 text-[11px] font-bold text-[#4338ca]"
+              >
+                My bookings
+              </button>
+            )}
+          </>
+        )}
       </header>
 
-      <div className="flex flex-1">
-        <aside className="w-[116px] shrink-0 overflow-y-auto border-r border-[#e5e7eb] bg-[#fafafa]">
+      <div className="flex min-h-0 flex-1 overflow-hidden overscroll-none">
+        <aside
+          ref={railRef}
+          aria-label="More Categories"
+          data-testid="services-category-rail"
+          className="w-[88px] shrink-0 overflow-y-auto overflow-x-hidden overscroll-contain border-r border-[#e5e7eb] bg-[#fafafa] md:w-[116px]"
+        >
           {CATEGORY_SIDEBAR.map((cat) => {
             const active = cat.id === activeId;
+            const color = accentFor(cat.id);
             return (
               <button
                 key={cat.id}
                 type="button"
+                data-category-id={cat.id}
+                aria-current={active ? 'true' : undefined}
                 onClick={() => onActiveId(cat.id)}
-                className={`flex w-full flex-col items-center gap-1 border-b border-[#ececec] px-2 py-3 text-center ${active ? 'bg-white' : ''}`}
+                className="relative flex w-full flex-col items-center gap-1 border-b border-[#ececec] px-1.5 py-3 text-center"
+                style={active ? { backgroundColor: color.bg, boxShadow: `inset 4px 0 0 ${color.bar}` } : undefined}
               >
-                <SafeImage category="services" src={cat.image} alt={cat.label} className="h-12 w-12 rounded-lg object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.opacity = '0'; }} />
-                <span className={`text-[11.5px] leading-4 ${active ? 'font-bold text-[#111827]' : 'text-[#475569]'}`}>{cat.label}</span>
+                {active && (
+                  <span
+                    data-testid="services-category-accent"
+                    className="absolute bottom-2 left-0 top-2 w-1.5 rounded-r-full"
+                    style={{ backgroundColor: color.bar }}
+                  />
+                )}
+                <SafeImage
+                  category="services"
+                  src={cat.image}
+                  alt=""
+                  className="h-11 w-11 rounded-lg object-cover md:h-12 md:w-12"
+                  loading="lazy"
+                  sizes="48px"
+                  referrerPolicy="no-referrer"
+                  style={active ? { boxShadow: `0 0 0 2px ${color.bar}` } : undefined}
+                />
+                <span
+                  className={`text-[10.5px] leading-4 md:text-[11.5px] ${active ? 'font-extrabold' : 'font-medium text-[#475569]'}`}
+                  style={active ? { color: color.text } : undefined}
+                >
+                  {cat.label}
+                </span>
               </button>
             );
           })}
         </aside>
 
-        <div className="min-w-0 flex-1 overflow-y-auto bg-white px-3 py-4">
-          {groups.map((group) => (
+        <div
+          ref={resultsRef}
+          data-testid="services-category-results"
+          className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-white px-3 py-4"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <p className="text-[13px] font-extrabold" style={{ color: accent.text }} data-testid="services-active-category-label">
+              {activeLabel}
+            </p>
+          </div>
+          {groups.length > 1 && (
+            <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Category filters">
+              <button
+                type="button"
+                aria-pressed={headingFilter === 'all'}
+                onClick={() => setHeadingFilter('all')}
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${headingFilter === 'all' ? 'border-transparent text-white' : 'border-[#e5e7eb] text-[#475569]'}`}
+                style={headingFilter === 'all' ? { backgroundColor: accent.bar } : undefined}
+              >
+                All
+              </button>
+              {groups.map((group) => (
+                <button
+                  key={group.heading}
+                  type="button"
+                  aria-pressed={headingFilter === group.heading}
+                  onClick={() => setHeadingFilter(group.heading)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${headingFilter === group.heading ? 'border-transparent text-white' : 'border-[#e5e7eb] text-[#475569]'}`}
+                  style={headingFilter === group.heading ? { backgroundColor: accent.bar } : undefined}
+                >
+                  {group.heading}
+                </button>
+              ))}
+            </div>
+          )}
+          {searching ? (
+            <p className="py-8 text-center text-[13px] font-semibold text-[#64748b]" data-testid="services-search-loading">Searching…</p>
+          ) : filteredGroups.length === 0 ? (
+            <p className="py-8 text-center text-[13px] text-[#64748b]" data-testid="services-search-empty">
+              {query.trim()
+                ? `No services match “${query.trim()}” in ${activeLabel}.`
+                : 'No services in this category.'}
+            </p>
+          ) : filteredGroups.map((group) => (
             <section key={group.heading} className="mb-6">
               <h2 className="mb-3 text-[14px] font-extrabold uppercase tracking-wide text-[#111827]">{group.heading}</h2>
               <div className="grid grid-cols-3 gap-x-2 gap-y-4">
-                {group.items.map((item) => (
-                  <button key={item} type="button" onClick={() => onSelectItem(item)} className="flex flex-col items-center gap-1.5 text-center">
-                    <span className="flex h-[62px] w-full items-center justify-center rounded-xl bg-[#f4f5f7] text-[26px]">
-                      {itemEmoji(item)}
-                    </span>
-                    <span className="text-[11.5px] leading-4 text-[#1f2937]">{item}</span>
-                  </button>
-                ))}
+                {group.items.map((item) => {
+                  const picked = selectedItem === item;
+                  return (
+                    <button
+                      key={item}
+                      type="button"
+                      aria-pressed={picked}
+                      onClick={() => onSelectItem(item)}
+                      className="flex flex-col items-center gap-1.5 rounded-xl p-1 text-center"
+                      style={picked ? { backgroundColor: accent.bg, boxShadow: `inset 0 0 0 2px ${accent.ring}` } : undefined}
+                    >
+                      <span
+                        className="block h-[72px] w-full overflow-hidden rounded-2xl bg-[#f4f5f7]"
+                        style={picked ? { boxShadow: `0 0 0 2px ${accent.ring}` } : undefined}
+                      >
+                        <SafeImage
+                          category="services"
+                          src={itemImage(item, activeId)}
+                          alt=""
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                          sizes="88px"
+                          referrerPolicy="no-referrer"
+                        />
+                      </span>
+                      <span className="text-[11.5px] leading-4" style={{ color: picked ? accent.text : '#1f2937', fontWeight: picked ? 800 : 500 }}>
+                        {item}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </section>
           ))}
@@ -702,9 +1036,9 @@ function ProviderListView({
                   </div>
                 </div>
               </div>
-              <div className="mt-2.5 flex gap-2">
-                <button type="button" onClick={() => onSelectProvider(p)} className="flex-1 rounded-lg bg-[#3b82f6] py-2 text-[12.5px] font-semibold text-white">View details</button>
-                <button type="button" className="rounded-lg border border-[#3b82f6] px-3 py-2 text-[12.5px] font-semibold text-[#3b82f6]">Call</button>
+              <div className="mt-2.5 flex flex-col gap-2">
+                <button type="button" onClick={() => onSelectProvider(p)} className="w-full rounded-lg bg-[#3b82f6] py-2 text-[12.5px] font-semibold text-white">View details</button>
+                <SampleDeskContact compact subject={`${p.service} with ${p.name}`} />
               </div>
             </article>
           ))}
@@ -774,15 +1108,9 @@ function ProviderDetailView({ provider, onBack }: { provider: Provider; onBack: 
               <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" aria-hidden="true" /> {provider.rating.toFixed(1)} from {provider.reviews} reviews
             </span>
           </div>
-          <div className="mt-3.5 flex flex-wrap gap-2">
-            <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#3b82f6] px-4 text-[13px] font-bold text-white">
-              <Phone className="h-4 w-4" aria-hidden="true" /> Call provider
-            </button>
-            <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#3b82f6] px-4 text-[13px] font-bold text-[#2563eb]">
-              <MessageCircle className="h-4 w-4" aria-hidden="true" /> Message on WhatsApp
-            </button>
+          <div className="mt-3.5">
+            <SampleDeskContact subject={`${provider.title} with ${provider.name}`} />
           </div>
-          <p className="mt-3 text-[11px] leading-5 text-[#64748b]">Provider contact is unavailable until this service is enabled.</p>
           <p className="mt-3 rounded-xl border border-[#e5e7eb] p-3 text-[11px] leading-5 text-[#64748b]">
             Booking and payment are disabled for home services. Agree timing, scope and price with the provider; BookOurSpace does not take payment here.
           </p>
@@ -794,15 +1122,118 @@ function ProviderDetailView({ provider, onBack }: { provider: Provider; onBack: 
 
 /* --------------------------------- Main --------------------------------- */
 
-export function HomeTriangleExperience({ onClose, onSwitchToOld, inline = false }: HomeTriangleExperienceProps) {
-  const [bottomTab, setBottomTab] = useState<'home' | 'orders' | 'account'>('home');
+export function HomeTriangleExperience({ onClose, inline = false, incomingQuery, incomingNonce = 0 }: HomeTriangleExperienceProps) {
+  const [bottomTab, setBottomTab] = useState<'home' | 'orders'>('home');
   const [view, setView] = useState<'home' | 'categories'>('home');
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [bannerIndex, setBannerIndex] = useState(0);
   const [activeCategory, setActiveCategory] = useState('cleaning');
   const [selectedSub, setSelectedSub] = useState<{ category: string; item: string } | null>(null);
+  const [highlightItem, setHighlightItem] = useState<string | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
-  const [helperJourneyOpen, setHelperJourneyOpen] = useState(false);
+  const [helperJourneyOpen, setHelperJourneyOpen] = useState(
+    () => parseServicesRoute(typeof window === 'undefined' ? '' : window.location.hash)?.page === 'helper',
+  );
+  const [humanHelpBookings, setHumanHelpBookings] = useState<HumanHelpBooking[]>(() => loadHumanHelpBookings());
+  const [trackingBooking, setTrackingBooking] = useState<HumanHelpBooking | null>(null);
+
+  const refreshHumanHelpBookings = () => setHumanHelpBookings(loadHumanHelpBookings());
+
+  const searchAliases = (text: string) => {
+    const alias = englishAliasForSpokenService(text, subcategoryTranslations);
+    return alias && alias.toLowerCase() !== text.trim().toLowerCase() ? [alias] : [];
+  };
+
+  const goServicesPage = (
+    route: Parameters<typeof hashForServicesRoute>[0],
+    mode: 'push' | 'replace' = 'push',
+  ) => {
+    pinSectionRoute(hashForServicesRoute(route), mode);
+  };
+
+  const applyServicesHash = (rawHash = typeof window === 'undefined' ? '' : window.location.hash) => {
+    const route = parseServicesRoute(rawHash);
+    if (!route) return;
+    if (route.page === 'orders') {
+      setBottomTab('orders');
+      setHelperJourneyOpen(false);
+      setSelectedProvider(null);
+      setSelectedSub(null);
+      return;
+    }
+    setBottomTab('home');
+    if (route.page === 'helper') {
+      setHelperJourneyOpen(true);
+      return;
+    }
+    setHelperJourneyOpen(false);
+    if (route.page === 'home') {
+      setView('home');
+      setSelectedSub(null);
+      setSelectedProvider(null);
+      setHighlightItem(null);
+      return;
+    }
+    const category = route.category ?? 'cleaning';
+    setView('categories');
+    setActiveCategory(category);
+    const itemName = route.itemSlug
+      ? findItemNameForSlug(CATEGORY_GROUPS, category, route.itemSlug) || route.itemSlug.replace(/-/g, ' ')
+      : null;
+    if (route.page === 'item' || route.page === 'provider') {
+      if (itemName) {
+        setSelectedSub({ category, item: itemName });
+        setHighlightItem(itemName);
+      }
+      if (route.page === 'provider' && route.providerId) {
+        const provider = PROVIDERS.find((row) => row.id === route.providerId) ?? null;
+        setSelectedProvider(provider);
+      } else {
+        setSelectedProvider(null);
+      }
+      return;
+    }
+    setSelectedSub(null);
+    setSelectedProvider(null);
+  };
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setQuery('');
+  };
+
+  const runSearch = (raw?: string) => {
+    const text = (raw ?? query).trim();
+    if (raw !== undefined) setQuery(raw);
+    setSearchOpen(true);
+    setSearching(true);
+    window.setTimeout(() => setSearching(false), 180);
+    if (!text) return;
+    const matched = findCategoryForQuery(text, CATEGORY_SIDEBAR, CATEGORY_GROUPS, searchAliases(text));
+    if (matched && isServicesCategoryId(matched)) {
+      goServicesPage({ page: 'categories', category: matched, itemSlug: null, providerId: null });
+    }
+  };
+
+  useEffect(() => {
+    if (!incomingQuery) return;
+    runSearch(incomingQuery);
+    // Incoming voice/hub search should run once per nonce, not on every keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingQuery, incomingNonce]);
+
+  useEffect(() => {
+    refreshHumanHelpBookings();
+    const onChange = () => refreshHumanHelpBookings();
+    window.addEventListener(HUMAN_HELP_BOOKINGS_EVENT, onChange);
+    window.addEventListener('storage', onChange);
+    return () => {
+      window.removeEventListener(HUMAN_HELP_BOOKINGS_EVENT, onChange);
+      window.removeEventListener('storage', onChange);
+    };
+  }, []);
 
   // Auto-advance the banner carousel.
   useEffect(() => {
@@ -811,113 +1242,205 @@ export function HomeTriangleExperience({ onClose, onSwitchToOld, inline = false 
   }, []);
 
   useEffect(() => {
+    applyServicesHash();
+    const onHash = () => applyServicesHash();
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+    // Apply once on mount, then follow hash changes from category pages.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      if (selectedProvider) setSelectedProvider(null);
-      else if (selectedSub) setSelectedSub(null);
-      else if (view === 'categories') setView('home');
-      else onClose();
+      if (searchOpen) {
+        closeSearch();
+        return;
+      }
+      const route = parseServicesRoute(window.location.hash);
+      if (route?.page === 'provider' && route.category && route.itemSlug) {
+        goServicesPage({ page: 'item', category: route.category, itemSlug: route.itemSlug, providerId: null });
+      } else if (route?.page === 'item' && route.category) {
+        goServicesPage({ page: 'categories', category: route.category, itemSlug: null, providerId: null });
+      } else if (route?.page === 'categories' || route?.page === 'orders' || route?.page === 'helper') {
+        goServicesPage({ page: 'home', category: null, itemSlug: null, providerId: null });
+      } else {
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, view, selectedSub, selectedProvider]);
+  }, [onClose, searchOpen]);
 
   const filteredSections = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     if (!q) return SERVICE_SECTIONS;
     return SERVICE_SECTIONS
-      .map((section) => ({ ...section, items: section.items.filter((item) => item.name.toLowerCase().includes(q)) }))
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((item) => serviceTextMatchesQuery(item.name, q)),
+      }))
       .filter((section) => section.items.length > 0);
   }, [query]);
 
   const openCategory = (id: string) => {
     if (id === 'need-helper') {
-      setHelperJourneyOpen(true);
+      goServicesPage({ page: 'helper', category: null, itemSlug: null, providerId: null });
       return;
     }
     if (id === 'more') {
-      setView('categories');
+      goServicesPage({ page: 'categories', category: 'cleaning', itemSlug: null, providerId: null });
       return;
     }
-    setView('categories');
-    if (CATEGORY_GROUPS[id]) setActiveCategory(id);
+    if (isServicesCategoryId(id)) {
+      goServicesPage({ page: 'categories', category: id, itemSlug: null, providerId: null });
+    }
   };
 
+  const openItemPage = (category: string, itemName: string) => {
+    const matched = isServicesCategoryId(category)
+      ? category
+      : findCategoryForQuery(itemName, CATEGORY_SIDEBAR, CATEGORY_GROUPS, searchAliases(itemName));
+    if (!matched || !isServicesCategoryId(matched)) return;
+    goServicesPage({ page: 'item', category: matched, itemSlug: itemName, providerId: null });
+  };
+
+  const openCategoryPage = (category: ServicesCategoryId) => {
+    goServicesPage({ page: 'categories', category, itemSlug: null, providerId: null });
+  };
+
+  const splitMode = bottomTab === 'home' && view === 'categories' && !selectedProvider && !selectedSub;
+  const nestedServicesPage = bottomTab === 'home' && view !== 'home';
+
+  if (trackingBooking) {
+    return (
+      <HelperLiveTracking
+        bookingId={trackingBooking.bookingRef}
+        taskLabel={trackingBooking.taskLabel}
+        address={trackingBooking.address}
+        initialLat={trackingBooking.customerLat}
+        initialLng={trackingBooking.customerLng}
+        onBack={() => {
+          setTrackingBooking(null);
+          goServicesPage({ page: 'orders', category: null, itemSlug: null, providerId: null }, 'replace');
+        }}
+      />
+    );
+  }
+
   if (helperJourneyOpen) {
-    return <HelperJourney inline={false} onClose={() => setHelperJourneyOpen(false)} />;
+    return (
+      <HelperJourney
+        inline={false}
+        onClose={() => {
+          refreshHumanHelpBookings();
+          goServicesPage({ page: 'home', category: null, itemSlug: null, providerId: null });
+        }}
+      />
+    );
   }
 
   return (
     <div
       className={
         inline
-          ? 'w-full bg-white text-[#1f2937]'
-          : 'fixed inset-0 z-[71] flex flex-col bg-white text-[#1f2937]'
+          ? 'bos-services-device-shell flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-white text-[#1f2937]'
+          : 'fixed inset-0 z-[71] flex flex-col overflow-hidden bg-white text-[#1f2937]'
       }
       role={inline ? undefined : 'dialog'}
       aria-modal={inline ? undefined : true}
       aria-label="Services app"
     >
-      {inline ? (
-        <div className="border-b border-[#e5e7eb] bg-white">
-          <div className="mx-auto flex h-12 max-w-[640px] items-center gap-2 px-4">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Back to all sections"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e5e7eb] text-[#374151] transition hover:bg-[#eff6ff]"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <span className="text-[15px] font-black text-[#1d4ed8]">Services</span>
-            <span className="ml-auto rounded-full bg-[#eff6ff] px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#1d4ed8]">
-              BookOurSpace Services 2
-            </span>
-          </div>
+      {(!nestedServicesPage || bottomTab === 'orders') && (
+      <div className="shrink-0 border-b border-[#e5e7eb] bg-white">
+        <div className="mx-auto flex h-12 max-w-[640px] items-center gap-2 px-4">
+          {searchOpen && bottomTab === 'home' ? (
+            <WhatsAppServiceSearch
+              value={query}
+              onChange={setQuery}
+              open
+              onOpen={() => setSearchOpen(true)}
+              onClose={closeSearch}
+            />
+          ) : (
+            <>
+              <span className="text-[15px] font-black text-[#1d4ed8]">Services</span>
+              {bottomTab === 'home' && (
+                <WhatsAppServiceSearch
+                  value={query}
+                  onChange={setQuery}
+                  open={false}
+                  onOpen={() => setSearchOpen(true)}
+                  onClose={closeSearch}
+                  className="ml-auto"
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (bottomTab === 'orders') {
+                    goServicesPage({ page: 'home', category: null, itemSlug: null, providerId: null });
+                    return;
+                  }
+                  refreshHumanHelpBookings();
+                  goServicesPage({ page: 'orders', category: null, itemSlug: null, providerId: null });
+                }}
+                data-testid="human-help-my-bookings"
+                aria-pressed={bottomTab === 'orders'}
+                className={`${bottomTab === 'home' ? '' : 'ml-auto '}inline-flex h-9 items-center rounded-full border border-[#c7d2fe] bg-[#eef2ff] px-3 text-[11px] font-bold text-[#4338ca]`}
+              >
+                My bookings
+              </button>
+            </>
+          )}
         </div>
-      ) : (
-        <div className="flex shrink-0 items-center justify-center border-b border-[#ebebeb] bg-[#f7f7f7] px-4 py-2">
-          <div className="inline-flex items-center rounded-full border border-[#dddddd] bg-white p-1 shadow-sm">
-            <button type="button" onClick={onSwitchToOld} className="inline-flex h-9 items-center rounded-full px-4 text-sm font-semibold text-[#717171] transition hover:bg-[#f7f7f7]">
-              BookOurSpace Services 1
-            </button>
-            <button type="button" className="inline-flex h-9 items-center rounded-full bg-[#3b82f6] px-4 text-sm font-semibold text-white transition">
-              BookOurSpace Services 2
-            </button>
-          </div>
-        </div>
+      </div>
       )}
-      <div className="mx-auto flex min-h-0 w-full max-w-[640px] flex-1 flex-col">
-        {/* Search header */}
-        <div className="shrink-0 border-b border-[#f1f5f9] bg-white px-4 pb-3 pt-3">
-          <SearchBar value={query} onChange={setQuery} onSubmit={() => { setView('home'); setBottomTab('home'); }} />
-        </div>
+      <div className="mx-auto flex min-h-0 w-full max-w-[640px] flex-1 flex-col overflow-hidden">
 
-        {/* Content */}
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        {/* Content: page scroll on home; independent rail/results on categories. */}
+        <div className={splitMode ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'min-h-0 flex-1 overflow-y-auto overflow-x-hidden'}>
           {bottomTab === 'home' && view === 'home' && (
             <div className="px-4 pb-8 pt-4">
+              {!query.trim() && (
+              <>
               <CategoryGrid onOpen={openCategory} />
 
               <div className="mt-6">
-                <BannerCarousel index={bannerIndex} setIndex={setBannerIndex} />
+                <BannerCarousel
+                  index={bannerIndex}
+                  setIndex={setBannerIndex}
+                  onBook={(id) => {
+                    const byBanner: Record<string, ServicesCategoryId> = {
+                      b1: 'appliances',
+                      b2: 'cleaning',
+                      b3: 'painting',
+                      b4: 'appliances',
+                      b5: 'handyman',
+                    };
+                    openCategoryPage(byBanner[id] ?? 'cleaning');
+                  }}
+                />
               </div>
 
               <div className="mt-7">
                 <h2 className="text-[18px] font-bold text-[#111827]">Most Booked Services</h2>
                 <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {MOST_BOOKED.map((item) => (
-                    <ServiceCard key={item.id} item={item} />
+                    <ServiceCard key={item.id} item={item} onOpen={() => openItemPage('appliances', item.name)} />
                   ))}
                 </div>
               </div>
+              </>
+              )}
 
               <div className="mt-7 space-y-7">
                 {filteredSections.map((section) => (
                   <SectionRow
                     key={section.id}
                     section={section}
-                    onSeeAll={() => { setView('categories'); setActiveCategory(section.id); setSelectedSub(null); }}
+                    onSeeAll={() => isServicesCategoryId(section.id) && openCategoryPage(section.id)}
+                    onOpenItem={(item) => openItemPage(section.id, item.name)}
                   />
                 ))}
                 {filteredSections.length === 0 && (
@@ -925,29 +1448,33 @@ export function HomeTriangleExperience({ onClose, onSwitchToOld, inline = false 
                 )}
               </div>
 
+              {!query.trim() && (
+              <>
               {/* Village Services (MyVilej) */}
               <div className="mt-7">
                 <div className="flex items-center justify-between">
                   <h2 className="text-[18px] font-bold text-[#111827]">Village Services</h2>
-                  <button type="button" onClick={() => { setView('categories'); setActiveCategory('village'); }} className="rounded-md border border-[#3b82f6] px-3 py-1.5 text-[13px] font-semibold text-[#3b82f6]">See All</button>
+                  <button type="button" onClick={() => openCategoryPage('village')} className="rounded-md border border-[#3b82f6] px-3 py-1.5 text-[13px] font-semibold text-[#3b82f6]">See All</button>
                 </div>
                 <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {VILLAGE_SERVICES.map((item) => (
-                    <button key={item.id} type="button" className="flex w-[92px] shrink-0 flex-col items-center gap-1.5 rounded-xl border border-[#e5e7eb] bg-white p-2.5 text-center">
-                      <span className="text-[28px]" aria-hidden="true">{item.emoji}</span>
+                    <button key={item.id} type="button" onClick={() => openItemPage('village', item.label)} className="flex w-[92px] shrink-0 flex-col items-center gap-1.5 rounded-xl border border-[#e5e7eb] bg-white p-2.5 text-center">
+                      <span className="block h-[64px] w-[64px] overflow-hidden rounded-2xl bg-[#f4f5f7]">
+                        <SafeImage category="services" src={item.image || itemImage(item.label, 'village')} alt="" className="h-full w-full object-cover" loading="lazy" sizes="64px" referrerPolicy="no-referrer" />
+                      </span>
                       <span className="text-[11px] font-medium leading-[14px] text-[#1f2937]">{item.label}</span>
                     </button>
                   ))}
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   {VILLAGE_MARKETPLACE.map((item) => (
-                    <div key={item.id} className="flex items-center gap-2 rounded-xl border border-[#e5e7eb] p-2">
+                    <button type="button" key={item.id} onClick={() => openItemPage('village', item.name)} className="flex items-center gap-2 rounded-xl border border-[#e5e7eb] p-2 text-left">
                       <SafeImage category="services" src={item.image} alt={item.name} className="h-10 w-10 rounded-lg object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.opacity = '0'; }} />
                       <div className="min-w-0">
                         <p className="truncate text-[12px] font-semibold">{item.name}</p>
                         <p className="text-[11px] text-[#64748b]">{item.price}</p>
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
                 <div className="mt-3 space-y-2">
@@ -965,11 +1492,11 @@ export function HomeTriangleExperience({ onClose, onSwitchToOld, inline = false 
               <div className="mt-7">
                 <div className="flex items-center justify-between">
                   <h2 className="text-[18px] font-bold text-[#111827]">Milk & Dairy Delivery</h2>
-                  <button type="button" onClick={() => { setView('categories'); setActiveCategory('milk'); }} className="rounded-md border border-[#3b82f6] px-3 py-1.5 text-[13px] font-semibold text-[#3b82f6]">See All</button>
+                  <button type="button" onClick={() => openCategoryPage('milk')} className="rounded-md border border-[#3b82f6] px-3 py-1.5 text-[13px] font-semibold text-[#3b82f6]">See All</button>
                 </div>
                 <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {MILK_PRODUCTS.map((item) => (
-                    <ServiceCard key={item.id} item={item} />
+                    <ServiceCard key={item.id} item={item} onOpen={() => openItemPage('milk', item.name)} />
                   ))}
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2">
@@ -983,75 +1510,140 @@ export function HomeTriangleExperience({ onClose, onSwitchToOld, inline = false 
                   ))}
                 </div>
               </div>
+              </>
+              )}
             </div>
           )}
 
           {bottomTab === 'home' && view === 'categories' && (
             selectedProvider ? (
-              <ProviderDetailView provider={selectedProvider} onBack={() => setSelectedProvider(null)} />
+              <ProviderDetailView
+                provider={selectedProvider}
+                onBack={() => {
+                  if (selectedSub && isServicesCategoryId(selectedSub.category)) {
+                    goServicesPage({ page: 'item', category: selectedSub.category, itemSlug: selectedSub.item, providerId: null });
+                  } else if (isServicesCategoryId(activeCategory)) {
+                    openCategoryPage(activeCategory);
+                  } else {
+                    goServicesPage({ page: 'home', category: null, itemSlug: null, providerId: null });
+                  }
+                }}
+              />
             ) : selectedSub ? (
               <ProviderListView
                 category={selectedSub.category}
                 item={selectedSub.item}
-                onBack={() => setSelectedSub(null)}
-                onSelectProvider={(p) => setSelectedProvider(p)}
+                onBack={() => {
+                  if (isServicesCategoryId(selectedSub.category)) openCategoryPage(selectedSub.category);
+                  else goServicesPage({ page: 'home', category: null, itemSlug: null, providerId: null });
+                }}
+                onSelectProvider={(p) => {
+                  if (isServicesCategoryId(selectedSub.category)) {
+                    goServicesPage({
+                      page: 'provider',
+                      category: selectedSub.category,
+                      itemSlug: selectedSub.item,
+                      providerId: p.id,
+                    });
+                  } else {
+                    setSelectedProvider(p);
+                  }
+                }}
               />
             ) : (
               <CategoriesView
                 activeId={activeCategory}
-                onActiveId={(id) => { setActiveCategory(id); setSelectedSub(null); setSelectedProvider(null); }}
-                onBack={() => { setView('home'); setSelectedProvider(null); }}
-                onSelectItem={(item) => { setSelectedSub({ category: activeCategory, item }); setSelectedProvider(null); }}
+                onActiveId={(id) => {
+                  if (isServicesCategoryId(id)) {
+                    goServicesPage({ page: 'categories', category: id, itemSlug: null, providerId: null }, 'replace');
+                  }
+                }}
+                onBack={() => goServicesPage({ page: 'home', category: null, itemSlug: null, providerId: null })}
+                onSelectItem={(item) => {
+                  if (isServicesCategoryId(activeCategory)) openItemPage(activeCategory, item);
+                }}
+                query={query}
+                onQueryChange={setQuery}
+                searchOpen={searchOpen}
+                onOpenSearch={() => setSearchOpen(true)}
+                onCloseSearch={closeSearch}
+                searching={searching}
+                selectedItem={highlightItem}
+                onOpenBookings={() => {
+                  refreshHumanHelpBookings();
+                  goServicesPage({ page: 'orders', category: null, itemSlug: null, providerId: null });
+                }}
               />
             )
           )}
 
           {bottomTab === 'orders' && (
-            <div className="flex flex-col items-center justify-center gap-3 px-6 py-24 text-center">
-              <ClipboardList className="h-12 w-12 text-[#94a3b8]" aria-hidden="true" />
-              <h2 className="text-lg font-bold">My Orders</h2>
-              <p className="max-w-xs text-sm text-[#64748b]">You have no orders yet. Book a service to see it here — this sample preview does not create real orders.</p>
-            </div>
-          )}
-
-          {bottomTab === 'account' && (
-            <div className="flex flex-col items-center justify-center gap-3 px-6 py-24 text-center">
-              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#f1f5f9]">
-                <User className="h-8 w-8 text-[#64748b]" aria-hidden="true" />
-              </span>
-              <h2 className="text-lg font-bold">Account</h2>
-              <p className="max-w-xs text-sm text-[#64748b]">Sign in to manage your profile, addresses and bookings. This is a demo preview.</p>
-            </div>
-          )}
-        </div>
-
-        {/* Bottom nav */}
-        {!inline && (
-        <nav className="shrink-0 border-t border-[#e5e7eb] bg-white" aria-label="Bottom navigation">
-          <div className="grid grid-cols-3">
-            {[
-              { id: 'home', label: 'Home', icon: Home },
-              { id: 'orders', label: 'My Orders', icon: ClipboardList },
-              { id: 'account', label: 'Account', icon: User },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = bottomTab === tab.id;
-              return (
+            <div className="px-4 py-4" data-testid="human-help-orders">
+              <div className="flex items-center gap-2">
                 <button
-                  key={tab.id}
                   type="button"
-                  onClick={() => { setBottomTab(tab.id as 'home' | 'orders' | 'account'); if (tab.id === 'home') setView('home'); }}
-                  className="flex flex-col items-center gap-1 py-2.5"
-                  aria-current={active ? 'page' : undefined}
+                  onClick={() => goServicesPage({ page: 'home', category: null, itemSlug: null, providerId: null })}
+                  aria-label="Back to services"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-[#f3f4f6]"
                 >
-                  <Icon className={`h-6 w-6 ${active ? 'text-[#3b82f6]' : 'text-[#94a3b8]'}`} aria-hidden="true" />
-                  <span className={`text-[12px] font-medium ${active ? 'text-[#3b82f6]' : 'text-[#94a3b8]'}`}>{tab.label}</span>
+                  <ArrowLeft className="h-5 w-5" />
                 </button>
-              );
-            })}
-          </div>
-        </nav>
-        )}
+                <h2 className="text-lg font-bold">My Orders</h2>
+              </div>
+              {humanHelpBookings.length === 0 ? (
+                <div className="mt-10 flex flex-col items-center justify-center gap-3 px-2 py-8 text-center">
+                  <ClipboardList className="h-12 w-12 text-[#94a3b8]" aria-hidden="true" />
+                  <p className="max-w-xs text-sm text-[#64748b]">You have no Human Help bookings yet. Confirm a booking to see the details here.</p>
+                  <button
+                    type="button"
+                    onClick={() => goServicesPage({ page: 'helper', category: null, itemSlug: null, providerId: null })}
+                    className="mt-1 inline-flex h-10 items-center rounded-full bg-[#5b21b6] px-4 text-[13px] font-bold text-white"
+                  >
+                    Book Human Help
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  {humanHelpBookings.map((booking) => (
+                    <article
+                      key={booking.id}
+                      data-testid="human-help-order-card"
+                      className="rounded-2xl border border-[#e5e7eb] bg-white p-4 shadow-sm"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-black uppercase tracking-wide text-[#7c3aed]">{booking.bookingRef}</p>
+                          <h3 className="mt-0.5 text-[15px] font-black text-[#1f1650]">{booking.taskLabel}</h3>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-emerald-700">
+                          {booking.status.replace('_', ' ')}
+                        </span>
+                      </div>
+                      <div className="mt-3 space-y-1.5 text-[12px] font-semibold text-slate-600">
+                        <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7c3aed]" /> {booking.address || 'Address saved with this booking'}</p>
+                        {booking.extraAddress ? <p className="pl-5 text-[11px] text-slate-500">{booking.extraAddress}</p> : null}
+                        <p>{booking.durationLabel} · {booking.helpers} helper{booking.helpers === 1 ? '' : 's'} · ₹{booking.amount.toFixed(2)}</p>
+                        <p>{booking.scheduledDate} · {booking.timeSlot}</p>
+                        {booking.description ? <p className="text-[11px] font-medium text-slate-500">{booking.description}</p> : null}
+                      </div>
+                      {booking.trackingEnabled ? (
+                        <button
+                          type="button"
+                          onClick={() => setTrackingBooking(booking)}
+                          data-testid="human-help-order-track"
+                          className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#5b21b6] text-[13px] font-bold text-white"
+                        >
+                          <Navigation className="h-4 w-4" /> Track live GPS
+                        </button>
+                      ) : null}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+        </div>
       </div>
     </div>
   );

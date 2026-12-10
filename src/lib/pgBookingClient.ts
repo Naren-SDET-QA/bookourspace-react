@@ -201,7 +201,10 @@ const FRIENDLY: Record<string, string> = {
   PG_BOOKING_NOT_PAYABLE: 'This reservation cannot be paid any more.',
   PG_BOOKING_ALREADY_PAID: 'This reservation is already paid.',
   PG_INSUFFICIENT_BEDS: 'Those beds were just taken. Pick fewer beds or another date.',
-  PG_INVENTORY_NOT_CONFIGURED: 'The owner has not published bed inventory yet.',
+  PG_INVENTORY_NOT_CONFIGURED: 'The owner has not published bed inventory yet. Call the owner to confirm a bed.',
+  PG_INVENTORY_UNAVAILABLE: 'Rooms could not be loaded. Try again, or call the owner.',
+  PG_BOOKINGS_POSTGRES_UNAVAILABLE: 'Rooms are temporarily unavailable. Call the owner, or try again shortly.',
+  PG_LISTING_NOT_AVAILABLE: 'This PG is not taking reservations right now.',
   PG_BOOKING_DISABLED: 'Online booking is currently disabled for PGs and hostels.',
   PG_PAYMENT_PENDING: 'A payment for this reservation is still open. It has to be resolved before it can be cancelled.',
   PG_CANCELLATION_CLOSED: 'This reservation can no longer be cancelled online.',
@@ -221,11 +224,18 @@ const FRIENDLY: Record<string, string> = {
 };
 
 export function pgErrorMessage(cause: unknown): string {
-  if (cause instanceof PgBookingClientError) {
-    return FRIENDLY[cause.code] || cause.code.replaceAll('_', ' ').toLowerCase();
+  const code = cause instanceof PgBookingClientError
+    ? cause.code
+    : cause instanceof Error
+      ? cause.message
+      : '';
+  if (code && FRIENDLY[code]) return FRIENDLY[code];
+  if (cause instanceof PgBookingClientError) return cause.code.replaceAll('_', ' ').toLowerCase();
+  if (cause instanceof Error) {
+    if (/^[A-Z][A-Z0-9_]+$/.test(cause.message)) return cause.message.replaceAll('_', ' ').toLowerCase();
+    return cause.message;
   }
-  if (cause instanceof Error) return cause.message;
-  return 'Something went wrong. Please try again.';
+  return 'Rooms could not be loaded. Try again, or call the owner.';
 }
 
 // ---------------------------------------------------------------------------

@@ -105,7 +105,31 @@ export function useOwnerContact(moduleKey: ServicesModuleKey) {
   };
 
   const contact = async (channel: 'call' | 'whatsapp', message?: string): Promise<boolean> => {
-    if (!flagsSettled || resolvedModuleKey !== moduleKey || !details || busy || !canContactOwner(access, details, isSignedIn, channel)) return false;
+    if (busy) return false;
+    if (!flagsSettled || resolvedModuleKey !== moduleKey) {
+      setMessage('Owner contact is still loading. Try again in a moment.');
+      return false;
+    }
+    if (!isSignedIn) {
+      setMessage('Sign in to contact this owner.');
+      return false;
+    }
+    if (!access.enabled || !access.contactOwner) {
+      setMessage(
+        access.enabled
+          ? 'Owner contact is disabled for this service right now.'
+          : 'Owner contact is unavailable until this service is enabled.',
+      );
+      return false;
+    }
+    if (!details || !canContactOwner(access, details, isSignedIn, channel)) {
+      setMessage(
+        channel === 'call'
+          ? 'The owner has not shared a phone number for this listing.'
+          : 'The owner has not shared WhatsApp for this listing.',
+      );
+      return false;
+    }
     const value = channel === 'call' ? details.phone : details.whatsapp;
     if (!value) return false;
     setBusy(true);

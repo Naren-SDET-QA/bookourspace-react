@@ -20,6 +20,7 @@ import {
 import { MarketSectionType } from '../data/servicesStayMoviesData';
 import { AppLanguage } from '../utils/translations';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { clampDateToMin, localIsoDate } from '../lib/bookingDateLimits';
 
 export type UniversalWebElementType =
   | 'textbox'
@@ -616,8 +617,9 @@ export const UniversalObjectEditorModal: React.FC<UniversalObjectEditorModalProp
                     ) : el.elementType === 'date' ? (
                       <input
                         type="date"
+                        min={localIsoDate()}
                         value={String(el.defaultValue || '')}
-                        onChange={(e) => handleUpdateValue(el.id, e.target.value)}
+                        onChange={(e) => handleUpdateValue(el.id, clampDateToMin(e.target.value, localIsoDate()))}
                         className="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold"
                       />
                     ) : el.elementType === 'textarea' ? (

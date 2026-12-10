@@ -1,13 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  canonicalizeServicesHash,
   hashForMarketSection,
+  hashForPgListing,
   isModuleRootHash,
   parentModuleHash,
   parseMarketHash,
+  pgListingIdFromHash,
   pinSectionRoute,
 } from '../src/lib/marketplaceRoute.ts';
 import { moduleForRoute } from '../src/modules/registry.ts';
+
+test('retired Services style hashes rewrite to the Style 2 landing hash', () => {
+  assert.equal(canonicalizeServicesHash('#services/old'), 'services');
+  assert.equal(canonicalizeServicesHash('#services/1'), 'services');
+  assert.equal(canonicalizeServicesHash('#services/noddyy'), 'services');
+  assert.equal(canonicalizeServicesHash('#services/triangle'), 'services');
+  assert.equal(canonicalizeServicesHash('#services'), 'services');
+  assert.equal(canonicalizeServicesHash('#pg/style1'), 'pg/style1');
+});
 
 test('each marketplace module has an isolated hash that is not movies', () => {
   assert.equal(hashForMarketSection('pg_hostels'), 'pg');
@@ -44,6 +56,12 @@ test('sub-section hashes return to their parent module', () => {
   assert.equal(isModuleRootHash('#pg'), true);
   assert.equal(isModuleRootHash('#pg/search'), true);
   assert.equal(isModuleRootHash('#pg/pg/abc'), false);
+  assert.equal(hashForPgListing('pg-boys-1'), 'pg/pg/pg-boys-1');
+  assert.equal(pgListingIdFromHash('#pg/pg/pg-boys-1'), 'pg-boys-1');
+  assert.equal(pgListingIdFromHash('#pg/pg/abc%2Fdef'), 'abc/def');
+  assert.equal(pgListingIdFromHash('#pg/style3'), null);
+  assert.equal(pgListingIdFromHash('#pg/search'), null);
+  assert.equal(pgListingIdFromHash('#pg'), null);
   assert.equal(isModuleRootHash('#services/triangle'), false);
 });
 

@@ -9,6 +9,7 @@ import {
   CalendarDays,
   Copy,
   MessageCircle,
+  Mic,
   Monitor,
   PlayCircle,
   Share2,
@@ -37,28 +38,36 @@ import {
   type TimingSlot,
 } from '../data/classesTimingsData';
 import { DEMO_DATA_ENABLED } from '../lib/demoDataPolicy';
+import { ModuleHomeBackButton } from './ModuleHomeBackButton';
 import { fetchClassBatches, type ClassBatch } from '../lib/classesApi';
-import { ClassEnrollmentModal, MyClassesPanel } from './ClassEnrollmentFlow';
+import { ClassEnrollmentModal, DEMO_ENROLLMENTS_KEY, MyClassesPanel, readDemoClassEnrollments } from './ClassEnrollmentFlow';
 import { ClassesStyleThreeCards } from './classes/ClassesStyleThreeCards';
 import { ClassesCategoryRail, type ClassesCategorySelection } from './classes/ClassesCategoryRail';
 import { ClassesSpotlightCards } from './classes/ClassesSpotlightCards';
 import { ClassesStyleThreeDetail } from './classes/ClassesStyleThreeDetail';
-import { ClassesStyleFour } from './classes/ClassesStyleFour';
+import { ClassesStyleFour, Style1Cards } from './classes/ClassesStyleFour';
+import { ClassesStyleFive } from './classes/ClassesStyleFive';
+import type { StyleFivePane } from './classes/ClassesStyleFive';
+import { ClassesTaxonomyRail } from './classes/ClassesTaxonomyRail';
+import { AcademicStreamExplorer, ClassesAdmissionRail, classMainSectionForRailShort } from './classes/AcademicStreamExplorer';
+import { CLASS_TAXONOMY_ALL, courseMatchesClassTaxonomy, resolveClassTaxonomyId } from '../lib/classTaxonomyFilter';
 import type { MarketplaceListing } from '../types/marketplace';
 import { canContactOwner } from '../lib/servicesStayRules';
 import { useOwnerContact } from '../lib/useOwnerContact';
-import { saveStylePreference } from '../lib/sectionStyleSettings';
-import { SectionStyleTabs } from './sectionStyle/SectionStyleTabs';
-import { parseMarketHash, pinSectionRoute } from '../lib/marketplaceRoute';
+import { saveStylePreference, type ClassesStyle } from '../lib/sectionStyleSettings';
+import { SectionStyleTabs, type SectionStyleNumber } from './sectionStyle/SectionStyleTabs';
+import { pinSectionRoute } from '../lib/marketplaceRoute';
 import { getClassMainSection, isClassMainSectionId, resolveCoursePathway, type ClassMainSectionId } from '../data/classesTaxonomy';
+import { hashForClassesRoute, parseClassesRoute, type ClassesGroup } from '../lib/classesRoute';
+import { isCourseFavorite } from '../lib/courseFavorites';
 
 interface ClassesTimingsExperienceProps {
   onClose: () => void;
   listings?: MarketplaceListing[];
   /** Render in the page flow under the common header instead of as a full-screen dialog. */
   inline?: boolean;
-  /** 'cards' keeps the course-card grid; 'timetable' renders a weekly schedule; 'style3' is the compact list; 'style4' is the admissions marketplace. */
-  style?: 'cards' | 'timetable' | 'style3' | 'style4';
+  /** 'cards' keeps the course-card grid; 'timetable' renders a weekly schedule; 'style3' is the compact list; 'style4' is the admissions marketplace; 'style5' is the image-first grid. */
+  style?: ClassesStyle;
 }
 
 const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -718,6 +727,8 @@ export function mapProviderCourse(listing: MarketplaceListing): CourseListing {
     id: listing.id,
     title: listing.title,
     category: listing.subcategory || listing.categoryId,
+    taxonomyId: listing.categoryId.startsWith('class-') ? listing.categoryId : undefined,
+    subcategory: listing.subcategory || undefined,
     description: listing.description,
     provider: listing.providerName,
     providerPhone: listing.providerPhone || '',
@@ -748,26 +759,40 @@ export function mapProviderCourse(listing: MarketplaceListing): CourseListing {
 }
 
 const STYLE4_GROUP_KEY = 'bos_classes_style4_group_v1';
-type Style4Group = 'All' | ClassMainSectionId;
+type Style4Group = ClassesGroup;
 function readSavedStyle4Group(): Style4Group {
   if (typeof window === 'undefined') return 'All';
-  const { rest } = parseMarketHash(window.location.hash);
-  const first = rest.split('/')[0];
-  if (isClassMainSectionId(first)) return first;
+  const parsed = parseClassesRoute(window.location.hash);
+  if (parsed?.group && parsed.group !== 'All') return parsed.group;
   const saved = window.sessionStorage.getItem(STYLE4_GROUP_KEY);
   return isClassMainSectionId(saved || '') ? saved as ClassMainSectionId : 'All';
 }
 
+function readRouteStyle(fallback: ClassesStyle) {
+  if (typeof window === 'undefined') return fallback;
+  return parseClassesRoute(window.location.hash)?.style ?? fallback;
+}
+
 export function ClassesTimingsExperience({ onClose, inline = false, listings = [], style = 'style4' }: ClassesTimingsExperienceProps) {
-  const [activeStyle, setActiveStyle] = useState<'cards' | 'timetable' | 'style3' | 'style4'>(style);
+  const [activeStyle, setActiveStyle] = useState<ClassesStyle>(() => readRouteStyle(style));
   const [style4Group, setStyle4Group] = useState<Style4Group>(readSavedStyle4Group);
-  useEffect(() => { setActiveStyle(style); }, [style]);
-  const changeStyle = (value: 1 | 2 | 3 | 4) => {
-    const next = value === 1 ? 'cards' : value === 2 ? 'timetable' : value === 3 ? 'style3' : 'style4';
+  const [style5FiltersOpen, setStyle5FiltersOpen] = useState(false);
+  const [style5Pane, setStyle5Pane] = useState<StyleFivePane>('home');
+  const [admissionRequest, setAdmissionRequest] = useState(0);
+  useEffect(() => {
+    const parsed = typeof window === 'undefined' ? null : parseClassesRoute(window.location.hash);
+    if (parsed?.style) {
+      setActiveStyle(parsed.style);
+      return;
+    }
+    if (parsed?.group && parsed.group !== 'All') return;
+    setActiveStyle(style);
+  }, [style]);
+  const changeStyle = (value: SectionStyleNumber) => {
+    const next: ClassesStyle = value === 1 ? 'cards' : value === 2 ? 'timetable' : value === 3 ? 'style3' : value === 4 ? 'style4' : 'style5';
     saveStylePreference('classes', next);
     setActiveStyle(next);
-    if (next !== 'style4') setStyle4Group('All');
-    pinSectionRoute(`classes/style${value}`);
+    pinSectionRoute(hashForClassesRoute(next, style4Group), 'push');
   };
   const [mode, setMode] = useState<'All' | CourseMode>('All');
   const [timing, setTiming] = useState<'All' | TimingSlot>('All');
@@ -777,8 +802,31 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
   const [duration, setDuration] = useState<'Any' | 'short' | 'mid' | 'long'>('Any');
   const [age, setAge] = useState<'Any' | 'kids' | 'teens' | 'adults'>('Any');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [year, setYear] = useState('All');
+  const [courseLanguage, setCourseLanguage] = useState('All');
+  const [cityFilter, setCityFilter] = useState('All');
   const [selected, setSelected] = useState<CourseListing | null>(null);
   const [enrolled, setEnrolled] = useState<string | null>(null);
+  const recordDemoEnrollment = (course: CourseListing) => {
+    setEnrolled(course.id);
+    try {
+      const list = readDemoClassEnrollments();
+      if (list.some((entry) => entry.id === course.id)) return;
+      list.push({
+        id: course.id,
+        title: course.title,
+        provider: course.provider,
+        batch: course.batches[0]?.label,
+        startDate: course.startDate,
+        area: course.area,
+        city: course.city,
+      });
+      localStorage.setItem(DEMO_ENROLLMENTS_KEY, JSON.stringify(list));
+    } catch {
+      /* local demo persistence is best-effort */
+    }
+  };
+
   const [localCourses, setLocalCourses] = useState<CourseListing[]>(() => DEMO_DATA_ENABLED ? loadLocalCourses() : []);
   const [showAdd, setShowAdd] = useState(false);
   const [enrollCourse, setEnrollCourse] = useState<CourseListing | null>(null);
@@ -787,6 +835,8 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
   const [calendarVersion, setCalendarVersion] = useState(0);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
+  const [taxonomyCategory, setTaxonomyCategory] = useState(CLASS_TAXONOMY_ALL);
+  const [taxonomySubcategory, setTaxonomySubcategory] = useState(CLASS_TAXONOMY_ALL);
   const owner = useOwnerContact('classes');
   const providerCourses = useMemo(() => listings
     .filter((listing) => listing.status === 'active' && (listing.categoryId === 'classes' || listing.categoryId.startsWith('class-')))
@@ -834,9 +884,11 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
     () => [
       ...providerCourses.map((course) => applyLiveBatches(course, liveBatchesByListing[course.id] || [])),
       ...(DEMO_DATA_ENABLED ? [...localCourses, ...classListings] : []),
-    ].map((course) => (
-      course.pathway ? course : { ...course, pathway: resolveCoursePathway(undefined, course.category) }
-    )),
+    ].map((course) => ({
+      ...course,
+      pathway: course.pathway ?? resolveCoursePathway(course.taxonomyId, course.category),
+      taxonomyId: course.taxonomyId ?? resolveClassTaxonomyId(course),
+    })),
     [providerCourses, localCourses, liveBatchesByListing],
   );
 
@@ -848,27 +900,28 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
 
   useEffect(() => {
     const syncHash = () => {
-      const { rest } = parseMarketHash(window.location.hash);
-      const first = rest.split('/')[0];
-      if (isClassMainSectionId(first)) setStyle4Group(first);
-      else if (!first || first === 'style4' || first === '4') setStyle4Group('All');
+      const parsed = parseClassesRoute(window.location.hash);
+      if (!parsed) return;
+      if (parsed.style) setActiveStyle(parsed.style);
+      setStyle4Group(parsed.group);
     };
     window.addEventListener('hashchange', syncHash);
     return () => window.removeEventListener('hashchange', syncHash);
-  }, [activeStyle]);
+  }, []);
 
   const academicPool = useMemo(
     () => allCourses.filter(
-      (course) => getClassMainSection(undefined, course.category) === 'academic-education' && course.pathway === 'Academic',
+      (course) => getClassMainSection(course.taxonomyId, course.category) === 'academic-education' && course.pathway === 'Academic',
     ),
     [allCourses],
   );
 
   const results = useMemo(() => {
     return allCourses.filter((c) => {
-      if (query.trim() && !`${c.title} ${c.provider} ${c.category} ${c.area} ${c.city}`.toLowerCase().includes(query.trim().toLowerCase())) return false;
+      if (query.trim() && !`${c.title} ${c.provider} ${c.category} ${c.subcategory || ''} ${c.area} ${c.city}`.toLowerCase().includes(query.trim().toLowerCase())) return false;
       if (category !== 'All' && c.category !== category) return false;
-      if (style4Group !== 'All' && getClassMainSection(undefined, c.category) !== style4Group) return false;
+      if (!courseMatchesClassTaxonomy(c, taxonomyCategory, taxonomySubcategory)) return false;
+      if (style4Group !== 'All' && getClassMainSection(c.taxonomyId, c.category) !== style4Group) return false;
       if (mode !== 'All' && c.mode !== mode && !c.modeOptions.includes(mode)) return false;
       if (timing !== 'All' && !c.batches.some((b) => b.slot === timing)) return false;
       if (verifiedOnly && !c.verified) return false;
@@ -885,10 +938,23 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
       if (age === 'kids' && !/^(8|9|10|11|12|13|14)/.test(c.ageGroup)) return false;
       if (age === 'teens' && !/1[4-9]/.test(c.ageGroup)) return false;
       if (age === 'adults' && !/18|21|16/.test(c.ageGroup)) return false;
+      if (year !== 'All' && !(c.startDate || '').includes(year)) return false;
+      if (courseLanguage !== 'All' && (c.language || '') !== courseLanguage) return false;
+      if (cityFilter !== 'All' && c.city !== cityFilter) return false;
       return true;
     });
-  }, [allCourses, query, category, style4Group, mode, timing, feeBand, area, distance, duration, age, verifiedOnly]);
+  }, [allCourses, query, category, taxonomyCategory, taxonomySubcategory, style4Group, mode, timing, feeBand, area, distance, duration, age, verifiedOnly, year, courseLanguage, cityFilter]);
   const categoryOptions = useMemo(() => ['All', ...Array.from(new Set(allCourses.map((course) => course.category))).sort()], [allCourses]);
+  const cityOptions = useMemo(() => Array.from(new Set(allCourses.map((course) => course.city).filter(Boolean))).sort(), [allCourses]);
+  const languageOptions = useMemo(() => ['All', ...Array.from(new Set(allCourses.map((course) => course.language).filter(Boolean) as string[])).sort()], [allCourses]);
+  const yearOptions = useMemo(() => {
+    const found = new Set<string>();
+    for (const course of allCourses) {
+      const match = /(\d{4})/.exec(course.startDate || '');
+      if (match) found.add(match[1]);
+    }
+    return ['All', ...Array.from(found).sort()];
+  }, [allCourses]);
 
   const resetDiscoveryFilters = () => {
     setQuery('');
@@ -900,15 +966,46 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
     setDuration('Any');
     setAge('Any');
     setVerifiedOnly(false);
+    setTaxonomyCategory(CLASS_TAXONOMY_ALL);
+    setTaxonomySubcategory(CLASS_TAXONOMY_ALL);
+    setYear('All');
+    setCourseLanguage('All');
+    setCityFilter('All');
+  };
+
+  const selectTaxonomy = (nextCategoryId: string, nextSubcategory: string) => {
+    setTaxonomyCategory(nextCategoryId);
+    setTaxonomySubcategory(nextSubcategory);
+    setCategory('All');
+    if (nextCategoryId !== CLASS_TAXONOMY_ALL) setQuery('');
   };
 
   const [academicSectionRequest, setAcademicSectionRequest] = useState<{ short: string; key: number } | null>(null);
   const openAcademicSection = (short: string) => {
-    setStyle4Group('academic-education');
+    const group = classMainSectionForRailShort(short);
+    setStyle4Group(group);
     setCategory('All');
     resetDiscoveryFilters();
     setAcademicSectionRequest({ short, key: Date.now() });
-    pinSectionRoute('classes/academic-education', 'push');
+    pinSectionRoute(hashForClassesRoute(activeStyle, group), 'push');
+  };
+
+  const openAdmissionsShortcut = () => {
+    setStyle4Group('academic-education');
+    setCategory('All');
+    resetDiscoveryFilters();
+    setAdmissionRequest(Date.now());
+    setAcademicSectionRequest({ short: 'School', key: Date.now() });
+    pinSectionRoute(hashForClassesRoute(activeStyle, 'academic-education'), 'push');
+  };
+
+  const closeSubsection = () => {
+    setStyle4Group('All');
+    setCategory('All');
+    setQuery('');
+    setTaxonomyCategory(CLASS_TAXONOMY_ALL);
+    setTaxonomySubcategory(CLASS_TAXONOMY_ALL);
+    pinSectionRoute(hashForClassesRoute(activeStyle, 'All'), 'push');
   };
 
   const selectStyleFour = (value: string) => {
@@ -916,21 +1013,24 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
       setStyle4Group(value);
       setCategory('All');
       resetDiscoveryFilters();
-      pinSectionRoute(`classes/${value}`, 'push');
+      pinSectionRoute(hashForClassesRoute(activeStyle, value), 'push');
       return;
     }
     const exact = categoryOptions.find((option) => option.toLowerCase() === value.toLowerCase());
     if (value === 'All') {
-      setStyle4Group('All');
-      setCategory('All');
-      setQuery('');
-      pinSectionRoute('classes/style4');
+      closeSubsection();
+      return;
+    }
+    if (value === 'Admission') {
+      openAdmissionsShortcut();
       return;
     }
     if (exact) {
       setStyle4Group('All');
       setCategory(exact);
       setQuery('');
+      setTaxonomyCategory(CLASS_TAXONOMY_ALL);
+      setTaxonomySubcategory(CLASS_TAXONOMY_ALL);
       return;
     }
     const keywords: Record<string, string> = {
@@ -957,6 +1057,8 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
   };
 
   const selectCategoryCard = (selection: ClassesCategorySelection) => {
+    setTaxonomyCategory(CLASS_TAXONOMY_ALL);
+    setTaxonomySubcategory(CLASS_TAXONOMY_ALL);
     if (selection.category) {
       setCategory(selection.category);
       setQuery('');
@@ -968,23 +1070,77 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
     }
   };
 
+  const explorerOpen = style4Group !== 'All';
+  const explorerScope =
+    style4Group === 'personal-hobbies' ? 'Personal'
+      : style4Group === 'professional-career' ? 'Professional'
+        : style4Group === 'competitive-exams' ? 'Competitive'
+          : 'Academic';
+  const explorerCourses = explorerScope === 'Academic' ? academicPool : results;
+
   return (
     <div
       className={
         inline
-          ? `w-full text-slate-900 ${activeStyle === 'style4' ? 'bg-[#f1f3f6]' : 'bg-[#faf9ff]'}`
-          : `fixed inset-0 z-[71] flex flex-col overflow-hidden text-slate-900 ${activeStyle === 'style4' ? 'bg-[#f1f3f6]' : 'bg-[#faf9ff]'}`
+          ? `bos-classes-device-shell flex min-h-0 w-full flex-1 flex-col text-slate-900 ${activeStyle === 'style4' ? 'bg-[#f1f3f6]' : activeStyle === 'style5' ? 'bg-[#f5f6fb]' : 'bg-[#faf9ff]'}`
+          : `fixed inset-0 z-[71] flex flex-col overflow-hidden text-slate-900 ${activeStyle === 'style4' ? 'bg-[#f1f3f6]' : activeStyle === 'style5' ? 'bg-[#f5f6fb]' : 'bg-[#faf9ff]'}`
       }
+      data-classes-explorer={explorerOpen ? 'true' : 'false'}
       role={inline ? 'main' : 'dialog'}
       aria-modal={inline ? undefined : true}
       aria-labelledby="classes-title"
     >
       {/* Header */}
-      <header className="shrink-0 border-b border-[#ece8fb] bg-white/95 backdrop-blur">
+      <header className={`shrink-0 ${activeStyle === 'style5' ? 'border-b border-violet-100 bg-white' : 'border-b border-[#ece8fb] bg-white/95 backdrop-blur'}`}>
+        {activeStyle === 'style5' ? (
+          <div className="bg-gradient-to-r from-[#6d28d9] via-[#7c3aed] to-[#5b21b6] px-3 py-2.5 sm:px-5">
+            <div className="mx-auto flex max-w-6xl items-center gap-2 sm:gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Back to Home"
+                title="Back to Home"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 transition hover:bg-white/25"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <div className="flex min-w-0 items-center gap-2 text-white">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15">
+                  <GraduationCap className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <h1 id="classes-title" className="hidden truncate text-[18px] font-black tracking-tight sm:block">Classes</h1>
+              </div>
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/70" aria-hidden="true" />
+                <input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  aria-label="Search courses, colleges, exams or trainers"
+                  placeholder={typeof window !== 'undefined' && window.localStorage.getItem('bos_language') === 'te'
+                    ? 'కోర్సులు, కళాశాలలు, పరీక్షలు, శిక్షణలు వెతకండి...'
+                    : 'Search courses, colleges, exams, trainers...'}
+                  className="h-10 w-full rounded-full bg-white/15 pl-9 pr-3 text-[13px] text-white outline-none placeholder:text-white/70"
+                />
+              </div>
+              <button
+                type="button"
+                aria-label="Search by voice"
+                onClick={() => window.dispatchEvent(new CustomEvent('bos-classes-voice'))}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 transition hover:bg-white/25"
+              >
+                <Mic className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button type="button" onClick={() => setShowMyClasses(true)} className="hidden h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/25 px-3 text-[11.5px] font-bold text-white sm:inline-flex">
+                <CalendarDays className="h-3.5 w-3.5" /> {typeof window !== 'undefined' && window.localStorage.getItem('bos_language') === 'te' ? 'నా క్లాసులు' : 'My classes'}
+              </button>
+              <button type="button" onClick={() => DEMO_DATA_ENABLED && setShowAdd(true)} disabled={!DEMO_DATA_ENABLED} title={DEMO_DATA_ENABLED ? 'Create a local demo course' : 'Providers submit courses from the provider portal'} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[12px] font-extrabold text-[#6d28d9] disabled:cursor-not-allowed disabled:opacity-50">
+                <Plus className="h-3.5 w-3.5" /> <span className="hidden sm:inline">{typeof window !== 'undefined' && window.localStorage.getItem('bos_language') === 'te' ? 'పోస్ట్' : 'Post'}</span>
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-3 py-2.5 sm:px-5">
-          <button type="button" onClick={onClose} aria-label="Back to all sections" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#ece8fb] transition hover:bg-[#f5f3ff]">
-            <ArrowLeft className="h-4 w-4" />
-          </button>
+          <ModuleHomeBackButton onClick={onClose} />
           <div className="min-w-0 flex-1">
             <h1 id="classes-title" className="truncate text-[15px] font-black text-[#1e1b4b] sm:text-[17px]">
               Classes & Training
@@ -998,18 +1154,31 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
             <Plus className="h-3.5 w-3.5" /> List course
           </button>
         </div>
+        )}
         <SectionStyleTabs
-          active={activeStyle === 'cards' ? 1 : activeStyle === 'timetable' ? 2 : activeStyle === 'style3' ? 3 : 4}
+          active={activeStyle === 'cards' ? 1 : activeStyle === 'timetable' ? 2 : activeStyle === 'style3' ? 3 : activeStyle === 'style4' ? 4 : 5}
           onChange={changeStyle}
           label="Classes display style"
-          count={4}
-          className="border-t border-[#ece8fb] bg-white"
+          count={5}
+          className={`border-t border-[#ece8fb] bg-white ${activeStyle === 'style5' ? 'bos-s5-tabs-hidden' : ''}`}
         />
 
+        {!(explorerOpen && activeStyle !== 'style5') && activeStyle !== 'style5' && (
+          <ClassesTaxonomyRail
+            categoryId={taxonomyCategory}
+            subcategory={taxonomySubcategory}
+            onSelect={selectTaxonomy}
+          />
+        )}
+
         {/* Filters */}
-        {activeStyle !== 'style4' && <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-1.5 px-3 pb-2.5 sm:px-5">
+        {activeStyle !== 'style4' && activeStyle !== 'style5' && <div className="mx-auto flex max-w-6xl shrink-0 flex-wrap items-center gap-1.5 overflow-x-auto overscroll-contain px-3 pb-2.5 sm:px-5">
           <input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search courses" placeholder="Search course, institute or faculty name" className="h-8 min-w-40 rounded-full border border-[#ece8fb] bg-white px-3 text-[11px] outline-none" />
-          <FilterSelect label="Category" value={category} onChange={setCategory} options={categoryOptions} />
+          <FilterSelect label="Category" value={category} onChange={(value) => {
+            setTaxonomyCategory(CLASS_TAXONOMY_ALL);
+            setTaxonomySubcategory(CLASS_TAXONOMY_ALL);
+            setCategory(value);
+          }} options={categoryOptions} />
           <FilterSelect label="Mode" value={mode} onChange={(v) => setMode(v as any)} options={['All', ...COURSE_MODES]} />
           <FilterSelect label="Timing" value={timing} onChange={(v) => setTiming(v as any)} options={['All', ...TIMING_SLOTS]} />
           <FilterSelect label="Fee" value={feeBand} onChange={(v) => setFeeBand(v as any)} options={[['All', 'All fees'], ['Free', 'Free'], ['Under3k', 'Under ₹3k'], ['3k8k', '₹3k–₹8k'], ['8kPlus', '₹8k+']]} />
@@ -1032,7 +1201,35 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
       </header>
 
       {/* Results */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className={`min-h-0 flex-1 ${explorerOpen ? 'flex flex-col overflow-hidden' : 'overflow-y-auto'}`}>
+        {explorerOpen && activeStyle !== 'style4' && activeStyle !== 'style5' ? (
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#f0f0f0] px-3 py-2">
+              <button
+                type="button"
+                onClick={closeSubsection}
+                className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#2874f0]"
+              >
+                ← All courses
+              </button>
+              <span className="text-[11px] font-medium text-[#878787]">
+                {style4Group === 'academic-education' ? 'Academic Education'
+                  : style4Group === 'competitive-exams' ? 'Competitive Exams'
+                    : style4Group === 'professional-career' ? 'Professional & Career Development'
+                      : 'Personal Development & Hobbies'}
+              </span>
+            </div>
+            <AcademicStreamExplorer
+              courses={explorerCourses}
+              query={query}
+              onOpen={openCourse}
+              sectionRequest={academicSectionRequest}
+              admissionRequest={admissionRequest}
+              scope={explorerScope}
+              sectionId={style4Group === 'All' ? undefined : style4Group}
+            />
+          </div>
+        ) : null}
         {activeStyle === 'style4' && (
           <ClassesStyleFour
             courses={results}
@@ -1043,29 +1240,126 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
             onOpen={openCourse}
             group={style4Group}
             academicSectionRequest={academicSectionRequest}
+            admissionRequest={admissionRequest}
             onAcademicSection={openAcademicSection}
+            onAdmissions={openAdmissionsShortcut}
           />
         )}
-        <div className={activeStyle === 'style4' ? 'hidden' : 'mx-auto max-w-6xl px-3 py-3 sm:px-5'}>
+        <div className={activeStyle === 'style4' || (explorerOpen && activeStyle !== 'style5') ? 'hidden' : 'mx-auto max-w-6xl px-3 py-3 sm:px-5 xl:max-w-7xl'}>
+          {activeStyle !== 'style5' && <ClassesAdmissionRail onSelect={openAcademicSection} />}
+          {activeStyle === 'cards' && (
+            <Style1Cards onSectionSelect={openAcademicSection} />
+          )}
           {activeStyle === 'style3' && (
             <>
               <ClassesSpotlightCards
                 courses={allCourses}
                 onOpen={(course) => setSelected(course)}
                 onEnroll={(course) => {
-                  if (course.demo) setEnrolled(course.id);
+                  if (course.demo) recordDemoEnrollment(course);
                   else setEnrollCourse(course);
                 }}
               />
               <ClassesCategoryRail activeCategory={category} activeQuery={query} onSelect={selectCategoryCard} />
             </>
           )}
+          {activeStyle === 'style5' ? (
+            <ClassesStyleFive
+              courses={results}
+              query={query}
+              onQuery={setQuery}
+              verifiedOnly={verifiedOnly}
+              onVerifiedOnly={setVerifiedOnly}
+              filtersOpen={style5FiltersOpen}
+              onToggleFilters={() => setStyle5FiltersOpen((open) => !open)}
+              onOpen={openCourse}
+              onEnroll={(course) => {
+                if (course.demo) recordDemoEnrollment(course);
+                else setEnrollCourse(course);
+              }}
+              onAdmissions={openAdmissionsShortcut}
+              onOpenTimings={() => changeStyle(2)}
+              onAdmissionSection={(short) => {
+                setAcademicSectionRequest({ short, key: Date.now() });
+                setStyle5Pane('admissions');
+              }}
+              onViewAll={() => {
+                setQuery('');
+                setCategory('All');
+                resetDiscoveryFilters();
+                pinSectionRoute(hashForClassesRoute('style5', 'All'), 'push');
+              }}
+              taxonomyCategory={taxonomyCategory}
+              taxonomySubcategory={taxonomySubcategory}
+              onSelectTaxonomy={selectTaxonomy}
+              mode={mode}
+              onMode={(value) => setMode(value as typeof mode)}
+              timing={timing}
+              onTiming={(value) => setTiming(value as typeof timing)}
+              feeBand={feeBand}
+              onFeeBand={(value) => setFeeBand(value as typeof feeBand)}
+              distance={distance}
+              onDistance={(value) => setDistance(value as typeof distance)}
+              duration={duration}
+              onDuration={(value) => setDuration(value as typeof duration)}
+              age={age}
+              onAge={(value) => setAge(value as typeof age)}
+              year={year}
+              onYear={setYear}
+              language={courseLanguage}
+              onLanguage={setCourseLanguage}
+              city={cityFilter}
+              onCity={setCityFilter}
+              cities={cityOptions}
+              languages={languageOptions}
+              years={yearOptions}
+              pane={style5Pane}
+              onPane={setStyle5Pane}
+              category={category}
+              onCategory={setCategory}
+              categoryOptions={categoryOptions}
+              area={area}
+              onArea={setArea}
+              wishlistCourses={allCourses.filter((course) => isCourseFavorite(course.id))}
+              timingsView={
+                <div className="space-y-2">
+                  {results.slice(0, 8).map((course) => (
+                    <button key={course.id} type="button" onClick={() => openCourse(course)} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 text-left">
+                      <span className="min-w-0">
+                        <span className="block truncate text-[13px] font-extrabold text-[#1e1b4b]">{course.title}</span>
+                        <span className="block truncate text-[11px] text-slate-500">{course.provider} · {course.area}</span>
+                      </span>
+                      <span className="shrink-0 rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-black text-violet-700">{course.batches.length} batches</span>
+                    </button>
+                  ))}
+                  {results.length === 0 ? <p className="rounded-2xl border border-dashed border-violet-200 p-6 text-center text-[12px] text-slate-500">No batches match the current filters.</p> : null}
+                </div>
+              }
+              admissionsView={
+                <div className="overflow-hidden rounded-2xl border border-violet-100 bg-white">
+                  <AcademicStreamExplorer
+                    courses={explorerCourses}
+                    query={query}
+                    onOpen={openCourse}
+                    sectionRequest={academicSectionRequest}
+                    admissionRequest={admissionRequest}
+                    scope={explorerScope}
+                    sectionId={style4Group === 'All' ? undefined : style4Group}
+                  />
+                </div>
+              }
+              onMyClasses={() => setShowMyClasses(true)}
+            />
+          ) : (
+            <>
           <div className="mb-2 flex items-center justify-between gap-2">
             <h2 className="text-[13px] font-extrabold text-[#1e1b4b]">{results.length} courses</h2>
             <span className="text-[10.5px] font-semibold text-[#94a3b8]">{providerCourses.length ? 'Admin-approved PostgreSQL listings' : DEMO_DATA_ENABLED ? 'Demo data' : 'Admin-approved listings only'}</span>
           </div>
 
-          {results.length === 0 ? (
+          {activeStyle === 'timetable' ? (
+            <ClassTimetable courses={results} onOpen={openCourse} />
+          ) : results.length === 0 ? (
             <div className="rounded-2xl border border-[#ece8fb] bg-white p-8 text-center">
               <GraduationCap className="mx-auto h-7 w-7 text-[#7c3aed]" />
               <p className="mt-2 text-[13px] font-bold text-[#1e1b4b]">No courses match these filters</p>
@@ -1073,8 +1367,6 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
             </div>
           ) : activeStyle === 'style3' ? (
             <ClassesStyleThreeCards courses={results} onOpen={(course) => setSelected(course)} />
-          ) : activeStyle === 'timetable' ? (
-            <ClassTimetable courses={results} onOpen={openCourse} />
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {results.map((c) => (
@@ -1082,10 +1374,12 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
               ))}
             </div>
           )}
+            </>
+          )}
         </div>
       </div>
 
-      {selected && activeStyle === 'style3' && (
+      {selected && (activeStyle === 'style3' || activeStyle === 'style5') && (
         <ClassesStyleThreeDetail
           key={`style3-${selected.id}`}
           course={selected}
@@ -1097,7 +1391,7 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
         />
       )}
 
-      {selected && activeStyle !== 'style3' && (
+      {selected && activeStyle !== 'style3' && activeStyle !== 'style5' && (
         <CourseDetail
           key={selected.id}
           item={selected}

@@ -91,7 +91,7 @@ import { isPgListing } from './lib/sectionExperiences';
 function applyRouteStyleToSectionStyles(base: SectionStyles): SectionStyles {
   if (typeof window === 'undefined') return base;
   const [section, raw = ''] = window.location.hash.replace('#', '').toLowerCase().split('/');
-  const style = raw === '1' || raw === 'style1' ? 1 : raw === '2' || raw === 'style2' ? 2 : raw === '3' || raw === 'style3' ? 3 : raw === '4' || raw === 'style4' ? 4 : 0;
+  const style = raw === '1' || raw === 'style1' ? 1 : raw === '2' || raw === 'style2' ? 2 : raw === '3' || raw === 'style3' ? 3 : raw === '4' || raw === 'style4' ? 4 : raw === '5' || raw === 'style5' ? 5 : 0;
   // Stays and Services ship non-numeric style segments (#stays/airbnb,
   // #services/triangle). Honour them explicitly so a deep link survives the
   // later published-config merge, mirroring styleFromHash in the sections.
@@ -551,6 +551,16 @@ function MarketplaceAppContent() {
   });
   const homeEnhancementsReady = useIdleReady(entryExperience === 'ready', 1200);
   const [homeSearchFocused, setHomeSearchFocused] = useState(false);
+  const [classesImmersive, setClassesImmersive] = useState(false);
+
+  useEffect(() => {
+    const onClassesImmersive = (event: Event) => {
+      setClassesImmersive(Boolean((event as CustomEvent<{ active?: boolean }>).detail?.active));
+    };
+    window.addEventListener('bos-classes-immersive', onClassesImmersive);
+    return () => window.removeEventListener('bos-classes-immersive', onClassesImmersive);
+  }, []);
+
   const serverAuthReady = useRef(false);
   const [isMapExplorerOpen, setIsMapExplorerOpen] = useState<boolean>(false);
   const { favoriteIds, toggleFavorite, supabaseUser, authUser, authoritativeSessionChecked, isAccountBlocked, blockedReason, logoutGoogleSession, updateUserProfile } = useMarketplace();
@@ -2175,7 +2185,9 @@ function MarketplaceAppContent() {
           <button type="button" onClick={() => setIsLocationSelectorOpen(true)} className="min-h-10 max-w-[42%] truncate rounded-lg border border-slate-200 px-2.5 text-xs font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200" aria-label="Select city or locality">
             {selectedLocationLabel || 'All Cities'}
           </button>
+          {!dedicatedPageOpen && (
           <input type="search" value={searchQuery} onFocus={() => setHomeSearchFocused(true)} onBlur={() => setHomeSearchFocused(false)} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search PGs, classes, halls, services, stay, movies..." aria-label="Search PGs, classes, halls, services, stay, movies..." className="min-h-10 min-w-0 flex-1 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-900 outline-hidden focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+          )}
           <select
             value={currentLang}
             onChange={(event) => applyAppLanguage(event.target.value as AppLanguage)}
@@ -2201,7 +2213,7 @@ function MarketplaceAppContent() {
     </header>
   );
 
-  const sharedMarketplaceHeader = homeEnhancementsReady ? (
+  const sharedMarketplaceHeader = classesImmersive ? null : homeEnhancementsReady ? (
           <Suspense fallback={quickHomeHeader}>
           <CraftoTopServicesBar
             activeMarketSection={activeMarketSection}

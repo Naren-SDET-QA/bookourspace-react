@@ -1,5 +1,6 @@
 import type { ServiceBookingFieldValues, ServiceCategoryConfig, ServiceFieldType } from '../../lib/serviceCatalog';
 import { BookingDocumentField, type BookingDocumentValue } from './BookingDocumentField';
+import { clampDateToMin, localIsoDate } from '../../lib/bookingDateLimits';
 
 function fieldInputType(type: ServiceFieldType): string {
   switch (type) {
@@ -133,8 +134,12 @@ export function DynamicBookingFields({
                   type={fieldInputType(field.type)}
                   required={field.required}
                   maxLength={field.maxLength}
+                  min={field.type === 'date' ? localIsoDate() : undefined}
                   value={typeof value === 'number' ? String(value) : typeof value === 'string' ? value : ''}
-                  onChange={(event) => onValue(field.key, field.type === 'number' ? Number(event.target.value) : event.target.value)}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    onValue(field.key, field.type === 'number' ? Number(next) : field.type === 'date' ? clampDateToMin(next, localIsoDate()) : next);
+                  }}
                   placeholder={field.placeholder}
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-800"
                 />

@@ -2,11 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
+  DEFAULT_URBAN_SPEED_MPS,
   DELIVERY_TRACKING_CONFIG,
   canCreateDeliveryOtp,
   canPublishHelperLocation,
   canViewBookingTracking,
   deliveryKindFor,
+  deriveJourneyMetrics,
+  etaSecondsFromDistance,
+  haversineMeters,
   isLiveDeliveryStatus,
   isLocationStale,
   isValidCoordinate,
@@ -35,6 +39,19 @@ test('GPS validation rejects impossible coordinates and stale rows', () => {
   assert.equal(isValidCoordinate(Number.NaN, 78), false);
   assert.equal(isLocationStale(new Date(Date.now() - 1000)), false);
   assert.equal(isLocationStale(new Date(Date.now() - 60_000)), true);
+});
+
+test('haversine distance and ETA use real coordinates', () => {
+  const meters = haversineMeters(0, 0, 0, 0.01);
+  assert.ok(Math.abs(meters - 1111.95) < 2);
+  assert.equal(Number.isNaN(haversineMeters(91, 0, 0, 0)), true);
+  assert.equal(etaSecondsFromDistance(611, DEFAULT_URBAN_SPEED_MPS), 100);
+  assert.equal(deriveJourneyMetrics(null, { latitude: 17, longitude: 78 }), null);
+  const metrics = deriveJourneyMetrics(
+    { latitude: 17.385, longitude: 78.4867 },
+    { latitude: 17.395, longitude: 78.4867 },
+  );
+  assert.ok(metrics && metrics.distanceMeters > 1000 && metrics.etaSeconds > 0);
 });
 
 test('booking-specific access and helper publishing rules are enforced', () => {
@@ -100,9 +117,12 @@ test('client uses real browser GPS and Leaflet OSM, never a simulated path', () 
   const hook = source('src/hooks/useDeviceLocation.ts');
   const map = source('src/components/tracking/DeliveryTrackingMap.tsx');
   const client = source('src/lib/deliveryTrackingClient.ts');
-  assert.match(hook, /navigator\.geolocation\.watchPosition/);
+  assert.match(hook, /geo\.watchPosition/);
   assert.match(hook, /enableHighAccuracy: true/);
   assert.match(hook, /visibilitychange/);
+  assert.match(source('src/components/HelperLiveTracking.tsx'), /useDeviceLocation\(true\)/);
+  assert.doesNotMatch(source('src/components/HelperLiveTracking.tsx'), /All GPS/i);
+  assert.doesNotMatch(source('src/components/tracking/DeliveryTrackingMap.tsx'), /20\.5937/);
   assert.match(map, /tile\.openstreetmap\.org/);
   assert.match(map, /openstreetmap\.org\/copyright/);
   assert.match(client, /service_tracking_locations/);

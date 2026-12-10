@@ -95,6 +95,7 @@ export function VenueAvailabilityCalendar({ listingId, timeZone='Asia/Kolkata', 
 
   const selectDay = (day: number) => {
     const key = dateKey(month.getFullYear(), month.getMonth(), day);
+    if (key < venueToday(timeZone)) return;
     setNotice('');
     if (!rangeStart || (rangeStart && rangeEnd)) {
       setRangeStart(key);
@@ -153,8 +154,9 @@ export function VenueAvailabilityCalendar({ listingId, timeZone='Asia/Kolkata', 
           <button
             type="button"
             aria-label="Previous month"
+            disabled={month.getFullYear() < todayYear || (month.getFullYear() === todayYear && month.getMonth() <= todayMonth - 1)}
             onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
-            className="rounded-lg border p-1.5 text-slate-600"
+            className="rounded-lg border p-1.5 text-slate-600 disabled:opacity-30"
           >
             <ChevronLeft size={14} />
           </button>
@@ -190,7 +192,10 @@ export function VenueAvailabilityCalendar({ listingId, timeZone='Asia/Kolkata', 
           const key = dateKey(month.getFullYear(), month.getMonth(), day);
           const selected = rangeStart !== '' && key >= rangeStart && key <= (rangeEnd || rangeStart);
           const isToday = isCurrentMonth && today.getDate() === day;
-          const tone = selected
+          const isPast = key < venueToday(timeZone);
+          const tone = isPast
+            ? 'border-slate-100 bg-slate-50 text-slate-300 cursor-not-allowed'
+            : selected
             ? 'border-violet-700 bg-violet-700 text-white'
             : state.blocked
               ? 'border-rose-200 bg-rose-50 text-rose-800'
@@ -201,10 +206,11 @@ export function VenueAvailabilityCalendar({ listingId, timeZone='Asia/Kolkata', 
             <button
               key={key}
               type="button"
+              disabled={isPast}
               onClick={() => selectDay(day)}
               aria-pressed={selected}
-              aria-label={`${key}${state.blocked ? ' blocked' : state.reserved ? ' reserved' : ' available'}`}
-              title={state.overlapping.map((interval) => `${interval.kind}: ${new Date(interval.startsAt).toLocaleString()} – ${new Date(interval.endsAt).toLocaleString()}`).join('\n') || 'Available'}
+              aria-label={`${key}${isPast ? ' past' : state.blocked ? ' blocked' : state.reserved ? ' reserved' : ' available'}`}
+              title={isPast ? 'Past dates cannot be selected' : state.overlapping.map((interval) => `${interval.kind}: ${new Date(interval.startsAt).toLocaleString()} – ${new Date(interval.endsAt).toLocaleString()}`).join('\n') || 'Available'}
               className={`relative flex h-10 flex-col items-center justify-center rounded-lg border text-xs font-bold transition ${tone} ${isToday ? 'ring-2 ring-amber-300' : ''}`}
             >
               {day}

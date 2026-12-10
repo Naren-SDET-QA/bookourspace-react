@@ -67,7 +67,7 @@ function buttonOpeningTags(source) {
   return tags;
 }
 
-function labelledButton(file, label) {
+function labelledButton(file, label, expectedCount = 1) {
   const source = readFileSync(path.join(repoRoot, file), 'utf8');
   const matches = buttonOpeningTags(source).filter((tag) => {
     const attribute = tag.match(/aria-label=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/s);
@@ -75,15 +75,16 @@ function labelledButton(file, label) {
   });
   assert.equal(
     matches.length,
-    1,
-    `${file} must carry aria-label "${label}" on exactly one <button> element (found ${matches.length})`,
+    expectedCount,
+    `${file} must carry aria-label "${label}" on ${expectedCount} <button> element(s) (found ${matches.length})`,
   );
   return matches[0];
 }
 
 test('each icon-only control carries its accessible name on the button itself', () => {
   for (const [file, label] of labelledControls) {
-    const tag = labelledButton(file, label);
+    const expected = file.endsWith('CraftoTopServicesBar.tsx') && label === 'Search by voice' ? 2 : 1;
+    const tag = labelledButton(file, label, expected);
     assert.match(
       tag,
       /onClick=|\btype="submit"/,

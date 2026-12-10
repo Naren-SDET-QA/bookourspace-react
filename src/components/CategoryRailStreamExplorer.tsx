@@ -698,8 +698,8 @@ export const CategoryRailStreamExplorer: React.FC<CategoryRailStreamExplorerProp
                         : 'JOIN DEMO'
                       : activeMarketSection === 'pg_hostels'
                       ? currentLang === 'te'
-                        ? 'విజిట్ / బుక్'
-                        : 'BOOK BED'
+                        ? 'చూడండి'
+                        : 'VIEW'
                       : activeMarketSection === 'movies'
                       ? currentLang === 'te'
                         ? 'టికెట్లు'
@@ -814,7 +814,8 @@ export const CategoryRailStreamExplorer: React.FC<CategoryRailStreamExplorerProp
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              onBookNow(item);
+                              if (activeMarketSection === 'pg_hostels') onSelectListing(item);
+                              else onBookNow(item);
                             }}
                             className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-300 hover:text-white border border-emerald-500/80 text-[10px] sm:text-[11px] font-black tracking-tight shadow-2xs transition active:scale-95 cursor-pointer shrink-0"
                           >

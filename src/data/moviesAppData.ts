@@ -7,6 +7,8 @@
  * offered in this version — cinema name and timings are shown for discovery.
  */
 
+import { localIsoDate } from '../lib/bookingDateLimits';
+
 export interface MovieShow {
   id: string;
   title: string;
@@ -213,7 +215,7 @@ export function buildDateChips(now = new Date()): DateChip[] {
       id: `d-${offset}`,
       label: offset === 0 ? 'Today' : weekday[d.getDay()],
       date: `${day} ${month[d.getMonth()]}`,
-      iso: d.toISOString().slice(0, 10),
+      iso: localIsoDate(d),
     };
   });
 }

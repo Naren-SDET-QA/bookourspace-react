@@ -10,6 +10,7 @@ import {
   getPriceUnitDisplayName 
 } from '../utils/translations';
 import { useMarketplace } from '../context/MarketplaceContext';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface ChatModalProps {
   listing: MarketplaceListing | null;
@@ -29,6 +30,8 @@ export const ChatModal: React.FC<ChatModalProps> = ({
   const [inputVal, setInputVal] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(Boolean(listing), onClose, panelRef);
 
   const t = translations[currentLang] || translations.te;
   const distKm = listing?.distanceKm ?? listing?.location?.distanceKm ?? 2.5;
@@ -136,8 +139,20 @@ export const ChatModal: React.FC<ChatModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:justify-end bg-black/60 backdrop-blur-xs p-0 sm:p-4">
-      <div className="w-full sm:max-w-md h-[560px] max-h-[90vh] bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-right duration-200">
+    <div
+      className="fixed inset-0 z-[140] flex items-end sm:items-center justify-center sm:justify-end bg-black/60 backdrop-blur-xs p-0 sm:p-4"
+      role="presentation"
+      onClick={onClose}
+    >
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Chat with provider"
+        onClick={(event) => event.stopPropagation()}
+        className="w-full sm:max-w-md h-[560px] max-h-[90vh] bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-right duration-200"
+      >
         
         {/* Header */}
         <div className="p-3.5 bg-[#4A148C] text-white flex items-center justify-between">
@@ -182,7 +197,9 @@ export const ChatModal: React.FC<ChatModalProps> = ({
               <Phone className="w-4 h-4" />
             </a>
             <button
+              type="button"
               onClick={onClose}
+              aria-label="Close chat"
               className="p-1.5 rounded-full hover:bg-white/10 text-white cursor-pointer"
             >
               <X className="w-5 h-5" />

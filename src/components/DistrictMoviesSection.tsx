@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import SafeImage from './SafeImage';
+import { localIsoDate } from '../lib/bookingDateLimits';
 import {
   MapPin,
   Search,
@@ -580,7 +581,7 @@ export const DistrictMoviesSection: React.FC<DistrictMoviesSectionProps> = ({
         dateNum: d.getDate(),
         monthLabel: months[d.getMonth()],
         fullLabel: `${idx === 0 ? 'Today' : idx === 1 ? 'Tomorrow' : days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]}`,
-        iso: d.toISOString().slice(0, 10),
+        iso: localIsoDate(d),
       };
     });
   }, []);

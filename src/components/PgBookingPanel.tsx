@@ -9,6 +9,7 @@ import {
   pgErrorMessage,
   type PgBooking,
 } from '../lib/pgBookingClient';
+import { addLocalIsoDays, clampDateToMin, localIsoDate } from '../lib/bookingDateLimits';
 
 type PgRoomType = {
   roomTypeId: string;
@@ -32,10 +33,12 @@ type PgDateBlock = {
   reason?: string | null;
 };
 
+function todayLocal(): string {
+  return localIsoDate();
+}
+
 function tomorrowLocal(): string {
-  const date = new Date();
-  date.setDate(date.getDate() + 1);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  return addLocalIsoDays(localIsoDate(), 1);
 }
 
 function inr(paise: number): string {
@@ -53,7 +56,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export function PgBookingPanel({ listingId }: { listingId: string }) {
-  const [moveIn, setMoveIn] = useState(tomorrowLocal);
+  const [moveIn, setMoveIn] = useState(todayLocal);
   const [months, setMonths] = useState(1);
   const [inventory, setInventory] = useState<PgRoomType[]>([]);
   const [roomTypeId, setRoomTypeId] = useState('');
@@ -62,8 +65,10 @@ export function PgBookingPanel({ listingId }: { listingId: string }) {
   const [role, setRole] = useState<string>('customer');
   const [authenticated, setAuthenticated] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [availabilityNote, setAvailabilityNote] = useState('');
   const [roomName, setRoomName] = useState('');
   const [monthlyRent, setMonthlyRent] = useState('');
   const [deposit, setDeposit] = useState('0');
@@ -74,6 +79,7 @@ export function PgBookingPanel({ listingId }: { listingId: string }) {
 
   const load = useCallback(async () => {
     setError('');
+    setChecking(true);
     try {
       const session = await fetchCurrentAuthSession();
       setAuthenticated(session.authenticated && Boolean(session.user?.verified));
@@ -81,11 +87,24 @@ export function PgBookingPanel({ listingId }: { listingId: string }) {
       const data = await api<{ roomTypes: PgRoomType[] }>(
         `/api/pg/listings/${encodeURIComponent(listingId)}/inventory?moveIn=${encodeURIComponent(moveIn)}&months=${months}`,
       );
-      setInventory(data.roomTypes || []);
-      const first = data.roomTypes?.[0];
-      setRoomTypeId((current) => data.roomTypes?.some((item) => item.roomTypeId === current) ? current : first?.roomTypeId || '');
+      const rooms = data.roomTypes || [];
+      setInventory(rooms);
+      const first = rooms[0];
+      setRoomTypeId((current) => rooms.some((item) => item.roomTypeId === current) ? current : first?.roomTypeId || '');
+      const freeBeds = rooms.reduce((sum, room) => sum + Number(room.availableBeds || 0), 0);
+      if (rooms.length === 0) {
+        setAvailabilityNote('No rooms are published for these dates. Call the owner to confirm a bed.');
+      } else if (freeBeds === 0) {
+        setAvailabilityNote(`Every bed is taken from ${moveIn} for this lease. Try another date, or call the owner.`);
+      } else {
+        setAvailabilityNote(`${rooms.length} room type${rooms.length === 1 ? '' : 's'} · ${freeBeds} bed${freeBeds === 1 ? '' : 's'} free from ${moveIn}.`);
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'PG_INVENTORY_UNAVAILABLE');
+      setInventory([]);
+      setAvailabilityNote('');
+      setError(pgErrorMessage(cause));
+    } finally {
+      setChecking(false);
     }
   }, [listingId, moveIn, months]);
 
@@ -116,7 +135,7 @@ export function PgBookingPanel({ listingId }: { listingId: string }) {
       setRoomTypeId(result.inventory.roomTypeId);
       setMessage('Room and bed inventory saved. Availability now comes from PostgreSQL.');
       await load();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'PG_INVENTORY_SAVE_FAILED'); }
+    } catch (cause) { setError(pgErrorMessage(cause)); }
     finally { setBusy(false); }
   }
 
@@ -131,29 +150,32 @@ export function PgBookingPanel({ listingId }: { listingId: string }) {
       setReservedBookingId(booking.bookingId);
       setMessage(`Reservation ${booking.bookingId} confirmed for ${moveIn} through ${booking.moveOut}. Amount due: ${inr(booking.totalDuePaise)} (rent ${inr(booking.rentPaise)} + deposit ${inr(booking.depositPaise)}). Choose how you want to pay below.`);
       await load();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'PG_BOOKING_FAILED'); }
+    } catch (cause) { setError(pgErrorMessage(cause)); }
     finally { setBusy(false); }
   }
 
   const ownerMode = authenticated && ['provider', 'admin'].includes(role);
   return (
-    <section className="mt-6 rounded-3xl border border-slate-200 bg-slate-50 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900/60" aria-label="PG availability and booking">
-      <div className="flex flex-wrap items-end gap-3">
+    <section id="pg-live-availability" className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900" aria-label="PG availability and booking">
+      <h3 className="text-sm font-black text-slate-900 dark:text-slate-100">Reserve a bed</h3>
+      <p className="mt-1 text-[11px] leading-5 text-slate-500 dark:text-slate-400">Choose a move-in date and lease. Rooms update as you change the dates.</p>
+      <div className="mt-3 grid grid-cols-2 gap-3">
         <label className="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Move-in date
-          <input type="date" min={tomorrowLocal()} value={moveIn} onChange={(event) => setMoveIn(event.target.value)} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950" />
+          <input type="date" min={todayLocal()} value={moveIn} onChange={(event) => setMoveIn(clampDateToMin(event.target.value, todayLocal()))} className="min-h-11 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-slate-950" />
         </label>
         <label className="grid gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Lease length
-          <select value={months} onChange={(event) => setMonths(Number(event.target.value))} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950">{Array.from({ length: 12 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1} month{index ? 's' : ''}</option>)}</select>
+          <select value={months} onChange={(event) => setMonths(Number(event.target.value))} className="min-h-11 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-slate-950">{Array.from({ length: 12 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1} month{index ? 's' : ''}</option>)}</select>
         </label>
-        <button type="button" onClick={() => void load()} className="min-h-11 rounded-xl border border-violet-700 px-4 text-sm font-bold text-violet-800 dark:text-violet-200">Check live availability</button>
       </div>
+      {checking && <p className="mt-2 text-[11px] font-semibold text-slate-500">Updating rooms…</p>}
 
-      {error && <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">{error.replaceAll('_', ' ').toLowerCase()}</p>}
-      {message && <p role="status" className="mt-3 rounded-xl bg-purple-50 px-3 py-2 text-sm leading-6 text-purple-900 dark:bg-purple-950/40 dark:text-purple-200">{message}</p>}
+      {error && <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">{error}</p>}
+      {availabilityNote && !error && <p role="status" aria-live="polite" className="mt-3 rounded-xl bg-orange-50 px-3 py-2 text-sm leading-6 text-orange-900 dark:bg-orange-950/40 dark:text-orange-100">{availabilityNote}</p>}
+      {message && <p role="status" className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm leading-6 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">{message}</p>}
 
-      {inventory.length === 0 && !error && <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">No verified room inventory is configured for this listing yet.</p>}
+      {inventory.length === 0 && !error && !availabilityNote && <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">No rooms are published for this listing yet. Call the owner to confirm a bed.</p>}
       {inventory.length > 0 && <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {inventory.map((room) => <label key={room.roomTypeId} className={`cursor-pointer rounded-2xl border p-4 ${roomTypeId === room.roomTypeId ? 'border-violet-700 bg-white dark:bg-slate-950' : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950'}`}>
+        {inventory.map((room) => <label key={room.roomTypeId} className={`cursor-pointer rounded-2xl border p-4 ${roomTypeId === room.roomTypeId ? 'border-orange-500 bg-orange-50/50 dark:border-orange-700 dark:bg-orange-950/20' : 'border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950'}`}>
           <input type="radio" name={`pg-room-${listingId}`} className="sr-only" checked={roomTypeId === room.roomTypeId} onChange={() => setRoomTypeId(room.roomTypeId)} />
           <span className="block font-bold">{room.name}</span>
           <span className="mt-1 block text-sm text-slate-600 dark:text-slate-300">{inr(room.monthlyRentPaise)} / month · deposit {inr(room.securityDepositPaise)}</span>
@@ -188,7 +210,7 @@ export function PgBookingPanel({ listingId }: { listingId: string }) {
         <label className="grid gap-1 text-xs font-semibold">Beds<input type="number" min="1" max={Math.min(10, selected.availableBeds)} value={beds} onChange={(event) => setBeds(Number(event.target.value))} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
         <label className="grid gap-1 text-xs font-semibold">Occupants<input type="number" min="1" max={Math.min(40, beds * selected.occupancyPerBed)} value={occupants} onChange={(event) => setOccupants(Number(event.target.value))} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950" /></label>
         <p className="text-xs leading-5 text-slate-600 dark:text-slate-300">Total for the selected term: <strong>{inr(quote)}</strong>. The server recomputes this price before anything is reserved or charged.</p>
-        <button type="button" disabled={busy || !authenticated || beds < 1 || beds > selected.availableBeds || occupants < 1 || occupants > beds * selected.occupancyPerBed} onClick={() => void book()} className="min-h-11 rounded-xl bg-teal-700 px-5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-slate-400">{!authenticated ? 'Sign in to reserve' : busy ? 'Submitting…' : 'Reserve beds'}</button>
+        <button type="button" disabled={busy || !authenticated || beds < 1 || beds > selected.availableBeds || occupants < 1 || occupants > beds * selected.occupancyPerBed} onClick={() => void book()} className="min-h-11 rounded-xl bg-orange-600 px-5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-slate-400">{!authenticated ? 'Sign in to reserve' : busy ? 'Submitting…' : 'Reserve beds'}</button>
       </div>}
       {reservedBookingId && !ownerMode && <div className="mt-4 rounded-2xl border border-teal-200 p-4 dark:border-teal-900">
         <h4 className="text-sm font-black">Payment for reservation {reservedBookingId}</h4>
@@ -253,8 +275,8 @@ function PgDateBlocks({ listingId, rooms, onChanged }: { listingId: string; room
           {beds.map((bed) => <option key={bed.id} value={bed.id}>{bed.roomName} · {bed.label}</option>)}
         </select>
       </label>
-      <label className="grid gap-1 text-xs font-semibold">Start date<input aria-label="Block start date" type="date" required min={tomorrowLocal()} value={startsOn} onChange={(event) => setStartsOn(event.target.value)} className="min-h-10 rounded-xl border px-2 text-sm dark:bg-slate-900" /></label>
-      <label className="grid gap-1 text-xs font-semibold">End date (exclusive)<input aria-label="Block end date" type="date" required min={startsOn} value={endsOn} onChange={(event) => setEndsOn(event.target.value)} className="min-h-10 rounded-xl border px-2 text-sm dark:bg-slate-900" /></label>
+      <label className="grid gap-1 text-xs font-semibold">Start date<input aria-label="Block start date" type="date" required min={tomorrowLocal()} value={startsOn} onChange={(event) => setStartsOn(clampDateToMin(event.target.value, tomorrowLocal()))} className="min-h-10 rounded-xl border px-2 text-sm dark:bg-slate-900" /></label>
+      <label className="grid gap-1 text-xs font-semibold">End date (exclusive)<input aria-label="Block end date" type="date" required min={startsOn} value={endsOn} onChange={(event) => setEndsOn(clampDateToMin(event.target.value, startsOn))} className="min-h-10 rounded-xl border px-2 text-sm dark:bg-slate-900" /></label>
       <label className="grid gap-1 text-xs font-semibold">Reason (optional)<input aria-label="Block reason" maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} className="min-h-10 rounded-xl border px-2 text-sm dark:bg-slate-900" /></label>
       <button type="submit" disabled={busy || !unitId || endsOn <= startsOn} className="min-h-10 self-end rounded-xl bg-amber-700 px-3 text-xs font-bold text-white disabled:opacity-50">{busy ? 'Saving…' : 'Block dates'}</button>
     </form>

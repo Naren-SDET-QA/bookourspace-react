@@ -27,6 +27,7 @@ import type {
   LiveEditModule,
 } from '../../lib/liveEdit/types';
 import { LIVE_EDIT_MODULE_LABELS } from '../../lib/liveEdit/types';
+import { clampDateToMin, localIsoDate } from '../../lib/bookingDateLimits';
 
 export interface LiveEditFeedback {
   tone: 'success' | 'error' | 'warning' | 'info';
@@ -555,10 +556,11 @@ export function LiveEditForm({
               <input
                 id="live-edit-availability-date"
                 type="date"
+                min={localIsoDate()}
                 value={draft.availability.nextAvailableFrom}
                 disabled={disabled || !capabilities.canEditAvailability}
                 aria-invalid={Boolean(errors['availability.nextAvailableFrom'])}
-                onChange={(event) => patchAvailability({ nextAvailableFrom: event.target.value }, 'nextAvailableFrom')}
+                onChange={(event) => patchAvailability({ nextAvailableFrom: clampDateToMin(event.target.value, localIsoDate()) }, 'nextAvailableFrom')}
                 className={INPUT_CLASS}
               />
             </FieldShell>

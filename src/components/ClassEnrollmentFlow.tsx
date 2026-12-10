@@ -355,6 +355,27 @@ export function ClassEnrollmentModal({ courseId, courseTitle, onClose, onEnrolle
   );
 }
 
+export const DEMO_ENROLLMENTS_KEY = 'bos_demo_class_enrollments_v1';
+
+export type DemoClassEnrollment = {
+  id: string;
+  title: string;
+  provider: string;
+  batch?: string;
+  startDate?: string;
+  area?: string;
+  city?: string;
+};
+
+export function readDemoClassEnrollments(): DemoClassEnrollment[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(DEMO_ENROLLMENTS_KEY) || '[]');
+    return Array.isArray(raw) ? raw.filter((entry): entry is DemoClassEnrollment => Boolean(entry) && typeof entry.id === 'string' && typeof entry.title === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 interface MyClassesPanelProps {
   onClose: () => void;
 }
@@ -366,6 +387,7 @@ export function MyClassesPanel({ onClose }: MyClassesPanelProps) {
   const [message, setMessage] = useState('');
   const [busyId, setBusyId] = useState<string>('');
   const [quote, setQuote] = useState<{ id: string; refundPercent: number; refundAmount: number; policy: string | null; note: string | null } | null>(null);
+  const [demoEnrollments] = useState<DemoClassEnrollment[]>(() => readDemoClassEnrollments());
 
   const load = async () => {
     setState('loading');
@@ -438,7 +460,7 @@ export function MyClassesPanel({ onClose }: MyClassesPanelProps) {
               <Loader2 className="h-4 w-4 animate-spin" /> Loading your enrollments…
             </p>
           )}
-          {state === 'error' && (
+          {state === 'error' && demoEnrollments.length === 0 && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-[12px] text-amber-900">
               {message}
               <button type="button" onClick={() => void load()} className="mt-2 flex h-8 items-center gap-1.5 rounded-lg bg-white px-2.5 text-[11.5px] font-bold">
@@ -446,7 +468,20 @@ export function MyClassesPanel({ onClose }: MyClassesPanelProps) {
               </button>
             </div>
           )}
-          {state === 'ready' && enrollments.length === 0 && (
+          {demoEnrollments.length > 0 && (
+            <div className="mb-3">
+              <p className="mb-2 text-[10px] font-black uppercase tracking-wide text-[#94a3b8]">Demo enrollments on this device</p>
+              {demoEnrollments.map((entry) => (
+                <div key={entry.id} className="mb-2 rounded-2xl border border-[#ece8fb] bg-[#faf9ff] p-3">
+                  <h3 className="truncate text-[12.5px] font-extrabold text-[#1e1b4b]">{entry.title}</h3>
+                  <p className="truncate text-[10.5px] font-semibold text-[#64748b]">{entry.provider}{entry.batch ? ` · ${entry.batch}` : ''}{entry.startDate ? ` · from ${entry.startDate}` : ''}</p>
+                  <p className="mt-1 inline-flex rounded-full bg-violet-100 px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wide text-violet-700">Demo</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {state === 'ready' && enrollments.length === 0 && demoEnrollments.length === 0 && (
             <p className="rounded-xl border border-[#ece8fb] bg-[#faf9ff] px-3 py-3 text-[12px] text-[#475569]">
               You have no class enrollments yet. Enroll from an approved course to see it here.
             </p>

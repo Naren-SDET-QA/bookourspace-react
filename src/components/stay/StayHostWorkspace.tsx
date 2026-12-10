@@ -25,6 +25,7 @@ import {
   amenityLabel,
 } from '../../lib/stayFilters';
 import { fetchStayPaymentCapabilities, formatPaise, scanStayBookingQr } from '../../lib/stayCheckoutClient';
+import { clampDateToMin, localIsoDate } from '../../lib/bookingDateLimits';
 
 type HostListing = {
   listing_id: string;
@@ -840,8 +841,8 @@ export function StayHostWorkspace({
                               <option value="">Choose unit</option>
                               {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.room} · {unit.label}</option>)}
                             </select>
-                            <input aria-label="Block starts on" type="date" className={inputClass} value={blockDraft.startsOn} onChange={(event) => setBlockDraft({ ...blockDraft, startsOn: event.target.value })} />
-                            <input aria-label="Block ends on" type="date" className={inputClass} value={blockDraft.endsOn} onChange={(event) => setBlockDraft({ ...blockDraft, endsOn: event.target.value })} />
+                            <input aria-label="Block starts on" type="date" min={localIsoDate()} className={inputClass} value={blockDraft.startsOn} onChange={(event) => setBlockDraft({ ...blockDraft, startsOn: clampDateToMin(event.target.value, localIsoDate()) })} />
+                            <input aria-label="Block ends on" type="date" min={blockDraft.startsOn || localIsoDate()} className={inputClass} value={blockDraft.endsOn} onChange={(event) => setBlockDraft({ ...blockDraft, endsOn: clampDateToMin(event.target.value, blockDraft.startsOn || localIsoDate()) })} />
                             <input aria-label="Block reason" className={inputClass} placeholder="Maintenance" value={blockDraft.reason} onChange={(event) => setBlockDraft({ ...blockDraft, reason: event.target.value })} />
                             <button type="button" onClick={() => void addBlock()} disabled={saving || !blockDraft.unitId || !blockDraft.endsOn} className="min-h-[40px] rounded-lg bg-[#222222] px-3 text-xs font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-slate-900">Block</button>
                           </div>

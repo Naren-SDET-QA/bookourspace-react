@@ -35,6 +35,7 @@ import { getUILabels, transliterateLatinToScript } from '../utils/i18nEngine';
 import { pg29Categories } from '../data/pgHostelData';
 import { classCategories } from '../data/classesData';
 import { venue12Categories } from '../data/venueData';
+import { clampDateToMin, localIsoDate } from '../lib/bookingDateLimits';
 import {
   MarketSectionType,
   servicesCategories,
@@ -1422,8 +1423,9 @@ export const PostListingWizard: React.FC<PostListingWizardProps> = ({
                     ? 'url'
                     : 'text'
                 }
+                min={el.elementType === 'date' ? localIsoDate() : undefined}
                 value={customFieldValues[el.key] ?? el.defaultValue ?? ''}
-                onChange={(e) => handleCustomFieldChange(el.key, e.target.value)}
+                onChange={(e) => handleCustomFieldChange(el.key, el.elementType === 'date' ? clampDateToMin(e.target.value, localIsoDate()) : e.target.value)}
                 placeholder={el.placeholder || el.label}
                 className="w-full bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 rounded-xl p-2 text-xs font-semibold text-slate-900 dark:text-white"
               />

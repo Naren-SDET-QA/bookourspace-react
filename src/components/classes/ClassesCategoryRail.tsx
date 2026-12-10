@@ -31,7 +31,7 @@ const CATEGORY_CARDS: Array<{
 
 export function ClassesCategoryRail({ activeCategory, activeQuery, onSelect }: ClassesCategoryRailProps) {
   return (
-    <section aria-label="Explore classes by category" className="mb-3">
+    <aside aria-label="Explore classes by category" className="mb-3">
       <div className="mb-1.5 flex items-center justify-between">
         <h2 className="text-[11px] font-black uppercase tracking-wide text-[#6d28d9]">Explore by category</h2>
         <span className="text-[9px] font-semibold text-slate-400">Tap a card to filter</span>
@@ -46,6 +46,7 @@ export function ClassesCategoryRail({ activeCategory, activeQuery, onSelect }: C
               key={card.label}
               type="button"
               onClick={() => onSelect(card.selection)}
+              aria-label={card.label}
               aria-pressed={active}
               className={`group relative h-24 w-36 shrink-0 snap-start overflow-hidden rounded-2xl border-2 text-left shadow-sm transition ${
                 active ? 'border-[#7c3aed] ring-2 ring-violet-200' : 'border-white/80 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700'
@@ -63,6 +64,6 @@ export function ClassesCategoryRail({ activeCategory, activeQuery, onSelect }: C
           );
         })}
       </div>
-    </section>
+    </aside>
   );
 }

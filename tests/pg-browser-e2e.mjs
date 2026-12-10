@@ -205,8 +205,6 @@ async function openLiveListing(page, style) {
   await page.getByRole('heading', { name: listingTitle }).last().waitFor({ timeout: 10000 });
   await page.getByRole('region', { name: 'PG availability and booking' }).waitFor();
   mark('availability panel rendered');
-  await page.getByRole('button', { name: 'Check live availability' }).click();
-  mark('availability check clicked');
   try {
     await page.getByText(/available of .* beds/i).waitFor({ timeout: 20000 });
     mark('availability text rendered');
@@ -315,7 +313,6 @@ async function runCustomerBookingJourney(browser, style) {
   const moveIn = futureDate(style === 'style1' ? 15 : 18);
   const bookingPanel = page.getByRole('region', { name: 'PG availability and booking' });
   await page.getByLabel('Move-in date').fill(moveIn);
-  await page.getByRole('button', { name: 'Check live availability' }).click();
   await page.getByText(/available of .* beds/i).waitFor({ timeout: 10000 });
   const bedsInput = bookingPanel.getByLabel('Beds', { exact: true });
   const occupantsInput = bookingPanel.getByLabel('Occupants', { exact: true });
@@ -387,7 +384,6 @@ async function runCustomerBookingJourney(browser, style) {
   const availabilityPanel = page.getByRole('region', { name: 'PG availability and booking' });
   await availabilityPanel.waitFor();
   await page.getByLabel('Move-in date').fill(moveIn);
-  await page.getByRole('button', { name: 'Check live availability' }).click();
   const inventoryPath = browserDiagnostics.get(page)?.network.find((item) =>
     item.method === 'GET' && item.path.startsWith('/api/pg/listings/') && item.path.endsWith('/inventory'))?.path;
   assert.ok(inventoryPath, 'live PostgreSQL inventory endpoint was observed in the browser network trace');

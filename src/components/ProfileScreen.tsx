@@ -13,6 +13,7 @@ import BOSOfficialLogo from './BOSOfficialLogo';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { FormStatus } from './ui/FormStatus';
 import { legalDocument } from '../lib/legalDocuments';
+import { allIndianLanguages } from '../utils/translations';
 
 export interface ProfileScreenUser {
   id: string;
@@ -93,9 +94,7 @@ const copy = {
 } as const;
 
 type Screen = 'profile' | 'settings' | 'delete' | 'reviews' | 'transactions' | 'privacy' | 'terms' | 'refunds';
-const languages: { code: LanguageCode; label: string }[] = [
-  { code: 'en', label: 'English' }, { code: 'te', label: 'తెలుగు' }, { code: 'hi', label: 'हिन्दी' },
-];
+const languages = allIndianLanguages.map((language) => ({ code: language.code, label: language.label }));
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   user, currentLang, onSignIn, onSelectLanguage, onBookings, onSaved, onBusiness,

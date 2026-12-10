@@ -19,8 +19,9 @@ import {
   Wind,
 } from 'lucide-react';
 import SafeImage from '../SafeImage';
-import { BOS_CONTACT_PHONE, BOS_CALL_HREF, whatsappHref } from '../../lib/contactNumbers';
+import { BOS_CONTACT_PHONE, BOS_CALL_HREF, callHrefForPhone } from '../../lib/contactNumbers';
 import { PgBookingPanel } from '../PgBookingPanel';
+import { PgPhotoSideView } from './PgPhotoSideView';
 import { formatInr, pgGenderLabel, type PgCard } from '../../lib/sectionExperiences';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 
@@ -35,6 +36,8 @@ interface PgStyleThreeDetailProps {
   ownerBusy: boolean;
   ownerState: string;
   contactNote: string;
+  ownerPhone?: string | null;
+  ownerWhatsapp?: string | null;
   onCall: () => void;
   onWhatsapp: () => void;
 }
@@ -84,11 +87,15 @@ export function PgStyleThreeDetail({
   ownerBusy,
   ownerState,
   contactNote,
+  ownerPhone = null,
+  ownerWhatsapp = null,
   onCall,
   onWhatsapp,
 }: PgStyleThreeDetailProps) {
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const [showAllAmenities, setShowAllAmenities] = useState(false);
+  const [ownerRevealed, setOwnerRevealed] = useState(initialTab === 'owner');
   const ownerSectionRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const backButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -107,7 +114,6 @@ export function PgStyleThreeDetail({
 
   const location = [card.locality, card.city].filter(Boolean).join(', ') || 'Location not provided';
   const price = card.rentRupees !== null ? formatInr(card.rentRupees) : 'Rent on request';
-  const fallbackWhatsapp = whatsappHref(`Hi, I am interested in ${card.title} at ${location}. Is it available?`);
   const laundry = card.facilities.find((row) => row.label === 'Laundry')?.value || '';
   const infoTiles: Array<[string, string]> = [
     ['Available for', card.availableFor || pgGenderLabel(card.gender)],
@@ -131,12 +137,37 @@ export function PgStyleThreeDetail({
 
   useEffect(() => {
     setPhotoIndex(0);
+    setGalleryOpen(false);
     setShowAllAmenities(false);
-  }, [card.id]);
+    setOwnerRevealed(initialTab === 'owner');
+  }, [card.id, initialTab]);
+
+  const openPhoto = (index: number) => {
+    if (!photos.length) return;
+    setPhotoIndex(index);
+    setGalleryOpen(true);
+  };
+
+  const ownerStatus = ownerState === 'loading'
+    ? 'Checking owner contact permissions…'
+    : (contactNote
+      || (canCall || canWhatsapp
+        ? ''
+        : 'Owner phone is not available for this listing.'));
+
+  const showOwnerDetails = () => {
+    setOwnerRevealed(true);
+    window.setTimeout(() => {
+      ownerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
+
+  const stickyCallHref = callHrefForPhone(ownerPhone);
 
   useEffect(() => {
     if (initialTab !== 'owner') return;
     const timer = window.setTimeout(() => {
+      setOwnerRevealed(true);
       ownerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 120);
     return () => window.clearTimeout(timer);
@@ -192,21 +223,22 @@ export function PgStyleThreeDetail({
 
       <main className="mx-auto max-w-5xl px-3 pb-28 pt-3">
         <div className={`grid gap-1.5 ${visiblePhotos.length > 1 ? 'grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : 'grid-cols-1'}`}>
-          <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
+          <button
+            type="button"
+            onClick={() => openPhoto(photoIndex % visiblePhotos.length)}
+            className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-slate-100 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600 dark:bg-slate-800"
+            aria-label={photos.length ? `Open photo gallery, photo ${(photoIndex % visiblePhotos.length) + 1} of ${totalPhotos}` : card.title}
+          >
             <SafeImage category="pg" src={mainPhoto || null} alt={card.title} priority className="h-full w-full object-cover" />
             <span className="absolute left-2 top-2 rounded-full bg-slate-950/75 px-2 py-0.5 text-[10px] font-black text-white">
-              {(photoIndex % visiblePhotos.length) + 1}/{totalPhotos}
+              {(photoIndex % visiblePhotos.length) + 1}/{totalPhotos || 1}
             </span>
-            {visiblePhotos.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setPhotoIndex((index) => (index + 1) % visiblePhotos.length)}
-                className="absolute bottom-2 right-2 rounded-lg bg-slate-950/80 px-2.5 py-1 text-[10px] font-black text-white"
-              >
-                +{Math.max(0, totalPhotos - 1)} Photos
-              </button>
+            {photos.length > 0 && (
+              <span className="absolute bottom-2 right-2 rounded-lg bg-slate-950/80 px-2.5 py-1 text-[10px] font-black text-white">
+                {photos.length > 1 ? `View ${totalPhotos} photos` : 'View photo'}
+              </span>
             )}
-          </div>
+          </button>
           {visiblePhotos.length > 1 && (
             <div className="grid grid-rows-2 gap-1.5">
               {[1, 2].map((offset) => {
@@ -215,9 +247,9 @@ export function PgStyleThreeDetail({
                   <button
                     key={`${offset}-${index}`}
                     type="button"
-                    onClick={() => setPhotoIndex(index)}
+                    onClick={() => openPhoto(index)}
                     className="relative aspect-[4/3] overflow-hidden rounded-xl bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600 dark:bg-slate-800"
-                    aria-label={`Show photo ${index + 1}`}
+                    aria-label={`Open side view, photo ${index + 1}`}
                   >
                     <SafeImage category="pg" src={visiblePhotos[index] || null} alt={`${card.title} photo ${index + 1}`} className="h-full w-full object-cover" />
                   </button>
@@ -275,7 +307,7 @@ export function PgStyleThreeDetail({
               ['Total capacity', card.totalCapacity !== null ? `${card.totalCapacity} residents` : 'Not published'],
               ['Notice period', card.noticePeriod || 'Not published'],
               ['Gate timing', card.gateClosingTime || 'Not published'],
-              ['Beds available', card.bedsAvailable !== null ? `${card.bedsAvailable}` : 'Checked live'],
+              ['Beds available', card.bedsAvailable !== null ? `${card.bedsAvailable}` : 'Ask owner'],
               ['Deposit', card.deposit || 'As listed'],
             ].map(([label, value]) => (
               <div key={label} className="rounded-xl bg-slate-50 p-2 dark:bg-slate-800/50">
@@ -380,7 +412,7 @@ export function PgStyleThreeDetail({
                 </div>
               ) : (
                 <p className="mt-2 rounded-xl border border-dashed border-slate-300 p-2.5 text-[10px] text-slate-500 dark:border-slate-700">
-                  Map coordinates are not published. The owner shares the exact address after a visit request or call.
+                  Map coordinates are not published. The owner can share the exact address on a call.
                 </p>
               )}
             </section>
@@ -401,52 +433,42 @@ export function PgStyleThreeDetail({
         </section>
 
             <section id="pg-style3-owner" ref={ownerSectionRef} className="rounded-2xl border border-slate-200 p-3 dark:border-slate-800">
-              <h2 className="text-[11px] font-black uppercase tracking-wide text-slate-500">Owner &amp; Booking</h2>
-              <p className="mt-1 text-[11px] font-black">{card.providerName || 'Owner details not listed'}</p>
-              <p className="text-[9px] text-slate-500">Owner contact uses BookOurSpace's authorised flow when available; otherwise the BookOurSpace desk number is shown.</p>
-              <div className="mt-2 grid grid-cols-2 gap-1.5">
-                {canCall ? (
-                  <button
-                    type="button"
-                    onClick={onCall}
-                    disabled={ownerBusy}
-                    className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl bg-orange-600 px-2 text-[10px] font-black text-white disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
-                  >
-                    <Phone className="h-3 w-3" aria-hidden="true" /> Call Owner
-                  </button>
-                ) : (
-                  <a href={BOS_CALL_HREF} className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl bg-orange-600 px-2 text-[10px] font-black text-white">
-                    <Phone className="h-3 w-3" aria-hidden="true" /> Call Owner · {BOS_CONTACT_PHONE}
-                  </a>
-                )}
-                {canWhatsapp ? (
-                  <button
-                    type="button"
-                    onClick={onWhatsapp}
-                    disabled={ownerBusy}
-                    className="inline-flex min-h-9 items-center justify-center rounded-xl border border-orange-300 px-2 text-[10px] font-black text-orange-700 disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-400 dark:border-orange-900 dark:text-orange-300"
-                  >
-                    WhatsApp
-                  </button>
-                ) : (
-                  <a href={fallbackWhatsapp} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center justify-center rounded-xl border border-orange-300 px-2 text-[10px] font-black text-orange-700 dark:border-orange-900 dark:text-orange-300">
-                    WhatsApp · {BOS_CONTACT_PHONE}
-                  </a>
-                )}
-              </div>
-              {(ownerState === 'loading' || contactNote) && (
-                <p role="status" className="mt-2 text-[9px] leading-4 text-slate-500 dark:text-slate-400">
-                  {ownerState === 'loading'
-                    ? 'Checking owner contact permissions…'
-                    : (canCall || canWhatsapp
-                      ? contactNote
-                      : 'Owner contact is unavailable right now, so the BookOurSpace desk number is shown.')}
-                </p>
+              <h2 className="text-[11px] font-black uppercase tracking-wide text-slate-500">Owner</h2>
+              {ownerRevealed ? (
+                <div className="mt-2 space-y-2">
+                  <p className="text-[13px] font-black text-slate-900 dark:text-white">{card.providerName || 'Owner details not listed'}</p>
+                  {ownerPhone ? (
+                    <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                      Phone:{' '}
+                      <button type="button" onClick={onCall} disabled={ownerBusy} className="font-black text-orange-700 underline-offset-2 hover:underline disabled:text-slate-400 dark:text-orange-300">
+                        {ownerPhone}
+                      </button>
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-slate-500">Phone is shared after a verified contact check.</p>
+                  )}
+                  {canWhatsapp && ownerWhatsapp && (
+                    <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                      WhatsApp:{' '}
+                      <button type="button" onClick={onWhatsapp} disabled={ownerBusy} className="font-black text-orange-700 underline-offset-2 hover:underline disabled:text-slate-400 dark:text-orange-300">
+                        {ownerWhatsapp}
+                      </button>
+                    </p>
+                  )}
+                  {ownerStatus && (
+                    <p role="status" className="text-[9px] leading-4 text-slate-500 dark:text-slate-400">
+                      {ownerStatus}
+                    </p>
+                  )}
+                  <p className="text-[9px] text-slate-500">
+                    Need help? <a href={BOS_CALL_HREF} className="font-bold text-orange-700 underline-offset-2 hover:underline dark:text-orange-300">BookOurSpace desk {BOS_CONTACT_PHONE}</a>
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-2 text-[11px] text-slate-500">Tap Call to see owner details for this listing.</p>
               )}
-              <div className="mt-3">
-                <PgBookingPanel listingId={card.id} />
-              </div>
             </section>
+            <PgBookingPanel listingId={card.id} />
           </div>
 
           <aside className="space-y-2 lg:sticky lg:top-28 lg:self-start">
@@ -463,52 +485,33 @@ export function PgStyleThreeDetail({
                 <p className="flex items-center gap-1"><UserRound className="h-3 w-3 text-orange-600" aria-hidden="true" /> {card.preferredTenant || 'Tenant preference not published'}</p>
                 <p className="flex items-center gap-1"><BedDouble className="h-3 w-3 text-orange-600" aria-hidden="true" /> Deposit: {card.deposit || 'As listed'}</p>
               </div>
-              {canCall ? (
-                <button
-                  type="button"
-                  onClick={onCall}
-                  disabled={ownerBusy}
-                  className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-orange-600 text-[11px] font-black text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
-                >
-                  <Phone className="h-3.5 w-3.5" aria-hidden="true" /> Contact Owner
-                </button>
-              ) : (
-                <a href={BOS_CALL_HREF} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-orange-600 text-[11px] font-black text-white">
-                  <Phone className="h-3.5 w-3.5" aria-hidden="true" /> Contact Owner · {BOS_CONTACT_PHONE}
-                </a>
-              )}
+              <p className="mt-3 text-[10px] font-semibold text-slate-500">Tap Call below to dial and see owner details.</p>
             </div>
           </aside>
         </div>
       </main>
 
       <div className="sticky bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
-        <div className="mx-auto grid max-w-5xl grid-cols-2 gap-2">
-          {canCall ? (
-            <button
-              type="button"
-              onClick={onCall}
-              disabled={ownerBusy}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-orange-300 text-xs font-black text-orange-700 disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-400 dark:border-orange-900 dark:text-orange-300"
-            >
-              <Phone className="h-4 w-4" aria-hidden="true" /> Call Owner
-            </button>
-          ) : (
-            <a href={BOS_CALL_HREF} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-orange-300 text-xs font-black text-orange-700 dark:border-orange-900 dark:text-orange-300">
-              <Phone className="h-4 w-4" aria-hidden="true" /> Call Owner · {BOS_CONTACT_PHONE}
-            </a>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              ownerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-orange-600 text-xs font-black text-white transition hover:bg-orange-700"
+        <div className="mx-auto max-w-5xl">
+          <a
+            href={stickyCallHref}
+            onClick={showOwnerDetails}
+            aria-label={`Call ${BOS_CONTACT_PHONE}`}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-orange-600 text-xs font-black text-white transition hover:bg-orange-700"
           >
-            Book Visit
-          </button>
+            <Phone className="h-4 w-4" aria-hidden="true" /> Call
+          </a>
         </div>
       </div>
+      {galleryOpen && photos.length > 0 && (
+        <PgPhotoSideView
+          title={card.title}
+          photos={photos}
+          index={photoIndex}
+          onIndex={setPhotoIndex}
+          onClose={() => setGalleryOpen(false)}
+        />
+      )}
     </div>
   );
 }

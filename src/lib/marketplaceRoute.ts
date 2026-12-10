@@ -66,6 +66,81 @@ export function hashForMarketSection(section: MarketSectionType): string {
   return MARKET_SECTION_TO_HASH[section];
 }
 
+const RETIRED_SERVICES_STYLES = new Set([
+  'old',
+  '1',
+  'services1',
+  'triangle',
+  '2',
+  'services2',
+  'noddyy',
+  '3',
+  'services3',
+  'style1',
+  'style2',
+  'style3',
+]);
+
+/**
+ * Services is locked to Style 2. Retired style segments rewrite to `#services`
+ * so a bookmark cannot reopen Style 1 or Style 3.
+ */
+export function canonicalizeServicesHash(rawHash: string): string {
+  const hash = String(rawHash || '').replace(/^#/, '');
+  const [head = '', style = '', ...rest] = hash.split('/');
+  if (head.toLowerCase() !== 'services') return hash;
+  if (!style || RETIRED_SERVICES_STYLES.has(style.toLowerCase())) {
+    return rest.length ? `services/${rest.join('/')}` : 'services';
+  }
+  return hash;
+}
+
+const PG_RESERVED_SEGMENTS = new Set([
+  'search',
+  'style1',
+  'style2',
+  'style3',
+  'style4',
+  'style5',
+  'cards',
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  'old',
+]);
+
+/** Canonical deep link for a PG listing inside the Style 3 section (`#pg/pg/<id>`). */
+export function hashForPgListing(listingId: string): string {
+  return `pg/pg/${encodeURIComponent(String(listingId || '').trim())}`;
+}
+
+/**
+ * Listing id from `#pg/pg/<id>` or `#pg/<id>`. Style/search segments are ignored
+ * so a reserved hash never opens as a listing.
+ */
+export function pgListingIdFromHash(rawHash: string): string | null {
+  const raw = String(rawHash || '').replace(/^#/, '');
+  const [head, ...restParts] = raw.split('/');
+  if (head.toLowerCase() !== 'pg' || restParts.length === 0) return null;
+  if (restParts[0].toLowerCase() === 'pg' && restParts[1]) {
+    try {
+      return decodeURIComponent(restParts.slice(1).join('/'));
+    } catch {
+      return restParts.slice(1).join('/');
+    }
+  }
+  if (restParts.length === 1 && !PG_RESERVED_SEGMENTS.has(restParts[0].toLowerCase())) {
+    try {
+      return decodeURIComponent(restParts[0]);
+    } catch {
+      return restParts[0];
+    }
+  }
+  return null;
+}
+
 /**
  * Write the location hash without wiping history.state (location-picker and
  * other overlay markers live there). `pushState`/`replaceState` do not fire

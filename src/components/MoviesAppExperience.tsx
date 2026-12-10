@@ -397,7 +397,7 @@ export function MoviesAppExperience({ inline = false, selectedCity }: MoviesAppE
     : 'fixed inset-0 z-[71] flex flex-col overflow-y-auto bg-[#f5f7fb] text-slate-900';
 
   return (
-    <div className={shell}>
+    <div className={`bos-marketplace-module ${shell}`}>
       {/* App bar */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-[560px] items-center gap-2 px-4 sm:max-w-4xl">

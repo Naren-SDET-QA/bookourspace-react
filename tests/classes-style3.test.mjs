@@ -42,6 +42,7 @@ test('Classes Style 3 shows eye-catching category cards with real images', () =>
   const section = source('src/components/ClassesTimingsExperience.tsx');
   const rail = source('src/components/classes/ClassesCategoryRail.tsx');
   assert.match(section, /<ClassesCategoryRail/);
+  assert.match(section, /<ClassesAdmissionRail/);
   assert.match(section, /activeStyle === 'style3'/);
   for (const label of ['Dance', 'Education', 'Art', 'Swimming', 'Sports', 'IT & Software', 'Yoga', 'Languages']) {
     assert.match(rail, new RegExp(`label: '${label.replace(/[&]/g, '\\&')}'`), label);

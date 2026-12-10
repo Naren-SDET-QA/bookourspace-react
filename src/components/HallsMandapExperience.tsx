@@ -140,7 +140,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
   ].filter(Boolean).length;
 
   return (
-    <section className="w-full">
+    <section className="bos-marketplace-module w-full">
 
       {/* Heading */}
       {/* The app shell owns the document h1; module and section titles are h2. */}

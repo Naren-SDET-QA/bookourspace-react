@@ -22,7 +22,7 @@ export function PgStyleThreeCards({ cards, onOpen, onCall }: PgStyleThreeCardsPr
           <article
             key={card.id}
             aria-label={`PG listing ${card.title}`}
-            className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700 dark:bg-slate-900"
+            className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:hover:border-orange-900"
           >
             <button type="button" onClick={() => onOpen(card)} className="relative block aspect-[4/3] w-full overflow-hidden text-left">
               <SafeImage category="pg" src={card.photo} alt={card.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
@@ -48,7 +48,7 @@ export function PgStyleThreeCards({ cards, onOpen, onCall }: PgStyleThreeCardsPr
                 {card.rentRupees !== null && <span className="text-[8px] font-bold text-slate-500">{card.rentUnit || '/month'}</span>}
               </p>
               <div className="flex flex-wrap gap-1">
-                {card.sharingText && <span className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[8px] font-black text-violet-700 dark:bg-violet-950/50 dark:text-violet-200">{card.sharingText}</span>}
+                {card.sharingText && <span className="rounded-full bg-orange-50 px-1.5 py-0.5 text-[8px] font-black text-orange-700 dark:bg-orange-950/50 dark:text-orange-200">{card.sharingText}</span>}
                 {card.hasAc && <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-50 px-1.5 py-0.5 text-[8px] font-black text-sky-700 dark:bg-sky-950/50 dark:text-sky-200"><Wind className="h-2 w-2" /> AC</span>}
                 {card.food && <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[8px] font-black text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200"><Utensils className="h-2 w-2" /> {card.food}</span>}
               </div>
@@ -56,14 +56,14 @@ export function PgStyleThreeCards({ cards, onOpen, onCall }: PgStyleThreeCardsPr
                 <button
                   type="button"
                   onClick={() => onOpen(card)}
-                  className="inline-flex min-h-8 items-center justify-center rounded-lg border border-violet-200 bg-white text-[10px] font-black text-violet-700 transition hover:bg-violet-50 dark:border-violet-800 dark:bg-slate-900 dark:text-violet-200 dark:hover:bg-violet-950/40"
+                  className="inline-flex min-h-8 items-center justify-center rounded-lg border border-orange-200 bg-white text-[10px] font-black text-orange-700 transition hover:bg-orange-50 dark:border-orange-900 dark:bg-slate-900 dark:text-orange-200 dark:hover:bg-orange-950/40"
                 >
                   View
                 </button>
                 <button
                   type="button"
                   onClick={() => onCall(card)}
-                  className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg bg-violet-700 text-[10px] font-black text-white transition hover:bg-violet-800"
+                  className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg bg-orange-600 text-[10px] font-black text-white transition hover:bg-orange-700"
                 >
                   <Phone className="h-2.5 w-2.5" aria-hidden="true" /> Call
                 </button>

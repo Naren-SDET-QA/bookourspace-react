@@ -1053,14 +1053,6 @@ export function PgDekhoExperience({ onClose, onSwitchToOld, inline = false, list
       {inline ? (
         <div className="border-b border-[#e5e7eb] bg-white">
           <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-3 px-4">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Back to all sections"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e5e7eb] text-[#374151] transition hover:bg-[#eff6ff]"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
             <span className="text-[15px] font-black text-[#1d4ed8]">PGs &amp; Hostels</span>
             <span className="ml-auto rounded-full bg-[#eff6ff] px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#1d4ed8]">
               <BookOurSpaceLogo className="text-[10px]" />

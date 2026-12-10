@@ -55,7 +55,7 @@ interface SuperAppBentoHomeHubProps {
   verifiedOnly: boolean;
   onToggleVerifiedOnly: () => void;
   selectedLocationLabel?: string;
-  onOpenLocationSelector?: () => void;
+  onOpenLocationSelector?: (options?: { autoDetectGps?: boolean }) => void;
   userRole: 'customer' | 'provider' | 'admin';
   onSelectRole: (role: 'customer' | 'provider' | 'admin') => void;
   userInitials?: string;
@@ -287,10 +287,10 @@ export const SuperAppBentoHomeHub: React.FC<SuperAppBentoHomeHubProps> = ({
       promoChoiceTop: 'Express Home Services @ ₹199',
       promoChoiceBottom: 'AC Repair, Cleaning & Salon at Home',
       pills: [
-        { id: 'sv-p1', icon: '🛠️', iconBg: 'bg-sky-500 text-white', label: 'AC & Appliance Pro', section: 'services', cat: 'cat-1' },
+        { id: 'sv-p1', icon: '🛠️', iconBg: 'bg-sky-500 text-white', label: 'AC & Appliance Pro', section: 'services', cat: 'cat-4' },
         { id: 'sv-p2', icon: '★', iconBg: 'bg-amber-400 text-slate-950', label: 'Verified Specialists', section: 'services', cat: 'cat-2' },
         { id: 'sv-p3', icon: '⚡', iconBg: 'bg-emerald-500 text-white', label: '60-Min Doorstep', section: 'services', cat: 'cat-3' },
-        { id: 'sv-p4', icon: '💇‍♀️', iconBg: 'bg-pink-500 text-white', label: 'Home Salon & Cleaning', section: 'services', cat: 'cat-4' },
+        { id: 'sv-p4', icon: '💇‍♀️', iconBg: 'bg-pink-500 text-white', label: 'Home Salon & Cleaning', section: 'services', cat: 'cat-1' },
       ],
     },
   ];
@@ -326,7 +326,7 @@ export const SuperAppBentoHomeHub: React.FC<SuperAppBentoHomeHubProps> = ({
       {/* 1. CLEAN MOBILE-FITTED TOP HEADER BAR (NO DUPLICATE TOP SEARCH ICON — SEARCH IS IN BOTTOM NAV) */}
       {sharedHeader ?? (
       <header className="relative z-30 shrink-0 w-full bg-white/95 dark:bg-[#0A0C20]/95 backdrop-blur-md border-b border-slate-100 dark:border-slate-800/80 px-3 sm:px-5 py-1.5 box-border">
-        <div className="max-w-md sm:max-w-3xl mx-auto w-full flex items-center justify-between gap-1.5 min-w-0">
+        <div className="max-w-md sm:max-w-3xl mx-auto w-full flex items-center justify-between gap-2 min-w-0">
           {/* Left: BOS Brand Logo with 360° Rotating Middle 'O' & Interactive VERIFIED Pill */}
           <div className="min-w-0 flex-1 overflow-hidden">
             <BOSBrandLogo
@@ -336,17 +336,17 @@ export const SuperAppBentoHomeHub: React.FC<SuperAppBentoHomeHubProps> = ({
               onVerifiedClick={onToggleVerifiedOnly}
               onClick={() => setShowMoreCategoriesDrawer(false)}
             />
-            <button
-              type="button"
-              onClick={() => onOpenLocationSelector?.()}
-              aria-label="Select city or locality"
-              className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-purple-300 bg-purple-50 px-3 py-1 text-[11.5px] font-extrabold text-[#5B21B6] shadow-sm transition hover:border-[#7C3AED] hover:bg-purple-100 dark:border-purple-500/40 dark:bg-purple-500/15 dark:text-purple-300"
-            >
-              <MapPin className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{selectedLocationLabel || 'All Cities'}</span>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0" />
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={() => onOpenLocationSelector?.()}
+            aria-label="Select city or locality"
+            className="inline-flex max-w-[46%] min-w-0 items-center gap-1 rounded-full border border-purple-300 bg-purple-50 px-2.5 py-1 text-[11px] font-extrabold text-[#5B21B6] shadow-sm transition hover:border-[#7C3AED] hover:bg-purple-100 dark:border-purple-500/40 dark:bg-purple-500/15 dark:text-purple-300"
+          >
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{selectedLocationLabel || 'All Cities'}</span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+          </button>
 
           {/* Right: Compact Action Icons (4-Dot Grid, QR/Post, Dark Mode, Bell with Red Badge, User Initials) */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
@@ -558,6 +558,7 @@ export const SuperAppBentoHomeHub: React.FC<SuperAppBentoHomeHubProps> = ({
               <select
                 value={currentLang}
                 onChange={(e) => onChangeLang(e.target.value as AppLanguage)}
+                aria-label="Select Language"
                 className="flex-1 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-black text-xs outline-hidden cursor-pointer"
               >
                 {allIndianLanguages.map((lang) => (

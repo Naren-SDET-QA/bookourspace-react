@@ -1,7 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Heart,
   MapPin,
@@ -20,12 +22,15 @@ import type { MarketplaceListing } from '../types/marketplace';
 import SafeImage from './SafeImage';
 import { BOS_CALL_HREF, whatsappHref } from '../lib/contactNumbers';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { listingImageSources } from '../lib/media/signedStorageUrl';
 
 interface VenueDetailModalProps {
   listing: MarketplaceListing;
   onClose: () => void;
   onChat: () => void;
   onRequestAvailability: () => void;
+  /** Render as a dedicated routed page under the global header. */
+  inline?: boolean;
 }
 
 const TABS = ['Overview', 'Amenities', 'Timings', 'Policies'] as const;
@@ -39,17 +44,23 @@ const field = (listing: MarketplaceListing, key: string): string => {
 
 const money = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
-export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailability }: VenueDetailModalProps) {
+export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailability, inline = false }: VenueDetailModalProps) {
   const [tab, setTab] = useState<Tab>('Overview');
   const [imgIdx, setImgIdx] = useState(0);
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
-  // Every other overlay in the app is a keyboard-modal dialog: focus moves in,
-  // Tab stays inside, Escape closes, and focus returns to the venue row.
-  useDialogFocus(true, onClose, panelRef);
+  const swipeX = useRef<number | null>(null);
+  // Overlay venue details trap focus. Inline pages use the global header Back.
+  useDialogFocus(!inline, onClose, panelRef);
 
-  const images = listing.images.filter((image) => typeof image === 'string' && image.trim().length > 0);
+  const images = listingImageSources(listing);
+  useEffect(() => {
+    setImgIdx(0);
+  }, [listing.id]);
+  const safeIdx = images.length ? imgIdx % images.length : 0;
+  const showPrev = () => setImgIdx((i) => (i - 1 + images.length) % images.length);
+  const showNext = () => setImgIdx((i) => (i + 1) % images.length);
   const capacity = field(listing, 'capacity') || field(listing, 'seatingCapacity');
   const acType = field(listing, 'acType') || field(listing, 'venueType') || field(listing, 'acHallType');
   const parking = field(listing, 'parkingCapacity');
@@ -102,18 +113,30 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
     <div
       ref={panelRef}
       tabIndex={-1}
-      className="fixed inset-0 z-[95] overflow-y-auto bg-[#faf9ff]"
-      role="dialog"
-      aria-modal="true"
+      className={inline ? 'min-h-0 w-full flex-1 overflow-y-auto bg-[#faf9ff]' : 'fixed inset-0 z-[95] overflow-y-auto bg-[#faf9ff]'}
+      role={inline ? 'region' : 'dialog'}
+      aria-modal={inline ? undefined : true}
       aria-labelledby="venue-detail-title"
     >
       <div className="mx-auto w-full max-w-4xl pb-28">
         {/* Gallery */}
         <div className="relative">
-          <div className="relative h-60 w-full overflow-hidden rounded-b-[28px] bg-slate-200 sm:h-80">
-            {images[imgIdx] ? (
+          <div
+            className="relative h-60 w-full overflow-hidden rounded-b-[28px] bg-slate-200 sm:h-80"
+            onTouchStart={(event) => {
+              swipeX.current = event.changedTouches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(event) => {
+              if (swipeX.current == null || images.length < 2) return;
+              const dx = (event.changedTouches[0]?.clientX ?? swipeX.current) - swipeX.current;
+              if (dx > 40) showPrev();
+              else if (dx < -40) showNext();
+              swipeX.current = null;
+            }}
+          >
+            {images[safeIdx] ? (
               <SafeImage
-                src={images[imgIdx]}
+                src={images[safeIdx]}
                 alt={listing.title}
                 className="h-full w-full object-cover"
                 category="venues"
@@ -124,16 +147,16 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
                 No venue photo provided
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
             <button
               type="button"
               onClick={onClose}
               aria-label="Back"
-              className="absolute left-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-slate-800 shadow-sm"
+              className="absolute left-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-slate-800 shadow-sm"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <div className="absolute right-3 top-3 flex items-center gap-2">
+            <div className="absolute right-3 top-3 z-10 flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSaved((s) => !s)}
@@ -152,20 +175,40 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
                 {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Share2 className="h-4 w-4" />}
               </button>
             </div>
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={showPrev}
+                  aria-label="Previous photo"
+                  className="absolute left-3 top-1/2 z-10 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={showNext}
+                  aria-label="Next photo"
+                  className="absolute right-3 top-1/2 z-10 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </>
+            )}
             {listing.isVerified && (
-              <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-[#7c3aed] px-2.5 py-1 text-[10px] font-bold text-white">
+              <span className="absolute bottom-3 left-3 z-10 inline-flex items-center gap-1 rounded-full bg-[#7c3aed] px-2.5 py-1 text-[10px] font-bold text-white">
                 <ShieldCheck className="h-3 w-3" /> Verified venue
               </span>
             )}
             {images.length > 1 && (
-              <div className="absolute bottom-3 right-3 flex gap-1">
-                {images.slice(0, 5).map((_, i) => (
+              <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
+                {images.map((src, i) => (
                   <button
-                    key={i}
+                    key={src}
                     type="button"
                     onClick={() => setImgIdx(i)}
                     aria-label={`Photo ${i + 1}`}
-                    className={`h-1.5 w-1.5 rounded-full ${i === imgIdx ? 'bg-white' : 'bg-white/60'}`}
+                    className={`h-1.5 rounded-full ${i === safeIdx ? 'w-4 bg-white' : 'w-1.5 bg-white/60'}`}
                   />
                 ))}
               </div>
@@ -173,13 +216,13 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
           </div>
           {images.length > 1 && (
             <div className="flex gap-1.5 overflow-x-auto px-3 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {images.slice(0, 6).map((src, i) => (
+              {images.map((src, i) => (
                 <button
-                  key={src + i}
+                  key={src}
                   type="button"
                   onClick={() => setImgIdx(i)}
                   aria-label={`Photo ${i + 1}`}
-                  className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg border ${i === imgIdx ? 'border-[#7c3aed]' : 'border-transparent'}`}
+                  className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg border ${i === safeIdx ? 'border-[#7c3aed]' : 'border-transparent'}`}
                 >
                   <SafeImage src={src} alt={`${listing.title} venue photo`} className="h-full w-full object-cover" category="venues" sizes="120px" />
                 </button>
@@ -189,7 +232,7 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
         </div>
 
         {/* Title card */}
-        <div className="relative -mt-4 px-3 sm:px-4">
+        <div className="relative mt-3 px-3 sm:px-4">
           <div className="rounded-2xl bg-white p-4 shadow-[0_6px_22px_rgba(91,33,182,0.10)]">
             <h1 id="venue-detail-title" className="text-[17px] font-black leading-6 text-[#1e1b4b] sm:text-[20px]">
               {listing.title}

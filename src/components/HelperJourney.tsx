@@ -1,14 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOS_CALL_HREF, BOS_CONTACT_PHONE, whatsappHref } from '../lib/contactNumbers';
+import { localIsoDate } from '../lib/bookingDateLimits';
+import { saveHumanHelpBooking, type HumanHelpBooking } from '../lib/humanHelpBookings';
+import { useDeviceLocation } from '../hooks/useDeviceLocation';
+import { beginBrowserPositionFromUserGesture, gpsUserMessage } from '../lib/browserGeolocation';
+import { labelOf, nearestCatalogLocation } from '../lib/locationSearch';
+import { DeliveryTrackingMap } from './tracking/DeliveryTrackingMap';
+import { HelperLiveTracking } from './HelperLiveTracking';
 import {
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
   CalendarClock,
   Check,
-  ChevronDown,
   Clock,
-  Headphones,
   MapPin,
   MessageCircle,
   Mic,
@@ -18,9 +23,7 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
-  Ticket,
   Timer,
-  Truck,
   Users,
   Wallet,
   X,
@@ -30,9 +33,8 @@ import {
  * "Need Helper" — a BookOurSpace-branded, Noddyy-style on-demand helper
  * journey: describe → book → plan → review → confirm.
  *
- * Everything is local state; no new tables, no new backend routes. Confirming
- * just advances to the success screen so the flow can be demoed end-to-end
- * inside the Services section.
+ * Confirmed bookings are stored locally so Style 2 My Orders can show details
+ * and GPS tracking. No hosted writes.
  */
 
 interface HelperJourneyProps {
@@ -157,6 +159,51 @@ function Chip({
   );
 }
 
+function JourneyGpsPanel({
+  point,
+  error,
+  watching,
+  onRetry,
+}: {
+  point: { latitude: number; longitude: number; accuracyMeters: number | null; capturedAt: string } | null;
+  error: string | null;
+  watching: boolean;
+  onRetry: () => void;
+}) {
+  const explained = gpsUserMessage(error);
+  let status = 'Requesting your GPS so we can track this booking…';
+  if (explained) status = explained;
+  else if (watching && point) status = 'Your GPS is live on the map. Distance and time appear when the assigned helper shares GPS.';
+  else if (watching) status = 'Waiting for a GPS fix…';
+
+  return (
+    <div className="relative mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white" data-testid="human-help-booking-gps">
+      <DeliveryTrackingMap
+        point={point}
+        label="Your GPS location while booking"
+        emptyLabel="Waiting for your GPS…"
+      />
+      <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-3 py-2">
+        <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+          <Navigation className="h-3.5 w-3.5 text-[#7c3aed]" />
+          {point ? `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}` : 'Waiting for GPS'}
+        </span>
+        <button
+          type="button"
+          onClick={onRetry}
+          data-testid="human-help-retry-gps"
+          className="shrink-0 rounded-lg bg-[#f5f3ff] px-2 py-1 text-[11px] font-bold text-[#5b21b6]"
+        >
+          Retry GPS
+        </button>
+      </div>
+      <p role="status" className="border-t border-slate-100 px-3 py-2 text-[11px] font-semibold leading-4 text-slate-500">
+        {status}
+      </p>
+    </div>
+  );
+}
+
 function TrustRow({ icon, label }: { icon: React.ReactNode; label: string }) {
   return (
     <div className="flex items-center gap-2 text-[12px] font-semibold text-slate-600">
@@ -214,7 +261,20 @@ export function HelperJourney({ onClose, inline = false }: HelperJourneyProps) {
   const [couponApplied, setCouponApplied] = useState<boolean>(draft.couponApplied ?? false);
   const [showBreakdown, setShowBreakdown] = useState(true);
   const [bookingId] = useState(() => draft.bookingId || `BOS-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
+  const [savedBooking, setSavedBooking] = useState<HumanHelpBooking | null>(null);
+  const [trackingOpen, setTrackingOpen] = useState(false);
+  const gpsEnabled = step >= 3;
+  const { point: gpsPoint, error: gpsError, watching: gpsWatching, retry: retryGps } = useDeviceLocation(gpsEnabled);
   const recognitionRef = useRef<any>(null);
+  const filledAddressFromGps = useRef(false);
+
+  useEffect(() => {
+    if (!gpsPoint || filledAddressFromGps.current || address.trim()) return;
+    filledAddressFromGps.current = true;
+    void nearestCatalogLocation(gpsPoint.latitude, gpsPoint.longitude)
+      .then((near) => setAddress(labelOf(near)))
+      .catch(() => setAddress(`${gpsPoint.latitude.toFixed(5)}, ${gpsPoint.longitude.toFixed(5)}`));
+  }, [gpsPoint, address]);
 
   // Cache the in-progress journey (cleared once the booking is confirmed).
   useEffect(() => {
@@ -248,8 +308,41 @@ export function HelperJourney({ onClose, inline = false }: HelperJourneyProps) {
     return { labour, subtotal, discount, tax, total };
   }, [duration.hours, helpers, couponApplied]);
 
-  const next = () => setStep((s) => (s < 5 ? ((s + 1) as Step) : s));
+  const next = () => {
+    if (step === 2) beginBrowserPositionFromUserGesture();
+    setStep((s) => (s < 5 ? ((s + 1) as Step) : s));
+  };
   const back = () => (step === 1 ? onClose() : setStep((s) => ((s - 1) as Step)));
+
+  const confirmBooking = () => {
+    const now = new Date();
+    const hour = String(now.getHours()).padStart(2, '0');
+    const minute = String(now.getMinutes()).padStart(2, '0');
+    const record: HumanHelpBooking = {
+      id: bookingId,
+      bookingRef: bookingId,
+      taskType,
+      taskLabel: activeTask.label,
+      description: description.trim(),
+      address: address.trim(),
+      extraAddress: extraAddress.trim(),
+      durationLabel: duration.label,
+      hours: duration.hours,
+      helpers,
+      amount: totals.total,
+      currency: 'INR',
+      status: 'confirmed',
+      createdAt: now.toISOString(),
+      scheduledDate: localIsoDate(now),
+      timeSlot: `${hour}:${minute}`,
+      customerLat: gpsPoint?.latitude ?? null,
+      customerLng: gpsPoint?.longitude ?? null,
+      trackingEnabled: true,
+    };
+    saveHumanHelpBooking(record);
+    setSavedBooking(record);
+    setStep(5);
+  };
 
   const shellClass = inline
     ? 'w-full bg-gradient-to-b from-[#f5f3ff] via-white to-white text-slate-900'
@@ -257,6 +350,19 @@ export function HelperJourney({ onClose, inline = false }: HelperJourneyProps) {
 
   // Shared responsive page width (mobile-first, a little wider on tablet/desktop).
   const pageClass = 'mx-auto w-full max-w-[520px] px-4 sm:max-w-[600px] sm:px-6';
+
+  if (trackingOpen) {
+    return (
+      <HelperLiveTracking
+        bookingId={savedBooking?.bookingRef || bookingId}
+        taskLabel={savedBooking?.taskLabel || activeTask.label}
+        address={savedBooking?.address || address}
+        initialLat={savedBooking?.customerLat ?? gpsPoint?.latitude ?? null}
+        initialLng={savedBooking?.customerLng ?? gpsPoint?.longitude ?? null}
+        onBack={() => setTrackingOpen(false)}
+      />
+    );
+  }
 
   // Inline mode renders in page flow, so the CTA must be a normal block — a
   // fixed bar would sit under the app's z-40 bottom nav and be unclickable.
@@ -377,6 +483,7 @@ export function HelperJourney({ onClose, inline = false }: HelperJourneyProps) {
                 value={address}
                 onChange={(event) => setAddress(event.target.value)}
                 placeholder="House / street / area"
+                data-testid="human-help-address"
                 className="min-w-0 flex-1 bg-transparent text-[14px] font-semibold text-[#1f1650] outline-none placeholder:font-medium placeholder:text-slate-400"
               />
             </div>
@@ -427,6 +534,7 @@ export function HelperJourney({ onClose, inline = false }: HelperJourneyProps) {
               type="button"
               onClick={next}
               disabled={!address.trim()}
+              data-testid="human-help-describe-continue"
               className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5b21b6] to-[#7c3aed] text-sm font-bold text-white shadow-lg shadow-[#5b21b6]/30 transition hover:from-[#4c1d95] hover:to-[#6d28d9] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Continue
@@ -535,6 +643,7 @@ export function HelperJourney({ onClose, inline = false }: HelperJourneyProps) {
             <button
               type="button"
               onClick={next}
+              data-testid="human-help-book-continue"
               className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5b21b6] to-[#7c3aed] text-sm font-bold text-white shadow-lg shadow-[#5b21b6]/30 transition hover:from-[#4c1d95] hover:to-[#6d28d9]"
             >
               Continue
@@ -562,42 +671,60 @@ export function HelperJourney({ onClose, inline = false }: HelperJourneyProps) {
             Add locations, choose time &amp; leave the rest to us.
           </p>
 
-          {/* Map */}
-          <div className="relative mt-4 h-56 overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-[#e8e3f8] via-[#f3efff] to-[#dbeafe]">
-            <div className="absolute inset-0 opacity-60" style={{ backgroundImage: 'radial-gradient(#7c3aed33 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
-            <div className="absolute left-[22%] top-[30%] flex flex-col items-center">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#7c3aed] text-white shadow-lg">
-                <MapPin className="h-4 w-4" />
-              </span>
-              <span className="mt-1 rounded bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600 shadow">Home</span>
-            </div>
-            <div className="absolute left-[62%] top-[48%] flex flex-col items-center">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f97316] text-white shadow-lg">
-                <Truck className="h-4 w-4" />
-              </span>
-              <span className="mt-1 rounded bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600 shadow">Helper</span>
-            </div>
-            <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M 24 34 Q 40 56 62 52" fill="none" stroke="#7c3aed" strokeWidth="1.4" strokeDasharray="3 2" />
-            </svg>
-            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between rounded-xl bg-white/95 px-3 py-2 shadow">
-              <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
-                <Navigation className="h-3.5 w-3.5 text-[#7c3aed]" /> 2.4 km away
-              </span>
-              <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
-                <Clock className="h-3.5 w-3.5 text-[#7c3aed]" /> ~12 min
-              </span>
-            </div>
-          </div>
+          <JourneyGpsPanel point={gpsPoint} error={gpsError} watching={gpsWatching} onRetry={retryGps} />
 
-          <button type="button" className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#7c3aed] bg-white py-3 text-[13px] font-bold text-[#5b21b6]">
-            <MapPin className="h-4 w-4" /> Add Multiple Locations
+          <button
+            type="button"
+            data-testid="human-help-add-locations"
+            onClick={() => {
+              if (locations === 'multiple') {
+                setLocations('single');
+                setExtraAddress('');
+                return;
+              }
+              setLocations('multiple');
+            }}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#7c3aed] bg-white py-3 text-[13px] font-bold text-[#5b21b6]"
+          >
+            <MapPin className="h-4 w-4" /> {locations === 'multiple' ? 'Use a single location' : 'Add Multiple Locations'}
           </button>
+
+          {locations === 'multiple' ? (
+            <div className="mt-3 rounded-2xl border border-violet-200 bg-white p-3">
+              <label className="block text-[11px] font-black uppercase tracking-wide text-slate-500" htmlFor="human-help-extra-address">
+                Second stop / drop-off
+              </label>
+              <input
+                id="human-help-extra-address"
+                data-testid="human-help-extra-address"
+                value={extraAddress}
+                onChange={(event) => setExtraAddress(event.target.value)}
+                placeholder="Second house / shop / drop-off"
+                className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] font-semibold text-[#1f1650] outline-none focus:border-[#7c3aed]"
+              />
+              <button
+                type="button"
+                data-testid="human-help-extra-gps"
+                onClick={() => {
+                  if (!gpsPoint) {
+                    retryGps();
+                    return;
+                  }
+                  void nearestCatalogLocation(gpsPoint.latitude, gpsPoint.longitude)
+                    .then((near) => setExtraAddress(labelOf(near)))
+                    .catch(() => setExtraAddress(`${gpsPoint.latitude.toFixed(5)}, ${gpsPoint.longitude.toFixed(5)}`));
+                }}
+                className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-[#5b21b6]"
+              >
+                <Navigation className="h-3.5 w-3.5" /> Use GPS for this stop
+              </button>
+            </div>
+          ) : null}
 
           <div className="mt-4 space-y-2.5">
             {[
-              { icon: <MapPin className="h-4 w-4" />, title: 'Your Location', sub: 'Distance calculated from your saved address' },
-              { icon: <Timer className="h-4 w-4" />, title: 'Time Taken', sub: '47 min from your location' },
+              { icon: <MapPin className="h-4 w-4" />, title: 'Your Location', sub: gpsPoint ? `${gpsPoint.latitude.toFixed(5)}, ${gpsPoint.longitude.toFixed(5)}` : address || 'Allow GPS to pin your location' },
+              { icon: <Timer className="h-4 w-4" />, title: 'Time Taken', sub: 'Waiting for assigned helper GPS' },
               { icon: <BadgeCheck className="h-4 w-4" />, title: 'Confirm Your Match', sub: 'Matching based on task type & rating' },
               { icon: <Star className="h-4 w-4" />, title: 'Hire The Right Helper', sub: 'Verified & trained professionals' },
             ].map((row) => (
@@ -624,6 +751,7 @@ export function HelperJourney({ onClose, inline = false }: HelperJourneyProps) {
             <button
               type="button"
               onClick={next}
+              data-testid="human-help-plan-continue"
               className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5b21b6] to-[#7c3aed] text-sm font-bold text-white shadow-lg shadow-[#5b21b6]/30 transition hover:from-[#4c1d95] hover:to-[#6d28d9]"
             >
               Continue to Review
@@ -670,6 +798,9 @@ export function HelperJourney({ onClose, inline = false }: HelperJourneyProps) {
               </div>
               <div className="mt-3 space-y-1.5 rounded-xl bg-[#f8f7fc] p-3 text-[12px] text-slate-600">
                 <p className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-[#7c3aed]" /> {address || 'No address added'}</p>
+                {locations === 'multiple' && extraAddress.trim() ? (
+                  <p className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-[#7c3aed]" /> {extraAddress.trim()}</p>
+                ) : null}
                 <p className="flex items-center gap-2"><Clock className="h-3.5 w-3.5 text-[#7c3aed]" /> Today · ~10 min arrival</p>
                 <p className="flex items-center gap-2"><Package className="h-3.5 w-3.5 text-[#7c3aed]" /> {duration.label} · {activeTask.label}</p>
               </div>
@@ -685,7 +816,8 @@ export function HelperJourney({ onClose, inline = false }: HelperJourneyProps) {
           <div className="mx-auto w-full max-w-[520px] sm:max-w-[600px]">
             <button
               type="button"
-              onClick={next}
+              onClick={confirmBooking}
+              data-testid="human-help-confirm"
               className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5b21b6] to-[#7c3aed] text-sm font-bold text-white shadow-lg shadow-[#5b21b6]/30 transition hover:from-[#4c1d95] hover:to-[#6d28d9]"
             >
               <ShieldCheck className="h-4 w-4" />
@@ -742,10 +874,21 @@ export function HelperJourney({ onClose, inline = false }: HelperJourneyProps) {
           </div>
 
           <div className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-600">
-            <p className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-[#7c3aed]" /> {address || 'Your saved address'}</p>
-            <p className="flex items-center gap-2"><Clock className="h-3.5 w-3.5 text-[#7c3aed]" /> {duration.label} · {activeTask.label}</p>
+            <p className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-[#7c3aed]" /> {savedBooking?.address || address || 'Your saved address'}</p>
+            <p className="flex items-center gap-2"><Clock className="h-3.5 w-3.5 text-[#7c3aed]" /> {savedBooking?.durationLabel || duration.label} · {savedBooking?.taskLabel || activeTask.label}</p>
+            <p className="flex items-center gap-2"><Users className="h-3.5 w-3.5 text-[#7c3aed]" /> {savedBooking?.helpers ?? helpers} helper{(savedBooking?.helpers ?? helpers) === 1 ? '' : 's'} · {inr(savedBooking?.amount ?? totals.total)}</p>
+            <p className="flex items-center gap-2"><CalendarClock className="h-3.5 w-3.5 text-[#7c3aed]" /> {savedBooking?.scheduledDate || localIsoDate()} · {savedBooking?.timeSlot || 'ASAP'}</p>
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setTrackingOpen(true)}
+          data-testid="human-help-track-live"
+          className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#5b21b6] text-sm font-bold text-white"
+        >
+          <Navigation className="h-4 w-4" /> Track live GPS
+        </button>
 
         <p className="mt-3 text-[11px] font-semibold leading-5 text-slate-400">
           No online payment was collected. No refund is needed.

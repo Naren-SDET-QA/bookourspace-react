@@ -19,7 +19,9 @@ type Props = {
   onOpen: (course: CourseListing) => void;
   group?: 'All' | ClassMainSectionId | 'Academic' | 'Personal' | 'Professional';
   academicSectionRequest?: AcademicSectionRequest | null;
+  admissionRequest?: number;
   onAcademicSection?: (section: string) => void;
+  onAdmissions?: () => void;
 };
 
 /** Landing labels that stand for one Academic rail section. */
@@ -347,13 +349,20 @@ export function ClassesStyleFour({
   onOpen,
   group,
   academicSectionRequest,
+  admissionRequest: admissionFromParent,
   onAcademicSection,
+  onAdmissions,
 }: Props) {
-  const [admissionRequest, setAdmissionRequest] = useState(0);
+  const [localAdmissionRequest, setLocalAdmissionRequest] = useState(0);
+  const admissionRequest = admissionFromParent || localAdmissionRequest;
   const [sort, setSort] = useState<(typeof SORTS)[number]['value']>('relevance');
   const openAdmissions = () => {
+    if (onAdmissions) {
+      onAdmissions();
+      return;
+    }
     onCategory('academic-education');
-    setAdmissionRequest(Date.now());
+    setLocalAdmissionRequest(Date.now());
   };
   const pathway = group && group !== 'All' ? group : null;
   const explorerScope = pathway ? EXPLORER_SCOPE[pathway] ?? 'Academic' : 'Academic';
@@ -374,9 +383,9 @@ export function ClassesStyleFour({
   };
 
   return (
-    <div data-testid="classes-style4" className="bos-classes-fk min-h-screen bg-[#f1f3f6] text-[#212121]">
+    <div data-testid="classes-style4" className={`bos-marketplace-module bos-classes-fk min-h-0 w-full bg-[#f1f3f6] text-[#212121] ${pathway ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : ''}`}>
       <h1 id="classes-title" className="sr-only">Classes &amp; Training</h1>
-      <div className="sticky top-0 z-20 border-b border-[#e0e0e0] bg-white">
+      <div className="sticky top-0 z-20 shrink-0 border-b border-[#e0e0e0] bg-white">
         <form onSubmit={submitSearch} className="mx-auto flex max-w-[1440px] items-stretch px-3 py-2 sm:px-4">
           <div className="flex min-w-0 flex-1 items-stretch overflow-hidden rounded-[2px] border border-[#e0e0e0] bg-white">
             <Search className="my-auto ml-3 h-5 w-5 shrink-0 text-[#878787]" aria-hidden />
@@ -394,10 +403,10 @@ export function ClassesStyleFour({
         </form>
       </div>
 
-      <main className="mx-auto max-w-[1440px] px-2 pb-10 sm:px-4">
+      <main className={`mx-auto w-full max-w-[1440px] px-2 sm:px-4 ${pathway ? 'flex min-h-0 flex-1 flex-col overflow-hidden pb-0' : 'pb-10'}`}>
         {pathway ? (
-          <div className="mt-3 overflow-hidden rounded-[2px] bg-white shadow-[0_1px_2px_rgba(0,0,0,.1)]">
-            <div className="flex items-center justify-between gap-2 border-b border-[#f0f0f0] bg-white px-3 py-2">
+          <div className="mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[2px] bg-white shadow-[0_1px_2px_rgba(0,0,0,.1)]">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#f0f0f0] bg-white px-3 py-2">
               <button
                 type="button"
                 onClick={() => onCategory('All')}
@@ -461,7 +470,7 @@ export function ClassesStyleFour({
             </div>
 
             <aside className="mt-3 overflow-hidden rounded-2xl bg-white p-2 shadow-[0_1px_2px_rgba(0,0,0,.1)]">
-              <p className="px-3 py-2 text-[13px] font-bold text-[#212121]">Academic pathways</p>
+              <p className="px-3 py-2 text-[13px] font-bold text-[#212121]">Academic admissions</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
                 {[
                   ['School Education', 'School'],

@@ -58,6 +58,8 @@ export const DELIVERY_TRACKING_CONFIG: Record<DeliveryKind, DeliveryKindConfig> 
 
 export const TRACKING_STALE_AFTER_MS = 45_000;
 export const TRACKING_UPDATE_INTERVAL_MS = 12_000;
+/** ~22 km/h urban mixed traffic — used for helper ETA from real coordinates. */
+export const DEFAULT_URBAN_SPEED_MPS = 6.11;
 export const OTP_TTL_MS = 10 * 60_000;
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_LENGTH = 6;
@@ -80,6 +82,37 @@ export function isValidCoordinate(latitude: number, longitude: number): boolean 
     && latitude <= 90
     && longitude >= -180
     && longitude <= 180;
+}
+
+export function haversineMeters(
+  fromLat: number,
+  fromLng: number,
+  toLat: number,
+  toLng: number,
+): number {
+  if (!isValidCoordinate(fromLat, fromLng) || !isValidCoordinate(toLat, toLng)) return NaN;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(toLat - fromLat);
+  const dLng = toRad(toLng - fromLng);
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(toRad(fromLat)) * Math.cos(toRad(toLat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+export function etaSecondsFromDistance(meters: number, speedMps = DEFAULT_URBAN_SPEED_MPS): number {
+  if (!Number.isFinite(meters) || meters < 0 || !Number.isFinite(speedMps) || speedMps <= 0) return NaN;
+  return meters / speedMps;
+}
+
+export function deriveJourneyMetrics(
+  from: { latitude: number; longitude: number } | null | undefined,
+  to: { latitude: number; longitude: number } | null | undefined,
+): { distanceMeters: number; etaSeconds: number } | null {
+  if (!from || !to) return null;
+  const distanceMeters = haversineMeters(from.latitude, from.longitude, to.latitude, to.longitude);
+  const etaSeconds = etaSecondsFromDistance(distanceMeters);
+  if (!Number.isFinite(distanceMeters) || !Number.isFinite(etaSeconds)) return null;
+  return { distanceMeters, etaSeconds };
 }
 
 export function isLocationStale(capturedAt: string | number | Date, now = Date.now()): boolean {

@@ -294,7 +294,7 @@ export const DEFAULT_LIVE_PAGE_CONFIG: LivePageEditorConfig = {
       labelsAndButtons: {
         pageHeadingTitle: 'Verified PGs, Co-Living & Hostels Near You',
         pageSubheading: 'Direct owner contact, transparent monthly rent breakdown, and instant bed reservation.',
-        primaryBookButtonLabel: 'Reserve Bed / Book Visit',
+        primaryBookButtonLabel: 'Reserve a bed',
         secondaryEnquireButtonLabel: 'WhatsApp / Enquire',
         filterButtonLabel: 'Filter PGs',
         postFreeListingButtonLabel: '+ List Your PG / Hostel',

@@ -1,6 +1,100 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+/* BookOurSpace unified marketplace tokens. Module experiences keep their
+   domain-specific content, while these primitives provide one visual rhythm. */
+:root {
+  --bos-brand: #4f46e5;
+  --bos-brand-strong: #4338ca;
+  --bos-brand-soft: #eef2ff;
+  --bos-ink: #172033;
+  --bos-muted: #64748b;
+  --bos-surface: #ffffff;
+  --bos-canvas: #f7f8fc;
+  --bos-border: #e2e8f0;
+  --bos-radius-card: 18px;
+  --bos-radius-control: 12px;
+  --bos-shadow-card: 0 8px 24px rgba(30, 41, 59, .07);
+}
+
+.bos-marketplace-module {
+  background: var(--bos-canvas);
+  color: var(--bos-ink);
+  min-width: 0;
+}
+
+.bos-marketplace-module :where(input, select, textarea) {
+  border-color: var(--bos-border);
+  border-radius: var(--bos-radius-control);
+}
+
+.bos-marketplace-module :where(button, a):focus-visible,
+.bos-marketplace-module :where(input, select, textarea):focus-visible {
+  outline: 2px solid var(--bos-brand);
+  outline-offset: 2px;
+}
+
+.bos-marketplace-module :where(.bos-marketplace-surface) {
+  border: 1px solid var(--bos-border);
+  border-radius: var(--bos-radius-card);
+  background: var(--bos-surface);
+  box-shadow: var(--bos-shadow-card);
+}
+
+.bos-marketplace-module :where(.bos-marketplace-chip) {
+  min-height: 36px;
+  border: 1px solid var(--bos-border);
+  border-radius: 999px;
+  background: var(--bos-surface);
+  color: #475569;
+  padding: 0 14px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bos-marketplace-module :where(.bos-marketplace-chip[aria-pressed="true"], .bos-marketplace-chip.is-active) {
+  border-color: transparent;
+  background: var(--bos-brand);
+  color: #fff;
+  box-shadow: 0 5px 12px rgba(79, 70, 229, .22);
+}
+
+.bos-module-tabs {
+  align-items: stretch;
+}
+.bos-module-tabs > button {
+  min-height: 44px;
+  border-radius: 14px !important;
+  border-color: var(--bos-border) !important;
+  background: var(--bos-surface) !important;
+  color: #475569 !important;
+  box-shadow: none !important;
+}
+.bos-module-tabs > button[aria-selected="true"] {
+  border-color: var(--bos-brand) !important;
+  background: var(--bos-brand) !important;
+  color: #fff !important;
+  box-shadow: 0 8px 18px rgba(79, 70, 229, .2) !important;
+}
+
+.bos-marketplace-module :where(.bos-marketplace-grid) {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .bos-marketplace-module :where(.bos-marketplace-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .bos-marketplace-module :where(.bos-marketplace-grid) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bos-marketplace-module *, .bos-marketplace-module *::before, .bos-marketplace-module *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 .bos-entry-screen {
@@ -226,9 +320,18 @@
   }
 }
 
+/* Global footer is 56px plus the iOS home-indicator inset. #root already
+   pads env(safe-area-inset-top), so module shells subtract that too. */
+:root {
+  --bos-bottom-nav-height: 56px;
+  --bos-shell-offset: calc(
+    var(--bos-bottom-nav-height) + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)
+  );
+}
+
 /* Reserve a real scroll viewport above the fixed navigation so content never sits beneath it. */
 .bos-app-shell:not(.bos-app-shell-bento) {
-  height: calc(100dvh - 56px - env(safe-area-inset-bottom));
+  height: calc(100dvh - var(--bos-shell-offset));
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
@@ -239,7 +342,74 @@
 
 @supports not (height: 100dvh) {
   .bos-app-shell:not(.bos-app-shell-bento) {
-    height: calc(100vh - 56px);
+    height: calc(100vh - var(--bos-shell-offset));
+  }
+}
+
+/* Services Style 2 fills the remaining device viewport so search and the
+   category rails scroll inside the screen instead of the whole page.
+   Overflow stays on the inner device shell so this element does not become
+   a containing block for the global fixed footer. */
+.bos-app-shell-services {
+  display: flex;
+  flex-direction: column;
+  height: calc(100svh - var(--bos-shell-offset));
+  min-height: 0;
+  overflow: visible;
+  overscroll-behavior: none;
+  padding-bottom: 0 !important;
+}
+@supports not (height: 100svh) {
+  .bos-app-shell-services {
+    height: calc(100dvh - var(--bos-shell-offset));
+  }
+}
+.bos-services-device-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+/* Classes fills the remaining device viewport so style tabs, search,
+   admission rails and listings scroll independently. */
+.bos-app-shell-classes {
+  display: flex;
+  flex-direction: column;
+  height: calc(100svh - var(--bos-shell-offset));
+  min-height: 0;
+  overflow: visible;
+  overscroll-behavior: none;
+  padding-bottom: 0 !important;
+}
+@supports not (height: 100svh) {
+  .bos-app-shell-classes {
+    height: calc(100dvh - var(--bos-shell-offset));
+  }
+}
+.bos-classes-device-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+/* PG, Stays, Venues, and Movies fill the remaining viewport under the
+   compact global header so listing rows and actions are not clipped. */
+.bos-app-shell-module {
+  display: flex;
+  flex-direction: column;
+  height: calc(100svh - var(--bos-shell-offset));
+  min-height: 0;
+  overflow: visible;
+  overscroll-behavior: none;
+  padding-bottom: 0 !important;
+}
+@supports not (height: 100svh) {
+  .bos-app-shell-module {
+    height: calc(100dvh - var(--bos-shell-offset));
   }
 }
 
@@ -747,4 +917,41 @@ body:has([aria-modal='true']) .bos-cookie-banner {
   article[aria-label]:hover {
     transform: none !important;
   }
+}
+
+
+/* Style 5 renders its own Classes dashboard: hide the global marketplace
+   header and bottom bar while it is mounted so there is a single header/nav. */
+body.bos-s5-immersive [data-testid="universal-marketplace-header"],
+body.bos-s5-immersive [data-testid="bos-global-bottom-nav"],
+body.bos-s5-immersive .bos-help-fab {
+  display: none !important;
+}
+
+/* The style tabs remain in the accessibility tree for deep-link checks and
+   assistive tech, but Style 5 visually hides them to match the reference. */
+.bos-s5-tabs-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+
+/* Style 5 — soft, Airbnb-style ambient motion behind hero/pathway cards. */
+@keyframes bos-blob-float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -14px, 0) scale(1.08); }
+}
+.bos-blob {
+  animation: bos-blob-float 14s ease-in-out infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bos-blob { animation: none; }
 }

@@ -49,6 +49,7 @@ import {
 } from '../utils/i18nEngine';
 import { UniversalBarcode, generateBosBarcodeId, getBarcodePassTitle } from './UniversalBarcode';
 import { CourseCalendarModal } from './CourseCalendarAndSuccessModal';
+import { SampleDeskContact } from './SampleDeskContact';
 
 export type HotelStayDurationMode = 'hourly' | 'daily' | 'weekly' | 'monthly';
 
@@ -1324,6 +1325,12 @@ export const ListingCard: React.FC<ListingCardProps> = ({
                 </span>
               </label>
 
+              {!isPG && (
+              isService ? (
+                <div onClick={(e) => e.stopPropagation()}>
+                  <SampleDeskContact compact subject={displayTitle} />
+                </div>
+              ) : (
               <a
                 href={`tel:${listing.providerPhone}`}
                 onClick={(e) => e.stopPropagation()}
@@ -1332,6 +1339,8 @@ export const ListingCard: React.FC<ListingCardProps> = ({
                 <Phone className="w-3 h-3 text-[#2874F0]" />
                 <span>{ui.callOwner}</span>
               </a>
+              )
+              )}
             </div>
           )}
 
@@ -1352,45 +1361,68 @@ export const ListingCard: React.FC<ListingCardProps> = ({
             </div>
           )}
 
-          {/* Dual CTA Action Buttons — Clicking "See the Room" opens the exact same link/modal (onSelect(listing)) as clicking the PG name */}
+          {/* Dual CTA Action Buttons — PG uses View/Call into the Style 3 detail; other modules keep See the Room / book. */}
           <div className="grid grid-cols-2 gap-1.5" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              onClick={() => onSelect(listing)}
-              className="bg-[#FF9F00] hover:bg-amber-500 text-slate-950 active:scale-95 font-black text-[11px] py-1.5 px-2 rounded-lg shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
-            >
-              <Eye className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">
-                {isClass
-                  ? ui.freeDemo
-                  : currentLang === 'te'
-                  ? 'రూమ్ చూడండి'
-                  : 'See the Room'}
-              </span>
-            </button>
+            {isPG ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onSelect(listing)}
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-orange-200 bg-white py-1.5 px-2 text-[11px] font-black text-orange-700 shadow-xs transition-all hover:bg-orange-50 active:scale-95 dark:border-orange-900 dark:bg-slate-900 dark:text-orange-200"
+                >
+                  <Eye className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{currentLang === 'te' ? 'చూడండి' : 'View'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onEnquire(listing)}
+                  className="inline-flex items-center justify-center gap-1 rounded-lg bg-orange-600 py-1.5 px-2 text-[11px] font-black text-white shadow-xs transition-all hover:bg-orange-700 active:scale-95"
+                >
+                  <Phone className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{currentLang === 'te' ? 'కాల్' : 'Call'}</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onSelect(listing)}
+                  className="bg-[#FF9F00] hover:bg-amber-500 text-slate-950 active:scale-95 font-black text-[11px] py-1.5 px-2 rounded-lg shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">
+                    {isClass
+                      ? ui.freeDemo
+                      : currentLang === 'te'
+                      ? 'రూమ్ చూడండి'
+                      : 'See the Room'}
+                  </span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() =>
-                onBookNow(
-                  selectedDateRange?.startDate
-                    ? {
-                        ...listing,
-                        customFieldValues: {
-                          ...listing.customFieldValues,
-                          selectedCheckInDate: selectedDateRange.startDate,
-                          selectedCheckOutDate:
-                            selectedDateRange.endDate || selectedDateRange.startDate,
-                        },
-                      }
-                    : listing
-                )
-              }
-              className="bg-[#FB641B] hover:bg-orange-600 active:scale-95 text-white font-black text-[11px] py-1.5 px-2 rounded-lg shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
-            >
-              <Zap className="w-3.5 h-3.5 fill-current shrink-0" />
-                <span className="truncate">{contactActionLabel}</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onBookNow(
+                      selectedDateRange?.startDate
+                        ? {
+                            ...listing,
+                            customFieldValues: {
+                              ...listing.customFieldValues,
+                              selectedCheckInDate: selectedDateRange.startDate,
+                              selectedCheckOutDate:
+                                selectedDateRange.endDate || selectedDateRange.startDate,
+                            },
+                          }
+                        : listing
+                    )
+                  }
+                  className="bg-[#FB641B] hover:bg-orange-600 active:scale-95 text-white font-black text-[11px] py-1.5 px-2 rounded-lg shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Zap className="w-3.5 h-3.5 fill-current shrink-0" />
+                    <span className="truncate">{contactActionLabel}</span>
+                </button>
+              </>
+            )}
           </div>
 
         </div>

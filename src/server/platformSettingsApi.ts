@@ -613,7 +613,7 @@ export function registerPlatformSettingsApi(
         pg: ['style1', 'style2', 'style3'],
         stay: ['old', 'airbnb', 'style3'],
         services: ['old', 'triangle', 'noddyy'],
-        classes: ['cards', 'timetable', 'style3', 'style4'],
+        classes: ['cards', 'timetable', 'style3', 'style4', 'style5'],
         venues: ['showcase', 'agenda', 'style3'],
         movies: ['experience', 'classic', 'style3'],
       };
@@ -623,6 +623,9 @@ export function registerPlatformSettingsApi(
           throw new BuilderError('SECTION_STYLES_INVALID', 400, `Invalid style for ${key}`);
         }
       }
+      if ('pg' in styles) styles.pg = 'style3';
+      if ('venues' in styles) styles.venues = 'agenda';
+      if ('services' in styles) styles.services = 'triangle';
       const repository = repositoryOrFail();
       const state = await repository.liveState();
       const base = (state.published || {}) as Record<string, unknown>;

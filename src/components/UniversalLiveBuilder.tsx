@@ -34,6 +34,7 @@ import {
 } from '../lib/builder/registry';
 import type { NormalizedBlock, NormalizedPageDocument } from '../lib/builder/validate';
 import SafeImage from './SafeImage';
+import { clampDateToMin, localIsoDate } from '../lib/bookingDateLimits';
 import { ServiceCategoryBuilder } from './serviceCatalog/ServiceCategoryBuilder';
 import {
   archiveRecord,
@@ -990,7 +991,8 @@ export const UniversalLiveBuilder: React.FC<UniversalLiveBuilderProps> = ({ isOp
                               {field.label}{field.required ? ' *' : ''}
                               <input
                                 value={String(recordDraft[field.key] ?? '')}
-                                onChange={(event) => setRecordDraft({ ...recordDraft, [field.key]: event.target.value })}
+                                onChange={(event) => setRecordDraft({ ...recordDraft, [field.key]: field.type === 'date' ? clampDateToMin(event.target.value, localIsoDate()) : event.target.value })}
+                                min={field.type === 'date' ? localIsoDate() : undefined}
                                 className="mt-0.5 w-full rounded border border-slate-200 px-2 py-1"
                                 type={field.type === 'number' || field.type === 'money' ? 'number' : field.type === 'date' ? 'date' : 'text'}
                               />

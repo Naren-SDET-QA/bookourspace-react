@@ -19,6 +19,8 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { VerifiedPhoneReveal, maskPhone } from './VerifiedPhoneReveal';
+import { SampleDeskContact } from './SampleDeskContact';
+import { isServiceListing } from '../lib/sectionExperiences';
 import { MarketplaceListing, Review } from '../types/marketplace';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { playAlertChime } from '../utils/audio';
@@ -44,6 +46,8 @@ interface ListingDetailModalProps {
   currentLang?: AppLanguage;
   /** Invoked when the customer taps "Sign in" inside the phone-reveal gate. */
   onRequireSignIn?: () => void;
+  /** Render as a dedicated routed page under the global header. */
+  inline?: boolean;
 }
 
 export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
@@ -53,6 +57,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   onEnquire,
   currentLang = 'en',
   onRequireSignIn,
+  inline = false,
 }) => {
   const { reviews, addReview } = useMarketplace();
   const [activeImageIdx, setActiveImageIdx] = useState(0);
@@ -71,17 +76,20 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   const [submittedStats, setSubmittedStats] = useState<{ newRating: number; newCount: number } | null>(null);
 
   const panelRef = useRef<HTMLDivElement | null>(null);
-  useDialogFocus(Boolean(listing), onClose, panelRef);
+  useDialogFocus(Boolean(listing) && !inline, onClose, panelRef);
 
   if (!listing) return null;
 
   const listingReviews = reviews.filter(r => r.listingId === listing.id);
   const isMovieListing = listing.categoryId.startsWith('movie-') || listing.customFieldValues?.sectionType === 'movies';
+  const isPgListing = listing.categoryId.startsWith('pg-') || listing.customFieldValues?.sectionType === 'pg_hostels';
   const isRequestableRangeListing = listing.categoryId.startsWith('hotel-') || listing.categoryId.startsWith('venue-') ||
     listing.customFieldValues?.sectionType === 'hotel_stay' || listing.customFieldValues?.sectionType === 'venues' || listing.entityType === 'event';
   const primaryActionLabel = isMovieListing
     ? (translations[currentLang] || translations.en).bookNow
-    : isRequestableRangeListing
+    : isPgListing
+      ? currentLang === 'te' ? 'కాల్ ఓనర్' : 'Call Owner'
+      : isRequestableRangeListing
       ? currentLang === 'te' ? 'అందుబాటును అడగండి' : 'Request availability'
       : currentLang === 'te' ? 'ప్రొవైడర్‌ను సంప్రదించండి' : 'Contact provider';
 
@@ -164,13 +172,15 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-xs overflow-y-auto">
+    <div className={inline ? 'flex min-h-0 w-full flex-1 flex-col overflow-y-auto bg-[#F5F4FB] dark:bg-[#0A0C20] px-3 py-3 sm:px-6' : 'fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-xs overflow-y-auto'}>
       <div
         ref={panelRef}
-        role="dialog"
-        aria-modal="true"
+        role={inline ? 'region' : 'dialog'}
+        aria-modal={inline ? undefined : true}
         aria-labelledby="listing-detail-title"
-        className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-4 max-h-[90vh] flex flex-col"
+        className={inline
+          ? 'relative mx-auto flex w-full max-w-3xl flex-1 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900'
+          : 'relative my-4 flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900'}
       >
         {/* Modal Top Header */}
         <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
@@ -820,6 +830,9 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               </div>
             </div>
 
+            {isServiceListing(listing) ? (
+              <SampleDeskContact subject={displayTitle} />
+            ) : (
             <VerifiedPhoneReveal
               phone={listing.providerPhone}
               email={listing.providerEmail}
@@ -827,6 +840,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               currentLang={currentLang}
               onOpenSignIn={onRequireSignIn}
             />
+            )}
           </div>
 
           {/* Customer Reviews & Feedback */}
@@ -1024,7 +1038,8 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
           <button
             onClick={() => {
               onClose();
-              onBookNow(listing);
+              if (isPgListing) onEnquire(listing);
+              else onBookNow(listing);
             }}
             className="flex-1 py-3 rounded-2xl bg-[#4A148C] hover:bg-purple-900 active:scale-95 text-white text-xs sm:text-sm font-black shadow-lg shadow-purple-950/20 flex items-center justify-center gap-2 transition-all"
           >
