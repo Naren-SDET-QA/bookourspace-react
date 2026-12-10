@@ -457,6 +457,7 @@ function StyleFiveCard({
   onOpen,
   onEnroll,
   onDemo,
+  onJoin,
 }: {
   course: CourseListing;
   copy: Copy;
@@ -466,6 +467,7 @@ function StyleFiveCard({
   onOpen: () => void;
   onEnroll: () => void;
   onDemo: () => void;
+  onJoin: () => void;
 }) {
   const [favorite, setFavorite] = useState(() => isCourseFavorite(course.id));
   const discount = publishedDiscount(course);
@@ -536,7 +538,19 @@ function StyleFiveCard({
             <span className="shrink-0 font-semibold text-slate-400">({course.reviews})</span>
           ) : null}
           <span className="ml-auto flex min-w-0 items-center gap-1 text-[11px] font-bold text-slate-500">
-            <span className="truncate">{course.provider}</span>
+            {course.providerWebsite ? (
+              <a
+                href={course.providerWebsite}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(event) => event.stopPropagation()}
+                className="truncate underline decoration-slate-300 decoration-dotted underline-offset-2 hover:text-[#6d28d9]"
+              >
+                {course.provider}
+              </a>
+            ) : (
+              <button type="button" onClick={onOpen} className="truncate text-left hover:text-[#6d28d9]">{course.provider}</button>
+            )}
             {course.verified ? <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" aria-hidden="true" /> : null}
           </span>
         </div>
@@ -600,7 +614,7 @@ function StyleFiveCard({
           <button type="button" onClick={onDemo} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl bg-[#fbbf24] text-[12px] font-extrabold text-slate-900">
             <FileText className="h-3.5 w-3.5" aria-hidden="true" /> {copy.demo}
           </button>
-          <button type="button" onClick={onEnroll} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl bg-[#f97316] text-[12px] font-extrabold text-white">
+          <button type="button" onClick={onJoin} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl bg-[#f97316] text-[12px] font-extrabold text-white">
             <Zap className="h-3.5 w-3.5" aria-hidden="true" /> {copy.contact}
           </button>
         </div>
@@ -670,6 +684,9 @@ export function ClassesStyleFive({
   const [heroSlide, setHeroSlide] = useState(0);
   const [compareOpen, setCompareOpen] = useState(false);
   const [demoCourse, setDemoCourse] = useState<CourseListing | null>(null);
+  const [joinCourse, setJoinCourse] = useState<CourseListing | null>(null);
+  const [lead, setLead] = useState({ first: '', last: '', email: '', phone: '' });
+  const [leadError, setLeadError] = useState('');
   const [comparedIds, setComparedIds] = useState<string[]>([]);
   const [compareMode, setCompareMode] = useState(false);
   const [listening, setListening] = useState(false);
@@ -1392,6 +1409,7 @@ export function ClassesStyleFive({
               onOpen={() => onOpen(course)}
               onEnroll={() => onEnroll(course)}
               onDemo={() => setDemoCourse(course)}
+              onJoin={() => { setJoinCourse(course); setLead({ first: '', last: '', email: '', phone: '' }); setLeadError(''); }}
             />
           ))}
         </div>
@@ -1441,7 +1459,7 @@ export function ClassesStyleFive({
                     <p className="text-[13px] font-black text-[#1e1b4b]">{course.free ? 'Free' : feeLabel(course.fee)}</p>
                     <p className="text-[10px] font-semibold text-slate-500">{course.mode} · {course.rating ?? '—'} ★ · {course.batches.length} batches</p>
                     <p className="text-[10px] text-slate-500">{copy.starts} {course.startDate}</p>
-                    <button type="button" onClick={() => { setCompareOpen(false); onEnroll(course); }} className="mt-auto h-8 rounded-lg bg-[#6d28d9] text-[10.5px] font-black text-white">
+                    <button type="button" onClick={() => { setCompareOpen(false); setJoinCourse(course); setLead({ first: '', last: '', email: '', phone: '' }); setLeadError(''); }} className="mt-auto h-8 rounded-lg bg-[#6d28d9] text-[10.5px] font-black text-white">
                       {copy.contact}
                     </button>
                   </div>
@@ -1480,6 +1498,61 @@ export function ClassesStyleFive({
               </button>
             </div>
           </div>
+        </div>
+      ) : null}
+
+      {joinCourse ? (
+        <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Join class" onClick={() => setJoinCourse(null)}>
+          <form
+            className="w-full max-w-md rounded-t-3xl bg-white p-5 sm:rounded-3xl"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!lead.first.trim() || !lead.last.trim()) { setLeadError('First and last name are required.'); return; }
+              if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email.trim())) { setLeadError('Enter a valid email address.'); return; }
+              if (lead.phone.replace(/\D/g, '').length < 10) { setLeadError('Enter a valid phone number.'); return; }
+              try {
+                const key = 'bos_class_leads_v1';
+                const list = JSON.parse(localStorage.getItem(key) || '[]');
+                list.push({ ...lead, courseId: joinCourse.id, courseTitle: joinCourse.title, provider: joinCourse.provider, createdAt: new Date().toISOString() });
+                localStorage.setItem(key, JSON.stringify(list));
+              } catch { /* best effort */ }
+              const course = joinCourse;
+              setJoinCourse(null);
+              onEnroll(course);
+            }}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[9.5px] font-black uppercase tracking-wide text-[#6d28d9]">{te ? 'చేరడం' : 'Join class'}</p>
+                <h2 className="mt-1 text-[16px] font-black text-[#1e1b4b]">{joinCourse.title}</h2>
+                <p className="mt-0.5 text-[11px] font-semibold text-slate-500">{joinCourse.provider}</p>
+              </div>
+              <button type="button" onClick={() => setJoinCourse(null)} aria-label="Close join" className="text-[20px] leading-none text-slate-400">×</button>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-extrabold text-slate-700">{te ? 'మొదటి పేరు' : 'First Name'} <span className="text-rose-500">*</span></span>
+                <input value={lead.first} onChange={(event) => setLead({ ...lead, first: event.target.value })} required autoComplete="given-name" className="h-10 w-full rounded-xl border border-slate-200 px-3 text-[12px] outline-none focus:border-violet-400" />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-extrabold text-slate-700">{te ? 'చివరి పేరు' : 'Last Name'} <span className="text-rose-500">*</span></span>
+                <input value={lead.last} onChange={(event) => setLead({ ...lead, last: event.target.value })} required autoComplete="family-name" className="h-10 w-full rounded-xl border border-slate-200 px-3 text-[12px] outline-none focus:border-violet-400" />
+              </label>
+            </div>
+            <label className="mt-2.5 block">
+              <span className="mb-1 block text-[11px] font-extrabold text-slate-700">{te ? 'ఇమెయిల్' : 'Email Address'} <span className="text-rose-500">*</span></span>
+              <input type="email" value={lead.email} onChange={(event) => setLead({ ...lead, email: event.target.value })} required autoComplete="email" placeholder="you@example.com" className="h-10 w-full rounded-xl border border-slate-200 px-3 text-[12px] outline-none focus:border-violet-400" />
+            </label>
+            <label className="mt-2.5 block">
+              <span className="mb-1 block text-[11px] font-extrabold text-slate-700">{te ? 'ఫోన్' : 'Phone'} <span className="text-rose-500">*</span></span>
+              <input type="tel" value={lead.phone} onChange={(event) => setLead({ ...lead, phone: event.target.value })} required autoComplete="tel" placeholder={te ? 'మీ ఫోన్ నంబర్' : 'Your phone number'} className="h-10 w-full rounded-xl border border-slate-200 px-3 text-[12px] outline-none focus:border-violet-400" />
+            </label>
+            {leadError ? <p className="mt-2 text-[11px] font-bold text-rose-600">{leadError}</p> : null}
+            <button type="submit" className="mt-3 h-11 w-full rounded-xl bg-gradient-to-r from-[#6d28d9] to-[#a855f7] text-[12.5px] font-black text-white">
+              {te ? 'సమర్పించి చేరండి' : 'Submit & Join'}
+            </button>
+          </form>
         </div>
       ) : null}
 
