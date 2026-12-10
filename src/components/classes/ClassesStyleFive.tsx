@@ -704,6 +704,7 @@ export function ClassesStyleFive({
   const [voiceNote, setVoiceNote] = useState('');
   const [showAllShortcuts, setShowAllShortcuts] = useState(false);
   const recognitionRef = useRef<{ stop?: () => void; abort?: () => void } | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const copy = currentCopy();
   const lang = (() => {
     try { return window.localStorage.getItem('bos_language') || 'en'; } catch { return 'en'; }
@@ -766,6 +767,15 @@ export function ClassesStyleFive({
       return da - db;
     });
   }, [courses, sortNearest, compareMode, comparedIds, minRating, service, schoolClass, board, maxFee, providerFilter]);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    let scroller: HTMLElement | null = section?.parentElement ?? null;
+    while (scroller && scroller.scrollHeight <= scroller.clientHeight + 40) scroller = scroller.parentElement;
+    if (!scroller) return;
+    if (typeof scroller.scrollTo === 'function') scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    else scroller.scrollTop = 0;
+  }, [pane]);
 
   const startVoiceSearch = () => {
     const Ctor = getSpeechRecognitionCtor();
@@ -849,7 +859,7 @@ export function ClassesStyleFive({
   ].filter(Boolean).length;
 
   return (
-    <section data-testid="classes-style5" aria-label="Image-first course cards" className="bos-classes-s5 space-y-3">
+    <section ref={sectionRef} data-testid="classes-style5" aria-label="Image-first course cards" className="bos-classes-s5 space-y-3">
       <div data-testid="classes-style5-shortcuts" className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5" role="tablist" aria-label="Class shortcuts">
         <button type="button" role="tab" aria-selected={allSelected} onClick={goHome} className={`${chipBase} ${allSelected ? chipOn : chipOff}`}>
           {copy.allChip}
