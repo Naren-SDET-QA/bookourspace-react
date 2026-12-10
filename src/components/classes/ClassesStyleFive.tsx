@@ -1163,7 +1163,7 @@ export function ClassesStyleFive({
                       <button
                         type="button"
                         onClick={() => {
-                          if (slide.id === 'timings') onPane('timings');
+                          if (slide.id === 'timings') onPane('live');
                           else if (slide.id === 'scholarships') onPane('courses');
                           else onPane('admissions');
                         }}
@@ -1224,7 +1224,7 @@ export function ClassesStyleFive({
                 type="button"
                 onClick={() => {
                   if (promo.id === 'admissions') onPane('admissions');
-                  else if (promo.id === 'timings') onPane('timings');
+                  else if (promo.id === 'timings') onPane('live');
                   else {
                     onSelectTaxonomy(promo.id, CLASS_TAXONOMY_ALL);
                     onPane('courses');
