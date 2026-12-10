@@ -21,7 +21,7 @@ import {
   Zap,
 } from 'lucide-react';
 import SafeImage from '../SafeImage';
-import { callHrefForPhone } from '../../lib/contactNumbers';
+import { BOS_CONTACT_PHONE, callHrefForPhone } from '../../lib/contactNumbers';
 import { isCourseFavorite, toggleCourseFavorite } from '../../lib/courseFavorites';
 import {
   classifySpeechError,
@@ -458,6 +458,7 @@ function StyleFiveCard({
   onEnroll,
   onDemo,
   onJoin,
+  onCall,
 }: {
   course: CourseListing;
   copy: Copy;
@@ -468,6 +469,7 @@ function StyleFiveCard({
   onEnroll: () => void;
   onDemo: () => void;
   onJoin: () => void;
+  onCall: () => void;
 }) {
   const [favorite, setFavorite] = useState(() => isCourseFavorite(course.id));
   const discount = publishedDiscount(course);
@@ -605,9 +607,9 @@ function StyleFiveCard({
             <input type="checkbox" checked={compared} onChange={onToggleCompare} className="h-3.5 w-3.5 accent-[#4338CA]" />
             {copy.compare}
           </label>
-          <a href={callHrefForPhone(course.providerPhone)} className="inline-flex items-center gap-1 font-extrabold text-[#2563eb]">
+          <button type="button" onClick={onCall} className="inline-flex items-center gap-1 font-extrabold text-[#2563eb]">
             <Phone className="h-3 w-3" aria-hidden="true" /> {copy.call}
-          </a>
+          </button>
         </div>
 
         <div className="mt-auto grid grid-cols-2 gap-2">
@@ -687,6 +689,8 @@ export function ClassesStyleFive({
   const [joinCourse, setJoinCourse] = useState<CourseListing | null>(null);
   const [lead, setLead] = useState({ first: '', last: '', email: '', phone: '' });
   const [leadError, setLeadError] = useState('');
+  const [callCourse, setCallCourse] = useState<CourseListing | null>(null);
+  const [copiedPhone, setCopiedPhone] = useState(false);
   const [comparedIds, setComparedIds] = useState<string[]>([]);
   const [compareMode, setCompareMode] = useState(false);
   const [listening, setListening] = useState(false);
@@ -1410,6 +1414,7 @@ export function ClassesStyleFive({
               onEnroll={() => onEnroll(course)}
               onDemo={() => setDemoCourse(course)}
               onJoin={() => { setJoinCourse(course); setLead({ first: '', last: '', email: '', phone: '' }); setLeadError(''); }}
+              onCall={() => { setCallCourse(course); setCopiedPhone(false); }}
             />
           ))}
         </div>
@@ -1555,6 +1560,40 @@ export function ClassesStyleFive({
           </form>
         </div>
       ) : null}
+
+      {callCourse ? (() => {
+        const raw = String(callCourse.providerPhone || BOS_CONTACT_PHONE).replace(/\D/g, '');
+        const display = raw.length === 10 ? `+91 ${raw.slice(0, 5)} ${raw.slice(5)}` : `+${raw}`;
+        return (
+          <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Call owner" onClick={() => setCallCourse(null)}>
+            <div className="w-full max-w-sm rounded-t-3xl bg-white p-5 sm:rounded-3xl" onClick={(event) => event.stopPropagation()}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[9.5px] font-black uppercase tracking-wide text-[#2563eb]">{copy.call}</p>
+                  <h2 className="mt-1 text-[16px] font-black text-[#1e1b4b]">{callCourse.provider}</h2>
+                  <p className="mt-0.5 text-[11px] font-semibold text-slate-500">{callCourse.title}</p>
+                </div>
+                <button type="button" onClick={() => setCallCourse(null)} aria-label="Close call" className="text-[20px] leading-none text-slate-400">×</button>
+              </div>
+              <p className="mt-4 rounded-2xl bg-[#eff6ff] px-4 py-3 text-center text-[22px] font-black tracking-tight text-[#1e3a8a]">{display}</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <a href={raw.length === 10 ? `tel:+91${raw}` : `tel:+${raw}`} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#2563eb] text-[12px] font-extrabold text-white">
+                  <Phone className="h-4 w-4" aria-hidden="true" /> {te ? 'కాల్ చేయండి' : 'Call now'}
+                </a>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try { await navigator.clipboard.writeText(display); setCopiedPhone(true); } catch { setCopiedPhone(false); }
+                  }}
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-slate-200 text-[12px] font-extrabold text-slate-700"
+                >
+                  {copiedPhone ? (te ? 'కాపీ అయింది' : 'Copied') : (te ? 'నంబర్ కాపీ' : 'Copy number')}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })() : null}
 
       <nav data-testid="classes-style5-nav" aria-label="Classes sections" className="sticky bottom-0 z-10 -mx-3 mt-3 border-t border-slate-100 bg-white/95 px-2 py-1.5 backdrop-blur sm:-mx-5">
         <div className="grid grid-cols-5 gap-0.5">
