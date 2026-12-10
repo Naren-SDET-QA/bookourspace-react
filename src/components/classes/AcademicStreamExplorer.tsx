@@ -697,8 +697,8 @@ export function AcademicStreamExplorer({ courses, query = '', onOpen, sectionReq
   }, [sectionRequest, sections]);
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white" data-testid="classes-stream-explorer">
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:min-h-[560px] md:flex-row">
+    <section className="flex flex-col bg-white md:min-h-0 md:flex-1 md:overflow-hidden" data-testid="classes-stream-explorer">
+      <div className="flex flex-col md:min-h-[560px] md:flex-1 md:flex-row md:overflow-hidden">
         {/* Mobile: horizontal rail. Desktop: the existing vertical academic rail. Independent of page scroll. */}
         <aside aria-label="Academic categories" className="flex w-full shrink-0 overflow-x-auto overscroll-contain border-b border-[#e6ecf6] bg-[#f0f5fc] md:max-h-full md:w-[68px] md:flex-col md:self-stretch md:overflow-y-auto md:overflow-x-hidden md:border-b-0 md:border-r lg:w-[136px]">
           {sections.map((section, index) => {
@@ -721,7 +721,7 @@ export function AcademicStreamExplorer({ courses, query = '', onOpen, sectionReq
           })}
         </aside>
 
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="min-w-0 flex-1 md:min-h-0 md:overflow-y-auto md:overscroll-contain">
           <div className="px-2.5 py-3 sm:px-5 sm:py-5">
             {active.short === 'School' && schoolSheetOpen ? (
               <div className="rounded-xl border border-[#e8ecf3] bg-white p-2.5">
