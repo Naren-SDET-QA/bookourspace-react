@@ -465,7 +465,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
       </section>)}
 
       {variant === 'style3' && (
-        <div className="sticky top-0 z-20 -mx-1 mt-2 rounded-xl border border-slate-200 bg-[#faf9ff]/95 px-1 py-2 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95" aria-label="Function hall subcategory filters">
+        <div className="-mx-1 mt-2 rounded-xl border border-slate-200 bg-[#faf9ff] px-1 py-2 dark:border-slate-800 dark:bg-slate-950" aria-label="Function hall subcategory filters">
           {renderHallSectionChips()}
         </div>
       )}
