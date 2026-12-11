@@ -234,6 +234,21 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     corporate: allListings.filter((l) => /corporate|business|boardroom|conference|seminar/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
     education: allListings.filter((l) => /education|training|auditorium|exam|school|college/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
   };
+  const matchesHallSection = (listing: MarketplaceListing, section: string): boolean => {
+    const haystack = `${listing.title} ${listing.subcategory} ${listing.categoryId}`.toLowerCase();
+    if (section === 'marriage') return /marriage|mandap|kalyana/.test(haystack);
+    if (section === 'government') return /government|municipal|town hall|public/.test(haystack);
+    if (section === 'political') return /political|meeting|community|party office/.test(haystack);
+    if (section === 'corporate') return /corporate|business|boardroom|conference|seminar/.test(haystack);
+    if (section === 'education') return /education|training|auditorium|exam|school|college/.test(haystack);
+    if (section === 'banquet') return /banquet|reception|marriage|mandap|kalyana/.test(haystack);
+    if (section === 'convention') return /convention|plaza|expo|conference/.test(haystack);
+    if (section === 'party') return /party|lawn|garden|air function/.test(haystack);
+    if (section === 'events') return /event|expo|arena/.test(haystack);
+    if (section === 'mini') return /mini/.test(haystack);
+    return true;
+  };
+
   const HALL_SECTIONS = [
     { id: 'all', label: 'All Venues' },
     { id: 'marriage', label: 'Marriage & Functions' },
@@ -247,6 +262,10 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     { id: 'events', label: 'Events & Expos' },
     { id: 'mini', label: 'Mini Function Halls' },
   ].filter((section) => section.id === 'all' || hallSectionCounts[section.id as keyof typeof hallSectionCounts] > 0);
+
+  const spotlightSections = HALL_SECTIONS.filter((section) => section.id !== 'all')
+    .map((section) => ({ ...section, items: allListings.filter((listing) => matchesHallSection(listing, section.id)) }))
+    .filter((section) => section.items.length > 0);
 
   const recentHalls = allListings.filter((listing) => recentIds.includes(listing.id)).slice(0, 6);
 
@@ -464,6 +483,44 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
           <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">{filtered.length} available</span>
         </div>
       </section>
+
+      {spotlightSections.length > 0 && (
+        <section className="mt-4 space-y-3" aria-label="Spotlight venues by section">
+          {spotlightSections.map((section) => (
+            <div key={`spotlight-${section.id}`}>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <h3 className="text-[13px] font-black text-slate-900 dark:text-white">Spotlight · {section.label}</h3>
+                <span className="text-[9.5px] font-bold text-slate-500">{section.items.length} venues</span>
+              </div>
+              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                {section.items.map((listing) => {
+                  const fields = listing.customFieldValues || {};
+                  const capacity = String(fields.capacity ?? fields.seatingCapacity ?? '').match(/\d[\d,]*/)?.[0];
+                  const photo = listingImageSources(listing)[0];
+                  return (
+                    <article key={`spot-${section.id}-${listing.id}`} className="w-[190px] shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
+                      <button type="button" onClick={() => onOpenListing(listing)} className="relative block h-24 w-full overflow-hidden">
+                        {photo ? <SafeImage category="venues" src={photo} alt={listing.title} className="h-full w-full object-cover" sizes="190px" /> : <span className="flex h-full items-center justify-center bg-violet-50 text-[9px] font-semibold text-violet-700">No photo</span>}
+                        <span className="absolute left-1.5 top-1.5 rounded bg-amber-300 px-1.5 py-0.5 text-[7.5px] font-black uppercase text-slate-900">Spotlight</span>
+                        {listing.location.distanceKm !== undefined && <span className="absolute bottom-1.5 left-1.5 rounded bg-black/70 px-1 py-0.5 text-[7.5px] font-bold text-white">{listing.location.distanceKm} km</span>}
+                      </button>
+                      <div className="p-2">
+                        <p className="truncate text-[8px] font-black uppercase tracking-wide text-violet-700">{listing.subcategory || 'Function Hall'}</p>
+                        <p className="line-clamp-2 text-[10.5px] font-black leading-3.5 text-slate-900 dark:text-white">{listing.title}</p>
+                        <p className="mt-0.5 text-[8.5px] font-bold text-amber-500">★ {listing.providerRating ? listing.providerRating.toFixed(1) : 'New'} <span className="font-semibold text-slate-400">{capacity ? `· ${capacity} guests` : ''}</span></p>
+                        <div className="mt-1 flex items-center justify-between gap-1">
+                          <span className="text-[10px] font-black text-slate-900 dark:text-white">{formatPrice(listing)}</span>
+                          <button type="button" onClick={() => onOpenListing(listing)} className="rounded bg-[#0f766e] px-1.5 py-0.5 text-[8px] font-black text-white">Book</button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
 
       <div id="hall-filters" className="mt-3 flex items-center gap-2">
         <label className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 dark:border-slate-700 dark:bg-slate-900">
