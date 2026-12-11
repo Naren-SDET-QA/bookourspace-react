@@ -108,10 +108,9 @@ function applyRouteStyleToSectionStyles(base: SectionStyles): SectionStyles {
     return base;
   }
   if (!style) return base;
-  // PG ships only Style 3; a stale #pg/style1 deep link must not re-enable retired layouts.
-  if (section === 'pg') return { ...base, pg: 'style3' };
-  if (section === 'venues' || section === 'halls') return { ...base, venues: 'agenda' };
-  if (section === 'movies' || section === 'cinema') return { ...base, movies: style === 1 ? 'experience' : style === 2 ? 'classic' : 'style3' };
+  if (section === 'pg') return { ...base, pg: style === 1 ? 'style1' : style === 2 ? 'style2' : 'style3' };
+  if (section === 'venues' || section === 'halls') return { ...base, venues: style === 1 ? 'showcase' : style === 2 ? 'agenda' : 'style3' };
+  if (section === 'movies' || section === 'cinema') return { ...base, movies: style === 1 ? 'experience' : style === 2 ? 'classic' : style === 3 ? 'style3' : 'style4' };
   return base;
 }
 
@@ -617,6 +616,11 @@ function MarketplaceAppContent() {
           : rawStyle === '3' || rawStyle === 'style3' ? 3
             : 0;
       if (hash === 'pg' || hash.startsWith('pg/')) {
+        if (routeStyleNumber) {
+          const pgStyle = routeStyleNumber === 1 ? 'style1' : routeStyleNumber === 2 ? 'style2' : 'style3';
+          saveStylePreference('pg', pgStyle);
+          setSectionStylesState((previous) => ({ ...previous, pg: pgStyle }));
+        }
         setActiveMarketSection('pg_hostels');
         setOpenSection('pg_hostels');
         setSelectedDetailListing(null);
@@ -650,7 +654,9 @@ function MarketplaceAppContent() {
         setSelectedDetailListing(null);
       } else if (hash === 'venues' || hash === 'halls' || hash.startsWith('venues/') || hash.startsWith('halls/')) {
         if (routeStyleNumber) {
-          setSectionStylesState((previous) => ({ ...previous, venues: 'agenda' }));
+          const venueStyle = routeStyleNumber === 1 ? 'showcase' : routeStyleNumber === 2 ? 'agenda' : 'style3';
+          saveStylePreference('venues', venueStyle);
+          setSectionStylesState((previous) => ({ ...previous, venues: venueStyle }));
         }
         setActiveMarketSection('venues');
         setOpenSection('venues');
@@ -3137,6 +3143,16 @@ function MarketplaceAppContent() {
 
               {activeSectionExperience === 'pg_hostels' && (
                 <Suspense fallback={<SectionScreenFallback label="Loading PGs…" />}>
+                  <SectionStyleTabs
+                    active={sectionStyles.pg === 'style1' ? 1 : sectionStyles.pg === 'style2' ? 2 : 3}
+                    onChange={(value) => {
+                      const next = value === 1 ? 'style1' : value === 2 ? 'style2' : 'style3';
+                      saveStylePreference('pg', next);
+                      setSectionStylesState((previous) => ({ ...previous, pg: next }));
+                      window.location.hash = `pg/style${value}`;
+                    }}
+                    label="PG display style"
+                  />
                   <PGSectionExperience
                     inline
                     style={sectionStyles.pg}
@@ -3251,6 +3267,16 @@ function MarketplaceAppContent() {
                       />
                     </SelfHealingBoundary>
                   )}
+                  <SectionStyleTabs
+                    active={sectionStyles.venues === 'showcase' ? 1 : sectionStyles.venues === 'agenda' ? 2 : 3}
+                    onChange={(value) => {
+                      const next = value === 1 ? 'showcase' : value === 2 ? 'agenda' : 'style3';
+                      saveStylePreference('venues', next);
+                      setSectionStylesState((previous) => ({ ...previous, venues: next }));
+                      window.location.hash = `venues/style${value}`;
+                    }}
+                    label="Halls display style"
+                  />
                   {sectionStyles.venues === 'style3' ? (
                     <div className="mx-auto max-w-5xl px-1 py-4">
                       <StyleThreeList

@@ -27,10 +27,10 @@ const KEY = 'bos_section_styles_v2';
 const PREFS_KEY = 'bos_section_style_prefs_v1';
 export const SECTION_STYLES_EVENT = 'bos-section-styles-changed';
 
-/** Product decision: PG ships only the Style 3 experience. Classes keep Style 1/2/3. */
-export const STYLE3_LOCKED_SECTIONS = ['pg'] as const;
-export function isStyle3Locked(section: keyof SectionStyles): boolean {
-  return section === 'pg';
+/** No section is Style 3 locked any more; only Services keeps its Style 2 lock. */
+export const STYLE3_LOCKED_SECTIONS: Array<keyof SectionStyles> = [];
+export function isStyle3Locked(_section: keyof SectionStyles): boolean {
+  return false;
 }
 
 export function isServicesStyleLocked(): boolean {
@@ -38,9 +38,9 @@ export function isServicesStyleLocked(): boolean {
 }
 
 function applyStyleLocks(value: SectionStyles): SectionStyles {
-  // Halls ships only the Style 2 (agenda) experience. PG stays Style 3.
-  // Services ships only Style 2 (triangle); Style 1 and Style 3 stay retired.
-  return { ...value, pg: 'style3', venues: 'agenda', services: 'triangle' };
+  // Only Services remains product-locked (Style 2 triangle). PG, Stay and
+  // Halls expose every published style.
+  return { ...value, services: 'triangle' };
 }
 
 const VALID_VALUES: Record<keyof SectionStyles, readonly string[]> = {
@@ -69,10 +69,7 @@ export function loadStylePreferences(): Partial<SectionStyles> {
   try {
     if (typeof localStorage === 'undefined') return {};
     const parsed = validStyles(JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'));
-    // A stored Style 1/2 choice is stale for locked PG; Halls stays agenda.
-    // Services Style 1/3 choices are stale while triangle is locked.
-    if (parsed.pg) parsed.pg = 'style3';
-    if (parsed.venues) parsed.venues = 'agenda';
+    // Only Services remains locked and ignores stale preferences.
     if (parsed.services) parsed.services = 'triangle';
     return parsed;
   } catch {
@@ -86,14 +83,7 @@ export function saveStylePreference<K extends keyof SectionStyles>(section: K, v
     if (typeof localStorage === 'undefined') return;
     const next = {
       ...loadStylePreferences(),
-      [section]:
-        section === 'venues'
-          ? 'agenda'
-          : section === 'services'
-            ? 'triangle'
-            : isStyle3Locked(section)
-              ? 'style3'
-              : value,
+      [section]: section === 'services' ? 'triangle' : value,
     };
     localStorage.setItem(PREFS_KEY, JSON.stringify(next));
     if (typeof window !== 'undefined') window.dispatchEvent(new Event(SECTION_STYLES_EVENT));
@@ -139,7 +129,7 @@ export function loadSectionStyles(): SectionStyles {
           ? parsed.services
           : DEFAULTS.services,
       classes: parsed.classes === 'cards' || parsed.classes === 'timetable' || parsed.classes === 'style3' || parsed.classes === 'style4' || parsed.classes === 'style5' ? parsed.classes : DEFAULTS.classes,
-      venues: parsed.venues === 'agenda' || parsed.venues === 'style3' ? parsed.venues : DEFAULTS.venues,
+      venues: parsed.venues === 'showcase' || parsed.venues === 'agenda' || parsed.venues === 'style3' ? parsed.venues : DEFAULTS.venues,
       movies: parsed.movies === 'classic' || parsed.movies === 'style3' || parsed.movies === 'style4' ? parsed.movies : DEFAULTS.movies,
       ...preferences,
     });
@@ -165,7 +155,7 @@ export function applyRemoteSectionStyles(value: unknown, sectionStylesVersion?: 
       : parsed.stay === 'old' || parsed.stay === 'airbnb' || parsed.stay === 'style3' ? parsed.stay : loadSectionStyles().stay,
     services: parsed.services === 'old' || parsed.services === 'triangle' || parsed.services === 'noddyy' ? parsed.services : loadSectionStyles().services,
     classes: parsed.classes === 'cards' || parsed.classes === 'timetable' || parsed.classes === 'style3' || parsed.classes === 'style4' || parsed.classes === 'style5' ? parsed.classes : loadSectionStyles().classes,
-    venues: parsed.venues === 'agenda' || parsed.venues === 'style3' ? parsed.venues : 'showcase',
+    venues: parsed.venues === 'showcase' || parsed.venues === 'agenda' || parsed.venues === 'style3' ? parsed.venues : 'showcase',
     movies: parsed.movies === 'classic' || parsed.movies === 'style3' ? parsed.movies : 'experience',
   } as SectionStyles;
   const locked = applyStyleLocks(next);

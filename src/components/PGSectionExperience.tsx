@@ -150,8 +150,11 @@ export function PGSectionExperience({ listings, isLoading = false, moduleLabel, 
   const [selected, setSelected] = useState<PgCard | null>(null);
   const [style3StartTab, setStyle3StartTab] = useState<'about' | 'owner'>('about');
   const [photoViewer, setPhotoViewer] = useState<number | null>(null);
-  // PG is locked to Style 3 by product decision.
-  const [experienceTab] = useState<'old' | 'pgdekho' | 'style3'>('style3');
+  const [experienceTab, setExperienceTab] = useState<'old' | 'pgdekho' | 'style3'>(() => style === 'style1' ? 'old' : style === 'style2' ? 'pgdekho' : 'style3');
+  useEffect(() => {
+    if (!style) return;
+    setExperienceTab(style === 'style1' ? 'old' : style === 'style2' ? 'pgdekho' : 'style3');
+  }, [style]);
   const owner = useOwnerContact('pg');
 
   useEffect(() => {

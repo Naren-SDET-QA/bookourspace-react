@@ -58,22 +58,22 @@ test('missing server identity fails closed outside a development preview', async
 });
 
 
-test('legacy published defaults open PG as Style 3 and keep Classes Style 1', () => {
+test('legacy published defaults migrate PG Style 2 to Style 1 and keep Classes Style 1', () => {
   const applied = applyRemoteSectionStyles({
     pg: 'style2', stay: 'airbnb', services: 'old', classes: 'cards', venues: 'showcase', movies: 'experience',
   });
-  assert.equal(applied?.pg, 'style3');
+  assert.equal(applied?.pg, 'style1');
   assert.equal(applied?.classes, 'cards');
   assert.equal(applied?.stay, 'old');
-  assert.equal(applied?.venues, 'agenda');
+  assert.equal(applied?.venues, 'showcase');
   assert.equal(applied?.services, 'triangle');
 });
 
-test('PG stays Style 3 while Classes and other sections keep their published choices', () => {
+test('PG and Halls keep their published choices', () => {
   const applied = applyRemoteSectionStyles({
     pg: 'style2', stay: 'airbnb', services: 'noddyy', classes: 'timetable', venues: 'agenda', movies: 'classic',
   }, 2);
-  assert.equal(applied?.pg, 'style3');
+  assert.equal(applied?.pg, 'style2');
   assert.equal(applied?.classes, 'timetable');
   assert.equal(applied?.stay, 'airbnb');
   assert.equal(applied?.services, 'triangle');
@@ -85,8 +85,7 @@ test('Style 3 remains a first-class published choice', () => {
   const applied = applyRemoteSectionStyles({
     pg: 'style3', stay: 'style3', services: 'noddyy', classes: 'style3', venues: 'style3', movies: 'style3',
   }, 2);
-  for (const key of ['pg', 'stay', 'classes', 'movies']) assert.equal(applied?.[key], 'style3');
-  assert.equal(applied?.venues, 'agenda');
+  for (const key of ['pg', 'stay', 'classes', 'venues', 'movies']) assert.equal(applied?.[key], 'style3');
   assert.equal(applied?.services, 'triangle');
 });
 
@@ -126,7 +125,7 @@ test('an explicit style choice survives reloads and later remote configs', () =>
 });
 
 
-test('PG cannot be published or preferred as Style 1/2; Classes Style 1 publishes', async () => {
+test('PG Style 1 publishes; browser preference stays development-only', async () => {
   let publishedBody = null;
   await withBrowser({
     fetchImpl: async (_url, init) => {
@@ -136,7 +135,7 @@ test('PG cannot be published or preferred as Style 1/2; Classes Style 1 publishe
   }, async () => {
     assert.equal(await saveSectionStyles({ ...styles, pg: 'style1', classes: 'cards' }), 'published');
   });
-  assert.equal(publishedBody?.styles.pg, 'style3');
+  assert.equal(publishedBody?.styles.pg, 'style1');
   assert.equal(publishedBody?.styles.classes, 'cards');
 
   const store = new Map();
@@ -151,7 +150,8 @@ test('PG cannot be published or preferred as Style 1/2; Classes Style 1 publishe
   try {
     saveStylePreference('pg', 'style1');
     saveStylePreference('classes', 'cards');
-    assert.equal(loadSectionStyles().pg, 'style3');
+    assert.match(String(store.get('bos_section_style_prefs_v1') || ''), /style1/);
+    assert.equal(loadSectionStyles().pg, 'style1');
     assert.equal(loadSectionStyles().classes, 'cards');
   } finally {
     if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
