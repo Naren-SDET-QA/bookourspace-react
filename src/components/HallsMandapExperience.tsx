@@ -27,6 +27,17 @@ interface HallsMandapExperienceProps {
 }
 type VenueCategory={id:string;label:string;emoji:string;subcategories:string[];active:boolean};
 
+const FUNCTION_CATEGORIES = [
+  { label: 'Venues', sub: 'Banquet Halls · Marriage Gardens · Lawns', image: 'photo-1519167758481-83f550bb49b3', type: 'banquet' },
+  { label: 'Makeup', sub: 'Bridal Makeup Artists · Family Makeup', image: 'photo-1487412947147-5cebf100ffc2', type: 'makeup' },
+  { label: 'Photographers', sub: 'Wedding Photography · Videography', image: 'photo-1516035069371-29a1b244cc32', type: 'photographers' },
+  { label: 'Planning & Decor', sub: 'Wedding Planners · Decorators', image: 'photo-1478146896981-b80fe463b330', type: 'decor' },
+  { label: 'Caterers', sub: 'In-house · External Food Counters', image: 'photo-1555244162-803834f70033', type: 'catering' },
+  { label: 'Mehendi', sub: 'Mehendi Artists · Traditional Art', image: 'photo-1596484552834-6a58f850e0a1', type: 'mehendi' },
+];
+
+const functionCategoryImage = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=500&q=80`;
+
 const formatPrice = (listing: MarketplaceListing) =>
   `₹${listing.price.toLocaleString('en-IN')} ${listing.priceUnit || ''}`.trim();
 
@@ -120,7 +131,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     return list;
   }, [allListings, selectedCategory, activeTile, activeCategory, priceMax, minimumCapacity, foodFilter, amenityFilter, cateringFilter, sortBy, searchTerm, venueTypeFilters]);
 
-  const heading = activeTile ? activeTile.label : activeCategory?.label||'All Venues & Halls';
+  const heading = activeTile ? activeTile.label : activeCategory?.label || 'Function Halls';
   const cityForAreas = /all cities|all locations|all india/i.test(selectedCity) ? 'Hyderabad' : selectedCity;
   const areaOptions = areasForCity(cityForAreas).length > 0
     ? areasForCity(cityForAreas)
@@ -148,9 +159,91 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
         {heading}
       </h2>
       <p className="mt-1 max-w-3xl text-[12px] leading-5 text-slate-600">
-        Host large-scale wedding receptions and luxurious events at India&apos;s finest halls and convention centres.
+        Find the right function hall for weddings, receptions and celebrations — venue capacity, pricing and availability in one place.
         Every card shows only what the venue listed — sample listings are marked demo.
       </p>
+
+      {style !== 'agenda' ? (
+        <>
+          <section className="mt-4" aria-label="Wedding categories">
+            <div className="mb-2 flex items-end justify-between gap-2">
+              <h3 className="text-[15px] font-black text-slate-900 dark:text-white">Wedding Categories</h3>
+              <span className="text-[10.5px] font-semibold text-slate-500">Everything for the big day</span>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {FUNCTION_CATEGORIES.map((category, index) => (
+                <button
+                  key={category.label}
+                  type="button"
+                  onClick={() => {
+                    if (['banquet', 'lawn', 'convention'].includes(category.type)) setVenueTypeFilters([category.type]);
+                    else setSearchTerm(category.label);
+                    document.getElementById('hall-filters')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className={`group flex items-center justify-between gap-3 overflow-hidden rounded-xl px-3 py-2 text-left ${index % 2 === 0 ? 'bg-[#eef2ff] dark:bg-indigo-950/40' : 'bg-[#fff1e8] dark:bg-amber-950/30'}`}
+                >
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-black text-slate-900 dark:text-white">{category.label}</span>
+                    <span className="block truncate text-[9.5px] font-semibold text-slate-500 dark:text-slate-400">{category.sub}</span>
+                  </span>
+                  <span className="h-14 w-28 shrink-0 overflow-hidden rounded-lg">
+                    <SafeImage category="venues" src={functionCategoryImage(category.image)} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" sizes="112px" />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="mt-5" aria-label="Recommended function halls">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h3 className="text-[15px] font-black text-slate-900 dark:text-white">Recommended Function Halls</h3>
+              <button type="button" onClick={() => document.getElementById('hall-filters')?.scrollIntoView({ behavior: 'smooth' })} className="text-[11px] font-bold text-violet-700">View All →</button>
+            </div>
+            <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
+              {filtered.slice(0, 10).map((listing) => {
+                const fields = listing.customFieldValues || {};
+                const capacity = String(fields.capacity ?? fields.seatingCapacity ?? '').match(/\d[\d,]*/)?.[0];
+                const photo = listingImageSources(listing)[0];
+                return (
+                  <article key={`rec-${listing.id}`} className="w-[230px] shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
+                    <button type="button" onClick={() => onOpenListing(listing)} className="relative block h-28 w-full overflow-hidden">
+                      {photo ? <SafeImage category="venues" src={photo} alt={listing.title} className="h-full w-full object-cover" sizes="230px" /> : <span className="flex h-full items-center justify-center bg-violet-50 text-[10px] font-semibold text-violet-700">No photo</span>}
+                      {listing.isVerified ? <span className="absolute left-2 top-2 rounded bg-emerald-600 px-1.5 py-0.5 text-[8px] font-black uppercase text-white">Verified</span> : null}
+                      {capacity ? <span className="absolute bottom-2 left-2 rounded-full bg-black/70 px-2 py-0.5 text-[8.5px] font-bold text-white">{capacity} guests</span> : null}
+                    </button>
+                    <div className="p-2.5">
+                      <h4 className="truncate text-[12px] font-black text-slate-900 dark:text-white">{listing.title}</h4>
+                      <p className="truncate text-[9.5px] font-semibold text-slate-500">{listing.location.area} · {listing.location.city}</p>
+                      <p className="mt-1 text-[12px] font-black text-slate-900 dark:text-white">{formatPrice(listing)}</p>
+                      <button type="button" onClick={() => onOpenListing(listing)} className="mt-2 h-8 w-full rounded-lg bg-[#dc2626] text-[10.5px] font-black text-white">View Deal</button>
+                    </div>
+                  </article>
+                );
+              })}
+              {filtered.length === 0 ? <p className="rounded-xl border border-dashed border-slate-200 p-4 text-[11px] text-slate-500">No function halls match this filter yet.</p> : null}
+            </div>
+          </section>
+
+          <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950" aria-label="How it works">
+            <h3 className="text-[15px] font-black text-slate-900 dark:text-white">How It Works?</h3>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              {[
+                { title: 'Discover', body: 'Explore verified banquet halls and wedding venues across the city.' },
+                { title: 'Find your perfect match', body: 'Compare capacity, price, food and amenities in one place.' },
+                { title: 'Secure your venue', body: 'Check availability and request a booking before dates fill up.' },
+              ].map((step, index) => (
+                <div key={step.title} className="flex gap-2.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#fef2f2] text-[11px] font-black text-[#dc2626]">{index + 1}</span>
+                  <div>
+                    <p className="text-[12px] font-black text-slate-900 dark:text-white">{step.title}</p>
+                    <p className="mt-0.5 text-[10px] leading-4 text-slate-500">{step.body}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </>
+      ) : null}
 
       <div id="hall-filters" className="mt-3 flex items-center gap-2">
         <label className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 dark:border-slate-700 dark:bg-slate-900">

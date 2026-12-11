@@ -45,6 +45,8 @@ const field = (listing: MarketplaceListing, key: string): string => {
 const money = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
 export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailability, inline = false }: VenueDetailModalProps) {
+  const [visit, setVisit] = useState({ name: '', phone: '', date: '' });
+  const [visitSent, setVisitSent] = useState(false);
   const [tab, setTab] = useState<Tab>('Overview');
   const [imgIdx, setImgIdx] = useState(0);
   const [saved, setSaved] = useState(false);
@@ -301,6 +303,54 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
                     { label: 'Ownership', value: ownership },
                     { label: 'Approvals', value: approval },
                   ])}
+                </div>
+                {(capacity || field(listing, 'floatingCapacity') || field(listing, 'hallArea')) && (
+                  <div className="mt-3 overflow-hidden rounded-xl border border-slate-200">
+                    <p className="bg-slate-50 px-3 py-2 text-[11px] font-black uppercase tracking-wide text-slate-600">Hall capacities</p>
+                    <table className="w-full text-left text-[11px]">
+                      <thead className="bg-[#fef2f2] text-[10px] uppercase tracking-wide text-slate-500">
+                        <tr><th className="px-3 py-1.5">Hall / area</th><th className="px-3 py-1.5">Capacity</th><th className="px-3 py-1.5">Area</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr className="border-t border-slate-100">
+                          <td className="px-3 py-2 font-semibold text-slate-800">Main hall</td>
+                          <td className="px-3 py-2 text-slate-600">{capacity ? `${capacity} guests` : 'On request'}</td>
+                          <td className="px-3 py-2 text-slate-600">{field(listing, 'hallArea') || '—'}</td>
+                        </tr>
+                        {field(listing, 'floatingCapacity') && (
+                          <tr className="border-t border-slate-100">
+                            <td className="px-3 py-2 font-semibold text-slate-800">Floating</td>
+                            <td className="px-3 py-2 text-slate-600">{field(listing, 'floatingCapacity')} guests</td>
+                            <td className="px-3 py-2 text-slate-600">—</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                <div className="mt-3 rounded-xl border border-violet-100 bg-violet-50/50 p-3">
+                  <p className="text-[12px] font-black text-slate-900">Schedule your visit</p>
+                  <p className="mt-0.5 text-[10.5px] text-slate-500">Book a venue tour or food tasting.</p>
+                  {visitSent ? (
+                    <p className="mt-2 rounded-lg bg-emerald-50 p-2 text-[11px] font-semibold text-emerald-800">Visit request recorded for {visit.date}. The venue will confirm.</p>
+                  ) : (
+                    <form className="mt-2 grid grid-cols-2 gap-2" onSubmit={(event) => {
+                      event.preventDefault();
+                      if (!visit.name.trim() || visit.phone.replace(/\D/g, '').length < 10 || !visit.date) return;
+                      try {
+                        const key = 'bos_venue_visits_v1';
+                        const list = JSON.parse(localStorage.getItem(key) || '[]');
+                        list.push({ ...visit, listingId: listing.id, listingTitle: listing.title, createdAt: new Date().toISOString() });
+                        localStorage.setItem(key, JSON.stringify(list));
+                      } catch { /* best effort */ }
+                      setVisitSent(true);
+                    }}>
+                      <input required value={visit.name} onChange={(event) => setVisit({ ...visit, name: event.target.value })} placeholder="Your name" aria-label="Visit name" className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-[11px]" />
+                      <input required type="tel" value={visit.phone} onChange={(event) => setVisit({ ...visit, phone: event.target.value })} placeholder="Phone" aria-label="Visit phone" className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-[11px]" />
+                      <input required type="date" value={visit.date} onChange={(event) => setVisit({ ...visit, date: event.target.value })} aria-label="Visit date" className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-[11px]" />
+                      <button type="submit" className="h-9 rounded-lg bg-[#7c3aed] text-[11px] font-bold text-white">Schedule visit</button>
+                    </form>
+                  )}
                 </div>
               </div>
             )}

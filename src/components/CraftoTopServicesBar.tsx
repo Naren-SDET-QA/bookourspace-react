@@ -1170,7 +1170,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
             labels={{
               pg_hostels: currentLang === 'en' ? "PG's" : ui.secPGShort,
               classes: currentLang === 'en' ? 'Classes' : ui.secClassesShort,
-              venues: currentLang === 'en' ? 'Halls' : ui.secVenuesShort,
+              venues: currentLang === 'en' ? 'Function Hall' : ui.secVenuesShort,
               services: currentLang === 'en' ? 'Services' : ui.secServicesShort,
               hotel_stay: currentLang === 'en' ? 'Stay' : ui.secStayShort,
               movies: currentLang === 'en' ? 'Movies' : ui.secMoviesShort,

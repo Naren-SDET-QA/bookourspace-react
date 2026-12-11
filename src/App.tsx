@@ -2748,7 +2748,7 @@ function MarketplaceAppContent() {
                 },
                 {
                   id: 'spot-halls',
-                  shortTab: currentLang === 'te' ? '🏛️ ఫంక్షన్ హాల్స్' : '🏛️ Function Halls',
+                  shortTab: currentLang === 'te' ? '🏛️ ఫంక్షన్ హాల్' : '🏛️ Function Hall',
                   badge: currentLang === 'te' ? 'స్పాట్‌లైట్ • ఫంక్షన్ హాల్స్' : 'SPOTLIGHT • FUNCTION HALLS',
                   headline:
                     currentLang === 'te'
@@ -2760,7 +2760,7 @@ function MarketplaceAppContent() {
                       : 'AC Banquet • Marriage Halls • Party Lawns • 100–2000 Guests',
                   priceMain: '₹25,000',
                   priceUnit: '/event',
-                  ctaText: currentLang === 'te' ? 'హాల్స్ చూడండి →' : 'Explore Function Halls →',
+                  ctaText: currentLang === 'te' ? 'ఫంక్షన్ హాల్ చూడండి →' : 'Explore Function Hall →',
                   image:
                     'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1000&q=85',
                   framedPhoto:
@@ -3254,7 +3254,7 @@ function MarketplaceAppContent() {
                 <div className="mx-auto mb-3 w-full max-w-7xl px-3 pb-8 sm:px-6 lg:px-8">
                   <div className="mb-3 flex items-center gap-2 pt-1">
                     <ModuleHomeBackButton onClick={goToMarketplaceHub} />
-                    <span className="text-[15px] font-black text-violet-800 dark:text-violet-300">Venues</span>
+                    <span className="text-[15px] font-black text-violet-800 dark:text-violet-300">Function Hall</span>
                   </div>
                   {isTemplateEnabled('trending_near_me') && (
                     <SelfHealingBoundary moduleId="trending_near_me" moduleName="Trending Near Me">
@@ -4185,7 +4185,7 @@ function MarketplaceAppContent() {
                   section: 'venues',
                   labelEn: 'Function & Marriage Halls',
                   labelTe: 'ఫంక్షన్ & మ్యారేజ్ హాల్స్',
-                  chipLabel: '🏛️ Function Halls',
+                  chipLabel: '🏛️ Function Hall',
                   accentBadge: 'bg-gradient-to-r from-rose-600 to-pink-600 text-white',
                   activeChipClass: 'bg-gradient-to-r from-rose-600 to-pink-600 text-white border-rose-500 shadow-xs',
                   containerTintClass: 'from-rose-50/75 via-white to-pink-50/65 dark:from-rose-950/35 dark:via-[#0D1126] dark:to-pink-950/30 border-rose-200/80 dark:border-rose-800/70',
