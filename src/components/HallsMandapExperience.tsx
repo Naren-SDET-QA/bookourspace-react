@@ -304,10 +304,6 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     { id: 'mini', label: 'Mini Function Halls' },
   ].filter((section) => section.id === 'all' || hallSectionCounts[section.id as keyof typeof hallSectionCounts] > 0);
 
-  const spotlightSections = HALL_SECTIONS.filter((section) => section.id !== 'all')
-    .map((section) => ({ ...section, items: allListings.filter((listing) => matchesHallSection(listing, section.id)) }))
-    .filter((section) => section.items.length > 0);
-
   const recentHalls = allListings.filter((listing) => recentIds.includes(listing.id)).slice(0, 6);
 
   const hallCities = ['All cities', ...Array.from(new Set(allListings.map((listing) => listing.location.city).filter(Boolean)))].sort((a, b) => a === 'All cities' ? -1 : b === 'All cities' ? 1 : a.localeCompare(b));
@@ -505,53 +501,6 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
         </div>
       )}
 
-      {variant === 'style3' && !statusDismissed && (
-        <aside className="mt-3 flex items-start gap-3 rounded-xl bg-gradient-to-r from-[#4c1d95] via-[#7c3aed] to-[#c2410c] px-4 py-3 text-white" aria-label="Module status notice">
-          <span className="mt-0.5 rounded bg-amber-300 px-1.5 py-0.5 text-[8.5px] font-black uppercase tracking-wide text-slate-900">Module Status Notice</span>
-          <p className="flex-1 text-[11px] font-semibold leading-4">Under development—we&apos;ll update you soon. New live seat availability &amp; instant virtual tour schedules are being rolled out across selected categories.</p>
-          <button type="button" aria-label="Dismiss module status notice" onClick={() => setStatusDismissed(true)} className="rounded-full p-1 text-white/80 hover:bg-white/10 hover:text-white">✕</button>
-        </aside>
-      )}
-
-      {variant === 'style3' && (
-        <section className="mt-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950" aria-label="Popular categories">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="text-[14px] font-black text-slate-900 dark:text-white">⭐ Popular Categories <span className="ml-1 rounded-full bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold text-violet-700">Function Halls · {hallSectionCounts.all}</span></h3>
-            <button type="button" onClick={() => setHallSection('all')} className="text-[10.5px] font-bold text-violet-700">See All ({hallSectionCounts.all}) →</button>
-          </div>
-          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-            {[
-              { id: 'marriage', label: 'Marriage & Functions', image: 'photo-1519741497674-611481863552', emoji: '💍' },
-              { id: 'government', label: 'Government Halls', image: 'photo-1529107386315-e1a2ed48a620', emoji: '🏛️' },
-              { id: 'political', label: 'Political Meetings', image: 'photo-1529107386315-e1a2ed48a620', emoji: '🎤' },
-              { id: 'corporate', label: 'Corporate & Business', image: 'photo-1497366216548-37526070297c', emoji: '💼' },
-              { id: 'education', label: 'Education & Training', image: 'photo-1523050854058-8df90110c9f1', emoji: '🎓' },
-              { id: 'religious', label: 'Religious & Cultural', image: 'photo-1548013146-72479768bada', emoji: '🛕' },
-            ].map((category) => {
-              const count = hallSectionCounts[category.id as keyof typeof hallSectionCounts] || 0;
-              return (
-                <button
-                  key={category.id}
-                  type="button"
-                  onClick={() => setHallSection(category.id)}
-                  className="w-[180px] shrink-0 overflow-hidden rounded-xl border border-slate-200 text-left transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800"
-                >
-                  <span className="relative block h-20 overflow-hidden">
-                    <SafeImage category="venues" src={functionCategoryImage(category.image)} alt="" className="h-full w-full object-cover" sizes="180px" />
-                    <span className="absolute left-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-[12px]">{category.emoji}</span>
-                    <span className="absolute bottom-1.5 right-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[8px] font-bold text-white">{count}+</span>
-                  </span>
-                  <span className="flex items-center gap-1 px-2 py-1.5">
-                    <span className="text-[12px]">{category.emoji}</span>
-                    <span className="truncate text-[10px] font-black text-slate-800 dark:text-white">{category.label}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
       <section className="mt-4" aria-label="Function hall sections">
         {variant !== 'style3' && renderHallSectionChips()}
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -587,44 +536,6 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
           </div>
         </div>
       </section>
-
-      {viewMode !== 'list' && spotlightSections.length > 0 && (
-        <section className="mt-4 space-y-3" aria-label="Spotlight venues by section">
-          {spotlightSections.map((section) => (
-            <div key={`spotlight-${section.id}`}>
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <h3 className="text-[13px] font-black text-slate-900 dark:text-white">Spotlight · {section.label}</h3>
-                <span className="text-[9.5px] font-bold text-slate-500">{section.items.length} venues</span>
-              </div>
-              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-                {section.items.map((listing) => {
-                  const fields = listing.customFieldValues || {};
-                  const capacity = String(fields.capacity ?? fields.seatingCapacity ?? '').match(/\d[\d,]*/)?.[0];
-                  const photo = hallShowcaseImage(listing);
-                  return (
-                    <article key={`spot-${section.id}-${listing.id}`} className="w-[190px] shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
-                      <button type="button" onClick={() => onOpenListing(listing)} className="relative block h-24 w-full overflow-hidden">
-                        {photo ? <SafeImage category="venues" src={photo} alt={listing.title} className="h-full w-full object-cover" sizes="190px" /> : <span className="flex h-full items-center justify-center bg-violet-50 text-[9px] font-semibold text-violet-700">No photo</span>}
-                        <span className="absolute left-1.5 top-1.5 rounded bg-amber-300 px-1.5 py-0.5 text-[7.5px] font-black uppercase text-slate-900">Spotlight</span>
-                        {listing.location.distanceKm !== undefined && <span className="absolute bottom-1.5 left-1.5 rounded bg-black/70 px-1 py-0.5 text-[7.5px] font-bold text-white">{listing.location.distanceKm} km</span>}
-                      </button>
-                      <div className="p-2">
-                        <p className="truncate text-[8px] font-black uppercase tracking-wide text-violet-700">{listing.subcategory || 'Function Hall'}</p>
-                        <p className="line-clamp-2 text-[10.5px] font-black leading-3.5 text-slate-900 dark:text-white">{listing.title}</p>
-                        <p className="mt-0.5 text-[8.5px] font-bold text-amber-500">★ {listing.providerRating ? listing.providerRating.toFixed(1) : 'New'} <span className="font-semibold text-slate-400">{capacity ? `· ${capacity} guests` : ''}</span></p>
-                        <div className="mt-1 flex items-center justify-between gap-1">
-                          <span className="text-[10px] font-black text-slate-900 dark:text-white">{formatPrice(listing)}</span>
-                          <button type="button" onClick={() => onOpenListing(listing)} className="rounded bg-[#0f766e] px-1.5 py-0.5 text-[8px] font-black text-white">Book</button>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </section>
-      )}
 
       <div id="hall-filters" className="mt-3 flex items-center gap-2">
         <label className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 dark:border-slate-700 dark:bg-slate-900">
