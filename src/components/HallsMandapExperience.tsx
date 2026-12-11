@@ -283,6 +283,26 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     document.getElementById('hall-filters')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const renderHallSectionChips = () => (
+    <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+      {HALL_SECTIONS.map((section) => {
+        const count = hallSectionCounts[section.id as keyof typeof hallSectionCounts] || 0;
+        const active = hallSection === section.id;
+        return (
+          <button
+            key={section.id}
+            type="button"
+            onClick={() => setHallSection(section.id)}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-black transition ${active ? 'border-violet-700 bg-violet-700 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}
+          >
+            {section.id === 'all' ? '🏛️' : section.id === 'marriage' ? '💍' : section.id === 'government' ? '🏛️' : section.id === 'political' ? '🎤' : section.id === 'corporate' ? '💼' : section.id === 'education' ? '🎓' : section.id === 'religious' ? '🛕' : section.id === 'banquet' ? '🎉' : section.id === 'convention' ? '🏢' : section.id === 'party' ? '🌿' : section.id === 'events' ? '🎤' : '🏠'} {section.label}
+            <span className={`rounded-full px-1.5 py-0.5 text-[9px] ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{count}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <section className="bos-marketplace-module w-full">
 
@@ -444,6 +464,12 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
         </div>
       </section>)}
 
+      {variant === 'style3' && (
+        <div className="sticky top-0 z-20 -mx-1 mt-2 rounded-xl border border-slate-200 bg-[#faf9ff]/95 px-1 py-2 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95" aria-label="Function hall subcategory filters">
+          {renderHallSectionChips()}
+        </div>
+      )}
+
       {variant === 'style3' && !statusDismissed && (
         <aside className="mt-3 flex items-start gap-3 rounded-xl bg-gradient-to-r from-[#4c1d95] via-[#7c3aed] to-[#c2410c] px-4 py-3 text-white" aria-label="Module status notice">
           <span className="mt-0.5 rounded bg-amber-300 px-1.5 py-0.5 text-[8.5px] font-black uppercase tracking-wide text-slate-900">Module Status Notice</span>
@@ -492,23 +518,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
       )}
 
       <section className="mt-4" aria-label="Function hall sections">
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
-          {HALL_SECTIONS.map((section) => {
-            const count = hallSectionCounts[section.id as keyof typeof hallSectionCounts] || 0;
-            const active = hallSection === section.id;
-            return (
-              <button
-                key={section.id}
-                type="button"
-                onClick={() => setHallSection(section.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-black transition ${active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}
-              >
-                {section.id === 'all' ? '🏛️' : section.id === 'marriage' ? '💍' : section.id === 'banquet' ? '🎉' : section.id === 'convention' ? '🏢' : section.id === 'party' ? '🌿' : section.id === 'events' ? '🎤' : '🏠'} {section.label}
-                <span className={`rounded-full px-1.5 py-0.5 text-[9px] ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{count}</span>
-              </button>
-            );
-          })}
-        </div>
+        {variant !== 'style3' && renderHallSectionChips()}
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[10px] font-bold text-slate-500">Filter by:</span>
           {[
