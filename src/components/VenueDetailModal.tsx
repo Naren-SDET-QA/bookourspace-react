@@ -47,6 +47,12 @@ const money = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailability, inline = false }: VenueDetailModalProps) {
   const [visit, setVisit] = useState({ name: '', phone: '', date: '' });
   const [visitSent, setVisitSent] = useState(false);
+  const [reviews, setReviews] = useState<Array<{ name: string; rating: number; comment: string; date: string }>>(() => {
+    try { const raw = JSON.parse(localStorage.getItem('bos_venue_reviews_v1') || '{}'); return Array.isArray(raw[listing.id]) ? raw[listing.id] : []; } catch { return []; }
+  });
+  const [reviewForm, setReviewForm] = useState({ name: '', rating: 5, comment: '' });
+  const [reviewSent, setReviewSent] = useState(false);
+
   const [tab, setTab] = useState<Tab>('Overview');
   const [imgIdx, setImgIdx] = useState(0);
   const [saved, setSaved] = useState(false);
@@ -398,6 +404,49 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
               </div>
             )}
           </div>
+
+          <section className="mt-2 rounded-2xl bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]" aria-label="Customer reviews">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[13px] font-black text-slate-900">Customer Reviews</h2>
+              <span className="text-[10.5px] font-semibold text-slate-500">{reviews.length ? `${(reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length).toFixed(1)} ★ · ${reviews.length}` : 'No reviews yet'}</span>
+            </div>
+            <div className="mt-2 space-y-1.5">
+              {reviews.slice(0, 5).map((review, index) => (
+                <div key={`${review.name}-${index}`} className="rounded-lg bg-slate-50 px-3 py-2">
+                  <p className="text-[11px] font-bold text-slate-800">{review.name} <span className="font-semibold text-amber-500">{'★'.repeat(review.rating)}</span></p>
+                  <p className="text-[10.5px] text-slate-600">{review.comment}</p>
+                </div>
+              ))}
+            </div>
+            {reviewSent ? <p className="mt-2 rounded-lg bg-emerald-50 px-2 py-1.5 text-[10.5px] font-semibold text-emerald-800">Thanks — your review was added.</p> : (
+              <form className="mt-2 space-y-1.5" onSubmit={(event) => {
+                event.preventDefault();
+                if (!reviewForm.name.trim() || reviewForm.comment.trim().length < 4) return;
+                const next = [{ ...reviewForm, date: new Date().toISOString().slice(0, 10) }, ...reviews];
+                setReviews(next);
+                try { const raw = JSON.parse(localStorage.getItem('bos_venue_reviews_v1') || '{}'); raw[listing.id] = next; localStorage.setItem('bos_venue_reviews_v1', JSON.stringify(raw)); } catch { /* best effort */ }
+                setReviewForm({ name: '', rating: 5, comment: '' });
+                setReviewSent(true);
+              }}>
+                <div className="grid grid-cols-2 gap-2">
+                  <input required value={reviewForm.name} onChange={(event) => setReviewForm({ ...reviewForm, name: event.target.value })} placeholder="Your name" aria-label="Review name" className="h-9 rounded-lg border border-slate-200 px-2 text-[11px]" />
+                  <select value={reviewForm.rating} onChange={(event) => setReviewForm({ ...reviewForm, rating: Number(event.target.value) })} aria-label="Review rating" className="h-9 rounded-lg border border-slate-200 px-2 text-[11px]">
+                    {[5, 4, 3, 2, 1].map((value) => <option key={value} value={value}>{value} ★</option>)}
+                  </select>
+                </div>
+                <textarea required value={reviewForm.comment} onChange={(event) => setReviewForm({ ...reviewForm, comment: event.target.value })} placeholder="Share your experience" aria-label="Review comment" rows={2} className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-[11px]" />
+                <button type="submit" className="h-9 w-full rounded-lg bg-slate-900 text-[11px] font-bold text-white">Write a review</button>
+              </form>
+            )}
+          </section>
+
+          <section className="mt-2 overflow-hidden rounded-2xl bg-white shadow-[0_2px_10px_rgba(15,23,42,0.04)]" aria-label="Location">
+            <div className="flex items-center justify-between px-4 py-3">
+              <h2 className="text-[13px] font-black text-slate-900">Location</h2>
+              <a href={`https://maps.google.com/?q=${encodeURIComponent(`${listing.title} ${listing.location.area} ${listing.location.city}`)}`} target="_blank" rel="noreferrer" className="text-[10.5px] font-bold text-[#7c3aed]">Open in Maps →</a>
+            </div>
+            <iframe title={`Map for ${listing.title}`} src={`https://maps.google.com/maps?q=${encodeURIComponent(`${listing.title} ${listing.location.area} ${listing.location.city}`)}&output=embed`} className="h-44 w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+          </section>
         </div>
       </div>
 

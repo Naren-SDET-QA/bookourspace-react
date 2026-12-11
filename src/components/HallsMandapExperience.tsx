@@ -49,7 +49,11 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
   const [foodFilter, setFoodFilter] = useState('all');
   const [amenityFilter, setAmenityFilter] = useState('all');
   const [cateringFilter, setCateringFilter] = useState('all');
-  const [saved, setSaved] = useState<Record<string, boolean>>({});
+  const [saved, setSaved] = useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(localStorage.getItem('bos_saved_halls_v1') || '{}'); } catch { return {}; }
+  });
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [heroOccasion, setHeroOccasion] = useState('All');
   const [filterOpen, setFilterOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [heroQuery, setHeroQuery] = useState('');
@@ -73,6 +77,23 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     }
     if (heroCity !== 'All cities') {
       list = list.filter((listing) => listing.location.city.toLowerCase() === heroCity.toLowerCase());
+    }
+    if (savedOnly) {
+      list = list.filter((listing) => Boolean(saved[listing.id]));
+    }
+    if (heroOccasion !== 'All') {
+      const occasionPattern = heroOccasion === 'Wedding' ? /wedding|marriage|shaadi|kalyan/i
+        : heroOccasion === 'Engagement' ? /engagement|ring ceremony|sagai/i
+          : heroOccasion === 'Reception' ? /reception/i
+            : heroOccasion === 'Anniversary' ? /anniversary/i
+              : heroOccasion === 'Birthday' ? /birthday|kids/i
+                : heroOccasion === 'Corporate' ? /corporate|conference|meeting|business/i
+                  : /kids|birthday/i;
+      list = list.filter((listing) => {
+        const fields = listing.customFieldValues || {};
+        const haystack = `${listing.title} ${listing.subcategory} ${listing.categoryId} ${listing.location.area} ${fields.occasion || ''} ${fields.occasions || ''} ${fields.eventTypes || ''}`;
+        return occasionPattern.test(haystack);
+      });
     }
     if (venueTypeFilters.length > 0) {
       list = list.filter((listing) => {
@@ -136,7 +157,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     if (sortBy === 'Price: Low to High') list.sort((a, b) => a.price - b.price);
     if (sortBy === 'Price: High to Low') list.sort((a, b) => b.price - a.price);
     return list;
-  }, [allListings, selectedCategory, activeTile, activeCategory, priceMax, minimumCapacity, foodFilter, amenityFilter, cateringFilter, sortBy, searchTerm, venueTypeFilters, heroCity]);
+  }, [allListings, selectedCategory, activeTile, activeCategory, priceMax, minimumCapacity, foodFilter, amenityFilter, cateringFilter, sortBy, searchTerm, venueTypeFilters, heroCity, savedOnly, saved, heroOccasion]);
 
   const heading = activeTile ? activeTile.label : activeCategory?.label || 'Function Halls';
   const cityForAreas = /all cities|all locations|all india/i.test(selectedCity) ? 'Hyderabad' : selectedCity;
@@ -156,6 +177,15 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     venueTypeFilters.length > 0,
     Boolean(activeTile),
   ].filter(Boolean).length;
+
+  const toggleSavedHall = (id: string) => {
+    setSaved((current) => {
+      const next = { ...current, [id]: !current[id] };
+      try { localStorage.setItem('bos_saved_halls_v1', JSON.stringify(next)); } catch { /* best effort */ }
+      return next;
+    });
+  };
+  const savedCount = Object.values(saved).filter(Boolean).length;
 
   const hallCities = ['All cities', ...Array.from(new Set(allListings.map((listing) => listing.location.city).filter(Boolean)))].sort((a, b) => a === 'All cities' ? -1 : b === 'All cities' ? 1 : a.localeCompare(b));
   const applyHeroSearch = () => {
@@ -192,7 +222,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
                   type="button"
                   onClick={() => {
                     if (['banquet', 'lawn', 'convention'].includes(category.type)) setVenueTypeFilters([category.type]);
-                    else setSearchTerm(category.label);
+                    else window.location.hash = '#services';
                     document.getElementById('hall-filters')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }}
                   className={`group flex items-center justify-between gap-3 overflow-hidden rounded-xl px-3 py-2 text-left ${index % 2 === 0 ? 'bg-[#eef2ff] dark:bg-indigo-950/40' : 'bg-[#fff1e8] dark:bg-amber-950/30'}`}
@@ -272,24 +302,19 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
               Weddings, receptions, engagements, birthdays and corporate events — compare capacity, amenities and contacts before you book.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {[
-                { label: 'Wedding venues', type: 'banquet' },
-                { label: 'Birthday halls', type: 'banquet' },
-                { label: 'Corporate events', type: 'convention' },
-              ].map((chip) => (
+              {['All', 'Wedding', 'Engagement', 'Reception', 'Anniversary', 'Birthday', 'Corporate', 'Kids'].map((occasion) => (
                 <button
-                  key={chip.label}
+                  key={occasion}
                   type="button"
-                  onClick={() => {
-                    setHeroType(chip.type);
-                    setVenueTypeFilters([chip.type]);
-                    document.getElementById('hall-filters')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }}
-                  className="rounded-full border border-white/40 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-white/15"
+                  onClick={() => setHeroOccasion(occasion)}
+                  className={`rounded-full border px-3 py-1.5 text-[11px] font-bold transition ${heroOccasion === occasion ? 'border-amber-300 bg-amber-300 text-[#4c0519]' : 'border-white/40 bg-white/5 text-white hover:bg-white/15'}`}
                 >
-                  {chip.label}
+                  {occasion === 'All' ? 'All occasions' : occasion}
                 </button>
               ))}
+              <button type="button" onClick={() => setSavedOnly((value) => !value)} className={`rounded-full border px-3 py-1.5 text-[11px] font-bold transition ${savedOnly ? 'border-amber-300 bg-amber-300 text-[#4c0519]' : 'border-white/40 bg-white/5 text-white hover:bg-white/15'}`}>
+                ♥ Shortlist{savedCount ? ` (${savedCount})` : ''}
+              </button>
             </div>
 
             <div className="mt-4 rounded-2xl bg-white p-3 text-slate-800 shadow-xl">
@@ -338,6 +363,9 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
           <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
           <input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search Hyderabad, Kukatpally or venue" className="min-w-0 flex-1 bg-transparent text-[11px] font-semibold text-slate-800 outline-none placeholder:text-slate-400 dark:text-white" />
         </label>
+        <button type="button" onClick={() => setSavedOnly((value) => !value)} aria-pressed={savedOnly} className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-[11px] font-black ${savedOnly ? 'border-rose-300 bg-rose-50 text-rose-700' : 'border-violet-200 bg-white text-violet-800'}`}>
+          ♥ {savedCount || ''}
+        </button>
         <button type="button" onClick={() => setFilterOpen(true)} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-violet-200 bg-white px-2.5 text-[11px] font-black text-violet-800 dark:border-violet-800 dark:bg-slate-900 dark:text-violet-200">
           <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
           {activeFilterCount > 0 && (
@@ -525,7 +553,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
                 )}
                 <button
                   type="button"
-                  onClick={() => setSaved((s) => ({ ...s, [listing.id]: !s[listing.id] }))}
+                  onClick={() => toggleSavedHall(listing.id)}
                   aria-label={`${isSaved ? 'Remove' : 'Save'} ${listing.title}`}
                   aria-pressed={isSaved}
                   className="absolute right-2.5 top-2.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm transition hover:scale-105"
