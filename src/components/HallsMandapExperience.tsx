@@ -45,8 +45,8 @@ const functionCategoryImage = (id: string) => `https://images.unsplash.com/${id}
 // Airbnb-style curated venue photography used when a demo listing has no
 // attractive owner photo. Real owner photos are always preferred.
 const HALL_SHOWCASE_PHOTOS: Record<string, string[]> = {
-  marriage: ['photo-1519167758481-83f550bb49b3', 'photo-1519741497674-611481863552', 'photo-1464366400600-7168b8af9bc3'],
-  banquet: ['photo-1519167758481-83f550bb49b3', 'photo-1478146896981-b80fe463b330', 'photo-1519671482749-fd09be7ccebf'],
+  marriage: ['photo-1519167758481-83f550bb49b3', 'photo-1519225421980-715cb0215aed', 'photo-1464366400600-7168b8af9bc3'],
+  banquet: ['photo-1519167758481-83f550bb49b3', 'photo-1478146896981-b80fe463b330', 'photo-1464366400600-7168b8af9bc3'],
   government: ['photo-1529107386315-e1a2ed48a620', 'photo-1497366754035-f200968a6e72', 'photo-1517048676732-d65bc937f952'],
   political: ['photo-1529107386315-e1a2ed48a620', 'photo-1475721027785-f74eccf877e2', 'photo-1511578314322-379afb476865'],
   corporate: ['photo-1497366754035-f200968a6e72', 'photo-1497366811353-6870744d04b2', 'photo-1431540015161-0bf868a2d407'],
@@ -54,7 +54,7 @@ const HALL_SHOWCASE_PHOTOS: Record<string, string[]> = {
   religious: ['photo-1548013146-72479768bada', 'photo-1604608672516-f1b9b3d6b6a3', 'photo-1582510003544-4d00b7f74220'],
   party: ['photo-1505236858219-8359eb29e329', 'photo-1470229722913-7c0e2dbbafd3', 'photo-1511795409834-ef04bbd61622'],
   convention: ['photo-1511578314322-379afb476865', 'photo-1505373877841-8d25f7d46678', 'photo-1540575467063-178a50c2df87'],
-  default: ['photo-1519167758481-83f550bb49b3', 'photo-1519741497674-611481863552', 'photo-1464366400600-7168b8af9bc3'],
+  default: ['photo-1519167758481-83f550bb49b3', 'photo-1519225421980-715cb0215aed', 'photo-1464366400600-7168b8af9bc3'],
 };
 
 const hallShowcaseImage = (listing: MarketplaceListing, index = 0): string | null => {
@@ -828,7 +828,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
           {filtered.length === 0 && <p className="p-6 text-center text-[11px] font-semibold text-slate-500">No halls match these filters.</p>}
         </div>
       ) : (
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-2 2xl:grid-cols-3">
         {filtered.map((listing) => {
           const isSaved = Boolean(saved[listing.id]);
           const fields = listing.customFieldValues || {};
@@ -841,7 +841,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
           return (
             <article key={listing.id} className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-lg dark:border-slate-800 dark:bg-slate-950">
               <div className="relative">
-                <button type="button" onClick={() => onOpenListing(listing)} className="block aspect-[16/10] w-full overflow-hidden" aria-label={`View and book ${listing.title}`}>
+                <button type="button" onClick={() => onOpenListing(listing)} className="block aspect-[4/3] w-full overflow-hidden" aria-label={`View and book ${listing.title}`}>
                   {hallShowcaseImage(listing) ? (
                     <SafeImage category="venues"
                       src={hallShowcaseImage(listing) || listingImageSources(listing)[0]}
@@ -893,9 +893,9 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
                   <Heart className={`h-4 w-4 ${isSaved ? 'fill-[#e11d48] text-[#e11d48]' : ''}`} />
                 </button>
               </div>
-              <div className="p-3.5">
+              <div className="p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="line-clamp-2 text-[14px] font-black leading-[1.3] text-slate-900 dark:text-white">{listing.title}</h3>
+                  <h3 className="line-clamp-2 text-[16px] font-black leading-[1.3] text-slate-900 dark:text-white">{listing.title}</h3>
                   {listing.providerRating > 0 && (
                     <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-black text-slate-900 dark:text-white">
                       <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" /> {listing.providerRating.toFixed(1)}
@@ -917,8 +917,11 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
                 <div className="mt-2 flex items-end justify-between gap-2">
                   <div>
                     <p className="text-[8px] font-black uppercase tracking-wide text-slate-400">From</p>
-                    <p className="text-[15px] font-black leading-tight text-slate-900 dark:text-white">
+                    <p className="text-[20px] font-black leading-tight text-slate-900 dark:text-white">
                       {formatPrice(listing)}
+                    </p>
+                    <p className="mt-0.5 text-[9.5px] font-bold text-emerald-600">
+                      {listing.customFieldValues?.instantHold ? 'Instant hold available' : 'Direct owner pricing'}
                     </p>
                   </div>
                   <span className="flex min-w-0 items-center gap-1 text-[9.5px] font-bold text-slate-500">
