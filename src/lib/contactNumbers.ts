@@ -18,3 +18,12 @@ export function whatsappHref(message?: string): string {
   const query = message?.trim() ? `?text=${encodeURIComponent(message.trim())}` : '';
   return `https://wa.me/${BOS_CONTACT_PHONE_E164}${query}`;
 }
+
+
+/** WhatsApp link for an owner number, falling back to the public sample desk. */
+export function whatsappHrefForPhone(phone: string | null | undefined, message?: string): string {
+  const digits = String(phone || '').replace(/\D/g, '');
+  const e164 = digits.length === 10 ? `91${digits}` : digits.length === 11 && digits.startsWith('0') ? `91${digits.slice(1)}` : digits;
+  if (!e164) return whatsappHref(message);
+  return `https://wa.me/${e164}${message ? `?text=${encodeURIComponent(message)}` : ''}`;
+}
