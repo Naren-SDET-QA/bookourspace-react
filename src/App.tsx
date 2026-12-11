@@ -3277,45 +3277,24 @@ function MarketplaceAppContent() {
                     }}
                     label="Halls display style"
                   />
-                  {sectionStyles.venues === 'style3' ? (
-                    <div className="mx-auto max-w-5xl px-1 py-4">
-                      <StyleThreeList
-                        label="Venues style 3 list"
-                        items={locationFilteredListings
-                          .filter((l) => l.categoryId.startsWith('venue-'))
-                          .map((listing) => ({
-                            id: listing.id,
-                            title: listing.title,
-                            subtitle: [listing.subcategory, listing.location?.area, listing.location?.city].filter(Boolean).join(' · '),
-                            meta: [listing.providerName, listing.priceUnit].filter(Boolean).join(' · '),
-                            price: `${!listing.currency || listing.currency === 'INR' ? '₹' : listing.currency}${Number(listing.price || 0).toLocaleString('en-IN')}`,
-                            image: listing.images?.[0] || null,
-                            badge: listing.isVerified ? 'Verified' : undefined,
-                            onClick: () => handleSelectListing(listing),
-                          }))}
-                        emptyLabel="No venues match these filters."
-                      />
-                    </div>
-                  ) : (
-                    <HallsMandapExperience
-                      listings={locationFilteredListings.filter((l) => l.categoryId.startsWith('venue-'))}
-                      activeType={hallsVenueType}
-                      onSelectType={setHallsVenueType}
-                      onOpenListing={handleSelectListing}
-                      selectedCategory={selectedCategory}
-                      selectedCity={sharedSelectedCity}
-                      selectedArea={selectedArea}
-                      onSelectArea={(area) => {
-                        setSelectedArea(area);
-                        setSelectedLocationLabel(
-                          area === 'all'
-                            ? (sharedSelectedCity === 'All Cities' ? 'All Cities' : sharedSelectedCity)
-                            : `${sharedSelectedCity === 'All Cities' ? 'Hyderabad' : sharedSelectedCity} · ${area}`,
-                        );
-                      }}
-                      style={sectionStyles.venues === 'agenda' ? 'agenda' : 'showcase'}
-                    />
-                  )}
+                  <HallsMandapExperience
+                    listings={locationFilteredListings.filter((l) => l.categoryId.startsWith('venue-'))}
+                    activeType={hallsVenueType}
+                    onSelectType={setHallsVenueType}
+                    onOpenListing={handleSelectListing}
+                    selectedCategory={selectedCategory}
+                    selectedCity={sharedSelectedCity}
+                    selectedArea={selectedArea}
+                    onSelectArea={(area) => {
+                      setSelectedArea(area);
+                      setSelectedLocationLabel(
+                        area === 'all'
+                          ? (sharedSelectedCity === 'All Cities' ? 'All Cities' : sharedSelectedCity)
+                          : `${sharedSelectedCity === 'All Cities' ? 'Hyderabad' : sharedSelectedCity} · ${area}`,
+                      );
+                    }}
+                    style={sectionStyles.venues === 'agenda' ? 'agenda' : 'showcase'}
+                  />
                 </div>
                 </Suspense>
               )}
