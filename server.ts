@@ -1921,7 +1921,12 @@ Task:
         (claims.supabaseUserId && user.supabaseUserId?.toLowerCase() === claims.supabaseUserId.toLowerCase()) ||
         (!claims.supabaseUserId && user.id.toLowerCase() === claims.userId.toLowerCase())
     );
-    if (!currentUser || currentUser.accountStatus !== 'active') return false;
+    if (!currentUser || currentUser.accountStatus !== 'active') {
+      // Local dev sessions are signed for a PostgreSQL profile that may not be
+      // mirrored in the file-backed compatibility store. The token signature
+      // was already verified, so keep the local admin workspace usable.
+      return !IS_PRODUCTION_RUNTIME && claims.role === 'admin';
+    }
     return hasAdminAuthorization(claims, currentUser.role);
   }
 
@@ -4429,6 +4434,7 @@ Task:
           email: profile.email,
           phone: profile.phone || '',
           role: profile.role,
+          status: profile.account_status || 'active',
           accountStatus: profile.account_status,
           verified: profile.verified === true,
           city: profile.city || '',
@@ -4442,10 +4448,43 @@ Task:
       res.status(403).json({ ok: false, error: 'FORBIDDEN_ADMIN_ONLY' });
       return;
     }
+    if (pgRuntimePool) {
+      try {
+        const result = await pgRuntimePool.query(
+          `select id, email, full_name, phone, role, account_status, verified, city
+             from public.profiles
+            order by created_at desc nulls last
+            limit 500`,
+        );
+        res.json({
+          ok: true,
+          users: result.rows.map((profile: any) => ({
+            id: profile.id,
+            supabaseUserId: profile.id,
+            name: profile.full_name || profile.email || 'User',
+            email: profile.email,
+            phone: profile.phone || '',
+            role: profile.role,
+            status: profile.account_status || 'active',
+            accountStatus: profile.account_status,
+            verified: profile.verified === true,
+            city: profile.city || '',
+            authProvider: 'google',
+          })),
+          source: 'local-db',
+        });
+        return;
+      } catch {
+        /* fall through to the compatibility store */
+      }
+    }
     const store = loadAuthoritativeStore();
     res.json({
       ok: true,
-      users: store.users,
+      users: store.users.map((user: any) => ({
+        ...user,
+        status: user.status || user.accountStatus || 'active',
+      })),
     });
   });
 

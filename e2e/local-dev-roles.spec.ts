@@ -77,3 +77,50 @@ test.describe('local development Customer, Owner, Admin and Super Admin', () => 
     await expect(page.getByText('Enterprise Super Admin Console')).toBeVisible();
   });
 });
+
+test.describe('admin directory and provider workspace', () => {
+  test('Super Admin user directory loads real profiles and can search them', async ({ page, request }) => {
+    const session = await request.post('/api/auth/local-dev/session', { data: { role: 'super_admin' } });
+    test.skip(session.status() !== 200, 'local-dev super admin session is unavailable');
+    const body = await session.json();
+
+    const directory = await request.get('/api/admin/users', {
+      headers: { Authorization: `Bearer ${body.sessionToken}` },
+    });
+    expect(directory.status()).toBe(200);
+    const payload = await directory.json();
+    expect(Array.isArray(payload.users)).toBe(true);
+    expect(payload.users.length).toBeGreaterThan(0);
+    expect(payload.users.every((user: any) => typeof user.status === 'string')).toBe(true);
+
+    await page.addInitScript((token: string) => {
+      localStorage.setItem('bos_session_token_v1', token);
+      localStorage.setItem('bos_entry_choice_v1', 'signed-in');
+      localStorage.setItem('bos_privacy_consent_v1', JSON.stringify({ choice: 'essential', at: '2026-01-01T00:00:00.000Z' }));
+    }, String(body.sessionToken));
+    await page.goto('/#admin', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /^User Management/ }).first().click();
+    await expect(page.getByText('The server returned an invalid user directory.')).toHaveCount(0);
+    const search = page.getByPlaceholder(/Search name, phone/i).first();
+    await expect(search).toBeVisible({ timeout: 20_000 });
+    await search.fill(payload.users[0].email);
+    await expect(page.locator('table tbody tr')).toHaveCount(1, { timeout: 10_000 });
+  });
+
+  test('Provider workspace opens and exposes the live edit panel', async ({ page, request }) => {
+    const session = await request.post('/api/auth/local-dev/session', { data: { role: 'provider' } });
+    test.skip(session.status() !== 200, 'local-dev provider session is unavailable');
+    const body = await session.json();
+    await page.addInitScript((token: string) => {
+      localStorage.setItem('bos_session_token_v1', token);
+      localStorage.setItem('bos_entry_choice_v1', 'signed-in');
+      localStorage.setItem('bos_privacy_consent_v1', JSON.stringify({ choice: 'essential', at: '2026-01-01T00:00:00.000Z' }));
+    }, String(body.sessionToken));
+    await page.goto('/#provider', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('BookOurSpace Provider Hub')).toBeVisible({ timeout: 30_000 });
+    const liveEdit = page.locator('[data-testid="live-edit-entry"]').first();
+    await expect(liveEdit).toBeVisible();
+    await liveEdit.click();
+    await expect(page.locator('[data-testid="live-edit-panel"]')).toBeVisible({ timeout: 20_000 });
+  });
+});
