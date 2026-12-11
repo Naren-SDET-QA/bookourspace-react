@@ -61,6 +61,8 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
   const [instantOnly, setInstantOnly] = useState(false);
   const [budgetOnly, setBudgetOnly] = useState(false);
   const [topRatedOnly, setTopRatedOnly] = useState(false);
+  const [statusDismissed, setStatusDismissed] = useState(false);
+  const [recentIds, setRecentIds] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('crafto_recently_viewed_ids') || '[]'); } catch { return []; } });
   const [filterOpen, setFilterOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [heroQuery, setHeroQuery] = useState('');
@@ -98,6 +100,10 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
         const haystack = `${listing.title} ${listing.subcategory} ${listing.categoryId}`.toLowerCase();
         if (hallSection === 'marriage') return /marriage|mandap|kalyana/.test(haystack);
         if (hallSection === 'banquet') return /banquet|reception|marriage|mandap|kalyana/.test(haystack);
+        if (hallSection === 'government') return /government|municipal|town hall|public/.test(haystack);
+        if (hallSection === 'political') return /political|meeting|community|party office/.test(haystack);
+        if (hallSection === 'corporate') return /corporate|business|boardroom|conference|seminar/.test(haystack);
+        if (hallSection === 'education') return /education|training|auditorium|exam|school|college/.test(haystack);
         if (hallSection === 'convention') return /convention|plaza|expo|conference/.test(haystack);
         if (hallSection === 'party') return /party|lawn|garden|air function/.test(haystack);
         if (hallSection === 'events') return /event|expo|arena/.test(haystack);
@@ -223,16 +229,26 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     party: allListings.filter((l) => /party|lawn|garden|air function/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
     events: allListings.filter((l) => /event|expo|arena/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
     mini: allListings.filter((l) => /mini/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
+    government: allListings.filter((l) => /government|municipal|town hall|public/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
+    political: allListings.filter((l) => /political|meeting|community|party office/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
+    corporate: allListings.filter((l) => /corporate|business|boardroom|conference|seminar/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
+    education: allListings.filter((l) => /education|training|auditorium|exam|school|college/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
   };
   const HALL_SECTIONS = [
-    { id: 'all', label: 'All Function Halls' },
-    { id: 'marriage', label: 'Marriage Halls & Mandapams' },
+    { id: 'all', label: 'All Venues' },
+    { id: 'marriage', label: 'Marriage & Functions' },
+    { id: 'government', label: 'Government Halls' },
+    { id: 'political', label: 'Political Meetings' },
+    { id: 'corporate', label: 'Corporate & Business' },
+    { id: 'education', label: 'Education & Training' },
     { id: 'banquet', label: 'Banquet & Reception Halls' },
     { id: 'convention', label: 'Convention Centers & Plazas' },
     { id: 'party', label: 'Party Halls & Lawns' },
     { id: 'events', label: 'Events & Expos' },
     { id: 'mini', label: 'Mini Function Halls' },
   ].filter((section) => section.id === 'all' || hallSectionCounts[section.id as keyof typeof hallSectionCounts] > 0);
+
+  const recentHalls = allListings.filter((listing) => recentIds.includes(listing.id)).slice(0, 6);
 
   const hallCities = ['All cities', ...Array.from(new Set(allListings.map((listing) => listing.location.city).filter(Boolean)))].sort((a, b) => a === 'All cities' ? -1 : b === 'All cities' ? 1 : a.localeCompare(b));
   const applyHeroSearch = () => {
@@ -727,6 +743,51 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
           <p className="text-[13px] font-bold text-slate-800">No venues match these filters</p>
           <p className="mt-0.5 text-[11px] text-slate-500">Try a different venue type or price range.</p>
         </div>
+      )}
+
+      {!statusDismissed && (
+        <aside className="mt-6 flex items-start gap-3 rounded-xl bg-gradient-to-r from-[#4c1d95] via-[#7c3aed] to-[#c2410c] px-4 py-3 text-white" aria-label="Module status notice">
+          <span className="mt-0.5 rounded bg-amber-300 px-1.5 py-0.5 text-[8.5px] font-black uppercase tracking-wide text-slate-900">Module Status Notice</span>
+          <p className="flex-1 text-[11px] font-semibold leading-4">Under development—we&apos;ll update you soon. New live seat availability &amp; instant virtual tour schedules are being rolled out across selected categories.</p>
+          <button type="button" aria-label="Dismiss module status notice" onClick={() => setStatusDismissed(true)} className="rounded-full p-1 text-white/80 hover:bg-white/10 hover:text-white">✕</button>
+        </aside>
+      )}
+
+      {recentHalls.length > 0 && (
+        <section className="mt-6" aria-label="Recently viewed services">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-violet-100 text-[13px] text-violet-700">↺</span>
+              <div>
+                <h3 className="text-[14px] font-black text-slate-900 dark:text-white">Recently Viewed Services <span className="ml-1 rounded-full bg-violet-100 px-1.5 text-[9px] text-violet-700">{recentHalls.length}</span></h3>
+                <p className="text-[10px] font-semibold text-slate-500">Quickly revisit profiles you explored earlier</p>
+              </div>
+            </div>
+            <button type="button" onClick={() => { setRecentIds([]); try { localStorage.removeItem('crafto_recently_viewed_ids'); } catch { /* best effort */ } }} className="text-[10.5px] font-bold text-slate-500 hover:text-slate-800">↺ Clear</button>
+          </div>
+          <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto pb-1">
+            {recentHalls.map((listing) => {
+              const photo = listingImageSources(listing)[0];
+              return (
+                <article key={`recent-${listing.id}`} className="flex w-[250px] shrink-0 gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+                  <button type="button" onClick={() => onOpenListing(listing)} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg">
+                    {photo ? <SafeImage category="venues" src={photo} alt={listing.title} className="h-full w-full object-cover" sizes="80px" /> : <span className="flex h-full items-center justify-center bg-violet-50 text-[9px] text-violet-700">No photo</span>}
+                    {listing.location.distanceKm !== undefined && <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 py-0.5 text-[7.5px] font-bold text-white">{listing.location.distanceKm} km</span>}
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[8.5px] font-black uppercase tracking-wide text-violet-700">{listing.subcategory || 'Function Hall'}</p>
+                    <p className="line-clamp-2 text-[11px] font-black leading-3.5 text-slate-900 dark:text-white">{listing.title}</p>
+                    <p className="mt-0.5 text-[9.5px] font-bold text-amber-500">★ {listing.providerRating ? listing.providerRating.toFixed(1) : 'New'} <span className="font-semibold text-slate-400">({listing.reviewCount || 0})</span></p>
+                    <div className="mt-0.5 flex items-center justify-between gap-1">
+                      <span className="text-[10px] font-black text-slate-900 dark:text-white">{formatPrice(listing)}</span>
+                      <button type="button" onClick={() => onOpenListing(listing)} className="rounded-full bg-[#4f46e5] px-2 py-0.5 text-[8.5px] font-black text-white">Book Pro</button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
       )}
     </section>
   );
