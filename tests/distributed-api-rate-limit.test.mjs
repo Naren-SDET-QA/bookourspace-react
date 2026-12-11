@@ -102,6 +102,16 @@ test('enabled limiter also limits API reads', async () => {
   }
 });
 
+test('AI search receives a bounded per-subject budget', async () => {
+  let observed;
+  const pool = { async query(_sql, params) { observed = params; return { rows: [{ allowed: true, retry_after_seconds: 60, remaining: 29 }] }; } };
+  const app = express();
+  app.use(createDistributedApiRateLimitMiddleware({ pool, hmacSecret: 'h'.repeat(32), enabled: true, resolveSubject: () => 'ai-user' }));
+  app.post('/api/ai/multi-agent-search', (_req, res) => res.json({ ok: true }));
+  const server = createServer(app); server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  try { const response = await fetch(`http://127.0.0.1:${server.address().port}/api/ai/multi-agent-search`, { method: 'POST' }); assert.equal(response.status, 200); assert.equal(response.headers.get('ratelimit-limit'), '30'); assert.equal(observed[1], 30); } finally { await new Promise((resolve) => server.close(resolve)); }
+});
+
 
 test('authenticated users get independent buckets; anonymous calls fall back to IP', async () => {
   const hashes = [];

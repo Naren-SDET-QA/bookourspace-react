@@ -13,6 +13,7 @@ export interface DistributedRateLimitOptions {
 type RateLimitPolicy = { limit: number; windowSeconds: number };
 
 function policyFor(method: string, pathname: string): RateLimitPolicy {
+  if (method === 'POST' && pathname === '/api/ai/') return { limit: 30, windowSeconds: 60 };
   if (/^\/api\/auth\//.test(pathname)) return { limit: 20, windowSeconds: 60 };
   if (/^\/api\/(?:payments|refunds|bookings|stays\/(?:holds|checkout)|seats\/hold)/.test(pathname)) {
     return { limit: 120, windowSeconds: 60 };

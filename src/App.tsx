@@ -159,6 +159,7 @@ import { setStoredAuthoritativeSession } from './lib/supabaseClient';
 import { supabase } from './lib/supabaseClient';
 import { SectionErrorBoundary } from './components/SectionErrorBoundary';
 import { ModuleHomeBackButton } from './components/ModuleHomeBackButton';
+import { CustomerAiSearchPanel } from './components/CustomerAiSearchPanel';
 import { SkipToContent } from './components/SkipToContent';
 import { DEMO_DATA_ENABLED } from './lib/demoDataPolicy';
 import { popularAreasList, distanceRadiuses } from './data/filterOptions';
@@ -2538,6 +2539,7 @@ function MarketplaceAppContent() {
           </button>
         </div>
       )}
+      {!listingDetailOpen && !dedicatedPageOpen && <CustomerAiSearchPanel currentLang={currentLang} />}
 
       {/* Toast Alert */}
       {toastMessage && (

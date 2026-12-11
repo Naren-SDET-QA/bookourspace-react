@@ -68,6 +68,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
+import { registerMultiAgentSearchApi } from './src/server/ai/multiAgentSearchApi';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -559,6 +560,10 @@ async function startServer() {
       : process.env.NODE_ENV === 'production' || Boolean(pgRuntimePool),
   }));
   app.use(express.json({ limit: '10mb', verify: (req, _res, buffer) => { (req as any).rawBody = Buffer.from(buffer); } }));
+  registerMultiAgentSearchApi(app, { pool: pgRuntimePool as any, env: process.env, resolveSubject: (req) => {
+    const claims = verifySessionTokenFromRequest(req);
+    return claims?.supabaseUserId || claims?.userId || null;
+  } });
 
   // Production session revocation is shared and durable. The synchronous
   // cryptographic verifier remains the route-level identity check; this
