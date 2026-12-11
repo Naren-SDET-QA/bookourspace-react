@@ -208,8 +208,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
         Every card shows only what the venue listed — sample listings are marked demo.
       </p>
 
-      {style !== 'agenda' ? (
-        <>
+      <>
           <section className="mt-4" aria-label="Wedding categories">
             <div className="mb-2 flex items-end justify-between gap-2">
               <h3 className="text-[15px] font-black text-slate-900 dark:text-white">Wedding Categories</h3>
@@ -287,8 +286,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
               ))}
             </div>
           </section>
-        </>
-      ) : null}
+      </>
 
       <section className="relative mt-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#a1004b] via-[#cf0a5b] to-[#e91e63] text-white">
         <span className="pointer-events-none absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_1px_1px,#fff_1px,transparent_0)] [background-size:18px_18px]" aria-hidden="true" />
