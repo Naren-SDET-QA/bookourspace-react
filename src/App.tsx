@@ -3294,6 +3294,7 @@ function MarketplaceAppContent() {
                       );
                     }}
                     style={sectionStyles.venues === 'agenda' ? 'agenda' : 'showcase'}
+                    variant={sectionStyles.venues === 'style3' ? 'style3' : 'default'}
                   />
                 </div>
                 </Suspense>

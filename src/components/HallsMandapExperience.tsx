@@ -26,6 +26,8 @@ interface HallsMandapExperienceProps {
    * so a caller cannot silently fall back to the grid.
    */
   style: Extract<VenuesStyle, 'showcase' | 'agenda'>;
+  /** Style 3 uses the compact popular-categories layout. */
+  variant?: 'default' | 'style3';
 }
 type VenueCategory={id:string;label:string;emoji:string;subcategories:string[];active:boolean};
 
@@ -43,7 +45,7 @@ const functionCategoryImage = (id: string) => `https://images.unsplash.com/${id}
 const formatPrice = (listing: MarketplaceListing) =>
   `₹${listing.price.toLocaleString('en-IN')} ${listing.priceUnit || ''}`.trim();
 
-export function HallsMandapExperience({ listings, activeType, onSelectType, onOpenListing, selectedCategory = 'all', selectedCity = 'All Cities', selectedArea = 'all', onSelectArea, style }: HallsMandapExperienceProps) {
+export function HallsMandapExperience({ listings, activeType, onSelectType, onOpenListing, selectedCategory = 'all', selectedCity = 'All Cities', selectedArea = 'all', onSelectArea, style, variant = 'default' }: HallsMandapExperienceProps) {
   const [categories,setCategories]=useState<VenueCategory[]>([]);
   const [sortBy, setSortBy] = useState('Recommended');
   const [priceMax, setPriceMax] = useState<'all' | 50000 | 100000 | 200000>('all');
@@ -104,6 +106,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
         if (hallSection === 'political') return /political|meeting|community|party office/.test(haystack);
         if (hallSection === 'corporate') return /corporate|business|boardroom|conference|seminar/.test(haystack);
         if (hallSection === 'education') return /education|training|auditorium|exam|school|college/.test(haystack);
+        if (hallSection === 'religious') return /religious|temple|church|mosque|spiritual|mandir/.test(haystack);
         if (hallSection === 'convention') return /convention|plaza|expo|conference/.test(haystack);
         if (hallSection === 'party') return /party|lawn|garden|air function/.test(haystack);
         if (hallSection === 'events') return /event|expo|arena/.test(haystack);
@@ -233,6 +236,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     political: allListings.filter((l) => /political|meeting|community|party office/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
     corporate: allListings.filter((l) => /corporate|business|boardroom|conference|seminar/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
     education: allListings.filter((l) => /education|training|auditorium|exam|school|college/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
+    religious: allListings.filter((l) => /religious|temple|church|mosque|spiritual|mandir/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
   };
   const matchesHallSection = (listing: MarketplaceListing, section: string): boolean => {
     const haystack = `${listing.title} ${listing.subcategory} ${listing.categoryId}`.toLowerCase();
@@ -241,6 +245,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     if (section === 'political') return /political|meeting|community|party office/.test(haystack);
     if (section === 'corporate') return /corporate|business|boardroom|conference|seminar/.test(haystack);
     if (section === 'education') return /education|training|auditorium|exam|school|college/.test(haystack);
+    if (section === 'religious') return /religious|temple|church|mosque|spiritual|mandir/.test(haystack);
     if (section === 'banquet') return /banquet|reception|marriage|mandap|kalyana/.test(haystack);
     if (section === 'convention') return /convention|plaza|expo|conference/.test(haystack);
     if (section === 'party') return /party|lawn|garden|air function/.test(haystack);
@@ -256,6 +261,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     { id: 'political', label: 'Political Meetings' },
     { id: 'corporate', label: 'Corporate & Business' },
     { id: 'education', label: 'Education & Training' },
+    { id: 'religious', label: 'Religious & Cultural' },
     { id: 'banquet', label: 'Banquet & Reception Halls' },
     { id: 'convention', label: 'Convention Centers & Plazas' },
     { id: 'party', label: 'Party Halls & Lawns' },
@@ -290,7 +296,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
         Every card shows only what the venue listed — sample listings are marked demo.
       </p>
 
-      <>
+      {variant !== 'style3' && (<>
           <section className="mt-4" aria-label="Wedding categories">
             <div className="mb-2 flex items-end justify-between gap-2">
               <h3 className="text-[15px] font-black text-slate-900 dark:text-white">Wedding Categories</h3>
@@ -368,9 +374,9 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
               ))}
             </div>
           </section>
-      </>
+      </>)}
 
-      <section className="relative mt-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#a1004b] via-[#cf0a5b] to-[#e91e63] text-white">
+      {variant !== 'style3' && (<section className="relative mt-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#a1004b] via-[#cf0a5b] to-[#e91e63] text-white">
         <span className="pointer-events-none absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_1px_1px,#fff_1px,transparent_0)] [background-size:18px_18px]" aria-hidden="true" />
         <div className="relative grid gap-4 p-5 sm:p-6 md:grid-cols-[1.05fr_0.95fr]">
           <div>
@@ -436,7 +442,54 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
             <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#a1004b]/40 via-transparent to-transparent" />
           </div>
         </div>
-      </section>
+      </section>)}
+
+      {variant === 'style3' && !statusDismissed && (
+        <aside className="mt-3 flex items-start gap-3 rounded-xl bg-gradient-to-r from-[#4c1d95] via-[#7c3aed] to-[#c2410c] px-4 py-3 text-white" aria-label="Module status notice">
+          <span className="mt-0.5 rounded bg-amber-300 px-1.5 py-0.5 text-[8.5px] font-black uppercase tracking-wide text-slate-900">Module Status Notice</span>
+          <p className="flex-1 text-[11px] font-semibold leading-4">Under development—we&apos;ll update you soon. New live seat availability &amp; instant virtual tour schedules are being rolled out across selected categories.</p>
+          <button type="button" aria-label="Dismiss module status notice" onClick={() => setStatusDismissed(true)} className="rounded-full p-1 text-white/80 hover:bg-white/10 hover:text-white">✕</button>
+        </aside>
+      )}
+
+      {variant === 'style3' && (
+        <section className="mt-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950" aria-label="Popular categories">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="text-[14px] font-black text-slate-900 dark:text-white">⭐ Popular Categories <span className="ml-1 rounded-full bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold text-violet-700">Function Halls · {hallSectionCounts.all}</span></h3>
+            <button type="button" onClick={() => setHallSection('all')} className="text-[10.5px] font-bold text-violet-700">See All ({hallSectionCounts.all}) →</button>
+          </div>
+          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+            {[
+              { id: 'marriage', label: 'Marriage & Functions', image: 'photo-1519741497674-611481863552', emoji: '💍' },
+              { id: 'government', label: 'Government Halls', image: 'photo-1529107386315-e1a2ed48a620', emoji: '🏛️' },
+              { id: 'political', label: 'Political Meetings', image: 'photo-1529107386315-e1a2ed48a620', emoji: '🎤' },
+              { id: 'corporate', label: 'Corporate & Business', image: 'photo-1497366216548-37526070297c', emoji: '💼' },
+              { id: 'education', label: 'Education & Training', image: 'photo-1523050854058-8df90110c9f1', emoji: '🎓' },
+              { id: 'religious', label: 'Religious & Cultural', image: 'photo-1548013146-72479768bada', emoji: '🛕' },
+            ].map((category) => {
+              const count = hallSectionCounts[category.id as keyof typeof hallSectionCounts] || 0;
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() => setHallSection(category.id)}
+                  className="w-[180px] shrink-0 overflow-hidden rounded-xl border border-slate-200 text-left transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800"
+                >
+                  <span className="relative block h-20 overflow-hidden">
+                    <SafeImage category="venues" src={functionCategoryImage(category.image)} alt="" className="h-full w-full object-cover" sizes="180px" />
+                    <span className="absolute left-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-[12px]">{category.emoji}</span>
+                    <span className="absolute bottom-1.5 right-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[8px] font-bold text-white">{count}+</span>
+                  </span>
+                  <span className="flex items-center gap-1 px-2 py-1.5">
+                    <span className="text-[12px]">{category.emoji}</span>
+                    <span className="truncate text-[10px] font-black text-slate-800 dark:text-white">{category.label}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <section className="mt-4" aria-label="Function hall sections">
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
@@ -802,7 +855,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
         </div>
       )}
 
-      {!statusDismissed && (
+      {!statusDismissed && variant !== 'style3' && (
         <aside className="mt-6 flex items-start gap-3 rounded-xl bg-gradient-to-r from-[#4c1d95] via-[#7c3aed] to-[#c2410c] px-4 py-3 text-white" aria-label="Module status notice">
           <span className="mt-0.5 rounded bg-amber-300 px-1.5 py-0.5 text-[8.5px] font-black uppercase tracking-wide text-slate-900">Module Status Notice</span>
           <p className="flex-1 text-[11px] font-semibold leading-4">Under development—we&apos;ll update you soon. New live seat availability &amp; instant virtual tour schedules are being rolled out across selected categories.</p>
