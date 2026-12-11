@@ -560,10 +560,6 @@ async function startServer() {
       : process.env.NODE_ENV === 'production' || Boolean(pgRuntimePool),
   }));
   app.use(express.json({ limit: '10mb', verify: (req, _res, buffer) => { (req as any).rawBody = Buffer.from(buffer); } }));
-  registerMultiAgentSearchApi(app, { pool: pgRuntimePool as any, env: process.env, resolveSubject: (req) => {
-    const claims = verifySessionTokenFromRequest(req);
-    return claims?.supabaseUserId || claims?.userId || null;
-  } });
 
   // Production session revocation is shared and durable. The synchronous
   // cryptographic verifier remains the route-level identity check; this
@@ -588,6 +584,24 @@ async function startServer() {
       }
     });
   }
+
+  registerMultiAgentSearchApi(app, {
+    pool: pgRuntimePool as any,
+    env: process.env,
+    resolveSubject: (req) => {
+      const claims = verifySessionTokenFromRequest(req);
+      return claims?.supabaseUserId || claims?.userId || null;
+    },
+    maxConcurrency: Math.max(1, Math.min(Number(process.env.BOS_AI_MAX_CONCURRENCY || 4), 16)),
+    authorizeSubject: async (subject) => {
+      if (!pgRuntimePool) return true;
+      const result = await pgRuntimePool.query(
+        'select account_status from public.profiles where id = $1 limit 1',
+        [subject],
+      );
+      return result.rows[0]?.account_status === 'active';
+    },
+  });
 
   // A database-free process is a frontend preview by default. The legacy JSON
   // compatibility routes remain available only to the test harness or to an

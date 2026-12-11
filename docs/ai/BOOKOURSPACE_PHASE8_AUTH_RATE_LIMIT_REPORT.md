@@ -1,12 +1,82 @@
-# Phase 8 Authentication and Rate Limit Report
+# Phase 8 — Authentication and Abuse Protection
+
+## Scope
+
+`POST /api/ai/multi-agent-search` and its interaction with the existing signed
+session, PostgreSQL-backed rate limiter and Express middleware order.
+
+## Changes implemented
+
+- Authentication is now checked **before** database/live-RAG checks, so an
+  anonymous caller cannot learn infrastructure state.
+- The route runs **after** the shared session-revocation middleware.
+- The route verifies the subject still has an **active profile**
+  (`public.profiles.account_status = 'active'`) before retrieval.
+- Per-subject AI rate limit: **30 requests / 60 seconds** with `Retry-After`.
+- Request bounds:
+  - query ≤ 800 characters (`QUERY_TOO_LONG`)
+  - JSON body ≤ 16 KiB (`REQUEST_TOO_LARGE`)
+  - `maxResults` clamped 1–20 (route answers use at most 3 sources)
+  - filters: city/section ≤ 80 chars, capacity 0–100,000, ≤10 amenities
+  - overall deadline 25 s (`AI_TIMEOUT`)
+  - in-process concurrency cap 4 (`BOS_AI_MAX_CONCURRENCY`, max 16) → `AI_BUSY`
+  - LLM output capped at 220 tokens
+- Errors are mapped to safe codes; provider/SQL messages are never returned:
+  `AUTHENTICATION_REQUIRED`, `REQUEST_TOO_LARGE`, `QUERY_REQUIRED`,
+  `QUERY_TOO_LONG`, `LIVE_RAG_DISABLED`, `AI_TIMEOUT`, `AI_MODEL_UNAVAILABLE`,
+  `AI_SERVICE_UNAVAILABLE`, `RETRIEVAL_UNAVAILABLE`, `AI_INVALID_RESPONSE`,
+  `AI_BUSY`, `AI_SEARCH_FAILED`, `AUTH_UNAVAILABLE`.
+- Prompt-injection text in listing titles is passed only as data; the system
+  prompt explicitly forbids following source instructions.
 
 ## Evidence
 
-- The server resolves the existing signed session before registering the AI route and the AI route now returns `401 AUTHENTICATION_REQUIRED` when no subject is present.
-- Conversation state is subject-isolated and rejects a conversation reused by another subject.
-- The existing distributed PostgreSQL limiter runs before the AI route. AI POST requests now receive a dedicated budget of 30 requests per subject per 60 seconds, with HMAC-bucketed identities and no Redis dependency.
-- Rate-limit unit/integration checks: 12 passed, 0 failed, including 429/Retry-After, database-failure fail-closed, independent user buckets, and AI-specific policy.
+### Token states (local dev server)
 
-## Production boundary
+```bash
+# no token
+curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3011/api/ai/multi-agent-search \
+  -H 'Content-Type: application/json' -d '{"query":"wedding hall"}'
+# 401
 
-No deployed session, expired-token, proxy/origin, or production RLS test was executed. The local evidence supports the implementation; it does not prove deployment configuration.
+# malformed token
+curl ... -H 'Authorization: Bearer invalid.token'   # 401
+
+# expired token (signed locally with the dev HMAC, -60 s expiry)   # 401
+
+# valid customer token, live RAG off
+curl ... -H "Authorization: Bearer $TOKEN"          # 503 LIVE_RAG_DISABLED
+```
+
+### AI rate limit exhaustion
+
+32 requests with a valid customer subject:
+
+```text
+503 x 30 (LIVE_RAG_DISABLED, accepted by the limiter)
+429 x 2  (Retry-After: 31)
+RateLimit-Limit: 30
+```
+
+### Unit tests
+
+```bash
+node --test tests/distributed-api-rate-limit.test.mjs
+# 9 passed, 0 failed
+
+node tests/run-unit-suite.mjs tests/ai-multi-agent-search-api.test.mjs
+# 14 passed, 0 failed
+```
+
+Covered: missing/invalid subject, disabled RAG, query/body/filter bounds,
+provider failure without leaking `127.0.0.1`/token text, timeout, concurrency
+cap, empty retrieval, DB failure, empty LLM output, malformed embedding, recovery
+on the next request, prompt-injection source, English/Telugu threshold defaults.
+
+## Not verified / blockers
+
+- No deployed Supabase/hosted session, expired hosted JWT, revoked hosted
+  ledger, proxy/CSRF/WAF or production RLS execution.
+- Rate limiter is PostgreSQL-backed per instance; a true 1M-concurrent global
+  budget needs an edge/Redis limiter (not in the zero-cost constraint).
+- Production RLS for the AI tables is not applied; see Final Readiness.

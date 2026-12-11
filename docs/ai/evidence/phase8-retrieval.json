@@ -1,0 +1,258 @@
+{
+  "listings": 15,
+  "queries": 14,
+  "precisionAt5": 0.3090909090909091,
+  "recallAt5": 0.8947368421052632,
+  "mrr": 1,
+  "coverage": 1,
+  "categoryCorrectness": 1,
+  "locationCorrectness": 1,
+  "budgetCorrectness": 1,
+  "irrelevantFalsePositiveQueries": 0,
+  "draftLeakage": false,
+  "metrics": [
+    {
+      "query": "budget hotel in Hyderabad under 5000",
+      "expected": [
+        "stay-hyd-budget",
+        "stay-hyd-lake"
+      ],
+      "top5": [
+        {
+          "id": "stay-hyd-budget",
+          "score": 0.5108542,
+          "city": "Hyderabad",
+          "price": 2500
+        },
+        {
+          "id": "stay-hyd-lake",
+          "score": 0.50715107,
+          "city": "Hyderabad",
+          "price": 4500
+        }
+      ]
+    },
+    {
+      "query": "luxury beach resort in Goa",
+      "expected": [
+        "stay-goa-beach"
+      ],
+      "top5": [
+        {
+          "id": "stay-goa-beach",
+          "score": 0.60923463,
+          "city": "Goa",
+          "price": 9000
+        }
+      ]
+    },
+    {
+      "query": "wedding function hall in Hyderabad with parking for 500 guests",
+      "expected": [
+        "hall-hyd-grand",
+        "hall-hyd-royal"
+      ],
+      "top5": [
+        {
+          "id": "hall-hyd-grand",
+          "score": 0.5908451,
+          "city": "Hyderabad",
+          "price": 85000
+        },
+        {
+          "id": "hall-hyd-royal",
+          "score": 0.578598,
+          "city": "Hyderabad",
+          "price": 120000
+        }
+      ]
+    },
+    {
+      "query": "cheap party lawn in Secunderabad",
+      "expected": [
+        "hall-sec-lawn"
+      ],
+      "top5": [
+        {
+          "id": "hall-sec-lawn",
+          "score": 0.60939854,
+          "city": "Secunderabad",
+          "price": 40000
+        }
+      ]
+    },
+    {
+      "query": "NEET coaching classes in Hyderabad",
+      "expected": [
+        "class-hyd-neet",
+        "class-telugu"
+      ],
+      "top5": [
+        {
+          "id": "class-hyd-neet",
+          "score": 0.6516066,
+          "city": "Hyderabad",
+          "price": 15000
+        },
+        {
+          "id": "class-telugu",
+          "score": 0.6480817,
+          "city": "Hyderabad",
+          "price": 12000
+        },
+        {
+          "id": "class-hyd-english",
+          "score": 0.5035791,
+          "city": "Hyderabad",
+          "price": 5000
+        }
+      ]
+    },
+    {
+      "query": "spoken English course in Ameerpet",
+      "expected": [
+        "class-hyd-english"
+      ],
+      "top5": [
+        {
+          "id": "class-hyd-english",
+          "score": 0.66492426,
+          "city": "Hyderabad",
+          "price": 5000
+        }
+      ]
+    },
+    {
+      "query": "Pushpa 2 movie showtimes",
+      "expected": [
+        "movie-pushpa",
+        "movie-telugu"
+      ],
+      "top5": [
+        {
+          "id": "movie-pushpa",
+          "score": 0.5979921,
+          "city": "Hyderabad",
+          "price": 250
+        }
+      ]
+    },
+    {
+      "query": "Kalki 2898 AD movie tickets",
+      "expected": [
+        "movie-kalki"
+      ],
+      "top5": [
+        {
+          "id": "movie-kalki",
+          "score": 0.59764326,
+          "city": "Hyderabad",
+          "price": 300
+        },
+        {
+          "id": "movie-pushpa",
+          "score": 0.4898467,
+          "city": "Hyderabad",
+          "price": 250
+        },
+        {
+          "id": "movie-telugu",
+          "score": 0.48186862,
+          "city": "Hyderabad",
+          "price": 200
+        }
+      ]
+    },
+    {
+      "query": "\u0c39\u0c48\u0c26\u0c30\u0c3e\u0c2c\u0c3e\u0c26\u0c4d\u0c32\u0c4b \u0c2c\u0c21\u0c4d\u0c1c\u0c46\u0c1f\u0c4d \u0c39\u0c4b\u0c1f\u0c32\u0c4d",
+      "expected": [
+        "stay-hyd-budget",
+        "stay-telugu",
+        "stay-hyd-lake"
+      ],
+      "top5": [
+        {
+          "id": "stay-hyd-lake",
+          "score": 0.33625174,
+          "city": "Hyderabad",
+          "price": 4500
+        },
+        {
+          "id": "stay-hyd-budget",
+          "score": 0.33323163,
+          "city": "Hyderabad",
+          "price": 2500
+        }
+      ]
+    },
+    {
+      "query": "\u0c2e\u0c27\u0c3e\u0c2a\u0c42\u0c30\u0c4d\u0c32\u0c4b \u0c2b\u0c02\u0c15\u0c4d\u0c37\u0c28\u0c4d \u0c39\u0c3e\u0c32\u0c4d",
+      "expected": [
+        "hall-telugu",
+        "hall-hyd-grand"
+      ],
+      "top5": [
+        {
+          "id": "hall-telugu",
+          "score": 0.3778466,
+          "city": "Hyderabad",
+          "price": 70000
+        },
+        {
+          "id": "hall-hyd-grand",
+          "score": 0.3680851,
+          "city": "Hyderabad",
+          "price": 85000
+        },
+        {
+          "id": "hall-hyd-royal",
+          "score": 0.3432976,
+          "city": "Hyderabad",
+          "price": 120000
+        }
+      ]
+    },
+    {
+      "query": "\u0c39\u0c48\u0c26\u0c30\u0c3e\u0c2c\u0c3e\u0c26\u0c4d\u0c32\u0c4b \u0c28\u0c40\u0c1f\u0c4d \u0c15\u0c4b\u0c1a\u0c3f\u0c02\u0c17\u0c4d",
+      "expected": [
+        "class-telugu",
+        "class-hyd-neet"
+      ],
+      "top5": [
+        {
+          "id": "class-telugu",
+          "score": 0.4136492,
+          "city": "Hyderabad",
+          "price": 12000
+        },
+        {
+          "id": "class-hyd-neet",
+          "score": 0.37919337,
+          "city": "Hyderabad",
+          "price": 15000
+        },
+        {
+          "id": "class-hyd-english",
+          "score": 0.35915542,
+          "city": "Hyderabad",
+          "price": 5000
+        }
+      ]
+    },
+    {
+      "query": "helicopter charter in Dubai",
+      "expected": [],
+      "top5": []
+    },
+    {
+      "query": "pet grooming near me",
+      "expected": [],
+      "top5": []
+    },
+    {
+      "query": "secret draft banquet hall",
+      "expected": [],
+      "top5": []
+    }
+  ]
+}

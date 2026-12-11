@@ -20,7 +20,7 @@ export async function searchPublishedRagListings(pool: Pool, options: RagSearchO
     [JSON.stringify(options.queryEmbedding), options.queryText, options.matchThreshold ?? 0.72, Math.min(options.matchCount ?? 20, 50), options.sectionType ?? null, options.city ?? null],
   );
   return result.rows.map((row) => ({
-    id: String(row.listing_id), title: String(row.title), categoryId: String(row.category_id || ''), subcategory: String(row.subcategory || ''), sectionType: String(row.section_type || ''), city: String(row.city || ''), area: String(row.area || ''), price: Number(row.price || 0), priceUnit: String(row.price_unit || ''), published: true, tags: [], highlights: [], amenities: Array.isArray(row.payload?.amenities) ? row.payload.amenities.map(String) : [], capacity: Number(row.payload?.capacity || row.payload?.seatingCapacity || 0) || undefined, description: typeof row.payload?.description === 'string' ? row.payload.description : '', sourceRef: String(row.source_ref),
+    id: String(row.listing_id), title: String(row.title), categoryId: String(row.category_id || ''), subcategory: String(row.subcategory || ''), sectionType: String(row.section_type || ''), city: String(row.city || ''), area: String(row.area || ''), price: Number(row.price || 0), priceUnit: String(row.price_unit || ''), published: true, tags: [], highlights: [], amenities: Array.isArray(row.payload?.amenities) ? row.payload.amenities.map(String) : [], capacity: Number(row.payload?.capacity || row.payload?.seatingCapacity || 0) || undefined, description: typeof row.payload?.description === 'string' ? row.payload.description : '', sourceRef: String(row.source_ref), relevanceScore: Number(row.relevance_score || 0),
   }));
 }
 

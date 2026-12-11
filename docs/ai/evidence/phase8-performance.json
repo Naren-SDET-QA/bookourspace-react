@@ -1,0 +1,123 @@
+{
+  "coldFirstRequestMs": 1813,
+  "warmupMs": [
+    910,
+    1077
+  ],
+  "sequential": {
+    "count": 100,
+    "min": 601,
+    "avg": 904,
+    "p50": 850,
+    "p95": 1267,
+    "p99": 1391,
+    "max": 1391
+  },
+  "sequentialStatuses": {
+    "200": 100
+  },
+  "embedding": {
+    "count": 163,
+    "min": 7,
+    "avg": 17,
+    "p50": 9,
+    "p95": 58,
+    "p99": 81,
+    "max": 98
+  },
+  "llm": {
+    "count": 163,
+    "min": 575,
+    "avg": 1565,
+    "p50": 849,
+    "p95": 5394,
+    "p99": 8625,
+    "max": 8726
+  },
+  "concurrency": {
+    "1": {
+      "requests": 20,
+      "wallMs": 17064,
+      "rps": 1,
+      "latency": {
+        "count": 20,
+        "min": 775,
+        "avg": 853,
+        "p50": 797,
+        "p95": 1151,
+        "p99": 1151,
+        "max": 1151
+      },
+      "statuses": [
+        200
+      ],
+      "cpuUserMs": 138,
+      "cpuSystemMs": 18
+    },
+    "5": {
+      "requests": 20,
+      "wallMs": 17214,
+      "rps": 1,
+      "latency": {
+        "count": 20,
+        "min": 799,
+        "avg": 2645,
+        "p50": 2770,
+        "p95": 4616,
+        "p99": 4616,
+        "max": 4616
+      },
+      "statuses": [
+        200
+      ],
+      "cpuUserMs": 168,
+      "cpuSystemMs": 20
+    },
+    "10": {
+      "requests": 20,
+      "wallMs": 17593,
+      "rps": 1,
+      "latency": {
+        "count": 20,
+        "min": 819,
+        "avg": 4864,
+        "p50": 5249,
+        "p95": 8849,
+        "p99": 8849,
+        "max": 8849
+      },
+      "statuses": [
+        200
+      ],
+      "cpuUserMs": 124,
+      "cpuSystemMs": 18
+    }
+  },
+  "cpuDuringSequential": {
+    "userMs": 656,
+    "systemMs": 79
+  },
+  "memory": {
+    "rssBeforeMb": 107,
+    "rssAfterMb": 109,
+    "heapAfterMb": 19
+  },
+  "pool": {
+    "total": 1,
+    "idle": 1,
+    "waiting": 0
+  },
+  "ollama": [
+    {
+      "name": "qwen2.5:3b",
+      "sizeVram": 3367868825,
+      "size": 3367868825
+    },
+    {
+      "name": "nomic-embed-text:latest",
+      "sizeVram": 336246865,
+      "size": 336246865
+    }
+  ],
+  "note": "Local loopback, single Express process, local Ollama. Not a production SLO."
+}

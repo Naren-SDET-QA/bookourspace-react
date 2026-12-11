@@ -1,8 +1,8 @@
-export interface OllamaLlmConfig { baseUrl?: string; model?: string; timeoutMs?: number; retries?: number; }
+export interface OllamaLlmConfig { baseUrl?: string; model?: string; timeoutMs?: number; retries?: number; numPredict?: number; }
 export interface OllamaLlm { readonly model: string; checkAvailable(): Promise<void>; generate(prompt: string, system?: string): Promise<string>; }
 export function createOllamaLlm(config: OllamaLlmConfig = {}): OllamaLlm {
   const baseUrl = (config.baseUrl ?? 'http://127.0.0.1:11434').replace(/\/$/, '');
-  const model = config.model ?? 'qwen2.5:3b'; const timeoutMs = config.timeoutMs ?? 30000; const retries = Math.max(0, Math.min(config.retries ?? 1, 2));
+  const model = config.model ?? 'qwen2.5:3b'; const timeoutMs = config.timeoutMs ?? 30000; const retries = Math.max(0, Math.min(config.retries ?? 1, 2)); const numPredict = Math.max(32, Math.min(config.numPredict ?? 220, 1024));
   async function checkAvailable() {
     const response = await fetch(`${baseUrl}/api/tags`, { signal: AbortSignal.timeout(5000) });
     if (!response.ok) throw new Error(`OLLAMA_HTTP_${response.status}`);
@@ -13,7 +13,7 @@ export function createOllamaLlm(config: OllamaLlmConfig = {}): OllamaLlm {
     let last: unknown;
     for (let attempt = 0; attempt <= retries; attempt += 1) try {
       const messages = [...(system ? [{ role: 'system', content: system }] : []), { role: 'user', content: prompt }];
-      const response = await fetch(`${baseUrl}/api/chat`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model, messages, stream: false, options: { temperature: 0.1 } }), signal: AbortSignal.timeout(timeoutMs) });
+      const response = await fetch(`${baseUrl}/api/chat`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model, messages, stream: false, options: { temperature: 0.1, num_predict: numPredict } }), signal: AbortSignal.timeout(timeoutMs) });
       if (!response.ok) throw new Error(`OLLAMA_LLM_HTTP_${response.status}`);
       const body = await response.json() as { message?: { content?: string } }; const text = body.message?.content?.trim();
       if (!text) throw new Error('OLLAMA_LLM_EMPTY_RESPONSE'); return text;

@@ -32,6 +32,7 @@ export interface RagListing {
   highlights?: string[];
   description?: string;
   sourceRef?: string;
+  relevanceScore?: number;
 }
 
 export interface AgentTrace {
