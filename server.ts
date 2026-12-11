@@ -2939,6 +2939,25 @@ Task:
       res.status(503).json({ ok: false, error: 'DATABASE_UNAVAILABLE' });
       return;
     }
+    // Simple local username/password entry. Role is derived from the username
+    // (admin/provider/customer/superadmin) or from the seeded profile email.
+    const localUsername = String(req.body?.username || '').trim().toLowerCase();
+    if (localUsername) {
+      const expectedPassword = String(process.env.BOS_LOCAL_DEV_PASSWORD || 'bookourspace');
+      if (String(req.body?.password || '') !== expectedPassword) {
+        res.status(401).json({ ok: false, error: 'INVALID_CREDENTIALS' });
+        return;
+      }
+      if (['super_admin', 'superadmin', 'admin'].includes(localUsername)) {
+        req.body.role = localUsername === 'admin' ? 'admin' : 'super_admin';
+      } else if (['provider', 'owner'].includes(localUsername)) {
+        req.body.role = 'provider';
+      } else if (['customer', 'user', 'guest'].includes(localUsername)) {
+        req.body.role = 'customer';
+      } else {
+        req.body.email = localUsername;
+      }
+    }
     const requested = String(req.body?.role || 'customer');
     const role = requested === 'super_admin'
       ? 'super_admin'

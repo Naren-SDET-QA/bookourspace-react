@@ -8,16 +8,24 @@ async function openApp(page: import('@playwright/test').Page) {
 async function openAuthModal(page: import('@playwright/test').Page) {
   await openApp(page);
   await page.getByRole('button', { name: 'Continue with Google', exact: true }).last().click();
-  await expect(page.getByText('Local development sign-in')).toBeVisible();
+  await expect(page.getByPlaceholder('admin / provider / customer')).toBeVisible();
 }
 
 test.describe('local development Customer, Owner, Admin and Super Admin', () => {
-  test('the sign-in modal exposes all four local test roles', async ({ page }) => {
+  test('the sign-in modal is a simple username and password form', async ({ page }) => {
     await openAuthModal(page);
-    await expect(page.getByTestId('local-dev-signin-customer')).toBeVisible();
-    await expect(page.getByTestId('local-dev-signin-provider')).toBeVisible();
-    await expect(page.getByTestId('local-dev-signin-admin')).toBeVisible();
-    await expect(page.getByTestId('local-dev-signin-super-admin')).toBeVisible();
+    await expect(page.getByPlaceholder('admin / provider / customer')).toBeVisible();
+    await expect(page.getByPlaceholder('Enter password')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+    await expect(page.getByText('Demo password:')).toBeVisible();
+  });
+
+  test('a local username and password signs in as the matching role', async ({ page }) => {
+    await openAuthModal(page);
+    await page.getByPlaceholder('admin / provider / customer').fill('provider');
+    await page.getByPlaceholder('Enter password').fill('bookourspace');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByText('BookOurSpace Provider Hub')).toBeVisible({ timeout: 30_000 });
   });
 
   test('an owner session cannot open the Super Admin console', async ({ page, request }) => {

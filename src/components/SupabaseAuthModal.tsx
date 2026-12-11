@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Save,
   ShieldAlert,
+  Lock,
 } from 'lucide-react';
 import { User } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
@@ -62,7 +63,9 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
-  const [localDevLoading, setLocalDevLoading] = useState<'admin' | 'customer' | 'provider' | 'super_admin' | null>(null);
+  const [localDevLoading, setLocalDevLoading] = useState<'admin' | 'customer' | 'provider' | 'super_admin' | 'password' | null>(null);
+  const [localUsername, setLocalUsername] = useState('');
+  const [localPassword, setLocalPassword] = useState('');
   const [syncing, setSyncing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
@@ -245,6 +248,36 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
     }
   };
 
+  const handleLocalPasswordSignIn = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!localUsername.trim() || !localPassword) {
+      setErrorMsg('Enter your username and password.');
+      return;
+    }
+    setLocalDevLoading('password');
+    setErrorMsg(null);
+    try {
+      const response = await fetch('/api/auth/local-dev/session', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username: localUsername.trim(), password: localPassword }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data?.ok || !data?.sessionToken) {
+        setErrorMsg(data?.error === 'INVALID_CREDENTIALS' ? 'Invalid username or password.' : (data?.message || 'Sign-in is unavailable.'));
+        return;
+      }
+      window.localStorage.setItem('bos_session_token_v1', String(data.sessionToken));
+      if (data.scope === 'super_admin' || data.role === 'admin') window.location.hash = 'admin';
+      else if (data.role === 'provider') window.location.hash = 'provider';
+      window.location.reload();
+    } catch {
+      setErrorMsg('Sign-in failed. Check that the API server is running.');
+    } finally {
+      setLocalDevLoading(null);
+    }
+  };
+
   const handlePopupGoogleSignIn = async () => {
     setErrorMsg(null);
     setInfoMsg(null);
@@ -408,10 +441,10 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
             </div>
             <div>
               <h3 id="bos-auth-title" className="text-base font-black">
-                {activeAccount ? 'Your Account' : 'Sign In with Google'}
+                {activeAccount ? 'Your Account' : showLocalDevSignIn ? 'Sign in' : 'Sign In with Google'}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {activeAccount ? 'Signed in and verified.' : 'Continue with Google to book and save.'}
+                {activeAccount ? 'Signed in and verified.' : showLocalDevSignIn ? 'Use your username and password.' : 'Continue with Google to book and save.'}
               </p>
             </div>
           </div>
@@ -554,51 +587,46 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
         ) : (
           <div className="space-y-4">
             {showLocalDevSignIn && (
-              <div className="rounded-2xl border border-dashed border-amber-300 bg-amber-50/70 p-3 dark:border-amber-800 dark:bg-amber-950/30">
-                <p className="text-[10px] font-black uppercase tracking-wide text-amber-800 dark:text-amber-200">Local development sign-in</p>
-                <p className="mt-1 text-[11px] leading-4 text-amber-900/80 dark:text-amber-100/80">
-                  Local HMAC roles bind to loopback listings. Hosted Google uses the development Auth project and will not attach to loopback bookings. Use a seeded local profile for local testing.
+              <form onSubmit={handleLocalPasswordSignIn} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-900/60">
+                <p className="text-[11px] font-black uppercase tracking-wide text-slate-500">Sign in</p>
+                <label className="mt-3 block text-[10px] font-black uppercase tracking-wide text-slate-500">
+                  Username
+                  <input
+                    value={localUsername}
+                    onChange={(event) => setLocalUsername(event.target.value)}
+                    placeholder="admin / provider / customer"
+                    autoComplete="username"
+                    className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-[#4A148C] dark:border-slate-700 dark:bg-slate-950"
+                  />
+                </label>
+                <label className="mt-2 block text-[10px] font-black uppercase tracking-wide text-slate-500">
+                  Password
+                  <span className="mt-1 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 dark:border-slate-700 dark:bg-slate-950">
+                    <Lock className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                    <input
+                      type="password"
+                      value={localPassword}
+                      onChange={(event) => setLocalPassword(event.target.value)}
+                      placeholder="Enter password"
+                      autoComplete="current-password"
+                      className="h-11 w-full bg-transparent text-sm font-semibold outline-none"
+                    />
+                  </span>
+                </label>
+                <button
+                  type="submit"
+                  disabled={localDevLoading !== null}
+                  className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#4A148C] text-sm font-black text-white disabled:opacity-50"
+                >
+                  {localDevLoading === 'password' ? 'Signing in…' : 'Sign in'}
+                </button>
+                <p className="mt-2 text-[10px] leading-4 text-slate-500">
+                  Demo password: <b>bookourspace</b> · admin, provider or customer. An email from a seeded profile also works.
                 </p>
-                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    data-testid="local-dev-signin-customer"
-                    disabled={localDevLoading !== null}
-                    onClick={() => void handleLocalDevSignIn('customer')}
-                    className="min-h-[38px] rounded-xl border border-amber-300 bg-white px-2 text-[11px] font-bold text-amber-900 disabled:opacity-50 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200"
-                  >
-                    {localDevLoading === 'customer' ? 'Signing in…' : 'Continue as Customer'}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="local-dev-signin-provider"
-                    disabled={localDevLoading !== null}
-                    onClick={() => void handleLocalDevSignIn('provider')}
-                    className="min-h-[38px] rounded-xl border border-violet-400 bg-violet-50 px-2 text-[11px] font-bold text-violet-900 disabled:opacity-50 dark:border-violet-700 dark:bg-violet-950/40 dark:text-violet-200"
-                  >
-                    {localDevLoading === 'provider' ? 'Signing in…' : 'Continue as Owner'}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="local-dev-signin-admin"
-                    disabled={localDevLoading !== null}
-                    onClick={() => void handleLocalDevSignIn('admin')}
-                    className="min-h-[38px] rounded-xl bg-amber-500 px-2 text-[11px] font-bold text-white disabled:opacity-50"
-                  >
-                    {localDevLoading === 'admin' ? 'Signing in…' : 'Continue as Admin'}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="local-dev-signin-super-admin"
-                    disabled={localDevLoading !== null}
-                    onClick={() => void handleLocalDevSignIn('super_admin')}
-                    className="min-h-[38px] rounded-xl bg-[#4A148C] px-2 text-[11px] font-bold text-white disabled:opacity-50"
-                  >
-                    {localDevLoading === 'super_admin' ? 'Signing in…' : 'Continue as Super Admin'}
-                  </button>
-                </div>
-              </div>
+              </form>
             )}
+
+            {!showLocalDevSignIn && (<>
             {/* Official Google OAuth Popup Button */}
             <button
               type="button"
@@ -671,6 +699,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
                 </p>
               </form>
             )}
+            </>)}
           </div>
         )}
       </div>
