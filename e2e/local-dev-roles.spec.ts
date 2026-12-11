@@ -132,3 +132,47 @@ test.describe('admin directory and provider workspace', () => {
     await expect(page.locator('[data-testid="live-edit-panel"]')).toBeVisible({ timeout: 20_000 });
   });
 });
+
+test.describe('PG and hostel administration', () => {
+  test('PG admin section loads, refreshes and elevates without errors', async ({ page, request }) => {
+    const session = await request.post('/api/auth/local-dev/session', { data: { role: 'super_admin' } });
+    test.skip(session.status() !== 200, 'local-dev super admin session is unavailable');
+    const body = await session.json();
+    await page.addInitScript((token: string) => {
+      localStorage.setItem('bos_session_token_v1', token);
+      localStorage.setItem('bos_entry_choice_v1', 'signed-in');
+      localStorage.setItem('bos_privacy_consent_v1', JSON.stringify({ choice: 'essential', at: '2026-01-01T00:00:00.000Z' }));
+    }, String(body.sessionToken));
+
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    await page.goto('/#admin', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('Enterprise Super Admin Console')).toBeVisible({ timeout: 30_000 });
+
+    const started = Date.now();
+    await page.getByRole('button', { name: /^PGs & Hostels/ }).first().click();
+    await expect(page.getByText('PG & Hostels operations')).toBeVisible({ timeout: 20_000 });
+    expect(Date.now() - started).toBeLessThan(15_000);
+
+    await expect(page.getByText('Open disputes', { exact: true })).toBeVisible();
+    await expect(page.getByText('Collection claims', { exact: true })).toBeVisible();
+    await expect(page.getByText('Refunds awaiting the provider', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Refresh/ }).first()).toBeVisible();
+
+    const bookings = await request.get('/api/admin/pg/bookings?limit=100', {
+      headers: { Authorization: `Bearer ${body.sessionToken}` },
+    });
+    expect(bookings.status()).toBe(200);
+    expect((await bookings.json()).ok).toBe(true);
+
+    await page.getByRole('button', { name: /Refresh/ }).first().click();
+    await expect(page.getByText('PG & Hostels operations')).toBeVisible();
+
+    const elevate = page.getByRole('button', { name: /Request super administrator session/ });
+    if (await elevate.count()) {
+      await elevate.click();
+      await expect(page.getByText(/Super administrator|Money operations/).first()).toBeVisible({ timeout: 20_000 });
+    }
+    expect(pageErrors).toEqual([]);
+  });
+});
