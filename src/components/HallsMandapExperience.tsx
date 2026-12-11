@@ -8,6 +8,8 @@ import { HALL_VENUE_TYPES } from '../data/hallsVenueTypes';
 import { areasForCity, popularAreasList } from '../data/filterOptions';
 import { BOS_CALL_HREF } from '../lib/contactNumbers';
 import { listingImageSources } from '../lib/media/signedStorageUrl';
+import { initialVenueListings } from '../data/venueData';
+import { DEMO_DATA_ENABLED } from '../lib/demoDataPolicy';
 
 interface HallsMandapExperienceProps {
   listings: MarketplaceListing[];
@@ -54,6 +56,11 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
   });
   const [savedOnly, setSavedOnly] = useState(false);
   const [heroOccasion, setHeroOccasion] = useState('All');
+  const [hallSection, setHallSection] = useState('all');
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [instantOnly, setInstantOnly] = useState(false);
+  const [budgetOnly, setBudgetOnly] = useState(false);
+  const [topRatedOnly, setTopRatedOnly] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [heroQuery, setHeroQuery] = useState('');
@@ -67,7 +74,12 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
   const activeTile = HALL_VENUE_TYPES.find((t) => t.id === activeType) ?? null;
   const activeCategory=categories.find(category=>category.id===activeType)||null;
 
-  const allListings = listings;
+  const allListings = useMemo(() => {
+    if (!DEMO_DATA_ENABLED) return listings;
+    const ids = new Set(listings.map((listing) => listing.id));
+    const extras = initialVenueListings.filter((listing) => !ids.has(listing.id));
+    return extras.length ? [...listings, ...extras] : listings;
+  }, [listings]);
 
   const filtered = useMemo(() => {
     let list = [...allListings];
@@ -81,6 +93,22 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     if (savedOnly) {
       list = list.filter((listing) => Boolean(saved[listing.id]));
     }
+    if (hallSection !== 'all') {
+      list = list.filter((listing) => {
+        const haystack = `${listing.title} ${listing.subcategory} ${listing.categoryId}`.toLowerCase();
+        if (hallSection === 'marriage') return /marriage|mandap|kalyana/.test(haystack);
+        if (hallSection === 'banquet') return /banquet|reception|marriage|mandap|kalyana/.test(haystack);
+        if (hallSection === 'convention') return /convention|plaza|expo|conference/.test(haystack);
+        if (hallSection === 'party') return /party|lawn|garden|air function/.test(haystack);
+        if (hallSection === 'events') return /event|expo|arena/.test(haystack);
+        if (hallSection === 'mini') return /mini/.test(haystack);
+        return true;
+      });
+    }
+    if (verifiedOnly) list = list.filter((listing) => listing.isVerified);
+    if (instantOnly) list = list.filter((listing) => Boolean(listing.customFieldValues?.instantHold));
+    if (budgetOnly) list = list.filter((listing) => listing.price < 5000);
+    if (topRatedOnly) list = list.filter((listing) => (listing.providerRating || 0) >= 4.5);
     if (heroOccasion !== 'All') {
       const occasionPattern = heroOccasion === 'Wedding' ? /wedding|marriage|shaadi|kalyan/i
         : heroOccasion === 'Engagement' ? /engagement|ring ceremony|sagai/i
@@ -157,7 +185,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     if (sortBy === 'Price: Low to High') list.sort((a, b) => a.price - b.price);
     if (sortBy === 'Price: High to Low') list.sort((a, b) => b.price - a.price);
     return list;
-  }, [allListings, selectedCategory, activeTile, activeCategory, priceMax, minimumCapacity, foodFilter, amenityFilter, cateringFilter, sortBy, searchTerm, venueTypeFilters, heroCity, savedOnly, saved, heroOccasion]);
+  }, [allListings, selectedCategory, activeTile, activeCategory, priceMax, minimumCapacity, foodFilter, amenityFilter, cateringFilter, sortBy, searchTerm, venueTypeFilters, heroCity, savedOnly, saved, heroOccasion, hallSection, verifiedOnly, instantOnly, budgetOnly, topRatedOnly]);
 
   const heading = activeTile ? activeTile.label : activeCategory?.label || 'Function Halls';
   const cityForAreas = /all cities|all locations|all india/i.test(selectedCity) ? 'Hyderabad' : selectedCity;
@@ -186,6 +214,25 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     });
   };
   const savedCount = Object.values(saved).filter(Boolean).length;
+
+  const hallSectionCounts = {
+    all: allListings.length,
+    marriage: allListings.filter((l) => /marriage|mandap|kalyana/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
+    banquet: allListings.filter((l) => /banquet|reception|marriage|mandap|kalyana/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
+    convention: allListings.filter((l) => /convention|plaza|expo|conference/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
+    party: allListings.filter((l) => /party|lawn|garden|air function/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
+    events: allListings.filter((l) => /event|expo|arena/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
+    mini: allListings.filter((l) => /mini/i.test(`${l.title} ${l.subcategory} ${l.categoryId}`)).length,
+  };
+  const HALL_SECTIONS = [
+    { id: 'all', label: 'All Function Halls' },
+    { id: 'marriage', label: 'Marriage Halls & Mandapams' },
+    { id: 'banquet', label: 'Banquet & Reception Halls' },
+    { id: 'convention', label: 'Convention Centers & Plazas' },
+    { id: 'party', label: 'Party Halls & Lawns' },
+    { id: 'events', label: 'Events & Expos' },
+    { id: 'mini', label: 'Mini Function Halls' },
+  ].filter((section) => section.id === 'all' || hallSectionCounts[section.id as keyof typeof hallSectionCounts] > 0);
 
   const hallCities = ['All cities', ...Array.from(new Set(allListings.map((listing) => listing.location.city).filter(Boolean)))].sort((a, b) => a === 'All cities' ? -1 : b === 'All cities' ? 1 : a.localeCompare(b));
   const applyHeroSearch = () => {
@@ -353,6 +400,52 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
             <SafeImage category="venues" src={functionCategoryImage('photo-1519167758481-83f550bb49b3')} alt="" className="h-full w-full object-cover" sizes="520px" />
             <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#a1004b]/40 via-transparent to-transparent" />
           </div>
+        </div>
+      </section>
+
+      <section className="mt-4" aria-label="Function hall sections">
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+          {HALL_SECTIONS.map((section) => {
+            const count = hallSectionCounts[section.id as keyof typeof hallSectionCounts] || 0;
+            const active = hallSection === section.id;
+            return (
+              <button
+                key={section.id}
+                type="button"
+                onClick={() => setHallSection(section.id)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-black transition ${active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}
+              >
+                {section.id === 'all' ? '🏛️' : section.id === 'marriage' ? '💍' : section.id === 'banquet' ? '🎉' : section.id === 'convention' ? '🏢' : section.id === 'party' ? '🌿' : section.id === 'events' ? '🎤' : '🏠'} {section.label}
+                <span className={`rounded-full px-1.5 py-0.5 text-[9px] ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{count}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[10px] font-bold text-slate-500">Filter by:</span>
+          {[
+            { label: 'All Verified', active: verifiedOnly, toggle: () => setVerifiedOnly((v) => !v) },
+            { label: 'Instant Hold Only', active: instantOnly, toggle: () => setInstantOnly((v) => !v) },
+            { label: 'Budget Under ₹5,000', active: budgetOnly, toggle: () => setBudgetOnly((v) => !v) },
+            { label: 'Top Rated 4.5+', active: topRatedOnly, toggle: () => setTopRatedOnly((v) => !v) },
+          ].map((chip) => (
+            <button
+              key={chip.label}
+              type="button"
+              aria-pressed={chip.active}
+              onClick={chip.toggle}
+              className={`rounded-full border px-2.5 py-1.5 text-[10px] font-bold transition ${chip.active ? 'border-violet-600 bg-violet-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h3 className="text-[17px] font-black tracking-tight text-slate-900 dark:text-white">Function Halls &amp; Celebrations in {selectedCity && !/all cities/i.test(selectedCity) ? selectedCity : 'India'}</h3>
+            <p className="text-[10.5px] font-semibold text-slate-500">Showing verified spaces with capacity, amenities and direct host contact.</p>
+          </div>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">{filtered.length} available</span>
         </div>
       </section>
 
@@ -544,10 +637,32 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
                     </span>
                   )}
                 </button>
+                <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[9px] font-black text-slate-800 shadow-sm">
+                  {listing.subcategory || 'Function Hall'}
+                </span>
                 {listing.isVerified && (
-                  <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[#e11d48] px-2.5 py-1 text-[10px] font-extrabold text-white shadow-sm">
-                    <ShieldCheck className="h-3 w-3" /> Verified
+                  <span className="absolute left-2.5 top-9 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[8.5px] font-extrabold text-white shadow-sm">
+                    <ShieldCheck className="h-2.5 w-2.5" /> Verified
                   </span>
+                )}
+                {listing.location.distanceKm !== undefined && (
+                  <span className="absolute bottom-2 left-2.5 rounded-full bg-black/65 px-2 py-0.5 text-[8.5px] font-bold text-white">
+                    {listing.location.distanceKm} km away
+                  </span>
+                )}
+                {(listing.providerRating > 0 || capacity) && (
+                  <div className="absolute inset-x-2.5 bottom-2 flex items-center justify-between gap-2">
+                    {listing.providerRating > 0 ? (
+                      <span className="rounded bg-black/65 px-1.5 py-0.5 text-[8.5px] font-bold text-white">
+                        ★ {listing.providerRating.toFixed(1)} {listing.reviewCount ? `(${listing.reviewCount})` : ''}
+                      </span>
+                    ) : <span />}
+                    {capacity ? (
+                      <span className="rounded bg-black/65 px-1.5 py-0.5 text-[8.5px] font-bold text-white">
+                        Up to {capacity} guests
+                      </span>
+                    ) : null}
+                  </div>
                 )}
                 <button
                   type="button"
@@ -571,21 +686,33 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
                 <p className="mt-1 flex items-center gap-1 truncate text-[10.5px] font-semibold text-slate-500">
                   <MapPin className="h-3 w-3 shrink-0" /> {listing.location.area}, {listing.location.city}
                 </p>
+                {(() => {
+                  const chips = [fields.acType || fields.acHallType, fields.parkingCapacity ? 'Valet Parking' : '', fields.foodPolicy || fields.cateringPolicy ? 'Catering' : '', fields.guestRooms ? 'Guest Rooms' : '']
+                    .filter(Boolean).slice(0, 3);
+                  return chips.length ? (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {chips.map((chip) => <span key={String(chip)} className="rounded bg-slate-100 px-1.5 py-0.5 text-[8.5px] font-bold text-slate-600">{String(chip)}</span>)}
+                    </div>
+                  ) : null;
+                })()}
                 <div className="mt-2 flex items-end justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-1 text-[10.5px] font-bold text-slate-600 dark:text-slate-300">
-                    <Users className="h-3.5 w-3.5 shrink-0 text-violet-600" aria-hidden="true" />
-                    <span className="truncate">{capacity ? `Up to ${capacity} Guests` : 'Capacity on request'}</span>
+                  <div>
+                    <p className="text-[8px] font-black uppercase tracking-wide text-slate-400">From</p>
+                    <p className="text-[15px] font-black leading-tight text-slate-900 dark:text-white">
+                      {formatPrice(listing)}
+                    </p>
+                  </div>
+                  <span className="flex min-w-0 items-center gap-1 text-[9.5px] font-bold text-slate-500">
+                    <Users className="h-3 w-3 shrink-0 text-violet-600" aria-hidden="true" />
+                    <span className="truncate">{capacity ? `${capacity} guests` : 'Capacity on request'}</span>
                   </span>
-                  <p className="shrink-0 text-[15px] font-black text-slate-900 dark:text-white">
-                    {formatPrice(listing)}
-                  </p>
                 </div>
-                <div className="mt-2.5 grid grid-cols-2 gap-2">
-                  <a href={BOS_CALL_HREF} className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-violet-300 bg-white text-[11px] font-black text-violet-800 transition hover:bg-violet-50 dark:border-violet-700 dark:bg-slate-900 dark:text-violet-200">
-                    <Phone className="h-3.5 w-3.5" aria-hidden="true" /> Call Owner
-                  </a>
-                  <button type="button" onClick={() => onOpenListing(listing)} className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl bg-violet-700 text-[11px] font-black text-white transition hover:bg-violet-800">
-                    View Details <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => onOpenListing(listing)} className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white text-[11px] font-black text-slate-800 transition hover:bg-slate-50">
+                    Details
+                  </button>
+                  <button type="button" onClick={() => onOpenListing(listing)} className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg bg-[#0f766e] text-[11px] font-black text-white transition hover:bg-[#115e59]">
+                    Book Now
                   </button>
                 </div>
               </div>
