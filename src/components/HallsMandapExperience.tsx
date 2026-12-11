@@ -64,6 +64,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
   const [budgetOnly, setBudgetOnly] = useState(false);
   const [topRatedOnly, setTopRatedOnly] = useState(false);
   const [statusDismissed, setStatusDismissed] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [recentIds, setRecentIds] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('crafto_recently_viewed_ids') || '[]'); } catch { return []; } });
   const [filterOpen, setFilterOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -543,11 +544,17 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
             <h3 className="text-[17px] font-black tracking-tight text-slate-900 dark:text-white">Function Halls &amp; Celebrations in {selectedCity && !/all cities/i.test(selectedCity) ? selectedCity : 'India'}</h3>
             <p className="text-[10.5px] font-semibold text-slate-500">Showing verified spaces with capacity, amenities and direct host contact.</p>
           </div>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">{filtered.length} available</span>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center rounded-lg border border-slate-200 bg-white p-0.5" role="group" aria-label="View mode">
+              <button type="button" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={`rounded-md px-2 py-1 text-[10px] font-bold ${viewMode === 'grid' ? 'bg-violet-700 text-white' : 'text-slate-600'}`}>▦ Grid</button>
+              <button type="button" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')} className={`rounded-md px-2 py-1 text-[10px] font-bold ${viewMode === 'list' ? 'bg-violet-700 text-white' : 'text-slate-600'}`}>☰ List</button>
+            </div>
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">{filtered.length} available</span>
+          </div>
         </div>
       </section>
 
-      {spotlightSections.length > 0 && (
+      {viewMode !== 'list' && spotlightSections.length > 0 && (
         <section className="mt-4 space-y-3" aria-label="Spotlight venues by section">
           {spotlightSections.map((section) => (
             <div key={`spotlight-${section.id}`}>
@@ -744,6 +751,48 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
       {/* Presentation: the venues section ships the agenda rows. */}
       {style === 'agenda' ? (
         <VenueAgendaView listings={filtered} onOpen={onOpenListing} />
+      ) : viewMode === 'list' ? (
+        <div className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-950" aria-label="Function hall list">
+          {filtered.map((listing) => {
+            const fields = listing.customFieldValues || {};
+            const capacity = String(fields.capacity ?? fields.seatingCapacity ?? '').match(/\d[\d,]*/)?.[0];
+            const photo = listingImageSources(listing)[0];
+            return (
+              <article key={`list-${listing.id}`} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
+                <button type="button" onClick={() => onOpenListing(listing)} className="relative h-32 w-full shrink-0 overflow-hidden rounded-xl sm:h-24 sm:w-36">
+                  {photo ? <SafeImage category="venues" src={photo} alt={listing.title} className="h-full w-full object-cover" sizes="144px" /> : <span className="flex h-full items-center justify-center bg-violet-50 text-[10px] font-semibold text-violet-700">No photo</span>}
+                  <span className="absolute left-1.5 top-1.5 rounded bg-white/95 px-1.5 py-0.5 text-[8px] font-black text-slate-800">{listing.subcategory || 'Function Hall'}</span>
+                </button>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => onOpenListing(listing)} className="truncate text-left text-[13px] font-black text-slate-900 hover:text-violet-700 dark:text-white">{listing.title}</button>
+                    {listing.isVerified && <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[8px] font-black text-white">Verified</span>}
+                  </div>
+                  <p className="mt-0.5 text-[10px] font-semibold text-slate-500">{listing.location.area}, {listing.location.city}{listing.location.distanceKm !== undefined ? ` · ${listing.location.distanceKm} km` : ''}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[9.5px] font-semibold text-slate-600">
+                    <span className="text-amber-500">★ {listing.providerRating ? listing.providerRating.toFixed(1) : 'New'} <span className="text-slate-400">({listing.reviewCount || 0})</span></span>
+                    <span className="inline-flex items-center gap-1"><Users className="h-3 w-3 text-violet-600" /> {capacity ? `${capacity} guests` : 'Capacity on request'}</span>
+                    {listing.location.distanceKm !== undefined && <span>{listing.location.distanceKm} km away</span>}
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {[fields.acType || fields.acHallType, fields.parkingCapacity ? 'Valet Parking' : '', fields.cateringPolicy ? 'Catering' : ''].filter(Boolean).slice(0, 3).map((chip) => <span key={String(chip)} className="rounded bg-slate-100 px-1.5 py-0.5 text-[8px] font-bold text-slate-600">{String(chip)}</span>)}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-end">
+                  <div className="text-right">
+                    <p className="text-[8px] font-black uppercase tracking-wide text-slate-400">From</p>
+                    <p className="text-[13px] font-black text-slate-900 dark:text-white">{formatPrice(listing)}</p>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <button type="button" onClick={() => onOpenListing(listing)} className="h-8 rounded-lg border border-slate-300 px-2.5 text-[10px] font-bold text-slate-700">Details</button>
+                    <button type="button" onClick={() => onOpenListing(listing)} className="h-8 rounded-lg bg-[#0f766e] px-2.5 text-[10px] font-black text-white">Book</button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+          {filtered.length === 0 && <p className="p-6 text-center text-[11px] font-semibold text-slate-500">No halls match these filters.</p>}
+        </div>
       ) : (
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((listing) => {
@@ -858,7 +907,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
       </div>
       )}
 
-      {filtered.length === 0 && (
+      {viewMode === 'grid' && filtered.length === 0 && (
         <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-8 text-center">
           <p className="text-[13px] font-bold text-slate-800">No venues match these filters</p>
           <p className="mt-0.5 text-[11px] text-slate-500">Try a different venue type or price range.</p>
