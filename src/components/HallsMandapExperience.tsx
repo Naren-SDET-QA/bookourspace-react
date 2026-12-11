@@ -52,6 +52,10 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
   const [saved, setSaved] = useState<Record<string, boolean>>({});
   const [filterOpen, setFilterOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [heroQuery, setHeroQuery] = useState('');
+  const [heroCity, setHeroCity] = useState('All cities');
+  const [heroCapacity, setHeroCapacity] = useState('all');
+  const [heroType, setHeroType] = useState('all');
   const [venueTypeFilters, setVenueTypeFilters] = useState<string[]>([]);
   const typeRailRef = useRef<HTMLDivElement>(null);
 
@@ -66,6 +70,9 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     const search = searchTerm.trim().toLowerCase();
     if (search) {
       list = list.filter((listing) => `${listing.title} ${listing.location.area} ${listing.location.city} ${listing.subcategory}`.toLowerCase().includes(search));
+    }
+    if (heroCity !== 'All cities') {
+      list = list.filter((listing) => listing.location.city.toLowerCase() === heroCity.toLowerCase());
     }
     if (venueTypeFilters.length > 0) {
       list = list.filter((listing) => {
@@ -129,7 +136,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     if (sortBy === 'Price: Low to High') list.sort((a, b) => a.price - b.price);
     if (sortBy === 'Price: High to Low') list.sort((a, b) => b.price - a.price);
     return list;
-  }, [allListings, selectedCategory, activeTile, activeCategory, priceMax, minimumCapacity, foodFilter, amenityFilter, cateringFilter, sortBy, searchTerm, venueTypeFilters]);
+  }, [allListings, selectedCategory, activeTile, activeCategory, priceMax, minimumCapacity, foodFilter, amenityFilter, cateringFilter, sortBy, searchTerm, venueTypeFilters, heroCity]);
 
   const heading = activeTile ? activeTile.label : activeCategory?.label || 'Function Halls';
   const cityForAreas = /all cities|all locations|all india/i.test(selectedCity) ? 'Hyderabad' : selectedCity;
@@ -149,6 +156,14 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
     venueTypeFilters.length > 0,
     Boolean(activeTile),
   ].filter(Boolean).length;
+
+  const hallCities = ['All cities', ...Array.from(new Set(allListings.map((listing) => listing.location.city).filter(Boolean)))].sort((a, b) => a === 'All cities' ? -1 : b === 'All cities' ? 1 : a.localeCompare(b));
+  const applyHeroSearch = () => {
+    setSearchTerm(heroQuery);
+    setMinimumCapacity(heroCapacity);
+    setVenueTypeFilters(heroType === 'all' ? [] : [heroType]);
+    document.getElementById('hall-filters')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
     <section className="bos-marketplace-module w-full">
@@ -244,6 +259,79 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
           </section>
         </>
       ) : null}
+
+      <section className="relative mt-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#a1004b] via-[#cf0a5b] to-[#e91e63] text-white">
+        <span className="pointer-events-none absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_1px_1px,#fff_1px,transparent_0)] [background-size:18px_18px]" aria-hidden="true" />
+        <div className="relative grid gap-4 p-5 sm:p-6 md:grid-cols-[1.05fr_0.95fr]">
+          <div>
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-amber-300">Find a venue, city by city</p>
+            <h3 className="mt-1.5 max-w-lg text-[26px] font-black leading-[1.05] tracking-tight sm:text-[32px]">
+              Every convention hall, <span className="text-amber-300">under one pandal.</span>
+            </h3>
+            <p className="mt-2 max-w-lg text-[11.5px] leading-5 text-white/85">
+              Weddings, receptions, engagements, birthdays and corporate events — compare capacity, amenities and contacts before you book.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[
+                { label: 'Wedding venues', type: 'banquet' },
+                { label: 'Birthday halls', type: 'banquet' },
+                { label: 'Corporate events', type: 'convention' },
+              ].map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => {
+                    setHeroType(chip.type);
+                    setVenueTypeFilters([chip.type]);
+                    document.getElementById('hall-filters')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className="rounded-full border border-white/40 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-white/15"
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 rounded-2xl bg-white p-3 text-slate-800 shadow-xl">
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block text-[9px] font-black uppercase tracking-wide text-slate-500">Search by name or area
+                  <input value={heroQuery} onChange={(event) => setHeroQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') applyHeroSearch(); }} placeholder="Search by hall name, area" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2.5 text-[11px] font-semibold outline-none focus:border-[#cf0a5b]" />
+                </label>
+                <label className="block text-[9px] font-black uppercase tracking-wide text-slate-500">City
+                  <select value={heroCity} onChange={(event) => setHeroCity(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-[11px] font-semibold outline-none">
+                    {hallCities.map((cityName) => <option key={cityName} value={cityName}>{cityName}</option>)}
+                  </select>
+                </label>
+                <label className="block text-[9px] font-black uppercase tracking-wide text-slate-500">Guest capacity
+                  <select value={heroCapacity} onChange={(event) => setHeroCapacity(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-[11px] font-semibold outline-none">
+                    <option value="all">Any capacity</option>
+                    <option value="100">100+ guests</option>
+                    <option value="250">250+ guests</option>
+                    <option value="500">500+ guests</option>
+                    <option value="1000">1000+ guests</option>
+                  </select>
+                </label>
+                <label className="block text-[9px] font-black uppercase tracking-wide text-slate-500">Venue type
+                  <select value={heroType} onChange={(event) => setHeroType(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-[11px] font-semibold outline-none">
+                    <option value="all">All types</option>
+                    <option value="banquet">Indoor AC Hall</option>
+                    <option value="lawn">Open Garden / Lawn</option>
+                    <option value="convention">Convention Centre</option>
+                    <option value="meeting">Meeting / Board room</option>
+                  </select>
+                </label>
+              </div>
+              <button type="button" onClick={applyHeroSearch} className="mt-2 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#a1004b] text-[12px] font-black text-white transition hover:bg-[#87003f]">
+                <Search className="h-3.5 w-3.5" aria-hidden="true" /> Search
+              </button>
+            </div>
+          </div>
+          <div className="relative hidden min-h-[220px] overflow-hidden rounded-xl ring-1 ring-white/25 md:block">
+            <SafeImage category="venues" src={functionCategoryImage('photo-1519167758481-83f550bb49b3')} alt="" className="h-full w-full object-cover" sizes="520px" />
+            <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#a1004b]/40 via-transparent to-transparent" />
+          </div>
+        </div>
+      </section>
 
       <div id="hall-filters" className="mt-3 flex items-center gap-2">
         <label className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 dark:border-slate-700 dark:bg-slate-900">
