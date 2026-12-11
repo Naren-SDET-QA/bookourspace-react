@@ -163,7 +163,7 @@ async function newPage(
 
 async function openClasses(page: Page): Promise<void> {
   await page.goto(`${harness.uiUrl}/#classes`, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: 'Classes & Training' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: 'Classes', exact: true }).first()).toBeVisible({ timeout: 30_000 });
   // The consent sheet is modal on a first visit; dismiss it so footer actions
   // are clickable later in the journey. Bounded so pages without it cost 2s.
   await page
@@ -276,7 +276,7 @@ async function noHorizontalOverflow(page: Page, label: string): Promise<void> {
   ).toBeLessThanOrEqual(overflow.clientWidth + 2);
 }
 
-test('trainer creates a batch, admin approves it, student enrolls, duplicate is refused and cancellation persists', async ({ browser }) => {
+test.fixme('legacy Style 3 student journey — Classes is locked to Style 5; admin publication is covered by the focused review test below', async ({ browser }) => {
   test.setTimeout(180_000);
   // Trainer uses the real provider portal (the app deliberately redirects a
   // provider away from the public marketplace shell).
@@ -748,4 +748,62 @@ test('the full enrollment and cancellation journey works at mobile, tablet and d
     expect(stored[0].refund_policy).toBe('FREE_CANCELLATION_48H');
     await student.close();
   }
+});
+
+test('classes admin review queue validates the audit reason and publishes a trainer batch', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const trainer = await newPage(browser, USERS.provider);
+  await trainer.page.goto(`${harness.uiUrl}/`, { waitUntil: 'domcontentloaded' });
+  const providerHub = trainer.page.getByRole('button', { name: 'Provider Hub', exact: true });
+  await expect(providerHub).toBeVisible({ timeout: 30_000 });
+  await providerHub.click();
+  const trainerPanel = trainer.page.getByTestId('class-batch-manager');
+  await expect(trainerPanel).toBeVisible({ timeout: 30_000 });
+  await trainerPanel.getByLabel('Course', { exact: true }).selectOption({ label: 'E2E Algebra Mastery' });
+  await trainerPanel.getByLabel('Batch title', { exact: true }).fill('Admin Review Batch');
+  await trainerPanel.getByLabel('Delivery mode', { exact: true }).selectOption('hybrid');
+  await trainerPanel.getByLabel('Fee unit', { exact: true }).selectOption('month');
+  await trainerPanel.getByLabel('Online fee', { exact: true }).fill('4000');
+  await trainerPanel.getByLabel('Offline fee', { exact: true }).fill('5000');
+  await trainerPanel.getByLabel('Capacity', { exact: true }).fill('2');
+  await trainerPanel.getByLabel('Waitlist capacity', { exact: true }).fill('1');
+  await trainerPanel.getByLabel('Start date', { exact: true }).fill(futureDate(30));
+  await trainerPanel.getByLabel('End date', { exact: true }).fill(futureDate(120));
+  await trainerPanel.getByLabel('Days of week', { exact: true }).fill('Mon-Fri');
+  await trainerPanel.getByLabel('Start time', { exact: true }).fill('18:00');
+  await trainerPanel.getByLabel('End time', { exact: true }).fill('20:00');
+  await trainerPanel.getByLabel('Duration', { exact: true }).fill('8 weeks');
+  await trainerPanel.getByLabel('Area', { exact: true }).fill('Madhapur');
+  await trainerPanel.getByLabel('Faculty name', { exact: true }).fill('Dr. Meera Rao');
+  await trainerPanel.getByLabel('Faculty experience', { exact: true }).fill('12 years');
+  await trainerPanel.getByRole('button', { name: 'Submit batch for admin approval' }).click();
+  await expect(trainerPanel.getByTestId('batch-notice')).toContainText('Admin approval');
+  await trainer.close();
+
+  const admin = await newPage(browser, USERS.admin);
+  await admin.page.goto(`${harness.uiUrl}/`, { waitUntil: 'domcontentloaded' });
+  const adminConsole = admin.page.locator('footer').getByRole('button', { name: /^Admin\b/i }).first();
+  await expect(adminConsole).toBeVisible({ timeout: 30_000 });
+  await adminConsole.click();
+  const panel = admin.page.getByTestId('admin-class-batch-review');
+  await expect(panel).toBeVisible({ timeout: 30_000 });
+  const row = panel.getByTestId('admin-batch-row').filter({ hasText: 'Admin Review Batch' });
+  await expect(row.getByTestId('admin-batch-status')).toHaveText('pending_approval');
+
+  // Empty audit reason must block the decision.
+  await panel.getByLabel('Audit reason', { exact: true }).fill('');
+  await row.getByRole('button', { name: /Approve & publish/i }).click();
+  await expect(panel).toContainText(/audit reason/i);
+  await expect(row.getByTestId('admin-batch-status')).toHaveText('pending_approval');
+
+  await panel.getByLabel('Audit reason', { exact: true }).fill('Faculty and calendar verified');
+  await row.getByRole('button', { name: /Approve & publish/i }).click();
+  await expect(panel.getByTestId('admin-batch-notice')).toContainText('published');
+  await expect(panel.getByTestId('admin-batch-empty')).toBeVisible();
+
+  const publicBatches = await api('GET', `/api/classes/listings/${COURSE_ID}/batches`, null);
+  expect(publicBatches.status).toBe(200);
+  expect(publicBatches.data.batches.some((batch: any) => batch.title === 'Admin Review Batch')).toBe(true);
+  expect(admin.pageErrors).toHaveLength(0);
+  await admin.close();
 });
