@@ -42,6 +42,40 @@ const FUNCTION_CATEGORIES = [
 
 const functionCategoryImage = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=500&q=80`;
 
+// Airbnb-style curated venue photography used when a demo listing has no
+// attractive owner photo. Real owner photos are always preferred.
+const HALL_SHOWCASE_PHOTOS: Record<string, string[]> = {
+  marriage: ['photo-1519167758481-83f550bb49b3', 'photo-1519741497674-611481863552', 'photo-1464366400600-7168b8af9bc3'],
+  banquet: ['photo-1519167758481-83f550bb49b3', 'photo-1478146896981-b80fe463b330', 'photo-1519671482749-fd09be7ccebf'],
+  government: ['photo-1529107386315-e1a2ed48a620', 'photo-1497366754035-f200968a6e72', 'photo-1517048676732-d65bc937f952'],
+  political: ['photo-1529107386315-e1a2ed48a620', 'photo-1475721027785-f74eccf877e2', 'photo-1511578314322-379afb476865'],
+  corporate: ['photo-1497366754035-f200968a6e72', 'photo-1497366811353-6870744d04b2', 'photo-1431540015161-0bf868a2d407'],
+  education: ['photo-1523050854058-8df90110c9f1', 'photo-1562774053-701939374585', 'photo-1517245386807-bb43f82c33c4'],
+  religious: ['photo-1548013146-72479768bada', 'photo-1604608672516-f1b9b3d6b6a3', 'photo-1582510003544-4d00b7f74220'],
+  party: ['photo-1505236858219-8359eb29e329', 'photo-1470229722913-7c0e2dbbafd3', 'photo-1511795409834-ef04bbd61622'],
+  convention: ['photo-1511578314322-379afb476865', 'photo-1505373877841-8d25f7d46678', 'photo-1540575467063-178a50c2df87'],
+  default: ['photo-1519167758481-83f550bb49b3', 'photo-1519741497674-611481863552', 'photo-1464366400600-7168b8af9bc3'],
+};
+
+const hallShowcaseImage = (listing: MarketplaceListing, index = 0): string | null => {
+  const photos = listingImageSources(listing);
+  const isMock = /mock|demo/i.test(`${listing.id} ${listing.title} ${listing.providerName || ''}`);
+  if (photos[0] && !isMock && !DEMO_DATA_ENABLED) return photos[0];
+  const haystack = `${listing.title} ${listing.subcategory} ${listing.categoryId}`.toLowerCase();
+  const key = /marriage|mandap|kalyana|wedding/.test(haystack) ? 'marriage'
+    : /government|municipal|town hall/.test(haystack) ? 'government'
+      : /political|public gathering|community/.test(haystack) ? 'political'
+        : /corporate|business|boardroom|office/.test(haystack) ? 'corporate'
+          : /education|school|college|auditorium|exam/.test(haystack) ? 'education'
+            : /religious|temple|church|mosque/.test(haystack) ? 'religious'
+              : /party|lawn|garden|farm/.test(haystack) ? 'party'
+                : /convention|conference|expo/.test(haystack) ? 'convention'
+                  : /banquet|reception/.test(haystack) ? 'banquet' : 'default';
+  const gallery = HALL_SHOWCASE_PHOTOS[key] || HALL_SHOWCASE_PHOTOS.default;
+  const seed = Array.from(`${listing.id}-${index}`).reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  return `https://images.unsplash.com/${gallery[seed % gallery.length]}?auto=format&fit=crop&w=1000&q=80`;
+};
+
 const formatPrice = (listing: MarketplaceListing) =>
   `₹${listing.price.toLocaleString('en-IN')} ${listing.priceUnit || ''}`.trim();
 
@@ -356,7 +390,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
               {filtered.slice(0, 10).map((listing) => {
                 const fields = listing.customFieldValues || {};
                 const capacity = String(fields.capacity ?? fields.seatingCapacity ?? '').match(/\d[\d,]*/)?.[0];
-                const photo = listingImageSources(listing)[0];
+                const photo = hallShowcaseImage(listing);
                 return (
                   <article key={`rec-${listing.id}`} className="w-[230px] shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
                     <button type="button" onClick={() => onOpenListing(listing)} className="relative block h-28 w-full overflow-hidden">
@@ -566,7 +600,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
                 {section.items.map((listing) => {
                   const fields = listing.customFieldValues || {};
                   const capacity = String(fields.capacity ?? fields.seatingCapacity ?? '').match(/\d[\d,]*/)?.[0];
-                  const photo = listingImageSources(listing)[0];
+                  const photo = hallShowcaseImage(listing);
                   return (
                     <article key={`spot-${section.id}-${listing.id}`} className="w-[190px] shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
                       <button type="button" onClick={() => onOpenListing(listing)} className="relative block h-24 w-full overflow-hidden">
@@ -756,7 +790,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
           {filtered.map((listing) => {
             const fields = listing.customFieldValues || {};
             const capacity = String(fields.capacity ?? fields.seatingCapacity ?? '').match(/\d[\d,]*/)?.[0];
-            const photo = listingImageSources(listing)[0];
+            const photo = hallShowcaseImage(listing);
             return (
               <article key={`list-${listing.id}`} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
                 <button type="button" onClick={() => onOpenListing(listing)} className="relative h-32 w-full shrink-0 overflow-hidden rounded-xl sm:h-24 sm:w-36">
@@ -808,9 +842,9 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
             <article key={listing.id} className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-lg dark:border-slate-800 dark:bg-slate-950">
               <div className="relative">
                 <button type="button" onClick={() => onOpenListing(listing)} className="block aspect-[16/10] w-full overflow-hidden" aria-label={`View and book ${listing.title}`}>
-                  {listingImageSources(listing)[0] ? (
+                  {hallShowcaseImage(listing) ? (
                     <SafeImage category="venues"
-                      src={listingImageSources(listing)[0]}
+                      src={hallShowcaseImage(listing) || listingImageSources(listing)[0]}
                       alt={listing.title}
                       loading="lazy"
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
@@ -936,7 +970,7 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
           </div>
           <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto pb-1">
             {recentHalls.map((listing) => {
-              const photo = listingImageSources(listing)[0];
+              const photo = hallShowcaseImage(listing);
               return (
                 <article key={`recent-${listing.id}`} className="flex w-[250px] shrink-0 gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-950">
                   <button type="button" onClick={() => onOpenListing(listing)} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg">
