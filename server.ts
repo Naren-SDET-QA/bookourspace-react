@@ -550,6 +550,10 @@ async function startServer() {
   app.use(createDistributedApiRateLimitMiddleware({
     pool: pgRuntimePool || null,
     hmacSecret: SERVER_HMAC_SECRET,
+    resolveSubject: (req) => {
+      const claims = verifySessionTokenFromRequest(req as express.Request);
+      return claims?.supabaseUserId || claims?.userId || null;
+    },
     enabled: process.env.NODE_ENV === 'test'
       ? process.env.BOS_TEST_RATE_LIMIT === '1'
       : process.env.NODE_ENV === 'production' || Boolean(pgRuntimePool),

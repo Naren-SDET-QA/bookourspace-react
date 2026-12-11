@@ -6,24 +6,31 @@ export interface DistributedRateLimitOptions {
   pool: Pick<Pool, 'query'> | null;
   hmacSecret: string;
   enabled: boolean;
+  /** Signed-in user id. Falls back to the socket address for anonymous calls. */
+  resolveSubject?: (req: Request) => string | null | undefined;
 }
 
 type RateLimitPolicy = { limit: number; windowSeconds: number };
 
 function policyFor(method: string, pathname: string): RateLimitPolicy {
-  if (/^\/api\/auth\//.test(pathname)) return { limit: 12, windowSeconds: 60 };
+  if (/^\/api\/auth\//.test(pathname)) return { limit: 20, windowSeconds: 60 };
   if (/^\/api\/(?:payments|refunds|bookings|stays\/(?:holds|checkout)|seats\/hold)/.test(pathname)) {
-    return { limit: 30, windowSeconds: 60 };
+    return { limit: 120, windowSeconds: 60 };
   }
-  if (/^\/api\/(?:admin|super-admin)\//.test(pathname)) return { limit: 30, windowSeconds: 60 };
-  if (/^\/api\/builder\//.test(pathname)) return { limit: 30, windowSeconds: 60 };
-  return { limit: 120, windowSeconds: 60 };
+  // Admin dashboards fan out to many resources; 5 req/s per admin is safe.
+  if (/^\/api\/(?:admin|super-admin)\//.test(pathname)) return { limit: 300, windowSeconds: 60 };
+  if (/^\/api\/builder\//.test(pathname)) return { limit: 120, windowSeconds: 60 };
+  // Reading users get 5 req/s; enough for a 1M-user catalogue while keeping
+  // a single abusive client from exhausting the API.
+  return { limit: 300, windowSeconds: 60 };
 }
 
 function bucketPath(pathname: string): string {
   // Aggregate at the API resource level so user-controlled IDs/tokens cannot
-  // create unlimited buckets to evade the limiter or grow its table.
-  return pathname.split('/').slice(0, 3).join('/').slice(0, 128);
+  // create unlimited buckets to evade the limiter or grow its table. Keep the
+  // trailing slash: the policy regexes distinguish auth/bookings/admin routes.
+  const parts = pathname.split('/').filter(Boolean);
+  return `/${parts.slice(0, 2).join('/')}/`.slice(0, 128);
 }
 
 export function createDistributedApiRateLimitMiddleware(options: DistributedRateLimitOptions) {
@@ -49,8 +56,12 @@ export function createDistributedApiRateLimitMiddleware(options: DistributedRate
     // configured. Deployments behind a proxy must set trust proxy to exact
     // trusted hops; this code does not trust arbitrary X-Forwarded-For values.
     const address = String(req.ip || req.socket.remoteAddress || 'unknown');
+    // Prefer the signed-in user id so carrier NAT / office IPs do not force
+    // thousands of customers to share one bucket. Anonymous traffic still
+    // falls back to the socket address.
+    const subject = String(options.resolveSubject?.(req) || `ip:${address}`);
     const bucketHash = createHmac('sha256', options.hmacSecret)
-      .update(`${address}\0${req.method.toUpperCase()}\0${route}`)
+      .update(`${subject}\0${req.method.toUpperCase()}\0${route}`)
       .digest('hex');
 
     try {
