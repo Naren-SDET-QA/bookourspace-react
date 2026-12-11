@@ -653,6 +653,11 @@ function MarketplaceAppContent() {
         setOpenSection('classes');
         setSelectedDetailListing(null);
       } else if (hash === 'venues' || hash === 'halls' || hash.startsWith('venues/') || hash.startsWith('halls/')) {
+        if (!routeStyleNumber && (hash === 'venues' || hash === 'halls')) {
+          // Function Hall opens on the card-focused Style 3 by default.
+          saveStylePreference('venues', 'style3');
+          setSectionStylesState((previous) => previous.venues === 'style3' ? previous : { ...previous, venues: 'style3' });
+        }
         if (routeStyleNumber) {
           const venueStyle = routeStyleNumber === 1 ? 'showcase' : routeStyleNumber === 2 ? 'agenda' : 'style3';
           saveStylePreference('venues', venueStyle);

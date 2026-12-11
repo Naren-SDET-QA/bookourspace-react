@@ -103,12 +103,12 @@ function saveLocalCache(next: SectionStyles) {
 }
 
 const DEFAULTS: SectionStyles = {
-  // PG is locked to Style 3. Classes open on Style 4 (admissions marketplace).
+  // Function Hall opens on Style 3. Classes open on Style 5 (image-first cards).
   pg: 'style3',
   stay: 'old',
   services: 'triangle',
   classes: 'style5',
-  venues: 'agenda',
+  venues: 'style3',
   movies: 'experience',
 };
 
@@ -155,7 +155,7 @@ export function applyRemoteSectionStyles(value: unknown, sectionStylesVersion?: 
       : parsed.stay === 'old' || parsed.stay === 'airbnb' || parsed.stay === 'style3' ? parsed.stay : loadSectionStyles().stay,
     services: parsed.services === 'old' || parsed.services === 'triangle' || parsed.services === 'noddyy' ? parsed.services : loadSectionStyles().services,
     classes: parsed.classes === 'cards' || parsed.classes === 'timetable' || parsed.classes === 'style3' || parsed.classes === 'style4' || parsed.classes === 'style5' ? parsed.classes : loadSectionStyles().classes,
-    venues: parsed.venues === 'showcase' || parsed.venues === 'agenda' || parsed.venues === 'style3' ? parsed.venues : 'showcase',
+    venues: parsed.venues === 'showcase' || parsed.venues === 'agenda' || parsed.venues === 'style3' ? parsed.venues : 'style3',
     movies: parsed.movies === 'classic' || parsed.movies === 'style3' ? parsed.movies : 'experience',
   } as SectionStyles;
   const locked = applyStyleLocks(next);
