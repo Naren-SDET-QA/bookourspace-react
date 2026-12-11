@@ -82,6 +82,13 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
   const ownership = field(listing, 'ownership');
   const approval = field(listing, 'approvalRequired');
 
+  const packages = field(listing, 'packages') || field(listing, 'packageDetails');
+  const foodCatering = field(listing, 'foodCatering') || catering;
+  const slotPreview = [
+    { label: 'Morning slot', time: '09:00 AM – 02:00 PM', price: field(listing, 'morningPrice') || money(listing.price) },
+    { label: 'Evening slot', time: '04:00 PM – 11:00 PM', price: field(listing, 'eveningPrice') || money(listing.price) },
+  ];
+
   const strip = useMemo(
     () =>
       [
@@ -126,7 +133,7 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
       aria-modal={inline ? undefined : true}
       aria-labelledby="venue-detail-title"
     >
-      <div className="mx-auto w-full max-w-4xl pb-28">
+      <div className="mx-auto w-full max-w-6xl pb-28">
         {/* Gallery */}
         <div className="relative">
           <div
@@ -156,6 +163,10 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
               </div>
             )}
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
+            <div className="absolute left-3 top-14 z-10 flex flex-wrap gap-1.5">
+              <span className="rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-black text-slate-800">{listing.subcategory || 'Marriage Hall'}</span>
+              {listing.isVerified ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-black text-white"><ShieldCheck className="h-3 w-3" /> Verified Space</span> : null}
+            </div>
             <button
               type="button"
               onClick={onClose}
@@ -252,6 +263,12 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
                   {listing.providerRating.toFixed(1)} · {listing.reviewCount} {listing.reviewCount === 1 ? 'review' : 'reviews'}
                 </span>
               )}
+              {capacity && (
+                <span className="inline-flex items-center gap-1">· <Users className="h-3 w-3" /> Capacity: {capacity} guests</span>
+              )}
+              {parking && (
+                <span className="inline-flex items-center gap-1">· <Car className="h-3 w-3" /> {parking} parking spots</span>
+              )}
               {listing.location.distanceKm !== undefined && (
                 <span>· {listing.location.distanceKm} km away</span>
               )}
@@ -283,8 +300,9 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
           </div>
         )}
 
-        {/* Tabs */}
-        <div className="mt-3 px-3 sm:px-4">
+        {/* Tabs + sticky booking sidebar */}
+        <div className="mt-3 grid gap-3 px-3 sm:px-4 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start">
+          <div className="min-w-0">
           <div className="flex gap-1 overflow-x-auto rounded-full bg-white p-1 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {TABS.map((t) => (
               <button
@@ -405,6 +423,23 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
             )}
           </div>
 
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <section className="rounded-2xl bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]" aria-label="Curated packages">
+              <h2 className="text-[13px] font-black text-slate-900">Curated Packages</h2>
+              {packages ? (
+                <p className="mt-2 whitespace-pre-line text-[11.5px] leading-5 text-slate-600">{packages}</p>
+              ) : (
+                <p className="mt-2 text-[11.5px] leading-5 text-slate-500">The venue shares custom packages for your guest count and date. Ask the host for a package quote.</p>
+              )}
+              <button type="button" onClick={onRequestAvailability} className="mt-2 h-9 w-full rounded-lg border border-[#7c3aed] text-[11px] font-bold text-[#6d28d9]">Ask for package quote</button>
+            </section>
+            <section className="rounded-2xl bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]" aria-label="Food and catering">
+              <h2 className="text-[13px] font-black text-slate-900">Food &amp; Catering</h2>
+              <p className="mt-2 text-[11.5px] leading-5 text-slate-600">{foodCatering || 'Catering is arranged with the venue. Confirm menu, per-plate pricing and tasting options with the host.'}</p>
+              <p className="mt-2 text-[10px] text-slate-500">Food preferences and guest counts are confirmed at booking.</p>
+            </section>
+          </div>
+
           <section className="mt-2 rounded-2xl bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]" aria-label="Customer reviews">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[13px] font-black text-slate-900">Customer Reviews</h2>
@@ -447,6 +482,43 @@ export function VenueDetailModal({ listing, onClose, onChat, onRequestAvailabili
             </div>
             <iframe title={`Map for ${listing.title}`} src={`https://maps.google.com/maps?q=${encodeURIComponent(`${listing.title} ${listing.location.area} ${listing.location.city}`)}&output=embed`} className="h-44 w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
           </section>
+          </div>
+
+          <aside className="space-y-2 lg:sticky lg:top-3" aria-label="Booking and host contact">
+            <section className="rounded-2xl bg-white p-4 shadow-[0_4px_16px_rgba(91,33,182,0.10)]">
+              <p className="text-[9.5px] font-black uppercase tracking-wide text-slate-400">Starting rate</p>
+              <p className="mt-0.5 text-[24px] font-black leading-tight text-[#1e1b4b]">{money(listing.price)}<span className="text-[11px] font-semibold text-slate-500"> / {listing.priceUnit || 'slot'}</span></p>
+              <p className="text-[10px] font-semibold text-emerald-700">+ GST as applicable · No payment now</p>
+              <p className="mt-1 text-[10px] font-semibold text-slate-500">{cancellation ? cancellation.slice(0, 60) : 'Free cancellation as per venue policy'}</p>
+              <button type="button" onClick={onRequestAvailability} className="mt-3 h-11 w-full rounded-xl bg-[#7c3aed] text-[12px] font-black text-white">Check Availability &amp; Book Slot</button>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <a href={callHrefForPhone(listing.providerPhone)} className="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-emerald-300 text-[11px] font-bold text-emerald-700"><Phone className="h-3.5 w-3.5" /> Call Host</a>
+                <a href={whatsappHrefForPhone(listing.providerPhone, `Hi, I am interested in ${listing.title}. Please share availability and pricing.`)} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 text-[11px] font-bold text-emerald-700"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>
+              </div>
+            </section>
+
+            <section className="rounded-2xl bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+              <div className="flex items-center justify-between"><p className="text-[11.5px] font-black text-slate-900">Available slots preview</p><span className="text-[9px] font-bold text-slate-400">INDICATIVE</span></div>
+              <div className="mt-2 space-y-1.5">
+                {slotPreview.map((slot) => (
+                  <div key={slot.label} className="rounded-lg bg-slate-50 px-2.5 py-2">
+                    <div className="flex items-center justify-between gap-2"><p className="text-[10.5px] font-bold text-slate-800">{slot.label}</p><p className="text-[11px] font-black text-[#6d28d9]">{slot.price}</p></div>
+                    <p className="text-[9.5px] text-slate-500">{slot.time}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-[9px] leading-4 text-slate-500">Final slot price and availability are confirmed by the venue.</p>
+            </section>
+
+            <section className="rounded-2xl bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+              <p className="text-[11.5px] font-black text-slate-900">Why book here?</p>
+              <ul className="mt-1.5 space-y-1 text-[10.5px] font-semibold text-slate-600">
+                <li className="flex items-center gap-1.5"><Check className="h-3 w-3 text-emerald-600" /> Verified venue details</li>
+                <li className="flex items-center gap-1.5"><Check className="h-3 w-3 text-emerald-600" /> Direct host contact</li>
+                <li className="flex items-center gap-1.5"><Check className="h-3 w-3 text-emerald-600" /> Availability checked before booking</li>
+              </ul>
+            </section>
+          </aside>
         </div>
       </div>
 
