@@ -1,0 +1,119 @@
+name: BookOurSpace Android Release Candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish to Google Play (not implemented; must remain false)'
+        required: true
+        default: 'false'
+        type: choice
+        options: ['false']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bookourspace-android-release
+  cancel-in-progress: false
+
+jobs:
+  signed-aab:
+    name: Build and verify signed AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: android-release
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Require protected signing inputs
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          require_secret() {
+            name="$1"
+            value="$2"
+            if [ -z "$value" ]; then
+              echo "Missing protected signing secret: $name" >&2
+              exit 1
+            fi
+          }
+          require_secret ANDROID_KEYSTORE_B64 "$ANDROID_KEYSTORE_B64"
+          require_secret ANDROID_KEYSTORE_PASSWORD "$ANDROID_KEYSTORE_PASSWORD"
+          require_secret ANDROID_KEY_ALIAS "$ANDROID_KEY_ALIAS"
+          require_secret ANDROID_KEY_PASSWORD "$ANDROID_KEY_PASSWORD"
+
+      - name: Materialize ephemeral signing inputs
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          umask 077
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > android/release-upload.keystore
+          cat > android/key.properties <<EOF
+          storeFile=release-upload.keystore
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+
+      - name: Run release gates
+        run: |
+          npm run lint
+          npm test
+          npm run build
+
+      - name: Build signed bundle
+        working-directory: android
+        run: bash ./gradlew bundleRelease
+
+      - name: Install pinned bundletool in the ephemeral runner
+        run: |
+          curl --fail --location --silent --show-error \
+            --output /tmp/bundletool.jar \
+            https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+
+      - name: Verify bundle metadata and signature
+        env:
+          EXPECTED_PACKAGE: com.bookourspace.app
+          EXPECTED_VERSION_NAME: '1.0'
+          EXPECTED_VERSION_CODE: '1'
+        run: |
+          BUNDLE=android/app/build/outputs/bundle/release/app-release.aab
+          test -s "$BUNDLE"
+          jarsigner -verify -strict "$BUNDLE"
+          java -jar /tmp/bundletool.jar dump manifest --bundle "$BUNDLE" > /tmp/bookourspace-manifest.xml
+          grep -q "package=\"$EXPECTED_PACKAGE\"" /tmp/bookourspace-manifest.xml
+          grep -q "versionCode=\"$EXPECTED_VERSION_CODE\"" /tmp/bookourspace-manifest.xml
+          grep -q "versionName=\"$EXPECTED_VERSION_NAME\"" /tmp/bookourspace-manifest.xml
+          sha256sum "$BUNDLE" > "$BUNDLE.sha256"
+
+      - name: Upload release candidate artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bookourspace-android-release-candidate
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/bundle/release/app-release.aab.sha256
+
+      - name: Remove ephemeral signing inputs
+        if: always()
+        run: |
+          rm -f android/key.properties android/release-upload.keystore
