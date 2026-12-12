@@ -221,7 +221,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
 
   if (!isOpen) return null;
 
-  const showLocalDevSignIn = Boolean(import.meta.env.DEV) || import.meta.env.VITE_BOS_LOCAL_DEV_AUTH === '1';
+  const showLocalDevSignIn = Boolean(import.meta.env?.DEV) || import.meta.env?.VITE_BOS_LOCAL_DEV_AUTH === '1';
 
   const handleLocalDevSignIn = async (role: 'admin' | 'customer' | 'provider' | 'super_admin') => {
     setLocalDevLoading(role);

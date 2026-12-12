@@ -22,8 +22,11 @@ test('preview mode never clears or rewrites the configured database variables', 
   }
 });
 
-test('preview mode is explicitly fenced out of Cloud Run', () => {
-  assert.match(SERVER_SOURCE, /const aiStudioPreview = !process\.env\.K_SERVICE/);
+test('preview mode is explicitly fenced out of Cloud Run and production', () => {
+  assert.match(
+    SERVER_SOURCE,
+    /const aiStudioPreview = process\.env\.NODE_ENV !== 'production' && !process\.env\.K_SERVICE/,
+  );
   assert.match(SERVER_SOURCE, /BOS_AI_STUDIO_PREVIEW === '1'/);
 });
 

@@ -9,6 +9,7 @@ const profileInsert = read('supabase/migrations/20261104140000_restrict_profile_
 const ownership = read('supabase/migrations/20261112010000_business_ownership_phase1.sql');
 const closure = read('src/server/accountClosureApi.ts');
 const payments = read('src/server/stayPayments.ts');
+const localDev = read('src/server/localDevSessionPolicy.ts');
 
 test('direct customer profile role mutation is denied by the local profile contract', () => {
   assert.match(profileInsert, /auth\.uid\(\)\s*=\s*id/);
@@ -25,8 +26,12 @@ test('customer cannot escalate to owner or admin through the React session path'
   assert.match(server, /requested === 'provider'/);
   assert.match(server, /when \$1 = 'super_admin' then p\.is_super_admin is true/);
   assert.match(server, /role === 'super_admin' && profile\.is_super_admin !== true/);
-  assert.match(server, /NODE_ENV === 'production' \|\| String\(process\.env\.BOS_LOCAL_DEV_AUTH \|\| ''\) !== '1'/);
   assert.match(server, /profile\.account_status !== 'active'/);
+  assert.match(server, /decideLocalDevSession\(/, 'local sign-in must use the shared policy');
+  assert.match(server, /isLoopbackAddress\(req\.socket\?\.remoteAddress\)/, 'local sign-in must be loopback-only');
+  assert.match(localDev, /nodeEnv === 'production'/);
+  assert.match(localDev, /devAuthOptIn \|\| ''\) !== '1'/);
+  assert.match(localDev, /LOCAL_DEV_LOOPBACK_ONLY/);
 });
 
 test('unauthorized account status changes require the protected admin function', () => {

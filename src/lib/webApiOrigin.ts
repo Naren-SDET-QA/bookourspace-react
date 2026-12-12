@@ -120,7 +120,13 @@ export function installWebApiTransport(): void {
 
   let origin: string;
   try {
-    origin = resolveWebApiOrigin(import.meta.env as WebApiEnvironment);
+    // Pass an explicit object: handing Vite the whole `import.meta.env` would
+    // inline every build-time variable into the browser bundle.
+    origin = resolveWebApiOrigin({
+      VITE_WEB_API_ORIGIN: import.meta.env?.VITE_WEB_API_ORIGIN,
+      PROD: import.meta.env?.PROD,
+      DEV: import.meta.env?.DEV,
+    });
   } catch (error) {
     // A misconfigured production build must not boot into silent same-origin
     // API failures against a static host.

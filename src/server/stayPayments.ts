@@ -136,9 +136,12 @@ export function registerStayPayments(app: express.Express, deps: StayPaymentDeps
   // UPI QR codes need either the local sandbox VPA or an account whose Razorpay
   // plan has QR Codes enabled (explicit opt-in). Razorpay Checkout still offers
   // UPI as a payment method, which is reported separately as upiViaCheckout.
+  // In production a QR is only offered when Razorpay is ready: a bare
+  // merchant-VPA `upi://` link has no PSP object behind it, so a guest who pays
+  // it can never be settled or refunded by any code path.
   const upiQrEnabled = localUpiSandbox
     ? Boolean(merchantVpa.includes('@'))
-    : String(env.BOS_UPI_QR_ENABLED || '') === '1';
+    : (razorpayReady && String(env.BOS_UPI_QR_ENABLED || '') === '1');
   const upiQrEnv = localUpiSandbox ? { ...env, BOS_PAYMENT_SANDBOX: '1' } : env;
   const verifiedUpi = upiQrEnabled;
 
@@ -250,7 +253,10 @@ export function registerStayPayments(app: express.Express, deps: StayPaymentDeps
       razorpayTestMode: razorpayReady && stayRazorpayIsTestKey(env),
       payAfterService: true,
       sandbox: localUpiSandbox,
-      merchantVpa: merchantVpa || null,
+      // The raw merchant VPA is only useful (and only safe) for the local
+      // sandbox. Publishing it in production invites a direct transfer that
+      // bypasses the PSP and therefore can never be reconciled.
+      merchantVpa: localUpiSandbox ? (merchantVpa || null) : null,
       settlementVerification: razorpayReady
         ? (localUpiSandbox ? 'signed_sandbox_or_razorpay'
           : stayRazorpayWebhookConfigured(env) ? 'razorpay_webhook'
@@ -524,8 +530,46 @@ export function registerStayPayments(app: express.Express, deps: StayPaymentDeps
         }
         return payload;
       });
+      // A replayed idempotency key must describe the same request. The SQL
+      // replay branch matches only (user, key) and returns the stored booking
+      // with the *requested* dates, so a retry that changed room or dates used
+      // to display new dates against the old booking and old amount. Compare
+      // the immutable booking shape and refuse a changed request.
+      if (result?.replayed && result?.bookingId) {
+        const stored = await withActor(actor, async (client) => {
+          const row = await client.query(
+            `select pi.listing_id, pi.room_type_id,
+                    b.check_in::text as check_in, b.check_out::text as check_out, b.units
+               from public.payment_intents pi
+               join public.bookings b on b.id = pi.booking_id
+              where pi.booking_id = $1 and pi.idempotency_key = $2
+              limit 1`,
+            [String(result.bookingId), idempotencyKey],
+          );
+          return row.rows[0] || null;
+        });
+        const changed = stored && (
+          String(stored.listing_id) !== listingId
+          || String(stored.room_type_id) !== roomTypeId
+          || String(stored.check_in) !== checkIn
+          || String(stored.check_out) !== checkOut
+          || Number(stored.units) !== units
+        );
+        if (changed) {
+          return fail(
+            res,
+            409,
+            'IDEMPOTENCY_CONFLICT',
+            'This idempotency key was already used for a different stay request. Start a new checkout.',
+          );
+        }
+      }
       res.status(result?.replayed ? 200 : 201).json({
         ...result,
+        // A direct merchant-VPA UPI link has no PSP object behind it and can
+        // never be settled or refunded. Only the local sandbox may return one;
+        // production relies on the Razorpay QR image or Checkout.
+        upiUri: localUpiSandbox ? (result?.upiUri ?? null) : null,
         razorpayKeyId: effectiveMode === 'razorpay' && razorpayReady ? razorpayKeyId : null,
         ...(fallbackFromUpi ? { fallbackFromUpi: true } : {}),
       });
@@ -819,6 +863,20 @@ export function registerStayPayments(app: express.Express, deps: StayPaymentDeps
     const actor = actorOf(req);
     if (!actor) return fail(res, 401, 'AUTH_REQUIRED', 'Sign in as an admin to refund.');
     if (actor.role !== 'admin') return fail(res, 403, 'ADMIN_REQUIRED', 'Only an active admin can issue a refund.');
+    // The session token is a self-contained bearer credential with a 12h+
+    // lifetime, so a demoted or suspended admin keeps the admin role claim
+    // until it expires. Money movement must re-derive authority from the
+    // current profile row, exactly like the PostgreSQL admin routes do.
+    const stillAdmin = await withActor(actor, async (client) => {
+      const result = await client.query(
+        'select role, account_status from public.profiles where id = auth.uid() limit 1',
+      );
+      const row = result.rows[0];
+      return Boolean(row && row.role === 'admin' && row.account_status === 'active');
+    });
+    if (!stillAdmin) {
+      return fail(res, 403, 'CURRENT_ADMIN_REQUIRED', 'This account is no longer an active administrator. No refund was issued.');
+    }
     if (!sandboxEnabled && !razorpayReady) {
       return fail(res, 503, 'REFUND_PROVIDER_NOT_CONFIGURED', 'No trusted refund provider is configured. No refund was issued.');
     }

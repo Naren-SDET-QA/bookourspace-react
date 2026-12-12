@@ -10,7 +10,7 @@ import {
   PRODUCTION_SUPABASE_PROJECT_ID_VAR,
 } from '../src/server/supabaseProductionGuard.ts';
 
-// Owner decision 2026-12-03: one Supabase project serves both environments.
+// Environment correction: the Mumbai Supabase project is production-only.
 const SHARED_REF = 'obkfgxjzlscungkhbyvq';
 const LEGACY_REF = 'ezrxykyocgbolpaebnqx';
 const RETIRED_REF = 'sfoizxarbljhldmkgsma';
@@ -55,15 +55,11 @@ test('production fails closed without an explicit project reference', () => {
   );
 });
 
-test('production accepts the shared project even when it is also designated development', () => {
-  const target = assertProductionSupabaseEnvironment(
-    productionEnvironment({
-      // Shared architecture: the same project is named for both environments.
-      VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: SHARED_REF,
-      BOS_DEVELOPMENT_DATABASE_PROJECT_ID: SHARED_REF,
-    }),
+test('production refuses the production project when designated as development', () => {
+  assert.throws(
+    () => assertProductionSupabaseEnvironment(productionEnvironment({ VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: SHARED_REF })),
+    /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT/,
   );
-  assert.equal(target.projectId, SHARED_REF);
 });
 
 test('production refuses legacy and retired development projects in every variable', () => {
@@ -157,12 +153,53 @@ test('deployment configuration never names a legacy development project', async 
   assert.match(rejected.stderr, /development project/);
 });
 
-test('the production template declares the shared project explicitly', async () => {
+test('the production template declares the production project explicitly', async () => {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
   const productionEnv = await readFile(path.join(root, 'deploy/env.production.example'), 'utf8');
   assert.match(productionEnv, /^BOS_PRODUCTION_SUPABASE_PROJECT_ID=obkfgxjzlscungkhbyvq$/m);
   assert.match(productionEnv, /^VITE_SUPABASE_URL=https:\/\/obkfgxjzlscungkhbyvq\.supabase\.co$/m);
   assert.match(productionEnv, /^SUPABASE_PROJECT_ID=obkfgxjzlscungkhbyvq$/m);
-  assert.match(productionEnv, /shared production \+ development/);
+  // The Mumbai project is production-only, and production must not be asked
+  // for a development allowlist that no deployment supplies.
+  assert.match(productionEnv, /PRODUCTION Supabase project/);
+  assert.match(productionEnv, /allowlist is required/, 'production must not be told to supply a development allowlist');
+  assert.doesNotMatch(productionEnv, /VITE_SUPABASE_DEVELOPMENT_PROJECT_ID/);
   assert.doesNotMatch(productionEnv, /DEVELOPMENT ONLY/);
+});
+
+test('the production data plane must describe the declared production project', () => {
+  const poolerDsn = `postgresql://postgres.${SHARED_REF}:%2Apassword@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=verify-full`;
+  assert.doesNotThrow(() =>
+    assertProductionSupabaseEnvironment(productionEnvironment({ BOS_LISTINGS_DATABASE_URL: poolerDsn })),
+  );
+
+  const directDsn = `postgresql://postgres:password@db.${SHARED_REF}.supabase.co:5432/postgres?sslmode=verify-full`;
+  assert.doesNotThrow(() =>
+    assertProductionSupabaseEnvironment(productionEnvironment({ BOS_LISTINGS_DATABASE_URL: directDsn })),
+  );
+
+  // A retired/legacy project DSN is refused even when every Supabase URL says
+  // production.
+  for (const ref of [LEGACY_REF, RETIRED_REF]) {
+    const legacyDsn = `postgresql://postgres.${ref}:password@aws-0-ap-south-1.pooler.supabase.com:5432/postgres`;
+    assert.throws(
+      () => assertProductionSupabaseEnvironment(productionEnvironment({ BOS_LISTINGS_DATABASE_URL: legacyDsn })),
+      /PRODUCTION_SUPABASE_TARGET_IS_DEVELOPMENT/,
+      `${ref} must be refused`,
+    );
+  }
+
+  // A different Supabase project contradicts the declared target.
+  const otherDsn = `postgresql://postgres.${OTHER_REF}:password@aws-0-ap-south-1.pooler.supabase.com:5432/postgres`;
+  assert.throws(
+    () => assertProductionSupabaseEnvironment(productionEnvironment({ BOS_LISTINGS_DATABASE_URL: otherDsn })),
+    /PRODUCTION_SUPABASE_PROJECT_ID_CONFLICT/,
+  );
+
+  // A non-Supabase host is not this guard's concern.
+  assert.doesNotThrow(() =>
+    assertProductionSupabaseEnvironment(
+      productionEnvironment({ BOS_LISTINGS_DATABASE_URL: 'postgresql://app:pw@db.internal.example:5432/bos?sslmode=verify-full' }),
+    ),
+  );
 });

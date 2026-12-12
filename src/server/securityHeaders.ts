@@ -19,7 +19,7 @@
  */
 import type { NextFunction, Request, Response } from 'express';
 
-export const CONTENT_SECURITY_POLICY = "frame-ancestors 'self'";
+export const CONTENT_SECURITY_POLICY = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'";
 export const PERMISSIONS_POLICY = 'camera=(self), microphone=(self), geolocation=(self)';
 export const STRICT_TRANSPORT_SECURITY = 'max-age=31536000; includeSubDomains';
 

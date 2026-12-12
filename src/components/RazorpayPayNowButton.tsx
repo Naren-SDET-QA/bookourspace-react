@@ -80,11 +80,14 @@ export const RazorpayPayNowButton: React.FC<RazorpayPayNowButtonProps> = ({
     amountInPaise: number;
   } | null>(null);
 
+  // The server returns the authoritative key id with the order. A build-time
+  // value is only a fallback for deployments that inject it, and there is
+  // deliberately no hardcoded test key: shipping one let a production build
+  // open Checkout in test mode against a live order.
   const keyId =
-    (typeof import.meta !== 'undefined' &&
-      (import.meta.env?.NEXT_PUBLIC_RAZORPAY_KEY_ID || import.meta.env?.VITE_RAZORPAY_KEY_ID)) ||
-    (typeof process !== 'undefined' && (process.env?.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env?.RAZORPAY_KEY_ID)) ||
-    'rzp_test_TIVzop8X6CjVX9';
+    (typeof import.meta !== 'undefined' && import.meta.env
+      ? (import.meta.env?.VITE_RAZORPAY_KEY_ID || '')
+      : '');
 
   const isSubmittingRef = useRef(false);
 
@@ -154,6 +157,9 @@ export const RazorpayPayNowButton: React.FC<RazorpayPayNowButtonProps> = ({
       }
 
       const activeKey = orderRes.keyId || keyId;
+      if (!activeKey) {
+        throw new Error('Payment gateway is not configured for this build. No charge was made.');
+      }
       const orderPayload = {
         intentId: orderRes.intentId,
         razorpayOrderId: orderRes.razorpayOrderId,
@@ -339,7 +345,7 @@ export const RazorpayPayNowButton: React.FC<RazorpayPayNowButtonProps> = ({
             <span>Razorpay Verified Gateway</span>
           </span>
           <span className="font-mono text-[9px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-300">
-            {keyId.slice(0, 12)}•••
+            {(pendingOrder?.keyId || keyId || 'server key').slice(0, 12)}•••
           </span>
         </div>
       )}

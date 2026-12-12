@@ -36,14 +36,18 @@ function bucketPath(pathname: string): string {
 
 export function createDistributedApiRateLimitMiddleware(options: DistributedRateLimitOptions) {
   return async function distributedApiRateLimit(req: Request, res: Response, next: NextFunction) {
-    if (!options.enabled || !req.path.startsWith('/api/')) return next();
+    // Express routing is case-insensitive, so normalise before every path
+    // comparison. Otherwise `/API/...` reaches the route while skipping the
+    // limiter entirely.
+    const pathname = String(req.path || '').toLowerCase();
+    if (!options.enabled || !pathname.startsWith('/api/')) return next();
     if (['OPTIONS', 'HEAD'].includes(req.method.toUpperCase())) return next();
     // Probe paths must stay reachable when the limiter or its table is down.
     if (
-      req.path === '/api/health'
-      || req.path === '/api/ready'
-      || req.path === '/api/live'
-      || req.path === '/api/health/live'
+      pathname === '/api/health'
+      || pathname === '/api/ready'
+      || pathname === '/api/live'
+      || pathname === '/api/health/live'
     ) return next();
 
     if (!options.pool || options.hmacSecret.length < 32) {
@@ -51,7 +55,7 @@ export function createDistributedApiRateLimitMiddleware(options: DistributedRate
       return res.status(503).json({ ok: false, error: 'RATE_LIMIT_SERVICE_UNAVAILABLE' });
     }
 
-    const route = bucketPath(req.path);
+    const route = bucketPath(pathname);
     const policy = policyFor(req.method.toUpperCase(), route);
     // req.ip uses the socket address unless Express trust proxy is explicitly
     // configured. Deployments behind a proxy must set trust proxy to exact

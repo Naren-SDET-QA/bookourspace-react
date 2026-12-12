@@ -202,3 +202,34 @@ test('the production server invokes the persistence guard before opening a liste
   assert.match(output, /AUTHORITATIVE_JSON_STORE_DISABLED_IN_PRODUCTION/);
   assert.doesNotMatch(output, /Full-Stack Server running/);
 });
+
+test('production refuses a documented placeholder HMAC secret', () => {
+  // The public .env.example placeholder is longer than 32 characters, so the
+  // length check alone accepted it and anyone could forge admin sessions.
+  for (const placeholder of [
+    'your-server-hmac-secret-placeholder',
+    'your-server-hmac-secret',
+    'replace-with-a-random-32-byte-hex-secret',
+    'CHANGE-ME',
+    '__SECRET_MANAGER_ONLY__',
+  ]) {
+    assert.throws(
+      () =>
+        assertProductionPersistenceReady({
+          NODE_ENV: 'production',
+          BOS_LISTINGS_DATABASE_URL: PRODUCTION_TLS_URL,
+          BOS_SERVER_HMAC_SECRET: placeholder,
+        }),
+      /BOS_SERVER_HMAC_SECRET_IS_PLACEHOLDER/,
+      placeholder,
+    );
+  }
+
+  assert.doesNotThrow(() =>
+    assertProductionPersistenceReady({
+      NODE_ENV: 'production',
+      BOS_LISTINGS_DATABASE_URL: PRODUCTION_TLS_URL,
+      BOS_SERVER_HMAC_SECRET: PRODUCTION_HMAC,
+    }),
+  );
+});

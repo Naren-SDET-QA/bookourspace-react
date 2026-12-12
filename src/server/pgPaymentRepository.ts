@@ -80,6 +80,17 @@ export class PgPaymentRepository {
     if (!roles.includes(rows[0].role)) throw new PgPaymentError('FORBIDDEN_ROLE', 403);
   }
 
+  /**
+   * Money operations need super-admin authority derived from the current
+   * profile row, not only from the signed token's `scope` claim. The claim has
+   * a 12h+ lifetime, so a demoted administrator would otherwise keep moving
+   * money until it expired.
+   */
+  private async requireCurrentSuperAdmin(client: PoolClient) {
+    const { rows } = await client.query('select public.is_current_user_super_admin() as ok');
+    if (rows[0]?.ok !== true) throw new PgPaymentError('SUPER_ADMIN_REQUIRED', 403);
+  }
+
   /** Expire stale UPI attempts so a reservation can be released again. */
   async sweepExpiredIntents(): Promise<void> {
     try {
@@ -272,6 +283,7 @@ export class PgPaymentRepository {
     if (!bookingId || bookingId.length > 160) throw new PgPaymentError('INVALID_BOOKING_ID', 400);
     return this.transaction(actor, async (client) => {
       await this.requireActiveProfile(client, actor, ['admin']);
+      await this.requireCurrentSuperAdmin(client);
       const result = await client.query('select public.pg_admin_waive_fee($1,$2,$3) as result', [
         bookingId,
         amount,
@@ -292,6 +304,7 @@ export class PgPaymentRepository {
     if (!bookingId || bookingId.length > 160) throw new PgPaymentError('INVALID_BOOKING_ID', 400);
     return this.transaction(actor, async (client) => {
       await this.requireActiveProfile(client, actor, ['admin']);
+      await this.requireCurrentSuperAdmin(client);
       const result = await client.query('select public.pg_admin_approve_refund($1,$2,$3) as result', [
         bookingId,
         amount,
@@ -376,6 +389,7 @@ export class PgPaymentRepository {
     if (!UUID.test(disputeId)) throw new PgPaymentError('INVALID_DISPUTE_ID', 400);
     return this.transaction(actor, async (client) => {
       await this.requireActiveProfile(client, actor, ['admin']);
+      if (amount != null && amount > 0) await this.requireCurrentSuperAdmin(client);
       const result = await client.query('select public.pg_resolve_dispute($1,$2,$3,$4) as result', [
         disputeId,
         trimmed,

@@ -114,6 +114,11 @@ function applyRouteStyleToSectionStyles(base: SectionStyles): SectionStyles {
   return base;
 }
 
+// The simple local-dev sign-in page talks to a development-only endpoint. The
+// same flag already gates the local block inside SupabaseAuthModal. The import
+// itself is conditional so a production build does not emit the chunk at all.
+const LOCAL_DEV_SIGN_IN_ENABLED = Boolean(import.meta.env?.DEV) || import.meta.env?.VITE_BOS_LOCAL_DEV_AUTH === '1';
+
 const ADMIN_CONSOLE_TABS: { id: SuperAdminSectionId; label: string }[] = [
   { id: 'dashboard', label: 'Overview' },
   { id: 'data_management', label: 'Data Management' },
@@ -210,7 +215,11 @@ const VoiceRegistrationModal = lazy(() => import('./components/VoiceRegistration
 const VoiceSearchModal = lazy(() => import('./components/VoiceSearchModal').then((module) => ({ default: module.VoiceSearchModal })));
 const ReviewSubmissionModal = lazy(() => import('./components/ReviewSubmissionModal').then((module) => ({ default: module.ReviewSubmissionModal })));
 const RunningBatchesModal = lazy(() => import('./components/RunningBatchesModal').then((module) => ({ default: module.RunningBatchesModal })));
-const SimpleLoginPage = lazy(() => import('./components/SimpleLoginPage').then((module) => ({ default: module.SimpleLoginPage })));
+// DEV is a compile-time literal in a Vite build, so a production bundle folds
+// this branch away and never emits the local sign-in chunk.
+const SimpleLoginPage = import.meta.env?.DEV
+  ? lazy(() => import('./components/SimpleLoginPage').then((module) => ({ default: module.SimpleLoginPage })))
+  : null;
 
 const SupabaseAuthModal = lazy(() => import('./components/SupabaseAuthModal').then((module) => ({ default: module.SupabaseAuthModal })));
 const BookOurSpaceEntryExperience = lazy(() => import('./components/BookOurSpaceEntryExperience'));
@@ -606,7 +615,7 @@ function MarketplaceAppContent() {
   useEffect(() => {
     const applySectionHash = () => {
       const hash = window.location.hash.replace('#', '').toLowerCase();
-      if (hash === 'login') {
+      if (hash === 'login' && LOCAL_DEV_SIGN_IN_ENABLED) {
         setIsLoginPageOpen(true);
         return;
       }
@@ -6388,7 +6397,7 @@ function MarketplaceAppContent() {
             onClick={async () => {
               if (!isAdminSession) {
                 // Local development: one tap to the seeded admin profile.
-                if (import.meta.env.DEV || import.meta.env.VITE_BOS_LOCAL_DEV_AUTH === '1') {
+                if (import.meta.env?.DEV || import.meta.env?.VITE_BOS_LOCAL_DEV_AUTH === '1') {
                   try {
                     const response = await fetch('/api/auth/local-dev/session', {
                       method: 'POST',
@@ -6922,8 +6931,8 @@ function MarketplaceAppContent() {
         onSelect={handleSelectLocation}
       />
 
-      {/* SIMPLE FULL-PAGE SIGN-IN */}
-      {isLoginPageOpen && (
+      {/* SIMPLE FULL-PAGE SIGN-IN (development builds only) */}
+      {LOCAL_DEV_SIGN_IN_ENABLED && isLoginPageOpen && SimpleLoginPage && (
         <Suspense fallback={null}>
         <SimpleLoginPage
           onClose={() => {

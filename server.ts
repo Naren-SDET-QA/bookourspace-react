@@ -4,7 +4,7 @@ import os from 'node:os';
 import dotenv from 'dotenv';
 import { hasAdminAuthorization } from './src/server/adminAuthorization';
 import { acceptsGzip, assetHasExtension, cacheControlFor, compressedIndexHtml, staticCompression } from './src/server/staticAssets';
-import { resolveSupabaseConfig } from './src/lib/supabaseConfig';
+import { resolveSupabaseEnvironment } from './src/lib/supabaseConfig';
 import {
   canLinkSupabaseAuthIdentity,
   isValidSupabaseAuthUserId,
@@ -59,6 +59,7 @@ import { registerLegalPages } from './src/server/legalPages';
 import { registerTransactionalEmailApi } from './src/server/transactionalEmail';
 import { createNativeAppCorsMiddleware, parseNativeAppOrigins, parseWebAppOrigins } from './src/server/nativeAppCors';
 import { createDistributedApiRateLimitMiddleware } from './src/server/distributedApiRateLimit';
+import { decideLocalDevSession, hasForwardedHeaders, isLoopbackAddress } from './src/server/localDevSessionPolicy';
 import { apiRouteNotFound } from './src/server/apiRouteNotFound';
 import { apiNoStoreByDefault } from './src/server/apiCachePrivacy';
 import { logSafeError } from './src/server/safeLogging';
@@ -304,8 +305,10 @@ async function startServer() {
   // Google AI Studio previews do not provide the production PostgreSQL pool.
   // In that preview only, allow the UI/server to boot as a read-only frontend preview;
   // Cloud Run production still fails closed and readiness reports 503.
-  // Never allow this preview fallback on Cloud Run (K_SERVICE is set there).
-  const aiStudioPreview = !process.env.K_SERVICE && (
+  // Never allow this preview fallback on Cloud Run (K_SERVICE is set there),
+  // and never in a deployment: an unset/typo'd NODE_ENV must not turn a
+  // production host into a database-free preview.
+  const aiStudioPreview = process.env.NODE_ENV !== 'production' && !process.env.K_SERVICE && (
     process.env.BOS_AI_STUDIO_PREVIEW === '1'
     || process.cwd().startsWith('/app/applet')
     || process.env.AI_STUDIO === 'true'
@@ -475,6 +478,20 @@ async function startServer() {
   // camera (host QR scanner) and microphone (Web Speech) for this origin only;
   // HSTS is emitted only in production over TLS.
   app.use(createSecurityHeadersMiddleware());
+  // Express routes are case-insensitive by default, but every security gate
+  // below (rate limiting, no-store, preview fail-closed, session revocation)
+  // compares req.path literally. `/API/...` would therefore reach a handler
+  // while skipping those gates. Reject any non-canonical /api prefix before
+  // any of them runs; clients must use the documented lowercase form.
+  app.use((req, res, next) => {
+    const requested = String(req.path || '');
+    if (!requested.startsWith('/api') && requested.toLowerCase().startsWith('/api')) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(404).json({ ok: false, error: 'NOT_FOUND' });
+      return;
+    }
+    next();
+  });
   const PORT = Number(process.env.PORT) || 3000;
   // Vite middleware mode does not own the HTTP server. Providing this parent
   // server to Vite lets its dev WebSocket share the application port instead
@@ -631,7 +648,7 @@ async function startServer() {
     );
   };
   app.use((req, res, next) => {
-    if (!databaseFreeFrontendPreview || !req.path.startsWith('/api/') || isAllowedDatabaseFreePreviewRoute(req)) {
+    if (!databaseFreeFrontendPreview || !req.path.toLowerCase().startsWith('/api/') || isAllowedDatabaseFreePreviewRoute(req)) {
       next();
       return;
     }
@@ -1944,10 +1961,16 @@ Task:
         (claims.supabaseUserId && user.supabaseUserId?.toLowerCase() === claims.supabaseUserId.toLowerCase()) ||
         (!claims.supabaseUserId && user.id.toLowerCase() === claims.userId.toLowerCase())
     );
-    if (!currentUser || currentUser.accountStatus !== 'active') {
+    if (currentUser && currentUser.accountStatus !== 'active') {
+      // A suspended or blocked account must never retain admin authority, even
+      // if its token has not expired yet.
+      return false;
+    }
+    if (!currentUser) {
       // Local dev sessions are signed for a PostgreSQL profile that may not be
       // mirrored in the file-backed compatibility store. The token signature
-      // was already verified, so keep the local admin workspace usable.
+      // was already verified, so keep the local admin workspace usable. This
+      // branch is unreachable in production (return above).
       return !IS_PRODUCTION_RUNTIME && claims.role === 'admin';
     }
     return hasAdminAuthorization(claims, currentUser.role);
@@ -2006,17 +2029,21 @@ Task:
 
   // Same resolver as the browser client: without an explicit URL no target is
   // selected, and an invalid configuration fails closed instead of falling
-  // back to production.
-  const serverSupabaseConfig = resolveSupabaseConfig({
-    url: process.env.VITE_SUPABASE_URL,
-    projectId: process.env.VITE_SUPABASE_PROJECT_ID,
-    developmentProjectId: process.env.VITE_SUPABASE_DEVELOPMENT_PROJECT_ID,
-    publishableKey: process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-    anonKey: process.env.VITE_SUPABASE_ANON_KEY,
-  });
+  // back to production. `resolveSupabaseEnvironment` derives the execution
+  // context (development vs deployment) from NODE_ENV so the server and the
+  // browser cannot disagree about whether the production project is allowed.
+  const serverSupabaseConfig = resolveSupabaseEnvironment(process.env);
   if (serverSupabaseConfig.errors.length > 0) {
     console.error(
       `[Supabase Configuration] Server: ${serverSupabaseConfig.errors.join(' ')} Supabase auth stays disabled.`
+    );
+  }
+  // Authentication in production is Supabase-only. A process that boots with a
+  // missing, mismatched or placeholder public configuration would answer every
+  // login with 503 while /health/live stayed green, so refuse to listen.
+  if (process.env.NODE_ENV === 'production' && !aiStudioPreview && !serverSupabaseConfig.isConfigured) {
+    throw new Error(
+      `PRODUCTION_SUPABASE_CONFIGURATION_REQUIRED:${serverSupabaseConfig.errors[0] || 'SUPABASE_NOT_CONFIGURED'}`,
     );
   }
   const SUPABASE_PROJECT_ID = serverSupabaseConfig.projectId;
@@ -2845,6 +2872,10 @@ Task:
         return;
       } catch (error) {
         logSafeError('auth', 'production profile lookup', error);
+        if (error instanceof Error && error.message === 'PROFILE_INACTIVE') {
+          res.status(403).json({ ok: false, error: 'AUTH_PROFILE_INACTIVE' });
+          return;
+        }
         res.status(503).json({ ok: false, error: 'AUTH_PROFILE_UNAVAILABLE' });
         return;
       }
@@ -2953,24 +2984,31 @@ Task:
 
   // Local development sign-in. Disabled in production and unless explicitly
   // opted in; it only selects an existing seeded profile, never creates one.
+  // The allow/deny policy (production, loopback, password, role-login opt-in)
+  // lives in a pure module so it is unit-tested independently of the route.
   app.post('/api/auth/local-dev/session', async (req, res) => {
-    if (process.env.NODE_ENV === 'production' || String(process.env.BOS_LOCAL_DEV_AUTH || '') !== '1') {
-      res.status(404).json({ ok: false, error: 'NOT_FOUND' });
+    // Simple local username/password entry. Role is derived from the username
+    // (admin/provider/customer/superadmin) or from the seeded profile email.
+    const localUsername = String(req.body?.username || '').trim().toLowerCase();
+    const decision = decideLocalDevSession({
+      nodeEnv: process.env.NODE_ENV,
+      devAuthOptIn: process.env.BOS_LOCAL_DEV_AUTH,
+      allowRoleLogin: process.env.BOS_LOCAL_DEV_ALLOW_ROLE_LOGIN,
+      configuredPassword: process.env.BOS_LOCAL_DEV_PASSWORD,
+      suppliedUsername: localUsername,
+      suppliedPassword: String(req.body?.password || ''),
+      isLoopback: isLoopbackAddress(req.socket?.remoteAddress),
+      hasForwardedHeaders: hasForwardedHeaders(req.headers as Record<string, unknown>),
+    });
+    if (!decision.allowed) {
+      res.status(decision.status).json({ ok: false, error: decision.error });
       return;
     }
     if (!pgRuntimePool) {
       res.status(503).json({ ok: false, error: 'DATABASE_UNAVAILABLE' });
       return;
     }
-    // Simple local username/password entry. Role is derived from the username
-    // (admin/provider/customer/superadmin) or from the seeded profile email.
-    const localUsername = String(req.body?.username || '').trim().toLowerCase();
     if (localUsername) {
-      const expectedPassword = String(process.env.BOS_LOCAL_DEV_PASSWORD || 'bookourspace');
-      if (String(req.body?.password || '') !== expectedPassword) {
-        res.status(401).json({ ok: false, error: 'INVALID_CREDENTIALS' });
-        return;
-      }
       if (['super_admin', 'superadmin', 'admin'].includes(localUsername)) {
         req.body.role = localUsername === 'admin' ? 'admin' : 'super_admin';
       } else if (['provider', 'owner'].includes(localUsername)) {
@@ -5979,7 +6017,15 @@ Task:
 
   app.patch('/api/movies/support/:ticketId', (req, res) => {
     const claims = verifySessionTokenFromRequest(req);
-    if (claims && claims.role === 'customer') {
+    if (!claims) {
+      res.status(401).json({
+        ok: false,
+        error: 'UNAUTHORIZED_SESSION',
+        message: 'Sign in as a Cinema Provider or Admin to resolve support tickets.',
+      });
+      return;
+    }
+    if (claims.role !== 'provider' && claims.role !== 'admin') {
       res.status(403).json({
         ok: false,
         error: 'FORBIDDEN_PROVIDER_OR_ADMIN_ONLY',
@@ -6145,7 +6191,7 @@ Task:
     console.log(`Desktop: http://127.0.0.1:${PORT}`);
     for (const nets of Object.values(os.networkInterfaces())) {
       for (const net of nets ?? []) {
-        const ipv4 = net.family === 'IPv4' || net.family === 4;
+        const ipv4 = net.family === 'IPv4' || String(net.family) === '4';
         if (ipv4 && !net.internal) {
           console.log(`LAN (same Wi-Fi phone): http://${net.address}:${PORT}`);
         }

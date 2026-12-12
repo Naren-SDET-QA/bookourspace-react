@@ -28,6 +28,32 @@ const LOOPBACK_HOSTNAMES = ['localhost', '127.0.0.1', '::1', '[::1]'];
 const TLS_MODES = ['require', 'verify-ca', 'verify-full'];
 const MINIMUM_HMAC_SECRET_LENGTH = 32;
 
+/**
+ * Values that are documented in this repository (or are obvious operator
+ * instructions) and must never become a production secret. The public HMAC
+ * placeholder is the dangerous one: it is longer than 32 characters, so a
+ * length check alone accepted it and anyone could forge admin sessions.
+ */
+const PLACEHOLDER_SECRET_VALUES = new Set([
+  'your-server-hmac-secret-placeholder',
+  'your-server-hmac-secret',
+  'replace-with-a-random-32-byte-hex-secret',
+  'change-me',
+  'changeme',
+  '__secret_manager_only__',
+  'secret',
+  'password',
+]);
+
+export function isPlaceholderSecret(value: string | undefined | null): boolean {
+  const normalised = String(value || '').trim().toLowerCase();
+  if (!normalised) return false;
+  return PLACEHOLDER_SECRET_VALUES.has(normalised)
+    || normalised.startsWith('your-')
+    || normalised.startsWith('replace-')
+    || normalised.includes('placeholder');
+}
+
 export const PERSISTENCE_ERRORS = {
   jsonStoreDisabled: 'AUTHORITATIVE_JSON_STORE_DISABLED_IN_PRODUCTION',
   invalidUrl: 'BOS_LISTINGS_DATABASE_URL_INVALID',
@@ -37,6 +63,7 @@ export const PERSISTENCE_ERRORS = {
   tlsRequired: 'PRODUCTION_POSTGRES_TLS_REQUIRED',
   loopbackInProduction: 'PRODUCTION_POSTGRES_LOOPBACK_REQUIRES_TEST_MODE',
   hmacRequired: 'BOS_SERVER_HMAC_SECRET_REQUIRED',
+  hmacPlaceholder: 'BOS_SERVER_HMAC_SECRET_IS_PLACEHOLDER',
 } as const;
 
 export function isLoopbackHostname(hostname: string): boolean {
@@ -157,6 +184,11 @@ export function assertProductionPersistenceReady(
   }
 
   const hmacSecret = String(environment.BOS_SERVER_HMAC_SECRET || '').trim();
+  if (isPlaceholderSecret(hmacSecret)) {
+    throw new Error(
+      `${PERSISTENCE_ERRORS.hmacPlaceholder}: BOS_SERVER_HMAC_SECRET is a documented example value. Generate a unique random secret before starting production.`,
+    );
+  }
   if (hmacSecret.length < MINIMUM_HMAC_SECRET_LENGTH) {
     throw new Error(
       `${PERSISTENCE_ERRORS.hmacRequired}: BOS_SERVER_HMAC_SECRET must be at least ${MINIMUM_HMAC_SECRET_LENGTH} characters in production.`,

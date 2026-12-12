@@ -415,3 +415,60 @@ test('development preflight rejects a local stack and mismatched project identit
   assert.equal(local.ok, false);
   assert.equal(mismatch.ok, false);
 });
+
+test('a production deployment does not need a development allowlist', () => {
+  // The only hosted project is production. Requiring a "development"
+  // allowlist here made the production bundle impossible to configure.
+  const browser = resolveSupabaseEnvironment({
+    MODE: 'production',
+    VITE_SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co',
+    VITE_SUPABASE_PROJECT_ID: 'abcdefghijklmnopqrst',
+    VITE_SUPABASE_PUBLISHABLE_KEY: publishableKey,
+  });
+  assert.equal(browser.isConfigured, true, browser.errors.join(' '));
+  assert.deepEqual(browser.errors, []);
+  assert.equal(browser.projectId, 'abcdefghijklmnopqrst');
+
+  const server = resolveSupabaseEnvironment({
+    NODE_ENV: 'production',
+    VITE_SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co',
+    VITE_SUPABASE_PROJECT_ID: 'abcdefghijklmnopqrst',
+    VITE_SUPABASE_PUBLISHABLE_KEY: publishableKey,
+  });
+  assert.equal(server.isConfigured, true, server.errors.join(' '));
+  assert.equal(server.projectUrl, browser.projectUrl);
+});
+
+test('a local development process refuses the production project', () => {
+  const productionRef = 'obkfgxjzlscungkhbyvq';
+  const result = resolveSupabaseEnvironment({
+    MODE: 'development',
+    VITE_SUPABASE_URL: `https://${productionRef}.supabase.co`,
+    VITE_SUPABASE_PROJECT_ID: productionRef,
+    VITE_SUPABASE_PUBLISHABLE_KEY: publishableKey,
+  });
+  assert.equal(result.isConfigured, false);
+  assert.ok(hasError(result, 'LOCAL_SUPABASE_PRODUCTION_TARGET_REJECTED'));
+
+  // A Node process has no Vite DEV/MODE, so NODE_ENV is the equivalent signal.
+  const nodeDev = resolveSupabaseEnvironment({
+    NODE_ENV: 'development',
+    VITE_SUPABASE_URL: `https://${productionRef}.supabase.co`,
+    VITE_SUPABASE_PROJECT_ID: productionRef,
+    VITE_SUPABASE_PUBLISHABLE_KEY: publishableKey,
+  });
+  assert.equal(nodeDev.isConfigured, false);
+  assert.ok(hasError(nodeDev, 'LOCAL_SUPABASE_PRODUCTION_TARGET_REJECTED'));
+});
+
+test('a development preflight cannot report PASS for the production project', () => {
+  const productionRef = 'obkfgxjzlscungkhbyvq';
+  const result = preflightDevelopmentSupabaseConfig({
+    url: `https://${productionRef}.supabase.co`,
+    projectId: productionRef,
+    developmentProjectId: productionRef,
+    publishableKey,
+  });
+  assert.equal(result.ok, false);
+  assert.ok(hasError(result, 'LOCAL_SUPABASE_PRODUCTION_TARGET_REJECTED'));
+});

@@ -13,12 +13,25 @@ import { resolveSupabaseEnvironment } from './supabaseConfig';
 import { decideVerifiedSessionWrite, verifiedResponseStillApplies } from './sessionVerificationGuard';
 import { NATIVE_AUTH_REDIRECT_URL } from '../mobile/nativeOAuthCallback';
 
-// Browser and server share one strict resolver. It requires an explicit URL,
-// matching project ref, a local development allowlist, and a public key.
-// In particular, no project is inferred from an ID and the designated dev
-// project is not rejected merely because an older config once called it prod.
+// Browser and server share one strict resolver. Local Vite/Capacitor development
+// rejects the known production project and disables the client when no local
+// Supabase stack is configured. Production builds resolve their explicit target
+// independently.
 const browserSupabaseConfig = resolveSupabaseEnvironment(
-  typeof import.meta !== 'undefined' ? import.meta.env : {},
+  typeof import.meta !== 'undefined'
+    ? {
+        // Explicit fields only. Passing the whole env object would inline every
+        // VITE_* build variable into the client bundle.
+        DEV: import.meta.env?.DEV,
+        MODE: import.meta.env?.MODE,
+        VITE_SUPABASE_URL: import.meta.env?.VITE_SUPABASE_URL,
+        VITE_SUPABASE_PROJECT_ID: import.meta.env?.VITE_SUPABASE_PROJECT_ID,
+        VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: import.meta.env?.VITE_SUPABASE_DEVELOPMENT_PROJECT_ID,
+        VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY,
+        VITE_SUPABASE_ANON_KEY: import.meta.env?.VITE_SUPABASE_ANON_KEY,
+        VITE_BOS_LOCAL_DEV_AUTH: import.meta.env?.VITE_BOS_LOCAL_DEV_AUTH,
+      }
+    : {},
 );
 
 export const SUPABASE_CONFIG_ERRORS: string[] = browserSupabaseConfig.errors;

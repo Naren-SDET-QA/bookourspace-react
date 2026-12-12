@@ -33,6 +33,18 @@ export interface SupabaseConfigInput {
   developmentProjectId?: string | null;
   publishableKey?: string | null;
   anonKey?: string | null;
+  /**
+   * Execution context:
+   *  - `true`  — local/development process: the production project is refused
+   *              and any hosted target must be explicitly allowlisted as dev.
+   *  - `false` — deployment/production process: an explicit URL + project id +
+   *              public key is a complete, valid target. Requiring a
+   *              "development" allowlist here made production configuration
+   *              unsatisfiable, because the only hosted project is production.
+   *  - `undefined` — unknown context: fail closed by requiring the development
+   *              allowlist, exactly like a local process.
+   */
+  localMode?: boolean;
 }
 
 export type SupabaseEnvironment = Record<string, unknown>;
@@ -69,6 +81,7 @@ function isLoopbackHost(hostname: string): boolean {
 }
 
 const PROJECT_ID_PATTERN = /^[a-z0-9][a-z0-9-]{2,62}$/i;
+export const PRODUCTION_SUPABASE_PROJECT_REF = 'obkfgxjzlscungkhbyvq';
 
 function decodeJwtPayload(segment: string): Record<string, unknown> | null {
   try {
@@ -220,15 +233,26 @@ export function resolveSupabaseConfig(input: SupabaseConfigInput = {}): Resolved
     }
 
     if (urlRef && urlRef !== 'local') {
+      const deploymentContext = input.localMode === false;
+      if (input.localMode === true && urlRef === PRODUCTION_SUPABASE_PROJECT_REF) {
+        errors.push('LOCAL_SUPABASE_PRODUCTION_TARGET_REJECTED: local development cannot initialize the production Supabase project.');
+      }
       if (!explicitProjectId) {
         errors.push('MISSING_SUPABASE_PROJECT_ID: hosted configuration requires an explicit VITE_SUPABASE_PROJECT_ID.');
       }
-      if (!developmentProjectId) {
-        errors.push('SUPABASE_DEVELOPMENT_PROJECT_NOT_ALLOWLISTED: explicitly set VITE_SUPABASE_DEVELOPMENT_PROJECT_ID for this development target.');
-      } else if (developmentProjectId !== urlRef) {
-        errors.push('SUPABASE_DEVELOPMENT_PROJECT_REFERENCE_MISMATCH: the URL project is not the explicitly allowlisted development project.');
-      }
-      if (developmentProjectId && !PROJECT_ID_PATTERN.test(developmentProjectId)) {
+      // A declared production deployment needs an explicit target, not a
+      // development allowlist. The allowlist exists to stop an accidental
+      // development connection; production has nowhere else to point.
+      if (!deploymentContext) {
+        if (!developmentProjectId) {
+          errors.push('SUPABASE_DEVELOPMENT_PROJECT_NOT_ALLOWLISTED: explicitly set VITE_SUPABASE_DEVELOPMENT_PROJECT_ID for this development target.');
+        } else if (developmentProjectId !== urlRef) {
+          errors.push('SUPABASE_DEVELOPMENT_PROJECT_REFERENCE_MISMATCH: the URL project is not the explicitly allowlisted development project.');
+        }
+        if (developmentProjectId && !PROJECT_ID_PATTERN.test(developmentProjectId)) {
+          errors.push('INVALID_SUPABASE_DEVELOPMENT_PROJECT_ID: the development allowlist value is not a valid project reference.');
+        }
+      } else if (developmentProjectId && !PROJECT_ID_PATTERN.test(developmentProjectId)) {
         errors.push('INVALID_SUPABASE_DEVELOPMENT_PROJECT_ID: the development allowlist value is not a valid project reference.');
       }
     } else if (urlRef === 'local' && explicitProjectId && explicitProjectId !== 'local') {
@@ -300,6 +324,14 @@ export function resolveSupabaseEnvironment(env: SupabaseEnvironment = {}): Resol
     developmentProjectId: environmentValue(env, 'VITE_SUPABASE_DEVELOPMENT_PROJECT_ID'),
     publishableKey: environmentValue(env, 'VITE_SUPABASE_PUBLISHABLE_KEY'),
     anonKey: environmentValue(env, 'VITE_SUPABASE_ANON_KEY'),
+    // Vite exposes DEV/MODE; a Node server exposes neither, so NODE_ENV is the
+    // equivalent signal there. MODE=production (Vite build) is an explicit
+    // deployment context, so a production bundle is not asked for a dev
+    // allowlist that no deployment supplies.
+    localMode: env.DEV === true
+      || environmentValue(env, 'NODE_ENV') === 'development'
+      || environmentValue(env, 'MODE') === 'development'
+      || environmentValue(env, 'VITE_BOS_LOCAL_DEV_AUTH') === '1',
   });
 }
 
@@ -315,12 +347,13 @@ export function preflightDevelopmentSupabaseConfig(
   if (!clean(input.url)) errors.push('MISSING_SUPABASE_URL: set VITE_SUPABASE_URL in .env.local.');
   if (!clean(input.projectId)) errors.push('MISSING_SUPABASE_PROJECT_ID: set VITE_SUPABASE_PROJECT_ID in .env.local.');
   if (!clean(input.developmentProjectId)) errors.push('MISSING_SUPABASE_DEVELOPMENT_PROJECT_ID: explicitly allowlist the development project in .env.local.');
-  if (!clean(input.developmentProjectId)) errors.push('MISSING_SUPABASE_DEVELOPMENT_PROJECT_ID: explicitly allowlist the development project in .env.local.');
   if (!clean(input.publishableKey) && !clean(input.anonKey)) {
     errors.push('MISSING_SUPABASE_PUBLISHABLE_KEY: set a publishable or legacy anon key in .env.local.');
   }
 
-  const resolved = resolveSupabaseConfig(input);
+  // This preflight describes a development target, so it must exercise the
+  // same local-mode rules as the browser: the production project is refused.
+  const resolved = resolveSupabaseConfig({ ...input, localMode: true });
   errors.push(...resolved.errors);
   if (resolved.projectId === 'local') {
     errors.push('HOSTED_DEVELOPMENT_PROJECT_REQUIRED: this preflight is for a dedicated hosted project, not a local stack.');

@@ -91,7 +91,11 @@ export function installNativeApiTransport(): void {
   if (target.__bosNativeApiTransportInstalled) return;
 
   const originalFetch: FetchImplementation = window.fetch.bind(window);
-  const env = import.meta.env;
+  // Read individual properties. Referencing `import.meta.env` as a whole makes
+  // Vite inline every VITE_* value from the build environment into the bundle,
+  // including values that are not meant for the client.
+  const nativeApiOrigin = import.meta.env?.VITE_NATIVE_API_ORIGIN;
+  const isDevBuild = Boolean(import.meta.env?.DEV);
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     let token: string | null = null;
     if (isApiRequest(input, window.location.origin)) {
@@ -103,8 +107,8 @@ export function installNativeApiTransport(): void {
     }
     const [routedInput, routedInit] = routeNativeApiRequest(input, init, {
       native: true,
-      backendOrigin: env.VITE_NATIVE_API_ORIGIN,
-      isDev: Boolean(env.DEV),
+      backendOrigin: nativeApiOrigin,
+      isDev: isDevBuild,
       currentOrigin: window.location.origin,
       sessionToken: token,
     });

@@ -150,4 +150,15 @@ if [ "$MODE" = "ensure" ]; then
 fi
 
 echo "[stays-dev] starting the app (Ctrl+C stops the app; the local database stays for next run)"
+# This launcher is development-only. Pin the mode explicitly so a shell that
+# happens to export NODE_ENV=production cannot turn the local preview into a
+# production process (or vice versa: an unset NODE_ENV must not look like prod).
+export NODE_ENV="development"
+# Explicit local-only convenience: allow selecting a seeded demo role without a
+# password. Never set outside a developer machine; production returns 404.
+export BOS_LOCAL_DEV_ALLOW_ROLE_LOGIN="1"
+# Local demo password for the seeded username form. This is a launcher-provided
+# development credential, not a server fallback: without it the server refuses
+# username sign-in entirely.
+export BOS_LOCAL_DEV_PASSWORD="${BOS_LOCAL_DEV_PASSWORD:-bookourspace}"
 exec npx tsx "$ROOT/server.ts"

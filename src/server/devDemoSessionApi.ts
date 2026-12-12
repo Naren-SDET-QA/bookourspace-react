@@ -1,14 +1,16 @@
 import type express from 'express';
 import { assertPostgresConnectionTarget } from './persistencePolicy';
 import { getSharedPostgresPool } from './postgresPool';
+import { hasForwardedHeaders, isLoopbackAddress } from './localDevSessionPolicy';
 
 /**
  * Local-development-only demo identities.
  *
  * This route exists so the seed catalog can be exercised end to end without a
- * hosted Google project. It is hard-disabled in production, requires the demo
- * opt-in, requires a loopback database, and can only sign the two seeded demo
- * accounts. It never creates users or elevates roles.
+ * hosted Google project. It is hard-disabled outside development/test, requires
+ * the demo opt-in, requires a loopback database and a loopback client with no
+ * proxy forwarding headers, and can only sign the two seeded demo accounts. It
+ * never creates users or elevates roles.
  */
 export function registerDevDemoSessionApi(
   app: express.Express,
@@ -17,7 +19,7 @@ export function registerDevDemoSessionApi(
   const env = deps.env || process.env;
   const connectionString = String(env.BOS_LISTINGS_DATABASE_URL || '').trim();
   const enabled =
-    env.NODE_ENV !== 'production'
+    (env.NODE_ENV === 'development' || env.NODE_ENV === 'test')
     && env.VITE_ENABLE_DEMO_DATA === 'true'
     && Boolean(connectionString);
 
@@ -43,6 +45,13 @@ export function registerDevDemoSessionApi(
   } as const;
 
   app.post('/api/dev/demo-session', async (req, res) => {
+    // Demo sign-in is a developer-machine convenience only. A same-host proxy
+    // would make a remote request look loopback, so forwarding headers are
+    // refused as well.
+    if (hasForwardedHeaders(req.headers as Record<string, unknown>) || !isLoopbackAddress(req.socket?.remoteAddress)) {
+      res.status(403).json({ ok: false, error: 'LOCAL_DEV_LOOPBACK_ONLY' });
+      return;
+    }
     const role = req.body?.role === 'host' ? 'host' : req.body?.role === 'guest' ? 'guest' : '';
     if (!role) {
       res.status(400).json({ ok: false, error: 'INVALID_ROLE' });

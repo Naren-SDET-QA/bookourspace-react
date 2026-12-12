@@ -63,7 +63,7 @@ export function createNativeAppCorsMiddleware(
 ): RequestHandler {
   const allowed = new Set<string>([...origins, ...webOrigins]);
   return (req, res, next) => {
-    if (!req.path.startsWith('/api/')) return next();
+    if (!req.path.toLowerCase().startsWith('/api/')) return next();
 
     const requestOrigin = req.get('origin');
     if (!requestOrigin) return next();

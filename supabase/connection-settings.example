@@ -15,9 +15,12 @@
 # =============================================================================
 
 # --- Identity -----------------------------------------------------------------
+# The Mumbai project is PRODUCTION. It is never declared as a development
+# project: production needs only an explicit target, and a local process that
+# names this ref as "development" is refused by the guard. Local development
+# uses the loopback stack and the literal project ID "local".
 MUMBAI_PROJECT_REF=obkfgxjzlscungkhbyvq
 VITE_SUPABASE_PROJECT_ID=obkfgxjzlscungkhbyvq
-VITE_SUPABASE_DEVELOPMENT_PROJECT_ID=obkfgxjzlscungkhbyvq
 VITE_SUPABASE_URL=https://obkfgxjzlscungkhbyvq.supabase.co
 
 # --- Direct connection (IPv6-only on many networks; prefer the pooler) --------

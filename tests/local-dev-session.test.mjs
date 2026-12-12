@@ -84,6 +84,7 @@ before(async () => {
       BOS_SERVER_HMAC_SECRET: HMAC_SECRET,
       BOS_LISTINGS_DATABASE_URL: connectionString,
       BOS_LOCAL_DEV_AUTH: '1',
+      BOS_LOCAL_DEV_ALLOW_ROLE_LOGIN: '1',
       VITE_SUPABASE_URL: 'http://127.0.0.1:1',
       VITE_SUPABASE_PROJECT_ID: 'local',
       VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: 'local',
