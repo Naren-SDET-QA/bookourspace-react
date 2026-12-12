@@ -203,8 +203,8 @@ docs/release/BOOKOURSPACE_PHASE66_OWNER_HANDOFFS.md
 docs/release/BOOKOURSPACE_PRODUCTION_READINESS_MATRIX.md
 ```
 
-The Phase 67 report itself is committed separately after the full browser suite completes,
-so it can record the final result rather than a placeholder.
+The Phase 67 report itself was committed separately after the full browser suite completed,
+in `aa5deea`, so it records the final result rather than a placeholder.
 
 ### Deliberately excluded from commits
 
@@ -393,8 +393,7 @@ bypassed.
 
 ## 8. Git state after Phase 67
 
-- Commits created locally: `c4f8c70`, `78c96cb`, `aeafe45`, `8972508`, `09527c4`, plus the
-  commit that adds this report.
+- Commits created locally: `c4f8c70`, `78c96cb`, `aeafe45`, `8972508`, `09527c4`, `aa5deea`.
 - No push, merge, force-push or amend.
 - Pre-existing user work remains uncommitted (see §3).
 - The 129 pre-existing untracked docs remain untracked.
