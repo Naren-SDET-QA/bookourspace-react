@@ -79,8 +79,8 @@ approved and evidenced.
 
 ## Phase 67 — final commit and readiness (2026-12-13)
 
-Phase 66/67 repository work is committed locally in `c4f8c70`, `78c96cb` and `aeafe45`,
-plus the documentation commit. **No push or merge was performed.** Phase 67 added two
+Phase 66/67 repository work is committed locally in `c4f8c70`, `78c96cb`, `aeafe45` and
+`8972508`, plus the documentation commit `09527c4` and the Phase 67 report commit. **No push or merge was performed.** Phase 67 added two
 hardening changes: local development sign-in and the demo-session route now reject
 proxy-forwarded requests, and the demo-session route is enabled only in
 `NODE_ENV=development|test`.
