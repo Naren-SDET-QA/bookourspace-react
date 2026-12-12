@@ -1,7 +1,7 @@
 # BookOurSpace Phase 37 — Final Owner Handoff
 
-**Date:** 2026-12-12  
-**Repository HEAD:** `2379a00`  
+**Date:** 2026-12-12
+**Repository HEAD:** `2379a00`
 **Decision:** Repository-side release candidate is ready for the protected signing
 run. Signed AAB, Play distribution and production remain **BLOCKED** on external
 owners. No production, Play Console, credential or key operation was performed.
