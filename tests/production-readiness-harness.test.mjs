@@ -88,6 +88,9 @@ test('production installer preflight covers every authoritative pending migratio
     '20261205123000_stay_confirmation_grants_forward.sql',
     '20261205124500_stay_confirm_booking_revoke_authenticated.sql',
     '20261205140000_authenticated_rpc_search_path_conformance.sql',
+    '20261206120000_guard_booking_money_columns.sql',
+    '20261206130000_pg_partial_refund_settlement.sql',
+    '20261206140000_bound_refund_and_claim_amounts.sql',
   ];
   for (const filename of pending) {
     assert.match(installer, new RegExp(filename.replaceAll('.', '\\.'), 'u'), `installer must preflight ${filename}`);

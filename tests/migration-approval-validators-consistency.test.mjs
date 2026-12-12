@@ -17,7 +17,7 @@ const MUMBAI_INSTALLER = path.join(ROOT, 'supabase/install_mumbai_migrations.sh'
 
 test('both R-6 validators derive the same pending set', () => {
   const pending = readPendingMigrations();
-  assert.equal(pending.length, 9, 'authoritative pending set must stay at 9 reviewed files');
+  assert.equal(pending.length, 12, 'authoritative pending set must stay at 10 reviewed files');
   const result = validateMigrationApprovals();
   assert.equal(result.pending, pending.length, 'plural validator must check every pending migration');
 });
@@ -47,9 +47,9 @@ test('the aggregate validator enforces one evidence-backed approval per file', (
   );
   const result = validateMigrationApprovals({ approvalsPath: evidencePath });
   assert.equal(result.ok, false);
-  assert.equal(result.pending, 9);
+  assert.equal(result.pending, 12);
   // Empty approvals must produce one blocker per pending migration, not one aggregate pass.
-  assert.equal(result.problems.length, 9, result.problems.join('\n'));
+  assert.equal(result.problems.length, 12, result.problems.join('\n'));
   assert.ok(result.problems.every((problem) => /no approval for/.test(problem)));
 });
 
@@ -57,7 +57,7 @@ test('the plural validator has no hardcoded pending-version list', () => {
   const source = readFileSync(PLURAL, 'utf8');
   assert.doesNotMatch(source, /PENDING_VERSIONS/, 'pending set must come from the reviewed validator');
   assert.match(source, /readPendingMigrations/, 'plural validator must import the authoritative pending set');
-  // Guard against a future edit that hardcodes the nine versions again.
+  // Guard against a future edit that hardcodes the reviewed versions again.
   const literalVersions = source.match(/'2026\d{10}'/g) ?? [];
   assert.equal(literalVersions.length, 0, 'no migration versions may be hardcoded in the plural validator');
 });

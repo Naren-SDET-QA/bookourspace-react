@@ -13,10 +13,13 @@ ADS_VIEW='supabase/migrations/20261204120000_ad_public_projection_security_invok
 GRANTS='supabase/migrations/20261205123000_stay_confirmation_grants_forward.sql'
 REVOKE_PAYMENT_PATH='supabase/migrations/20261205124500_stay_confirm_booking_revoke_authenticated.sql'
 CONFORMANCE='supabase/migrations/20261205140000_authenticated_rpc_search_path_conformance.sql'
+BOOKING_MONEY_GUARD='supabase/migrations/20261206120000_guard_booking_money_columns.sql'
+PARTIAL_REFUND='supabase/migrations/20261206130000_pg_partial_refund_settlement.sql'
+AMOUNT_BOUNDS='supabase/migrations/20261206140000_bound_refund_and_claim_amounts.sql'
 # All reviewed pending files. The first six carry explicit BEGIN/COMMIT blocks;
-# the three 2026-12-05 forward files are single idempotent statements.
+# the 2026-12-05 and 2026-12-06 forward files are single idempotent statements.
 PENDING_FILES=("$SESSION" "$ADS" "$CATALOG" "$STAY_GATE" "$BUSINESS" "$ADS_VIEW" \
-  "$GRANTS" "$REVOKE_PAYMENT_PATH" "$CONFORMANCE")
+  "$GRANTS" "$REVOKE_PAYMENT_PATH" "$CONFORMANCE" "$BOOKING_MONEY_GUARD" "$PARTIAL_REFUND" "$AMOUNT_BOUNDS")
 TRANSACTIONAL_FILES=("$SESSION" "$ADS" "$CATALOG" "$STAY_GATE" "$BUSINESS" "$ADS_VIEW")
 for file in "${PENDING_FILES[@]}"; do
   [[ -f "$file" ]] || fail "missing $file"
@@ -51,6 +54,9 @@ expect_sha "$ADS_VIEW" 'f02ff84024e07e074ff54761a7f05fa69d360433937e113e8414a16a
 expect_sha "$GRANTS" '1af57701a50145ac11293253eed470da8e5cc02e8b2fca7365cfe84748cc931d'
 expect_sha "$REVOKE_PAYMENT_PATH" 'acd576d852d0e8cb564656139573c6236a11db8ae61e6ab876b4785a4a9e51d1'
 expect_sha "$CONFORMANCE" '21b57f6f0960d624908438514ca87e41799195d6ccf7f455d0dff7cb8337563a'
+expect_sha "$BOOKING_MONEY_GUARD" '5b95536e5f19babcae1e84fd7db13b08cd4f5b830868f309bb289ab495aa790e'
+expect_sha "$PARTIAL_REFUND" '0346b860c9b6f72729dc6a11dc6442875a58ce407ae507a22af77d064f1476a7'
+expect_sha "$AMOUNT_BOUNDS" '79b6355e32187a6b69def84dbdf4778a7b7e5688e7459d2f5cf5eb850803c3db'
 
 for file in "${TRANSACTIONAL_FILES[@]}"; do
   grep -Eiq '^[[:space:]]*begin[[:space:]]*;[[:space:]]*$' "$file" || fail "missing begin: $file"
@@ -90,7 +96,18 @@ if grep -Eiq 'create[[:space:]]+role[^;]*\blogin\b' "${PENDING_FILES[@]}"; then
   fail 'pending files must not create a LOGIN role'
 fi
 
+# Booking payment/verification columns are server-owned: the trigger must
+# exist, and client write privileges must be revoked.
+grep -F 'guard_booking_money_columns' "$BOOKING_MONEY_GUARD" >/dev/null \
+  || fail 'booking money guard trigger is missing'
+grep -Eiq 'revoke[[:space:]]+insert,[[:space:]]*update,[[:space:]]*delete[[:space:]]+on[[:space:]]+public\.bookings[[:space:]]+from[[:space:]]+authenticated' "$BOOKING_MONEY_GUARD" \
+  || fail 'booking client writes must be revoked'
+
+# Partial refunds must settle against the approved amount, never the full intent.
+grep -F 'p_payload_amount_paise <> v_booking.refund_paise' "$PARTIAL_REFUND" >/dev/null \
+  || fail 'partial refund settlement must compare the approved refund amount'
+
 node supabase/tests/migration_manifest.mjs >/dev/null
 
-printf 'PASS: pending migrations — all 9 files sha256, transaction checks, NOLOGIN role safety, grant/revoke boundaries, search-path conformance, manifest.\n'
+printf 'PASS: pending migrations — all 12 files sha256, transaction checks, NOLOGIN role safety, grant/revoke boundaries, search-path conformance, booking money guard, manifest.\n'
 printf 'Hosted apply remains unauthorized.\n'
