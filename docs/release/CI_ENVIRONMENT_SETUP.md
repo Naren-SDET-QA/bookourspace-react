@@ -15,7 +15,13 @@ added in GitHub.
 4. Restrict deployment branches to the protected release branch/tag.
 5. Add environment secrets only after the keystore provisioning approval:
    `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`,
-   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`,
+   `ANDROID_UPLOAD_CERT_SHA256`.
+
+`ANDROID_UPLOAD_CERT_SHA256` must contain the approved upload certificate's
+SHA-256 fingerprint normalized to lowercase hexadecimal without colons or
+whitespace. The workflow rejects missing, malformed or mismatched fingerprints.
+Use the existing approved upload keystore only; never generate a replacement.
 
 ## CLI reference (run only by an authorized admin)
 
@@ -37,4 +43,9 @@ secrets.
 - A non-reviewer cannot start `android-release.yml`.
 - A self-review cannot approve the deployment.
 - The workflow fails before build when any signing secret is absent.
+- The workflow fails before build when the approved certificate fingerprint is
+  missing, malformed or does not match the certificate extracted from the
+  ephemeral keystore.
 - The AAB artifact is signed, metadata-verified and accompanied by SHA-256.
+- The workflow always removes `android/key.properties` and
+  `android/release-upload.keystore`, including failure paths.

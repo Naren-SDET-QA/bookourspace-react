@@ -42,6 +42,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_UPLOAD_CERT_SHA256: ${{ secrets.ANDROID_UPLOAD_CERT_SHA256 }}
         run: |
           require_secret() {
             name="$1"
@@ -55,6 +56,7 @@ jobs:
           require_secret ANDROID_KEYSTORE_PASSWORD "$ANDROID_KEYSTORE_PASSWORD"
           require_secret ANDROID_KEY_ALIAS "$ANDROID_KEY_ALIAS"
           require_secret ANDROID_KEY_PASSWORD "$ANDROID_KEY_PASSWORD"
+          require_secret ANDROID_UPLOAD_CERT_SHA256 "$ANDROID_UPLOAD_CERT_SHA256"
 
       - name: Materialize ephemeral signing inputs
         env:
@@ -71,6 +73,35 @@ jobs:
           keyAlias=$ANDROID_KEY_ALIAS
           keyPassword=$ANDROID_KEY_PASSWORD
           EOF
+
+      - name: Verify approved upload certificate fingerprint
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_UPLOAD_CERT_SHA256: ${{ secrets.ANDROID_UPLOAD_CERT_SHA256 }}
+        run: |
+          expected="$(printf '%s' "$ANDROID_UPLOAD_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          if ! printf '%s' "$expected" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "ANDROID_UPLOAD_CERT_SHA256 must be exactly 64 hexadecimal characters" >&2
+            exit 1
+          fi
+          actual="$(keytool -exportcert -rfc \
+            -alias "$ANDROID_KEY_ALIAS" \
+            -keystore android/release-upload.keystore \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            | openssl x509 -noout -fingerprint -sha256 \
+            | awk -F= '{print $2}' \
+            | tr -d ':' \
+            | tr '[:upper:]' '[:lower:]')"
+          if ! printf '%s' "$actual" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "Unable to extract a valid upload certificate fingerprint" >&2
+            exit 1
+          fi
+          if [ "$actual" != "$expected" ]; then
+            echo "Upload certificate fingerprint does not match the approved value" >&2
+            exit 1
+          fi
+          echo "Approved upload certificate fingerprint matched"
 
       - name: Run release gates
         run: |
