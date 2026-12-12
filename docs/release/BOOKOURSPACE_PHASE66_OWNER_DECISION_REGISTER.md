@@ -1,0 +1,74 @@
+# BookOurSpace — Phase 66 Owner Decision Register
+
+**Date:** 2026-12-12 · **Repository verdict:** CONDITIONALLY READY
+**Canonical approval record:** `BOOKOURSPACE_PRODUCTION_OWNER_APPROVAL_REGISTER.md`
+(plus the matching record under `docs/release/approvals/`).
+
+This register records the decisions Phase 66 made **inside the repository** and the
+decisions that still require the owner. A repository decision does not authorize a
+hosted write.
+
+## A. Repository decisions implemented (no hosted write)
+
+| ID | Decision | Rationale | Where implemented |
+|---|---|---|---|
+| D66-01 | The Mumbai project `obkfgxjzlscungkhbyvq` is **production-only**; local development uses the loopback stack. Production no longer needs a "development" allowlist, and a local process refuses the production project. | The previous shared-project model made production configuration unsatisfiable: the only hosted project could not be allowlisted as development without the guard throwing. | `src/lib/supabaseConfig.ts`, `src/server/supabaseProductionGuard.ts`, `deploy/env.production.example`, `supabase/connection-settings.example` |
+| D66-02 | Local dev sign-in is loopback-only, requires an explicit opt-in, has **no server default password**, and credential-free role selection needs a separate `BOS_LOCAL_DEV_ALLOW_ROLE_LOGIN=1`. The dev launcher supplies the demo password and role opt-in locally. | An omitted `username` skipped the password check and could mint a Super Admin session; a public default password and LAN binding compounded it. | `src/server/localDevSessionPolicy.ts`, `server.ts`, `scripts/dev-with-stays-db.sh` |
+| D66-03 | `public.bookings` client INSERT/UPDATE/DELETE is revoked; a trigger rejects client writes to payment status, QR material and money columns. | RLS limited rows but not columns, so a customer could mark their own booking paid and receive a valid QR/receipt. | `supabase/migrations/20261206120000_guard_booking_money_columns.sql` |
+| D66-04 | A direct merchant-VPA `upi://` link is never returned outside the local sandbox; production uses Razorpay QR/Checkout only, and the merchant VPA is not published. | A direct VPA transfer has no PSP object, so it can never be settled or refunded by the platform. | `src/server/stayPayments.ts` |
+| D66-05 | Partial refunds settle against the approved `bookings.refund_paise`, not the full intent amount; capture/failure keep the strict full-amount check. | The approval path allowed a partial refund while settlement required the full amount, leaving the booking permanently `refund_pending` after real money moved. | `supabase/migrations/20261206130000_pg_partial_refund_settlement.sql` |
+| D66-06 | Dispute-approved refunds cannot exceed the collected amount; offline payment claims cannot exceed the booking total. | Both were server-only writes with only a generic upper limit. | `supabase/migrations/20261206140000_bound_refund_and_claim_amounts.sql` |
+| D66-07 | Production fails closed at boot when the Supabase public configuration is missing or invalid, and the production DSN must name the declared project. | A revision could report healthy while every login failed, or write to a different database. | `server.ts`, `src/server/supabaseProductionGuard.ts` |
+| D66-08 | A documented placeholder HMAC secret is refused in production. | The `.env.example` placeholder is longer than 32 characters and passed the length-only check, allowing session forgery if copied. | `src/server/persistencePolicy.ts` |
+| D66-09 | Production builds do not load local `.env`/`.env.local`; client code accesses individual `VITE_*` properties only. | A local Razorpay test key and other local values were baked into `dist/`. | `scripts/production-vite-build.mjs`, `src/lib/*`, `src/mobile/*`, `src/components/*` |
+| D66-10 | The dev-only simple login page is not emitted into production bundles. | It exposed an admin-provisioning surface in `dist/`. | `src/App.tsx` |
+| D66-11 | Release signing material is created only after untrusted build/test work; the keystore path is root-relative; Capacitor assets are synced and required before bundling; bundletool and Gradle distributions are checksum-verified. | The signed-AAB workflow could not sign (wrong path), could bundle no web assets, and exposed the keystore to test code. | `.github/workflows/android-release.yml`, `android/app/build.gradle`, `android/gradle/wrapper/gradle-wrapper.properties` |
+| D66-12 | CI installs PostgreSQL for the unit suite; lint uses a pinned local ESLint; secret scanning uses a pinned, checksum-verified gitleaks CLI with a reviewed allowlist; actions are pinned to commit SHAs and Dependabot is enabled. | DB suites silently skipped, lint required an unpinned `npx` download, the gitleaks action ignored `args`, and mutable action tags executed in CI. | `.github/workflows/ci.yml`, `package.json`, `.gitleaks.toml`, `.github/dependabot.yml` |
+| D66-13 | The static hosting front door sets the browser security headers the Express middleware already set. | The Apache-shared-hosting path served the SPA with no CSP/frame/HSTS/nosniff headers. | `public/.htaccess` |
+| D66-14 | Android manifest and iOS Info.plist declare camera access for the host QR scanner. | The scanner could never work on a store build, and iOS could terminate the app. | `android/app/src/main/AndroidManifest.xml`, `ios/App/App/Info.plist` |
+
+## B. Decisions still required from the owner
+
+| ID | Decision | Owner | Blocking? | Notes |
+|---|---|---|---|---|
+| O66-01 | Confirm that `obkfgxjzlscungkhbyvq` is production-only and that local development uses loopback. | Supabase owner | Yes | D66-01 is the repository interpretation; confirm it in the canonical register. |
+| O66-02 | Confirm the legacy browser booking sync may stop writing `public.bookings` directly (server/RPC writes only). | Product / Backend | No (hosted apply) | `insertRlsBooking` now fails closed; legacy local bookings will no longer cloud-sync. |
+| O66-03 | Approve the three new migrations (`20261206120000`, `20261206130000`, `20261206140000`) individually and schedule their apply. | Owner / DBA | Yes (production) | Pending set is now 12 files; per-migration approval required. |
+| O66-04 | Decide whether PostgreSQL TLS must be `verify-full` in production (and pin the Supabase CA into the runtime image). | Owner / DBA | No | Currently `require`/`verify-ca`/`verify-full` are accepted; `require` encrypts without certificate verification. A `verify-full`-only deployment needs the CA copied into the image (it is currently excluded by `.dockerignore`). |
+| O66-05 | Decide whether to migrate the session token from `localStorage` to an HttpOnly cookie. | Security / Product | No | No HTML-injection sink exists today, but any script compromise yields the bearer token. This is a design change, not a repository bug fix. |
+| O66-06 | Decide whether to implement server-side provider-phone OTP verification. | Product / Backend | No | The current reveal gate is a UI gate, not an authorization boundary; the public API already strips `providerPhone`. |
+| O66-07 | Define the reconciliation policy for a payment capture that arrives after cancellation. | Finance / Backend | No | Current behavior rejects the event with `PAYMENT_INTENT_NOT_SETTLEABLE`; money held by the PSP needs a recorded refund obligation. |
+| O66-08 | Choose the external account-deletion URL and publish the privacy/terms pages for Play. | Legal / Product | Yes (Play) | In-app path exists; Play requires a web URL. |
+| O66-09 | Provide the GitHub `android-release` environment, reviewers and five signing secrets. | GitHub admin / keystore owner | Yes (AAB) | See Phase 66 handoffs §2. |
+| O66-10 | Complete Play internal-testing declarations and tester validation. | Play Console admin | Yes (Play) | See Phase 66 handoffs §4. |
+| O66-11 | Provide hosted RLS/Storage/RPC/migration evidence, the incident disposition and restore-rehearsal evidence. | Supabase owner / DBA | Yes (production) | See Phase 66 handoffs §1. |
+| O66-12 | Approve the production deployment window, rollback authority and smoke-test plan. | Production owner | Yes (deploy) | See Phase 66 handoffs §5. |
+
+## C. Accepted residual risks (not silently fixed)
+
+| Risk | Why accepted for now | Revisit |
+|---|---|---|
+| Session bearer token in `localStorage` | Full HttpOnly-cookie migration changes the auth flow and needs a server-side cookie/session design; no XSS sink was found. | Before any third-party script expansion; owner decision O66-05. |
+| Razorpay `checkout.js` loaded from a third-party CDN without SRI | Razorpay publishes an unversioned, mutable script; pinning an SRI hash breaks when they update it. Mitigation is a strict CSP once inline boot markup is removed. | With a CSP `script-src` rollout. |
+| `sslmode=require` accepted in production | Certificate verification requires the Supabase CA in the runtime image and a provider-supported `verify-full` path; forcing it without a hosted test could take production down. | Owner decision O66-04. |
+| Capture-after-cancellation | Requires a finance reconciliation state, not a mechanical fix. | Owner decision O66-07. |
+| Client-side provider-phone OTP | The real boundary is the server projection (already strips the phone); a server OTP needs an email/SMS gateway and rate limits. | Owner decision O66-06. |
+| Historical secret-scanner findings | 122 gitleaks findings are reviewed synthetic fixtures/public identifiers in exact files; `.gitleaks.toml` allowlists only those paths. No real key pattern (`ghp_`, `AKIA`, `sb_secret_`) was found. | Re-review if an allowlisted file starts handling real credentials. |
+
+---
+
+## D. Phase 67 — final hardening and commit record
+
+| ID | Decision / action | Status | Where |
+|---|---|---|---|
+| D67-01 | Local-dev sign-in must reject any request carrying proxy-forwarding headers, even when the socket address is loopback. A same-host reverse proxy must never turn a remote request into a developer request. | **Implemented** | `src/server/localDevSessionPolicy.ts`, `server.ts`, `tests/local-dev-session-policy.test.mjs` |
+| D67-02 | `/api/dev/demo-session` is enabled only when `NODE_ENV` is exactly `development` or `test`, and only for loopback requests without proxy-forwarding headers. | **Implemented** | `src/server/devDemoSessionApi.ts`, `tests/dev-demo-session-policy.test.mjs` |
+| D67-03 | Phase 66 remediation is committed locally in focused commits; unrelated pre-existing work is left uncommitted. | **Done** | commits `c4f8c70`, `78c96cb`, `aeafe45` + documentation commit |
+| D67-04 | No push, merge, force-push, amend, reset or clean is performed in Phase 67. | **Done** | Git state is local only |
+| D67-05 | Hosted gates (RLS/Storage/RPC/migrations/backup/signing/Play/deployment) remain external and are not claimed as verified. | **Open** | `BOOKOURSPACE_PHASE67_FINAL_PRODUCTION_READINESS_REPORT.md` |
+
+### Phase 67 verdict
+
+**CONDITIONALLY READY** — the repository is committed, reviewed and locally verified;
+production activation still depends on the external gates listed in the Phase 67 report
+and handoffs. Production traffic remains **NO-GO** until those gates are evidenced.

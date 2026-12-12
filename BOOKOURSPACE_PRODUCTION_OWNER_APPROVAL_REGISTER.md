@@ -38,3 +38,57 @@ No hosted, credential, migration, role, policy, payment, backup, or provider cha
 
 **BLOCKED** — all production-affecting changes await explicit owner approval.- R-1 Change A — CHG-R1-20261208-04 — APPROVED by Thodeti Narendra Babu — Owner on 2026-12-07T23:55:00+05:30 — fresh membership containment, sha256 f6f59f89adacdb937a245a254756ce1a7235e694a08478559af5a5279d3303dd, target obkfgxjzlscungkhbyvq, window 2026-12-08T09:00:00+05:30–2026-12-08T13:00:00+05:30, conditional on fresh Gate 1 evidence, verifier/rollback owner, hosted authorization and separate execution confirmation (record: docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md §10).
 - R-1 Change B — CHG-R1-20261208-05 — APPROVED by Thodeti Narendra Babu — Owner on 2026-12-07T23:55:00+05:30 — fresh broader `extensions` PUBLIC-USAGE revoke, sha256 44454be5a7f7d9ff151822ed3433280c9066aa4bdd2e21a967e3527c93a224b9, target obkfgxjzlscungkhbyvq, window 2026-12-08T09:00:00+05:30–2026-12-08T13:00:00+05:30, conditional on fresh Gate 1, hosted authorization and separate execution confirmation (record: docs/release/approvals/R-1-ACL-REMEDIATION-APPROVAL-RECORD.md §11).
+
+---
+
+## Phase 66 — repository remediation (2026-12-12)
+
+**Repository status:** CONDITIONALLY READY. All locally actionable defects found in Phase
+66 were fixed and tested; the full report is
+`docs/release/BOOKOURSPACE_PHASE66_COMPLETE_REMEDIATION_REPORT.md`. The readiness matrix is
+`docs/release/BOOKOURSPACE_PRODUCTION_READINESS_MATRIX.md`; owner decisions are in
+`docs/release/BOOKOURSPACE_PHASE66_OWNER_DECISION_REGISTER.md`; administrator actions are in
+`docs/release/BOOKOURSPACE_PHASE66_OWNER_HANDOFFS.md`.
+
+**No approval below is granted by that work.** Phase 66 performed no hosted connection,
+SQL, migration apply, restore, credential rotation, deployment, signing or Play
+publication.
+
+### New approvals required by Phase 66
+
+| # | Change | Approver | Status |
+|---|---|---|---|
+| A13 | Apply `20261206120000_guard_booking_money_columns.sql` | Supabase owner + DBA | BLOCKED — per-migration approval required |
+| A14 | Apply `20261206130000_pg_partial_refund_settlement.sql` | Supabase owner + DBA | BLOCKED — per-migration approval required |
+| A15 | Apply `20261206140000_bound_refund_and_claim_amounts.sql` | Supabase owner + DBA | BLOCKED — per-migration approval required |
+| A16 | Confirm production-only Supabase architecture and reject local/prod sharing | Supabase owner | BLOCKED — owner confirmation |
+| A17 | Accept that legacy browser booking sync no longer writes `public.bookings` directly | Product/Backend | BLOCKED — product confirmation |
+| A18 | Provision GitHub `android-release` environment, reviewers, 4 public variables and 5 signing secrets | GitHub admin + keystore owner | BLOCKED — external |
+| A19 | Approve the signed-AAB run (`publish=false`, versionCode/versionName) | Release owner | BLOCKED — external |
+| A20 | Play internal-testing declarations, testers and validation | Play Console admin | BLOCKED — external |
+| A21 | Decide `verify-full` TLS enforcement and pin the CA into the runtime image | Owner/DBA | OPEN — owner decision |
+| A22 | Decide HttpOnly session cookie, server phone OTP, capture-after-cancellation policy | Security/Product/Finance | OPEN — owner decisions |
+
+### Phase 66 verdict
+
+**CONDITIONALLY READY** — repository remediation complete; activation blocked only by the
+named external gates above. Production traffic remains **NO-GO** until A13–A21 are
+approved and evidenced.
+
+---
+
+## Phase 67 — final commit and readiness (2026-12-13)
+
+Phase 66/67 repository work is committed locally in `c4f8c70`, `78c96cb` and `aeafe45`,
+plus the documentation commit. **No push or merge was performed.** Phase 67 added two
+hardening changes: local development sign-in and the demo-session route now reject
+proxy-forwarded requests, and the demo-session route is enabled only in
+`NODE_ENV=development|test`.
+
+No hosted connection, SQL, migration apply, restore, credential rotation, deployment,
+signing or Play publication was performed. All Phase 66 approvals A13–A22 remain in force
+as **BLOCKED/OPEN** and are the only remaining activation gates. The final Phase 67
+report is `docs/release/BOOKOURSPACE_PHASE67_FINAL_PRODUCTION_READINESS_REPORT.md`.
+
+**Phase 67 verdict:** **CONDITIONALLY READY** — repository complete; production traffic
+remains **NO-GO** until the external gates are evidenced.
