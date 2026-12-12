@@ -10,6 +10,12 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+// Version values come from the release workflow (-P flags) so a Play upload
+// never reuses a versionCode. Resolve them at the project level, not inside the
+// android DSL closure.
+def bosVersionCode = (findProperty('BOS_VERSION_CODE') ?: '1').toString()
+def bosVersionName = (findProperty('BOS_VERSION_NAME') ?: '1.0').toString()
+
 android {
     namespace = "com.bookourspace.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -17,8 +23,11 @@ android {
         applicationId "com.bookourspace.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Play rejects a reused versionCode. The release workflow passes the
+        // approved values explicitly; the defaults keep a plain local build
+        // working.
+        versionCode bosVersionCode.toInteger()
+        versionName bosVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -29,7 +38,10 @@ android {
     signingConfigs {
         release {
             if (keystorePropertiesFile.exists()) {
-                storeFile file(keystoreProperties['storeFile'])
+                // Resolve against the Android root, which is where the release
+                // workflow materializes the ephemeral keystore. `file(...)`
+                // here would resolve inside android/app and silently miss it.
+                storeFile rootProject.file(keystoreProperties['storeFile'])
                 storePassword keystoreProperties['storePassword']
                 keyAlias keystoreProperties['keyAlias']
                 keyPassword keystoreProperties['keyPassword']

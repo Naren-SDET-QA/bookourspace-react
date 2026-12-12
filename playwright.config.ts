@@ -97,12 +97,14 @@ export default defineConfig({
       BOS_LOCAL_DEV_AUTH: '1',
       VITE_BOS_LOCAL_DEV_AUTH: '1',
       // Tests only inspect the Mumbai OAuth URL; they never authenticate. Use
-      // a synthetic public key and explicitly target Mumbai so accidental
-      // .env credentials cannot be inherited. OAuth tests intercept the auth
-      // endpoint and no other Supabase request is made.
-      VITE_SUPABASE_URL: 'https://obkfgxjzlscungkhbyvq.supabase.co',
-      VITE_SUPABASE_PROJECT_ID: 'obkfgxjzlscungkhbyvq',
-      VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: 'obkfgxjzlscungkhbyvq',
+      // a synthetic public key and a synthetic hosted project so accidental
+      // .env credentials cannot be inherited and the production project is
+      // never a test target. OAuth tests intercept the auth endpoint.
+      // A synthetic hosted project, explicitly allowlisted for the harness.
+      // Never the production project: the development resolver refuses it.
+      VITE_SUPABASE_URL: 'https://e2eprojectref00001.supabase.co',
+      VITE_SUPABASE_PROJECT_ID: 'e2eprojectref00001',
+      VITE_SUPABASE_DEVELOPMENT_PROJECT_ID: 'e2eprojectref00001',
       VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_0123456789abcdefghijkl_12345678',
       VITE_SUPABASE_ANON_KEY: '',
     },

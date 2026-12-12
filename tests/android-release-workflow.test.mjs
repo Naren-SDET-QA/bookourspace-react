@@ -18,7 +18,7 @@ test('Android release is manual, read-only and bound to the protected environmen
 });
 
 test('Android signing secrets are required, ephemeral and cleaned up', () => {
-  for (const secret of ['ANDROID_KEYSTORE_B64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD']) {
+  for (const secret of ['ANDROID_KEYSTORE_B64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD', 'ANDROID_UPLOAD_CERT_SHA256']) {
     assert.match(workflow, new RegExp(`secrets\\.${secret}`));
   }
   assert.match(workflow, /umask 077/);
@@ -26,8 +26,41 @@ test('Android signing secrets are required, ephemeral and cleaned up', () => {
   assert.match(workflow, /if: always\(\)/);
   assert.match(workflow, /rm -f android\/key\.properties android\/release-upload\.keystore/);
   assert.match(workflow, /jarsigner -verify -strict/);
+  assert.match(workflow, /keytool -printcert -jarfile/);
+  assert.match(workflow, /ACTUAL_CERT_SHA256/);
+  assert.match(workflow, /EXPECTED_CERT_SHA256/);
   assert.match(workflow, /bundletool[^\n]*dump manifest/);
   assert.match(workflow, /sha256sum/);
+});
+
+test('the release build syncs Capacitor and verifies its web assets', () => {
+  assert.match(workflow, /npx cap sync android/);
+  assert.match(workflow, /android\/app\/src\/main\/assets\/public\/index\.html/);
+  assert.match(workflow, /android\/capacitor\.settings\.gradle/);
+});
+
+test('public release configuration is required before building', () => {
+  for (const variable of ['VITE_NATIVE_API_ORIGIN', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_PROJECT_ID', 'VITE_SUPABASE_ANON_KEY']) {
+    assert.match(workflow, new RegExp(`vars\\.${variable}|require_value ${variable}`));
+  }
+  assert.match(workflow, /validate-native-api-origin\.mjs/);
+  assert.match(workflow, /VITE_ENABLE_DEMO_DATA: 'false'/);
+});
+
+test('signing material is created only after the untrusted build and test work', () => {
+  const gates = workflow.indexOf('name: Run release gates');
+  const materialize = workflow.indexOf('name: Materialize ephemeral signing inputs');
+  const cleanup = workflow.indexOf('name: Remove ephemeral signing inputs');
+  assert.ok(gates > 0 && materialize > gates, 'signing material must be created after lint/test/build');
+  assert.ok(cleanup > materialize, 'signing material must be removed after the bundle is verified');
+});
+
+test('third-party release tooling is integrity-verified and versioned per run', () => {
+  assert.match(workflow, /BUNDLETOOL_SHA256=[a-f0-9]{64}/);
+  assert.match(workflow, /sha256sum --check --strict/);
+  assert.match(workflow, /\$\{\{ inputs\.version_code \}\}/);
+  assert.match(workflow, /\$\{\{ inputs\.version_name \}\}/);
+  assert.match(workflow, /-PBOS_VERSION_CODE/);
 });
 
 test('Publishing is disabled until a separate approved release process exists', () => {

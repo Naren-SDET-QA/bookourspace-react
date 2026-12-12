@@ -1,20 +1,40 @@
 #!/usr/bin/env bash
-# Read-only staged-file guard. Prints paths/patterns only; never file contents.
+# Read-only credential-bearing path guard. Prints paths/patterns only; never
+# file contents. Default mode scans the index (the pre-commit hook). The CI
+# mode (`--tracked`) scans every tracked path, because a clean checkout has
+# nothing staged and the staged-only check could never fail there.
 set -euo pipefail
+
+MODE="${1:-staged}"
+
+list_paths() {
+  if [ "$MODE" = "--tracked" ]; then
+    git ls-files -z
+  else
+    git diff --cached --name-only -z --diff-filter=ACMR
+  fi
+}
+
+is_blocked_path() {
+  case "$1" in
+    .env|.env.*|.envrc|.npmrc|*.secret|*.secrets|*.credentials|*.pem|*.key|*.p12|*.mobileprovision|*.asc|*.gpg|*.jks|*.keystore|key.properties)
+      [ "$1" = ".env.example" ] && return 1
+      return 0
+      ;;
+  esac
+  return 1
+}
 
 blocked=0
 while IFS= read -r -d '' path; do
-  case "$path" in
-    .env|.env.*|.envrc|.npmrc|*.secret|*.secrets|*.credentials|*.pem|*.key|*.p12|*.mobileprovision|*.asc|*.gpg)
-      [ "$path" = ".env.example" ] && continue
-      printf 'BLOCKED credential-bearing path: %s\n' "$path" >&2
-      blocked=1
-      ;;
-  esac
-done < <(git diff --cached --name-only -z --diff-filter=ACMR)
+  if is_blocked_path "$path"; then
+    printf 'BLOCKED credential-bearing path: %s\n' "$path" >&2
+    blocked=1
+  fi
+done < <(list_paths)
 
 if [ "$blocked" -ne 0 ]; then
-  echo 'Refusing commit: remove credential-bearing files from the index.' >&2
+  echo 'Refusing release/commit: remove credential-bearing files from the tree.' >&2
   exit 1
 fi
 

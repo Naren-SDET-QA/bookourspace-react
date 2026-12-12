@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-const MUMBAI_PROJECT = 'obkfgxjzlscungkhbyvq';
+// The local harness uses a synthetic hosted project. It must never
+// point at the production project: the development resolver refuses it.
+const E2E_PROJECT = 'e2eprojectref00001';
 
 /** Hold the Vite entry (dev) or hashed production bundle so the HTML boot shell stays interactive. */
 async function delayAppBootstrap(page: import('@playwright/test').Page, ms = 1200) {
@@ -249,7 +251,7 @@ test.describe('signed-out Google sign-in entry points', () => {
     const authorizeUrlValue = await page.evaluate(() => (window as any).__bosOAuthPopupUrl as string);
     const authorizeUrl = new URL(authorizeUrlValue);
 
-    expect(authorizeUrl.origin).toBe(`https://${MUMBAI_PROJECT}.supabase.co`);
+    expect(authorizeUrl.origin).toBe(`https://${E2E_PROJECT}.supabase.co`);
     expect(authorizeUrl.pathname).toBe('/auth/v1/authorize');
     expect(authorizeUrl.searchParams.get('provider')).toBe('google');
     expect(authorizeUrl.searchParams.get('redirect_to')).toBe(`${appOrigin}/auth/callback?role=customer`);
@@ -259,7 +261,7 @@ test.describe('signed-out Google sign-in entry points', () => {
     await page.addInitScript(() => {
       window.open = () => null;
     });
-    await page.context().route(`https://${MUMBAI_PROJECT}.supabase.co/auth/v1/authorize**`, async (route) => {
+    await page.context().route(`https://${E2E_PROJECT}.supabase.co/auth/v1/authorize**`, async (route) => {
       await route.fulfill({ status: 200, contentType: 'text/html', body: 'OAuth redirect intercepted for local test.' });
     });
 
@@ -267,7 +269,7 @@ test.describe('signed-out Google sign-in entry points', () => {
     await page.getByRole('button', { name: 'Continue with Google', exact: true }).last().click();
     const appOrigin = new URL(page.url()).origin;
     const authRequest = page.waitForRequest((request) =>
-      request.url().startsWith(`https://${MUMBAI_PROJECT}.supabase.co/auth/v1/authorize`)
+      request.url().startsWith(`https://${E2E_PROJECT}.supabase.co/auth/v1/authorize`)
     );
     await page.getByRole('button', { name: 'Continue securely with Google' }).click();
     const request = await authRequest;

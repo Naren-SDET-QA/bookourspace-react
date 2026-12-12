@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-const MUMBAI_PROJECT = 'obkfgxjzlscungkhbyvq';
+// The local harness uses a synthetic hosted project. It must never
+// point at the production project: the development resolver refuses it.
+const E2E_PROJECT = 'e2eprojectref00001';
 const ADMIN_CONSOLE = 'BookOurSpace Super Admin Console';
 
 async function openApp(page: import('@playwright/test').Page) {
@@ -49,7 +51,7 @@ test.describe('Google-only session and role boundaries', () => {
       // full-page redirect instead of being dropped.
       window.open = (() => null) as any;
     });
-    await page.route(`https://${MUMBAI_PROJECT}.supabase.co/auth/v1/authorize**`, async (route) => {
+    await page.route(`https://${E2E_PROJECT}.supabase.co/auth/v1/authorize**`, async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'text/html',
@@ -62,7 +64,7 @@ test.describe('Google-only session and role boundaries', () => {
     await expect(page.getByRole('heading', { name: 'Sign In with Google' })).toBeVisible();
     await page.getByRole('button', { name: 'Continue securely with Google' }).click();
 
-    await page.waitForURL(new RegExp(`${MUMBAI_PROJECT}\\.supabase\\.co/auth/v1/authorize`), {
+    await page.waitForURL(new RegExp(`${E2E_PROJECT}\\.supabase\\.co/auth/v1/authorize`), {
       timeout: 20_000,
     });
     const authorizeUrl = new URL(page.url());
@@ -86,7 +88,7 @@ test.describe('Google-only session and role boundaries', () => {
     await expect(page.getByText('Complete Google sign-in in the popup window...')).toBeVisible();
 
     const authorizeUrl = new URL(await page.evaluate(() => (window as any).__bosOAuthPopupUrl as string));
-    expect(authorizeUrl.origin).toBe(`https://${MUMBAI_PROJECT}.supabase.co`);
+    expect(authorizeUrl.origin).toBe(`https://${E2E_PROJECT}.supabase.co`);
     expect(authorizeUrl.pathname).toBe('/auth/v1/authorize');
     expect(authorizeUrl.searchParams.get('provider')).toBe('google');
     expect(authorizeUrl.searchParams.get('redirect_to')).toBe(`${appOrigin}/auth/callback?role=customer`);

@@ -37,6 +37,8 @@
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>BookOurSpace uses your location only when you request nearby cities.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>BookOurSpace uses the camera only to scan a guest booking QR code during check-in.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>BookOurSpace uses microphone access only when you choose voice registration.</string>
 	<key>UIApplicationSceneManifest</key>

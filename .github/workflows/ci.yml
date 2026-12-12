@@ -21,19 +21,28 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           # gitleaks scans a commit range; a depth-1 clone has no parent to diff.
           fetch-depth: 0
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
 
       - name: Install deployment-audit dependency
         run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml
+
+      # The unit suite creates a throwaway PostgreSQL cluster. Without these
+      # binaries every RLS/transaction/repository suite silently self-skips and
+      # the release gate can go green without exercising them.
+      - name: Install PostgreSQL for the disposable unit database
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql postgresql-client
+          echo "$(pg_config --bindir)" >> "$GITHUB_PATH"
 
       - name: Install dependencies
         run: npm ci
@@ -67,18 +76,20 @@ jobs:
       - name: Scan browser artifacts for privileged credentials
         run: node scripts/check-client-bundle-secrets.mjs
 
-      - name: Scan the commit range for secrets
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          # Scan the full fetched history. Narrowing this to the latest commit
-          # (the previous --max-count=1) misses a secret added in an earlier
-          # commit of the same PR/push and then removed before the final tree.
-          args: detect --source . --no-banner --redact --log-opts="--all"
+      - name: Scan the full history for secrets
+        run: |
+          GITLEAKS_VERSION=8.30.1
+          GITLEAKS_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          curl --fail --location --silent --show-error \
+            --output /tmp/gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          printf '%s  %s\n' "$GITLEAKS_SHA256" /tmp/gitleaks.tar.gz > /tmp/gitleaks.sha256
+          sha256sum --check --strict /tmp/gitleaks.sha256
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks git . --config .gitleaks.toml --no-banner --redact --log-opts=--all --exit-code 1
 
-      - name: Reject credential-bearing staged paths
-        run: bash scripts/prevent-credential-commit.sh
+      - name: Reject credential-bearing tracked paths
+        run: bash scripts/prevent-credential-commit.sh --tracked
 
   chromium:
     name: Chromium E2E
@@ -86,10 +97,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -121,7 +132,7 @@ jobs:
 
       - name: Upload browser diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: bookourspace-playwright-results
           if-no-files-found: ignore

@@ -86,7 +86,7 @@ test('Google AI Studio-style preview signs real venue media in the Halls shell',
     body: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2" fill="#64748b"/></svg>'),
   }));
   let signedRequests = 0;
-  await page.route('https://obkfgxjzlscungkhbyvq.supabase.co/storage/v1/object/sign/**', async (route) => {
+  await page.route('https://e2eprojectref00001.supabase.co/storage/v1/object/sign/**', async (route) => {
     signedRequests += 1;
     await route.fulfill({
       status: 200,
@@ -94,7 +94,7 @@ test('Google AI Studio-style preview signs real venue media in the Halls shell',
       body: JSON.stringify({ signedURL: '/assets/fallbacks/venues.svg' }),
     });
   });
-  await page.route('https://obkfgxjzlscungkhbyvq.supabase.co/rest/v1/media_assets**', (route) => route.fulfill({
+  await page.route('https://e2eprojectref00001.supabase.co/rest/v1/media_assets**', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
     body: '[]',
@@ -157,7 +157,7 @@ test('AI Studio preview decodes a re-signed Storage photo at natural size', asyn
   test.skip(process.env.BOS_E2E_AI_STUDIO !== '1', 'runs only against the AI Studio preview harness');
   let signedRequests = 0;
   const realPhoto = readFileSync(new URL('../public/assets/aistudio/WhatsApp_Image_2026-10-17_at_7.17.13_PM_64b54ca7.jpeg', import.meta.url));
-  await page.route('https://obkfgxjzlscungkhbyvq.supabase.co/storage/v1/object/sign/**', async (route) => {
+  await page.route('https://e2eprojectref00001.supabase.co/storage/v1/object/sign/**', async (route) => {
     // POST creates the signed grant; GET fetches the authorized object bytes.
     if (route.request().method() === 'POST') {
       signedRequests += 1;
@@ -170,7 +170,7 @@ test('AI Studio preview decodes a re-signed Storage photo at natural size', asyn
     }
     await route.fulfill({ status: 200, contentType: 'image/jpeg', body: realPhoto });
   });
-  await page.route('https://obkfgxjzlscungkhbyvq.supabase.co/rest/v1/media_assets**', (route) => route.fulfill({
+  await page.route('https://e2eprojectref00001.supabase.co/rest/v1/media_assets**', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
     body: '[]',

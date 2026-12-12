@@ -1,0 +1,39 @@
+# Gitleaks configuration for the BookOurSpace repository.
+#
+# The default ruleset is retained. The allowlist below records files whose
+# findings were reviewed and confirmed to be synthetic fixtures, public
+# publishable identifiers, storage-key names, or already-redacted evidence:
+#
+#   * authoritative-marketplace-store.json — gitignored local demo seed data
+#     (fake UPI IDs, demo API placeholders) that was committed historically.
+#   * tests/, e2e/, playwright.config.ts — synthetic anon/publishable keys,
+#     UUID principals, idempotency keys and storage-key constants.
+#   * docs/ and the owner evidence request — already-redacted incident text.
+#   * src/lib/privacyConsent.ts and AcademicStreamExplorer.tsx — localStorage
+#     key names flagged by the generic-api-key heuristic.
+#
+# A path allowlist only suppresses these reviewed files. Any new finding in any
+# other file still fails the CI gate. This is not a general "skip tests" pass.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed false positives: synthetic fixtures, public identifiers and redacted evidence"
+paths = [
+  '''(^|/)authoritative-marketplace-store\.json$''',
+  '''(^|/)src/lib/privacyConsent\.ts$''',
+  '''(^|/)src/components/classes/AcademicStreamExplorer\.tsx$''',
+  '''(^|/)tests/pg-payment-lifecycle\.e2e\.mjs$''',
+  '''(^|/)tests/pg-bookings\.integration\.mjs$''',
+  '''(^|/)tests/authentication-security\.test\.mjs$''',
+  '''(^|/)tests/google-oauth-auth-contract\.test\.mjs$''',
+  '''(^|/)tests/provider-config-preflight\.test\.mjs$''',
+  '''(^|/)tests/dev-email-otp-security\.test\.mjs$''',
+  '''(^|/)tests/email-otp-auth\.test\.mjs$''',
+  '''(^|/)e2e/stays-receipt-qr\.spec\.ts$''',
+  '''(^|/)playwright\.config\.ts$''',
+  '''(^|/)supabase/tests/run_mumbai_oauth_e2e\.sh$''',
+  '''(^|/)movies-upi-payment/tests/movies-architect-verification\.mjs$''',
+  '''(^|/)docs/ai/BOOKOURSPACE_PHASE8_AUTH_RATE_LIMIT_REPORT\.md$''',
+  '''(^|/)BOOKOURSPACE_PRODUCTION_OWNER_EVIDENCE_REQUEST\.md$''',
+]

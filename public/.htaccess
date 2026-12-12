@@ -31,6 +31,19 @@ DirectoryIndex index.html
 </FilesMatch>
 
 <IfModule mod_headers.c>
+  # The static host is the production front door for the SPA and never runs the
+  # Express header middleware, so the browser security baseline must be set
+  # here too. CSP is intentionally limited to the directives that cannot break
+  # the existing inline boot markup: no framing, no plugin content, same-origin
+  # form targets and base URLs.
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(self), microphone=(self), geolocation=(self)"
+  Header always set Content-Security-Policy "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+  Header unset X-Powered-By
+
   # The service worker must revalidate so a new release can take over.
   <FilesMatch "sw\.js$">
     Header set Cache-Control "no-cache"

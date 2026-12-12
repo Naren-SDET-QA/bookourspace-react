@@ -33,7 +33,9 @@ test('Android release builds use signing only when a keystore config is present'
   assert.match(android, /if \(keystorePropertiesFile\.exists\(\)\)/);
   assert.match(android, /signingConfigs \{/);
   assert.match(android, /signingConfig signingConfigs\.release/, 'release build type must reference the signing config');
-  assert.match(android, /storeFile file\(keystoreProperties\['storeFile'\]\)/);
+  // `file(...)` inside the app module resolves to android/app, but the release
+  // workflow materializes the keystore at android/. Resolve via rootProject.
+  assert.match(android, /storeFile rootProject\.file\(keystoreProperties\['storeFile'\]\)/);
 });
 
 test('keystore configuration is never committed', () => {
@@ -42,8 +44,11 @@ test('keystore configuration is never committed', () => {
 });
 
 test('both platforms carry explicit build numbers and versions', () => {
-  assert.match(android, /versionCode \d+/);
-  assert.match(android, /versionName "\d+(\.\d+)*"/);
+  // versionCode/versionName are Gradle properties so the release workflow can
+  // supply an approved, strictly increasing value instead of a hardcoded one.
+  assert.match(android, /findProperty\('BOS_VERSION_CODE'\)/);
+  assert.match(android, /findProperty\('BOS_VERSION_NAME'\)/);
+  assert.doesNotMatch(android, /^\s*versionCode \d+$/m, 'versionCode must not be hardcoded');
 
   const marketing = [...ios.matchAll(/MARKETING_VERSION = ([^;]+);/g)].map((m) => m[1].trim());
   const buildNumbers = [...ios.matchAll(/CURRENT_PROJECT_VERSION = ([^;]+);/g)].map((m) => m[1].trim());

@@ -19,6 +19,11 @@ const child = spawn(vite, ['build', ...process.argv.slice(2)], {
   stdio: 'inherit',
   env: {
     ...process.env,
+    // A production build must not inherit the developer's .env/.env.local.
+    // Those files can contain a test Razorpay key or a local Supabase target,
+    // and Vite would bake every VITE_* value into dist/. Deployment-time
+    // VITE_* values passed in the process environment still apply.
+    BOS_DISABLE_ENV_FILE_LOADING: '1',
     VITE_ENABLE_DEMO_DATA: 'false',
     VITE_BOS_LOCAL_DEV_AUTH: '0',
     VITE_BOS_LIVE_PAGE_LOCAL: '0',

@@ -60,15 +60,23 @@ test('CI verifies the recovery preflight guards', () => {
   );
 });
 
-test('secret scanning covers full history, not only the latest commit', () => {
+test('secret scanning covers full history with a pinned, verified binary', () => {
+  const runs = checksJobRuns();
+  assert.match(runs, /gitleaks git \. --config \.gitleaks\.toml --no-banner --redact --log-opts=--all --exit-code 1/,
+    'gitleaks must scan the full history and fail the job');
+  assert.match(runs, /gitleaks_\$\{GITLEAKS_VERSION\}_linux_x64\.tar\.gz/, 'the release tarball must be downloaded explicitly');
+  assert.match(runs, /sha256sum --check --strict/, 'the downloaded scanner must be checksum-verified');
+  assert.match(runs, /GITLEAKS_SHA256=[a-f0-9]{64}/, 'the expected scanner checksum must be pinned');
+  assert.match(runs, /--config \.gitleaks\.toml/, 'the reviewed allowlist must be applied');
   const steps = checksSteps();
-  const gitleaks = steps.find((step) => String(step.uses ?? '').includes('gitleaks/gitleaks-action'));
-  assert.ok(gitleaks, 'CI must run gitleaks');
-  const args = String(gitleaks.with?.args ?? '');
-  assert.match(args, /--log-opts="--all"/, 'gitleaks must scan the full fetched history');
-  assert.doesNotMatch(args, /--max-count=1/, 'gitleaks must not be narrowed to one commit');
   const checkout = steps.find((step) => String(step.uses ?? '').includes('actions/checkout'));
   assert.equal(checkout?.with?.['fetch-depth'], 0, 'full history requires fetch-depth: 0');
+});
+
+test('the CI checks job provisions PostgreSQL so DB suites cannot silently skip', () => {
+  const runs = checksJobRuns();
+  assert.match(runs, /apt-get install -y -qq postgresql postgresql-client/);
+  assert.match(runs, /pg_config --bindir/, 'the disposable cluster needs initdb/pg_ctl on PATH');
 });
 
 test('security and migration gates fail closed', () => {
