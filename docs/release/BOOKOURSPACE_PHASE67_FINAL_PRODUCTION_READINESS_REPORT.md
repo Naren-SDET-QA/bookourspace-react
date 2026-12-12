@@ -393,7 +393,8 @@ bypassed.
 
 ## 8. Git state after Phase 67
 
-- Commits created locally: `c4f8c70`, `78c96cb`, `aeafe45`, `8972508`, `09527c4`, `aa5deea`.
+- Commits created locally: `c4f8c70`, `78c96cb`, `aeafe45`, `8972508`, `09527c4`, `aa5deea`,
+  and the metadata commit `8d3609b`.
 - No push, merge, force-push or amend.
 - Pre-existing user work remains uncommitted (see §3).
 - The 129 pre-existing untracked docs remain untracked.
