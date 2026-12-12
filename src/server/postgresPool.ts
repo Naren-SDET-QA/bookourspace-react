@@ -108,6 +108,12 @@ export function getSharedPostgresPool(
     idleTimeoutMillis: 10000,
     allowExitOnIdle: false,
   });
+  // A database restart/failover emits an error on idle clients. Without a
+  // listener this becomes an unhandled EventEmitter error and can terminate
+  // the API process; log a safe marker and let the pool reconnect.
+  sharedPool.on('error', () => {
+    console.warn('[postgres] idle client disconnected; pool will reconnect');
+  });
   return sharedPool;
 }
 

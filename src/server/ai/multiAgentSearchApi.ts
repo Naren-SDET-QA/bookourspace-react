@@ -49,6 +49,7 @@ function safeFilters(value: unknown): Record<string, unknown> {
 function safeAiFailure(error: unknown): { status: number; error: string } {
   const message = error instanceof Error ? error.message : '';
   if (/AI_TIMEOUT|TimeoutError|aborted|timeout/i.test(message)) return { status: 503, error: 'AI_TIMEOUT' };
+  if (/CONVERSATION_FORBIDDEN/.test(message)) return { status: 403, error: 'CONVERSATION_FORBIDDEN' };
   if (/AI_INVALID_RESPONSE/.test(message)) return { status: 502, error: 'AI_INVALID_RESPONSE' };
   if (/OLLAMA_LLM_MODEL|MODEL_UNAVAILABLE/i.test(message)) return { status: 503, error: 'AI_MODEL_UNAVAILABLE' };
   if (/OLLAMA|ECONNREFUSED|ENOTFOUND|fetch failed/i.test(message)) return { status: 503, error: 'AI_SERVICE_UNAVAILABLE' };

@@ -31,6 +31,10 @@ claim.
     existing migration manifest/package tests pass again.
 11. **Failure tests** — provider failure, DB failure, empty retrieval, invalid
     LLM output, timeout, busy, recovery-on-next-request, prompt injection.
+12. **PostgreSQL pool resilience** — idle-client errors are handled; a DB restart
+    no longer risks an unhandled process crash.
+13. **Cross-subject conversation isolation** — reused conversation IDs return
+    403 without leaking state.
 
 ## Evidence summary
 
@@ -48,9 +52,24 @@ claim.
 | Real service restart recovery | not run | **BLOCKED** |
 | AI migration production apply | not approved/applied | **BLOCKED** |
 
-Unit suite: **928 tests, 927 passed, 0 failed, 1 skipped** (`npm test`).
-AI route tests: **14 passed**. Rate-limit tests: **9 passed**. AI mobile e2e:
-**1 passed**. Build: exit 0.
+Unit suite: **929 tests, 928 passed, 0 failed, 1 skipped** (`npm test`).
+AI route tests: **15 passed**. Rate-limit tests: **9 passed**. AI mobile e2e:
+**1 passed**. Recovery matrix: **7/7 steps behaved as designed**. Build: exit 0.
+
+### Recovery matrix (disposable, local)
+
+| Step | Result |
+|---|---|
+| Baseline | 200, 1 source |
+| Ollama unavailable | 503 `AI_SERVICE_UNAVAILABLE` |
+| Ollama returns | 200, 1 source |
+| API process restart | 200 |
+| PostgreSQL restart (disposable) | same pool recovered, 200 |
+| Embedding timeout | 503 `AI_TIMEOUT` |
+| Empty retrieval | 200, 0 sources, no fabrication |
+
+Evidence: `docs/ai/evidence/phase8-recovery.json`;
+harness: `scripts/phase8-ai-recovery.mjs`.
 
 ## Unresolved blockers and next action
 
@@ -81,10 +100,11 @@ AI route tests: **14 passed**. Rate-limit tests: **9 passed**. AI mobile e2e:
    behavior and Ollama/PostgreSQL resource limits. Local Ollama serializes work;
    concurrency 10 already pushes p95 to ~8.8 s.
 
-6. **Real failure recovery**
-   Induce Ollama stop/restart, PostgreSQL stop/restart, embedding/LLM timeout and
-   rate-limit exhaustion in staging; verify bounded retry, recovery and that
-   keyword browsing/booking continue. Unit-level recovery evidence is not enough.
+6. **Staging failure recovery**
+   The local disposable matrix now covers Ollama down/up, API restart, PostgreSQL
+   restart, embedding timeout and empty retrieval. Re-run against staging
+   infrastructure and verify keyword browsing/booking remain independent. Local
+   evidence does not replace staging.
 
 7. **Global abuse protection at 1M users**
    PostgreSQL per-subject limiting is implemented, but an edge/WAF or equivalent

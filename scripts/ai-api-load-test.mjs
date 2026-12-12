@@ -1,0 +1,9 @@
+#!/usr/bin/env node
+const baseUrl = process.env.BOS_AI_BASE_URL;
+const sessionValue = process.env.BOS_AI_SESSION_TOKEN;
+const runs = Number(process.env.BOS_AI_RUNS || 100);
+if (!baseUrl || !sessionValue) { console.error('Set BOS_AI_BASE_URL and BOS_AI_SESSION_TOKEN; no request was sent.'); process.exit(2); }
+const percentile = (values, q) => { const sorted = [...values].sort((a, b) => a - b); return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))]; };
+async function request() { const start = performance.now(); let status = 0; try { const response = await fetch(`${baseUrl.replace(/\/$/, '')}/api/ai/multi-agent-search`, { method: 'POST', headers: { authorization: `Bearer ${sessionValue}`, 'content-type': 'application/json' }, body: JSON.stringify({ query: 'Find wedding halls in Vijayawada', language: 'en', maxResults: 3 }), signal: AbortSignal.timeout(Number(process.env.BOS_AI_TIMEOUT_MS || 120000)) }); status = response.status; await response.arrayBuffer(); } catch { status = 0; } return { ms: performance.now() - start, ok: status >= 200 && status < 300, status }; }
+async function run(concurrency, count) { const values = []; let errors = 0; for (let index = 0; index < count; index += concurrency) { const batch = await Promise.all(Array.from({ length: Math.min(concurrency, count - index) }, request)); for (const item of batch) { values.push(item.ms); if (!item.ok) errors += 1; } } return { requests: count, concurrency, p50: percentile(values, .50), p95: percentile(values, .95), p99: percentile(values, .99), errors, cpuUserMicros: process.resourceUsage().userCPUTime, maxRssKiB: process.resourceUsage().maxRSS }; }
+console.log(JSON.stringify({ warm: await run(1, runs), concurrency5: await run(5, Math.min(runs, 20)), concurrency10: await run(10, Math.min(runs, 20)) }, null, 2));

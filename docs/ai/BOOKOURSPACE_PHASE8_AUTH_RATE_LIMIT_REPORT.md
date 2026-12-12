@@ -73,6 +73,24 @@ provider failure without leaking `127.0.0.1`/token text, timeout, concurrency
 cap, empty retrieval, DB failure, empty LLM output, malformed embedding, recovery
 on the next request, prompt-injection source, English/Telugu threshold defaults.
 
+### Revoked session and account switching
+
+```text
+valid token → 503 LIVE_RAG_DISABLED (accepted by auth)
+POST /api/auth/logout → 200
+same token after logout → 401 AUTHENTICATION_REQUIRED
+```
+
+A second subject reusing the first subject's `conversationId` receives
+**403 CONVERSATION_FORBIDDEN** and no conversation state.
+
+### Recovery wiring
+
+The shared PostgreSQL pool now handles idle-client `error` events. Before this
+fix a deliberate PostgreSQL restart raised an unhandled EventEmitter error and
+could terminate the API process. The recovery matrix confirms same-pool
+reconnection after a disposable PostgreSQL restart.
+
 ## Not verified / blockers
 
 - No deployed Supabase/hosted session, expired hosted JWT, revoked hosted

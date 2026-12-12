@@ -251,3 +251,26 @@ test('a recovered Ollama/model becomes available on the next request', async () 
     assert.equal(recovered.status, 200);
   });
 });
+
+
+test('one subject cannot reuse another subject conversation id', async () => {
+  await withApi({
+    resolveSubject: (req) => String(req.headers['x-test-user'] || 'user-a'),
+  }, async (origin) => {
+    const first = await fetch(`${origin}/api/ai/multi-agent-search`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-test-user': 'user-a' },
+      body: JSON.stringify({ query: 'hall' }),
+    });
+    const firstBody = await first.json();
+    assert.equal(first.status, 200);
+    assert.ok(firstBody.conversationId);
+    const second = await fetch(`${origin}/api/ai/multi-agent-search`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-test-user': 'user-b' },
+      body: JSON.stringify({ query: 'hall', conversationId: firstBody.conversationId }),
+    });
+    assert.equal(second.status, 403);
+    assert.equal((await second.json()).error, 'CONVERSATION_FORBIDDEN');
+  });
+});

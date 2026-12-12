@@ -1,0 +1,55 @@
+{
+  "startedAt": "2026-12-12T05:03:15.172Z",
+  "steps": [
+    {
+      "step": "baseline",
+      "status": 200,
+      "sources": 1,
+      "ms": 846
+    },
+    {
+      "step": "ollama_unavailable",
+      "status": 503,
+      "error": "AI_SERVICE_UNAVAILABLE",
+      "sources": 0,
+      "ms": 4
+    },
+    {
+      "step": "ollama_recovered",
+      "status": 200,
+      "sources": 1,
+      "ms": 815
+    },
+    {
+      "step": "api_restart",
+      "status": 200,
+      "sources": 1,
+      "ms": 784
+    },
+    {
+      "step": "postgres_restart",
+      "exitCode": 0
+    },
+    {
+      "step": "postgres_recovered_same_pool",
+      "status": 200,
+      "sources": 1,
+      "ms": 849
+    },
+    {
+      "step": "embedding_timeout",
+      "status": 503,
+      "error": "AI_TIMEOUT",
+      "sources": 0,
+      "ms": 37
+    },
+    {
+      "step": "empty_retrieval",
+      "status": 200,
+      "sources": 0,
+      "ms": 472
+    }
+  ],
+  "productionTouched": false,
+  "finishedAt": "2026-12-12T05:03:54.602Z"
+}

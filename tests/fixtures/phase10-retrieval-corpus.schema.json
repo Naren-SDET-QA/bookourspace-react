@@ -1,0 +1,6 @@
+{
+  "version": "phase10-v1",
+  "status": "template-awaiting-owner-labels",
+  "labeling": { "relevant": "authoritative listing IDs meeting the query intent and hard constraints", "nonRelevant": "retrieved but not relevant", "unauthorized": "IDs that must never be returned to this subject" },
+  "cases": []
+}
