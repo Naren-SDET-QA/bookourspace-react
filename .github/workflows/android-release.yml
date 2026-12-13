@@ -160,6 +160,15 @@ jobs:
           keyPassword=$ANDROID_KEY_PASSWORD
           EOF
 
+      # ubuntu-latest's default JDK is now too new for Gradle 8.14.3 (it fails
+      # with "Unsupported class file major version 69"). Pin the toolchain.
+      - name: Select a Java 21 toolchain for Gradle
+        run: |
+          sudo apt-get install -y -qq openjdk-21-jdk-headless
+          echo "JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64" >> "$GITHUB_ENV"
+          echo "/usr/lib/jvm/java-21-openjdk-amd64/bin" >> "$GITHUB_PATH"
+          /usr/lib/jvm/java-21-openjdk-amd64/bin/java -version
+
       - name: Build signed bundle
         working-directory: android
         run: |
