@@ -18,11 +18,13 @@ import { searchPublishedRagListings, upsertListingEmbedding } from '../src/serve
 import { classifyIntent } from '../src/server/ai/supervisor.ts';
 import { buildRetrievalPlan, hasEvidenceSupport } from '../src/server/ai/retrievalPlanner.ts';
 
-const OUTPUT = 'docs/ai/PHASE3_REAL_CATALOGUE_BENCHMARK_RESULTS.json';
+const OUTPUT = process.env.BOS_BENCH_OUTPUT || 'docs/ai/PHASE3_REAL_CATALOGUE_BENCHMARK_RESULTS.json';
+const EMBED_MODEL = process.env.BOS_BENCH_EMBED_MODEL || 'nomic-embed-text';
+const EMBED_DIMS = Number(process.env.BOS_BENCH_EMBED_DIMENSIONS || 768);
 const OWNER = '00000000-0000-4000-8000-0000000000dd';
-const EN_THRESHOLD = 0.48;
-const TE_THRESHOLD = 0.3;
-const provider = createEmbeddingProvider({ provider: 'ollama', timeoutMs: 30000 });
+const EN_THRESHOLD = Number(process.env.BOS_BENCH_EN_THRESHOLD || 0.48);
+const TE_THRESHOLD = Number(process.env.BOS_BENCH_TE_THRESHOLD || 0.3);
+const provider = createEmbeddingProvider({ provider: 'ollama', model: EMBED_MODEL, dimensions: EMBED_DIMS, timeoutMs: 90000 });
 
 function normalise(id, listing) {
   const payload = {
@@ -237,7 +239,9 @@ async function main() {
     const report = {
       generatedAt: new Date().toISOString(),
       source: 'src/data/comprehensiveListings.ts (representative catalogue fixtures)',
-      stack: 'PostgreSQL 17 + pgvector + ollama nomic-embed-text (768d)',
+      stack: `PostgreSQL 17 + pgvector + ollama ${EMBED_MODEL} (${EMBED_DIMS}d)`,
+      thresholds: { english: EN_THRESHOLD, telugu: TE_THRESHOLD },
+      embeddingModel: EMBED_MODEL,
       catalogue: { listings: catalogue.length, entityTypes: [...new Set(catalogue.map((item) => item.sectionType))], cities: [...new Set(catalogue.map((item) => item.city))] },
       cases: cases.length,
       supportedCases: cases.filter((item) => !item.unsupported).length,

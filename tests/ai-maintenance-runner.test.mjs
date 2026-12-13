@@ -8,6 +8,12 @@ import {
   KnowledgeIngestionRepository,
   validateIngestion,
 } from '../src/server/ai/knowledgeIngestion.ts';
+import {
+  MAINTENANCE_LOCK_KEY,
+  isTransientDbError,
+  tryAcquireMaintenanceLock,
+  withRetries,
+} from '../src/server/ai/maintenanceRuntime.ts';
 
 const USER = '00000000-0000-4000-8000-0000000000aa';
 let db;
@@ -119,4 +125,79 @@ test('maintenance runner reports a stable code when tables are not migrated', as
   } finally {
     bare.stop();
   }
+});
+
+test('maintenance runner skips when another run holds the advisory lock', async () => {
+  const lockClient = await pool.connect();
+  try {
+    const acquired = await tryAcquireMaintenanceLock(lockClient);
+    assert.equal(acquired, true);
+    const result = await runRunner({
+      NODE_ENV: 'test',
+      BOS_LISTINGS_DATABASE_URL: db.url,
+      BOS_AI_MAINTENANCE_EMBEDDING: 'deterministic',
+    });
+    assert.equal(result.code, 0, result.stdout + result.stderr);
+    const summary = JSON.parse(result.stdout.trim());
+    assert.equal(summary.status, 'skipped');
+    assert.equal(summary.reason, 'LOCK_HELD');
+  } finally {
+    await lockClient.query('select pg_advisory_unlock($1)', [MAINTENANCE_LOCK_KEY]);
+    lockClient.release();
+  }
+  // After release, the next run acquires the lock normally.
+  const next = await runRunner({
+    NODE_ENV: 'test',
+    BOS_LISTINGS_DATABASE_URL: db.url,
+    BOS_AI_MAINTENANCE_EMBEDDING: 'deterministic',
+  });
+  assert.equal(next.code, 0, next.stdout + next.stderr);
+  assert.equal(JSON.parse(next.stdout.trim()).status, 'completed');
+  const relock = await pool.connect();
+  try {
+    assert.equal(await tryAcquireMaintenanceLock(relock), true, 'the lock must be released after the run');
+  } finally {
+    await relock.query('select pg_advisory_unlock($1)', [MAINTENANCE_LOCK_KEY]);
+    relock.release();
+  }
+});
+
+test('retry helper retries only transient errors and is bounded', async () => {
+  let calls = 0;
+  const transient = await withRetries(async () => {
+    calls += 1;
+    if (calls < 3) throw new Error('connection timeout while connecting');
+    return 'ok';
+  }, { attempts: 3, sleep: async () => {} });
+  assert.deepEqual(transient, { result: 'ok', attempts: 3 });
+
+  let permanentCalls = 0;
+  await assert.rejects(withRetries(async () => {
+    permanentCalls += 1;
+    throw new Error('permission denied for table ai_conversations');
+  }, { attempts: 3, sleep: async () => {} }), /permission denied/);
+  assert.equal(permanentCalls, 1, 'permanent SQL errors must not be retried');
+
+  const exhausted = withRetries(async () => { throw new Error('ECONNREFUSED'); }, { attempts: 2, sleep: async () => {} });
+  await assert.rejects(exhausted, /ECONNREFUSED/);
+  assert.equal(isTransientDbError(new Error('deadlock detected')), true);
+  assert.equal(isTransientDbError(new Error('syntax error at or near')), false);
+});
+
+test('maintenance runner exits 3 when a job reaches a terminal failure', async () => {
+  await pool.query(
+    `insert into public.ai_knowledge_ingestion_jobs
+       (id, requested_by, source_type, storage_path, mime_type, bytes, checksum, status, attempts, max_attempts, idempotency_key)
+     values (gen_random_uuid(),$1,'listing_media','listings/missing/photo.png','image/png',1024,$2,'queued',3,3,'terminal-failure-job')`,
+    [USER, 'e'.repeat(64)],
+  );
+  const result = await runRunner({
+    NODE_ENV: 'test',
+    BOS_LISTINGS_DATABASE_URL: db.url,
+    BOS_AI_MAINTENANCE_EMBEDDING: 'deterministic',
+  });
+  assert.equal(result.code, 3, result.stdout + result.stderr);
+  const summary = JSON.parse(result.stdout.trim());
+  assert.equal(summary.status, 'completed_with_failures');
+  assert.ok(summary.worker.failed >= 1);
 });

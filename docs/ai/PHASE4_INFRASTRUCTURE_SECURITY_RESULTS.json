@@ -1,0 +1,118 @@
+{
+  "generatedAt": "2026-12-13T19:15:25.554Z",
+  "verdict": "BLOCKED",
+  "checks": [
+    {
+      "name": "public-api-origin",
+      "status": "BLOCKED",
+      "detail": {
+        "url": "https://bookourspace.com/api/health",
+        "probe": {
+          "reachable": true,
+          "status": 404
+        },
+        "ownerAction": "deploy the API and provide VITE_NATIVE_API_ORIGIN (the site is static / api/health is 404)"
+      }
+    },
+    {
+      "name": "ollama-availability",
+      "status": "PASS",
+      "detail": {
+        "reachable": true,
+        "requiredModelsPresent": true,
+        "modelCount": 11
+      }
+    },
+    {
+      "name": "supabase-production-config",
+      "status": "BLOCKED",
+      "detail": {
+        "projectUrlConfigured": false,
+        "serverSecretConfigured": false,
+        "ownerAction": "provide hosted Supabase project identity and server-only Storage secret in the deployment environment"
+      }
+    },
+    {
+      "name": "backup-and-rollback-assets",
+      "status": "PASS",
+      "detail": {
+        "missing": []
+      }
+    },
+    {
+      "name": "ai-rate-limit",
+      "status": "PASS",
+      "detail": {
+        "aiPolicy30PerMinute": true,
+        "failClosedWhenLimiterUnavailable": true,
+        "tests": "tests/distributed-api-rate-limit.test.mjs"
+      }
+    },
+    {
+      "name": "ai-disabled-core-fallback",
+      "status": "PASS",
+      "detail": {
+        "evidence": "docs/ai/PHASE3_PRODUCTION_READINESS_RESULTS.json"
+      }
+    },
+    {
+      "name": "monitoring-no-paid-tracing",
+      "status": "PASS",
+      "detail": {
+        "metrics": "src/server/ai/observability.ts + GET /api/ai/metrics",
+        "maintenanceJson": "npm run ai:maintenance emits machine-readable JSON with exit codes 0/2/3",
+        "paidTracingDependencies": []
+      }
+    },
+    {
+      "name": "operational-recovery",
+      "status": "PASS",
+      "detail": {
+        "lock": "PostgreSQL session advisory lock (pg_try_advisory_lock)",
+        "retries": "bounded transient-error retries with backoff",
+        "recovery": "recoverStaleProcessing + completed-job cleanup",
+        "tests": "tests/ai-maintenance-runner.test.mjs (6 tests)"
+      }
+    },
+    {
+      "name": "android-signing-workflow",
+      "status": "PASS",
+      "detail": {
+        "environment": true,
+        "secrets": true,
+        "noPublishStep": true,
+        "ephemeralCleanup": true
+      }
+    },
+    {
+      "name": "github-required-reviewers",
+      "status": "BLOCKED",
+      "detail": {
+        "query": "read-only",
+        "environment": true,
+        "required": 0,
+        "preventSelfReview": null,
+        "ownerAction": "add a second GitHub account as a required reviewer and enable prevent-self-review for android-release"
+      }
+    },
+    {
+      "name": "play-store-prerequisites",
+      "status": "BLOCKED",
+      "detail": {
+        "evidence": "docs/release/BOOKOURSPACE_PHASE28_PLAY_STORE_CHECKLIST.md",
+        "status": "local signing/version checks pass; Data Safety, content rating, store listing and submission remain owner actions"
+      }
+    }
+  ],
+  "blockers": [
+    "public-api-origin",
+    "supabase-production-config",
+    "github-required-reviewers",
+    "play-store-prerequisites"
+  ],
+  "notes": [
+    "All probes are read-only; no hosted writes, deployments or credential changes were performed.",
+    "Supabase production identity cannot be verified from this workstation; local RLS/integration evidence is in docs/ai/PHASE2_* and tests/ai-enterprise-db-integration.test.mjs.",
+    "Release-readiness evidence (13 PASS / 2 BLOCKED) is produced by npm run release:readiness with read-only GitHub environment metadata."
+  ]
+}

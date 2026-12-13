@@ -242,6 +242,32 @@ test('default match thresholds are calibrated for English and Telugu', async () 
   assert.deepEqual(observed, [0.48, 0.3]);
 });
 
+test('deployment threshold overrides are applied per language', async () => {
+  const observed = [];
+  const strongRow = {
+    listing_id: 'hall-1', title: 'Hall', category_id: 'venue-banquet', subcategory: 'Function Halls',
+    section_type: 'venues', city: 'Hyderabad', area: 'Madhapur', price: 1000, price_unit: 'day',
+    payload: { capacity: 100, amenities: [] }, relevance_score: 0.9, source_ref: 'listing:hall-1',
+  };
+  const pool = {
+    async query(_sql, params) {
+      observed.push(params[2]);
+      return { rows: [strongRow] };
+    },
+  };
+  await withApi({ pool, env: { BOS_ENABLE_LIVE_RAG: '1', BOS_AI_MATCH_THRESHOLD_EN: '0.30', BOS_AI_MATCH_THRESHOLD_TE: '0.20' } }, async (origin) => {
+    await post(origin, { query: 'hall', language: 'en' });
+    await post(origin, { query: 'హాలు', language: 'te' });
+  });
+  assert.deepEqual(observed, [0.3, 0.2]);
+  observed.length = 0;
+  await withApi({ pool, env: { BOS_ENABLE_LIVE_RAG: '1', BOS_AI_MATCH_THRESHOLD_EN: '2', BOS_AI_MATCH_THRESHOLD_TE: 'not-a-number' } }, async (origin) => {
+    await post(origin, { query: 'hall', language: 'en' });
+    await post(origin, { query: 'హాలు', language: 'te' });
+  });
+  assert.deepEqual(observed, [0.48, 0.3]);
+});
+
 test('a recovered Ollama/model becomes available on the next request', async () => {
   let available = false;
   const llm = fakeLlm({

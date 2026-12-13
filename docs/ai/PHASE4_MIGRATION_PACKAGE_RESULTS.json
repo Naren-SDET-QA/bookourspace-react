@@ -1,0 +1,129 @@
+{
+  "generatedAt": "2026-12-13T19:13:50.873Z",
+  "verdict": "BLOCKED",
+  "structuralFailures": [],
+  "ownerBlockers": [
+    "version-order-compatible-with-applied-package",
+    "target-confirmed-by-owner",
+    "approval-record-present"
+  ],
+  "checks": [
+    {
+      "name": "package-manifest-present",
+      "pass": true,
+      "detail": {
+        "package": "enterprise-ai-rag",
+        "status": "pending-owner-approval"
+      }
+    },
+    {
+      "name": "hashes-match-package-manifest",
+      "pass": true,
+      "detail": {
+        "mismatches": []
+      }
+    },
+    {
+      "name": "versions-unique-and-ascending",
+      "pass": true,
+      "detail": {
+        "versions": [
+          "20261211000000",
+          "20261214000000",
+          "20261215000000"
+        ]
+      }
+    },
+    {
+      "name": "dependencies-declared",
+      "pass": true,
+      "detail": {
+        "missing": []
+      }
+    },
+    {
+      "name": "not-in-deployed-package",
+      "pass": true,
+      "detail": {
+        "deployedMigrationCount": 97,
+        "insideDeployed": []
+      }
+    },
+    {
+      "name": "gate-pending-set-mismatch",
+      "pass": true,
+      "detail": {
+        "gatePendingCount": 13,
+        "aiFilesInGatePendingSet": [],
+        "resolution": "promote files into supabase/migrations and add them to the reviewed pending set before requesting approval"
+      }
+    },
+    {
+      "name": "version-order-compatible-with-applied-package",
+      "pass": false,
+      "detail": {
+        "latestAppliedVersion": "20261213090000",
+        "requiresRetimestamp": true,
+        "proposed": {
+          "20261211000000": "20261216000000",
+          "20261214000000": "20261216000100",
+          "20261215000000": "20261216000200"
+        }
+      }
+    },
+    {
+      "name": "target-identity-consistent-with-gate",
+      "pass": true,
+      "detail": {
+        "gateTargetRef": "obkfgxjzlscungkhbyvq",
+        "packageExpectedRef": "obkfgxjzlscungkhbyvq"
+      }
+    },
+    {
+      "name": "target-confirmed-by-owner",
+      "pass": false,
+      "detail": {
+        "confirmedByOwner": false,
+        "ownerAction": "explicitly confirm the production project ref/window"
+      }
+    },
+    {
+      "name": "approval-record-present",
+      "pass": false,
+      "detail": {
+        "approvalRecordPath": "docs/release/approvals/R-6-migration-approvals.json",
+        "ownerAction": "create the R-6 per-file approval record with certifying preflight PASS and recovery VERIFIED"
+      }
+    }
+  ],
+  "package": {
+    "files": [
+      {
+        "version": "20261211000000",
+        "file": "docs/ai/pending-migrations/20261211000000_ai_listing_embeddings.sql",
+        "sha256": "0133c8efe9556fb8aaaee797425e1bb88ebad605203d93e8d65881385c9f9d3d"
+      },
+      {
+        "version": "20261214000000",
+        "file": "docs/ai/pending-migrations/20261214000000_ai_memory_escalation_ingestion.sql",
+        "sha256": "179e1cfae161f4a63491aa9bd0b93db0dadaaf91714be01a4c9fa863f209b40e"
+      },
+      {
+        "version": "20261215000000",
+        "file": "docs/ai/pending-migrations/20261215000000_ai_knowledge_documents.sql",
+        "sha256": "2575c89f06e650d6b47785db94d9c357d6a97e5360385933c3ef055a9844ab69"
+      }
+    ],
+    "retimestampProposal": {
+      "20261211000000": "20261216000000",
+      "20261214000000": "20261216000100",
+      "20261215000000": "20261216000200"
+    },
+    "status": "pending-owner-approval"
+  },
+  "deployed": {
+    "migrationCount": 97,
+    "latestVersion": "20261213090000"
+  },
+  "hostedApplied": false
+}

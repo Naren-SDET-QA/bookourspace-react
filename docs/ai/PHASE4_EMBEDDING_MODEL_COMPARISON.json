@@ -1,0 +1,326 @@
+{
+  "generatedAt": "2026-12-13T19:19:17.243Z",
+  "stack": "PostgreSQL 17 + pgvector; 181 real catalogue fixtures; Ollama local embeddings; 202-case bilingual benchmark",
+  "dimensionCompatibility": "All evaluated models return 768-dimensional vectors, so vector(768) schema and RPC signatures remain unchanged.",
+  "models": [
+    {
+      "model": "nomic-embed-text",
+      "dimensions": 768,
+      "role": "current default",
+      "multilingual": "English-focused"
+    },
+    {
+      "model": "paraphrase-multilingual",
+      "dimensions": 768,
+      "role": "candidate",
+      "multilingual": "yes"
+    },
+    {
+      "model": "nomic-embed-text-v2-moe",
+      "dimensions": 768,
+      "role": "recommended candidate",
+      "multilingual": "yes (100+ languages, MoE)"
+    }
+  ],
+  "baseline": "nomic",
+  "chosen": "v2moe-032",
+  "runs": [
+    {
+      "run": "nomic",
+      "model": "nomic-embed-text",
+      "thresholds": {
+        "english": 0.48,
+        "telugu": 0.3
+      },
+      "metrics": {
+        "english": {
+          "categoryRecallAt5": 0.7424,
+          "categoryPrecisionAt5": 0.4896,
+          "categoryMrr": 0.9655,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 1
+        },
+        "telugu": {
+          "categoryRecallAt5": 0.6,
+          "categoryPrecisionAt5": 0.12,
+          "categoryMrr": 0.5367,
+          "exactTitleHitAt5": 0.975,
+          "exactTitleMrr": 0.7967
+        },
+        "unsupportedAnswerRate": 0,
+        "cases": 202,
+        "catalogueListings": 181
+      }
+    },
+    {
+      "run": "para-048",
+      "model": "paraphrase-multilingual",
+      "thresholds": {
+        "english": 0.48,
+        "telugu": 0.3
+      },
+      "metrics": {
+        "english": {
+          "categoryRecallAt5": 0.4909,
+          "categoryPrecisionAt5": 0.8074,
+          "categoryMrr": 0.5661,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 0.9708
+        },
+        "telugu": {
+          "categoryRecallAt5": 0.5833,
+          "categoryPrecisionAt5": 0.1492,
+          "categoryMrr": 0.4561,
+          "exactTitleHitAt5": 0.975,
+          "exactTitleMrr": 0.7354
+        },
+        "unsupportedAnswerRate": 0,
+        "cases": 202,
+        "catalogueListings": 181
+      }
+    },
+    {
+      "run": "para-040",
+      "model": "paraphrase-multilingual",
+      "thresholds": {
+        "english": 0.4,
+        "telugu": 0.3
+      },
+      "metrics": {
+        "english": {
+          "categoryRecallAt5": 0.6405,
+          "categoryPrecisionAt5": 0.5897,
+          "categoryMrr": 0.8075,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 0.9708
+        },
+        "telugu": {
+          "categoryRecallAt5": 0.5833,
+          "categoryPrecisionAt5": 0.1492,
+          "categoryMrr": 0.4561,
+          "exactTitleHitAt5": 0.975,
+          "exactTitleMrr": 0.7354
+        },
+        "unsupportedAnswerRate": 0,
+        "cases": 202,
+        "catalogueListings": 181
+      }
+    },
+    {
+      "run": "para-035",
+      "model": "paraphrase-multilingual",
+      "thresholds": {
+        "english": 0.35,
+        "telugu": 0.25
+      },
+      "metrics": {
+        "english": {
+          "categoryRecallAt5": 0.6682,
+          "categoryPrecisionAt5": 0.5028,
+          "categoryMrr": 0.8764,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 0.9708
+        },
+        "telugu": {
+          "categoryRecallAt5": 0.6167,
+          "categoryPrecisionAt5": 0.1233,
+          "categoryMrr": 0.47,
+          "exactTitleHitAt5": 0.975,
+          "exactTitleMrr": 0.7354
+        },
+        "unsupportedAnswerRate": 0,
+        "cases": 202,
+        "catalogueListings": 181
+      }
+    },
+    {
+      "run": "v2moe-048",
+      "model": "nomic-embed-text-v2-moe",
+      "thresholds": {
+        "english": 0.48,
+        "telugu": 0.3
+      },
+      "metrics": {
+        "english": {
+          "categoryRecallAt5": 0.1724,
+          "categoryPrecisionAt5": 1,
+          "categoryMrr": 0.1724,
+          "exactTitleHitAt5": 0.975,
+          "exactTitleMrr": 0.9625
+        },
+        "telugu": {
+          "categoryRecallAt5": 1,
+          "categoryPrecisionAt5": 0.2178,
+          "categoryMrr": 0.9667,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 1
+        },
+        "unsupportedAnswerRate": 0,
+        "cases": 202,
+        "catalogueListings": 181
+      }
+    },
+    {
+      "run": "v2moe-040",
+      "model": "nomic-embed-text-v2-moe",
+      "thresholds": {
+        "english": 0.4,
+        "telugu": 0.3
+      },
+      "metrics": {
+        "english": {
+          "categoryRecallAt5": 0.6598,
+          "categoryPrecisionAt5": 0.8475,
+          "categoryMrr": 0.7931,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 0.9875
+        },
+        "telugu": {
+          "categoryRecallAt5": 1,
+          "categoryPrecisionAt5": 0.2178,
+          "categoryMrr": 0.9667,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 1
+        },
+        "unsupportedAnswerRate": 0,
+        "cases": 202,
+        "catalogueListings": 181
+      }
+    },
+    {
+      "run": "v2moe-038",
+      "model": "nomic-embed-text-v2-moe",
+      "thresholds": {
+        "english": 0.38,
+        "telugu": 0.28
+      },
+      "metrics": {
+        "english": {
+          "categoryRecallAt5": 0.7135,
+          "categoryPrecisionAt5": 0.7667,
+          "categoryMrr": 0.8966,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 0.9875
+        },
+        "telugu": {
+          "categoryRecallAt5": 1,
+          "categoryPrecisionAt5": 0.2133,
+          "categoryMrr": 0.9667,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 1
+        },
+        "unsupportedAnswerRate": 0,
+        "cases": 202,
+        "catalogueListings": 181
+      }
+    },
+    {
+      "run": "v2moe-035",
+      "model": "nomic-embed-text-v2-moe",
+      "thresholds": {
+        "english": 0.35,
+        "telugu": 0.25
+      },
+      "metrics": {
+        "english": {
+          "categoryRecallAt5": 0.72,
+          "categoryPrecisionAt5": 0.6253,
+          "categoryMrr": 0.931,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 0.9875
+        },
+        "telugu": {
+          "categoryRecallAt5": 1,
+          "categoryPrecisionAt5": 0.2,
+          "categoryMrr": 0.9667,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 1
+        },
+        "unsupportedAnswerRate": 0,
+        "cases": 202,
+        "catalogueListings": 181
+      }
+    },
+    {
+      "run": "v2moe-032",
+      "model": "nomic-embed-text-v2-moe",
+      "thresholds": {
+        "english": 0.32,
+        "telugu": 0.22
+      },
+      "metrics": {
+        "english": {
+          "categoryRecallAt5": 0.7462,
+          "categoryPrecisionAt5": 0.4915,
+          "categoryMrr": 0.9828,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 0.9875
+        },
+        "telugu": {
+          "categoryRecallAt5": 1,
+          "categoryPrecisionAt5": 0.2,
+          "categoryMrr": 0.9667,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 1
+        },
+        "unsupportedAnswerRate": 0,
+        "cases": 202,
+        "catalogueListings": 181
+      }
+    },
+    {
+      "run": "v2moe-030",
+      "model": "nomic-embed-text-v2-moe",
+      "thresholds": {
+        "english": 0.3,
+        "telugu": 0.2
+      },
+      "metrics": {
+        "english": {
+          "categoryRecallAt5": 0.7541,
+          "categoryPrecisionAt5": 0.4497,
+          "categoryMrr": 1,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 0.9875
+        },
+        "telugu": {
+          "categoryRecallAt5": 1,
+          "categoryPrecisionAt5": 0.2,
+          "categoryMrr": 0.9667,
+          "exactTitleHitAt5": 1,
+          "exactTitleMrr": 1
+        },
+        "unsupportedAnswerRate": 0,
+        "cases": 202,
+        "catalogueListings": 181
+      }
+    }
+  ],
+  "englishRegression": {
+    "categoryRecallAt5": 0.0038,
+    "categoryPrecisionAt5": 0.0019,
+    "categoryMrr": 0.0173,
+    "exactTitleHitAt5": 0,
+    "verdict": "no material English regression (recall +0.0038, MRR +0.0173, precision -0.0098 at the chosen thresholds)"
+  },
+  "teluguImprovement": {
+    "categoryRecallAt5": 0.4,
+    "categoryMrr": 0.43,
+    "exactTitleHitAt5": 0.025,
+    "exactTitleMrr": 0.2033
+  },
+  "recommendation": {
+    "model": "nomic-embed-text-v2-moe",
+    "ollamaPull": "ollama pull nomic-embed-text-v2-moe",
+    "embeddingDimensions": 768,
+    "env": {
+      "OLLAMA_EMBED_MODEL": "nomic-embed-text-v2-moe",
+      "OLLAMA_EMBED_DIMENSIONS": "768",
+      "BOS_AI_MATCH_THRESHOLD_EN": "0.32",
+      "BOS_AI_MATCH_THRESHOLD_TE": "0.22"
+    },
+    "reindexRequired": "yes: existing ai_listing_embeddings rows are model-bound; re-run the ingestion/index path (upsertListingEmbedding detects embedding_model changes) before enabling the new model for customer traffic.",
+    "rollback": "set OLLAMA_EMBED_MODEL=nomic-embed-text and the previous thresholds (0.48/0.30); the schema is unchanged and both models use vector(768).",
+    "caveat": "Measured on repository real-catalogue fixtures (181 listings, single city); not a live-catalogue or production traffic validation."
+  }
+}

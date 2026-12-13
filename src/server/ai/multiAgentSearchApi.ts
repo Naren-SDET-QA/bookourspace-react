@@ -291,8 +291,15 @@ export function registerMultiAgentSearchApi(app: express.Express, deps: MultiAge
 
         const matchThreshold = Number(req.body?.matchThreshold);
         const maxResults = Number(req.body?.maxResults);
-        const defaultThreshold = language === 'te' ? 0.3 : 0.48;
-        const safeMatchThreshold = Number.isFinite(matchThreshold) ? Math.min(Math.max(matchThreshold, 0), 1) : defaultThreshold;
+        // Per-embedding-model calibration: nomic-embed-text defaults to
+        // 0.48/0.30; multilingual nomic-embed-text-v2-moe uses 0.30/0.20.
+        // Overridable per deployment without a code change.
+        const envEn = Number(env.BOS_AI_MATCH_THRESHOLD_EN);
+        const envTe = Number(env.BOS_AI_MATCH_THRESHOLD_TE);
+        const fallbackThreshold = language === 'te'
+          ? (Number.isFinite(envTe) && envTe >= 0 && envTe <= 1 ? envTe : 0.3)
+          : (Number.isFinite(envEn) && envEn >= 0 && envEn <= 1 ? envEn : 0.48);
+        const safeMatchThreshold = Number.isFinite(matchThreshold) ? Math.min(Math.max(matchThreshold, 0), 1) : fallbackThreshold;
         const safeMaxResults = Number.isFinite(maxResults) ? Math.min(Math.max(Math.trunc(maxResults), 1), 20) : 20;
 
         let retrievalPlan = buildRetrievalPlan({ query: rawQuery, language, filters });
