@@ -79,6 +79,7 @@ even though the repository and hosted schema are now verified.
 | Commit | Summary |
 |---|---|
 | `1f1482d` | Phase 68 zero-blocker closure: Chromium contract fixes, security hardening (runtime mode, proxy identity, stay inventory RLS, error exposure, showtime authority, Android), pending migration #13, tests and release documentation (68 files, +2454/−292) |
+| `f06e18a` | Phase 69 final remediation report, validation evidence, R-5/R-3 addenda, owner handoffs (documentation only) |
 | `eb9a7aa` | Signed AAB + protected environment, hosted verification report, workflow verification fixes, readiness docs |
 | `f428ced` | Prior Phase 67 metadata commit (base for Phase 68) |
 

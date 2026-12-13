@@ -284,7 +284,13 @@ No result is reported as PASS without the command having run.
 
 ## 9. Commits
 
-{{COMMITS}}
+| Commit | Contents |
+|---|---|
+| `f06e18a` `docs(release): close Phase 69 with validation evidence and owner handoffs` | Phase 69 report, readiness matrix, owner approval register, administrator handoffs, R-5 addendum and R-3 evidence addendum (6 files, documentation only) |
+
+This phase introduced **no application-code change** — the only committed files are release
+documentation. The change was deliberately kept documentation-only because the validation suite
+showed no actionable repository defect and production-scope inputs are owner-controlled.
 
 No push, merge, rebase, reset, clean, amend or force-push was performed in this phase. The
 pre-existing user files and untracked records listed in §3 were preserved.
