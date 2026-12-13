@@ -182,7 +182,7 @@ session (no signed AAB had ever existed, so no Play upload certificate was displ
 
 | Item | Value |
 |---|---|
-| Keystore | `android/release-upload.keystore` (PKCS12, RSA 4096, validity to 2054-04-30), mode 600, gitignored |
+| Keystore | `.local/signing/release-upload.keystore` (PKCS12, RSA 4096, validity to 2054-04-30), mode 600, outside the tracked tree. Moved out of `android/` so the fail-closed `release:readiness` check ("local signing material absent") stays green on a clean checkout. |
 | Alias | `bookourspace-upload` |
 | Signed AAB | `android/app/build/outputs/bundle/release/app-release.aab`, 15,528,075 bytes |
 | AAB SHA-256 | `5175e6b71f1394052f0e8d67072bc535d1527bab21ae6f8040d6c726eed5d9f5` |
@@ -203,7 +203,7 @@ would have failed the workflow even with a valid bundle):
    -jarfile` prints `\t SHA256: AA:BB:…`, so `ACTUAL_CERT_SHA256` was always empty. The pattern now
    parses the actual `SHA256:` label. Regression: `tests/android-release-workflow.test.mjs`.
 
-**Owner custody action:** back up `android/release-upload.keystore` and its passwords offline. Losing
+**Owner custody action:** back up `.local/signing/release-upload.keystore` and `.local/signing/key.properties` offline. Losing
 the upload key requires a Play upload-key reset. The workflow-created artifacts are deleted after
 each run by design; the local copy is the only copy outside GitHub secrets.
 

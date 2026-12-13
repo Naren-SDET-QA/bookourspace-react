@@ -65,6 +65,7 @@ even though the repository and hosted schema are now verified.
 | Commit | Summary |
 |---|---|
 | `1f1482d` | Phase 68 zero-blocker closure: Chromium contract fixes, security hardening (runtime mode, proxy identity, stay inventory RLS, error exposure, showtime authority, Android), pending migration #13, tests and release documentation (68 files, +2454/−292) |
+| `eb9a7aa` | Signed AAB + protected environment, hosted verification report, workflow verification fixes, readiness docs |
 | `f428ced` | Prior Phase 67 metadata commit (base for Phase 68) |
 
 No commit was pushed. External gates in this matrix remain unverified.

@@ -287,7 +287,7 @@ remediation-only branch). Full analysis: `docs/release/BOOKOURSPACE_PHASE68_RELE
 | Signature | **SIGNED** with a new 4096-bit upload key — `jarsigner -verify` → “jar verified.”; `META-INF/BOOKOURS.SF`/`.RSA` present, every entry covered |
 | Version / AAB SHA-256 | `versionCode=10`, `versionName=1.0.10`; `5175e6b71f1394052f0e8d67072bc535d1527bab21ae6f8040d6c726eed5d9f5` (15,528,075 B) |
 | Certificate SHA-256 | `d149dcec51aa8e332666c6ce5f19af57ea7b6f870e9e71c2136ccc00a3c76480` |
-| Local keystore | `android/release-upload.keystore` (PKCS12, RSA 4096, mode 600, gitignored) — owner custody required |
+| Local keystore | `.local/signing/release-upload.keystore` (PKCS12, RSA 4096, mode 600, outside the tracked tree) — owner custody/offline backup required |
 | GitHub `android-release` environment | **CREATED** with deployment branch policies (`main`, tag `v*`) |
 | Repository secrets / variables | **5 signing secrets set**; 3 public variables set; `VITE_NATIVE_API_ORIGIN` and required reviewers still missing |
 | Release workflow on default branch | Still **ABSENT** — only `BookOurSpace CI` is registered; the workflow must be published to the approved release ref (no push authorized) |
@@ -328,6 +328,7 @@ variables (owner-authorized).
 
 | Commit | Contents |
 |---|---|
+| `eb9a7aa` `release(android): sign the AAB, configure the protected environment and record the hosted window` | Hosted verification report, workflow signature/fingerprint fixes, signed-AAB and environment evidence, matrix/register/handoff updates |
 | `1f1482d` `fix(release): close Phase 68 zero-blocker defects and verify the Chromium suite` | 68 files, +2454 / −292 — source fixes (`server.ts`, `src/server/*`, `src/components/*`, `src/App.tsx`, `src/lib/*`), 16 e2e specs, 21 new regression tests, the new pending migration + re-pinned manifest/validator/installer, Android hardening, CI/package config, and the Phase 68 reports |
 
 This pass created `1f1482d` and then `0523a05` (`docs(release): record the Phase 68
