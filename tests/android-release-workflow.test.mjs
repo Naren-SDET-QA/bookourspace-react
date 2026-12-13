@@ -10,8 +10,7 @@ const gitignore = read('.gitignore');
 test('Android release is manual, read-only and bound to the protected environment', () => {
   assert.match(workflow, /workflow_dispatch:/);
   assert.doesNotMatch(workflow, /^\s*pull_request:/m);
-  // TEMPORARY (candidate-branch verification only): the branch carries a push trigger.
-  // assert.doesNotMatch(workflow, /^\s*push:/m);
+  assert.doesNotMatch(workflow, /^\s*push:/m);
   assert.match(workflow, /permissions:\s*\n\s*contents:\s*read/);
   assert.match(workflow, /environment:\s*android-release/);
   assert.match(workflow, /group:\s*bookourspace-android-release/);
@@ -64,9 +63,8 @@ test('signing material is created only after the untrusted build and test work',
 test('third-party release tooling is integrity-verified and versioned per run', () => {
   assert.match(workflow, /BUNDLETOOL_SHA256=[a-f0-9]{64}/);
   assert.match(workflow, /sha256sum --check --strict/);
-  // TEMPORARY (candidate-branch verification only): the run uses explicit values.
-  // assert.match(workflow, /\$\{\{ inputs\.version_code \}\}/);
-  // assert.match(workflow, /\$\{\{ inputs\.version_name \}\}/);
+  assert.match(workflow, /\$\{\{ inputs\.version_code \}\}/);
+  assert.match(workflow, /\$\{\{ inputs\.version_name \}\}/);
   assert.match(workflow, /-PBOS_VERSION_CODE/);
 });
 

@@ -1,12 +1,6 @@
 name: BookOurSpace Android Release Candidate
 
 on:
-  # TEMPORARY (candidate-branch verification only): GitHub registers
-  # workflow_dispatch workflows on the default branch, so a push trigger is the
-  # only way to execute this file from release/phase68-candidate. Removed again
-  # immediately after the verification run.
-  push:
-    branches: [release/phase68-candidate]
   workflow_dispatch:
     inputs:
       publish:
@@ -173,8 +167,8 @@ jobs:
         working-directory: android
         run: |
           bash ./gradlew bundleRelease \
-            -PBOS_VERSION_CODE="10" \
-            -PBOS_VERSION_NAME="1.0.10"
+            -PBOS_VERSION_CODE="${{ inputs.version_code }}" \
+            -PBOS_VERSION_NAME="${{ inputs.version_name }}"
 
       # Verified checksum for bundletool-all-1.18.1.jar. An unverified jar would
       # execute with access to the signing keystore.
@@ -190,8 +184,8 @@ jobs:
       - name: Verify bundle metadata and signature
         env:
           EXPECTED_PACKAGE: com.bookourspace.app
-          EXPECTED_VERSION_NAME: 1.0.10
-          EXPECTED_VERSION_CODE: "10"
+          EXPECTED_VERSION_NAME: ${{ inputs.version_name }}
+          EXPECTED_VERSION_CODE: ${{ inputs.version_code }}
           ANDROID_UPLOAD_CERT_SHA256: ${{ secrets.ANDROID_UPLOAD_CERT_SHA256 }}
         run: |
           BUNDLE=android/app/build/outputs/bundle/release/app-release.aab
