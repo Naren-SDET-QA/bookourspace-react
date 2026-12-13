@@ -18,7 +18,7 @@ export interface ProviderListingActor {
   phone?: string;
   googleSub?: string;
   avatarUrl?: string;
-  authProvider?: 'google';
+  authProvider?: 'google' | 'phone';
   role: 'customer' | 'provider' | 'admin';
   providerId?: string;
   /** Server-verified business context; never supplied by the browser. */
@@ -619,6 +619,55 @@ export class ProviderListingRepository {
       if (!rows[0]) {
         throw new ProviderListingRepositoryError('PROFILE_IDENTITY_CONFLICT_OR_INACTIVE', 403);
       }
+      return rows[0];
+    });
+  }
+
+  /**
+   * Profile lookup for a Supabase **phone OTP** identity. Supabase Auth creates
+   * the auth.users row (and the on_auth_user_created trigger provisions the
+   * profile); the server re-reads the profile as the verified subject so the
+   * session role still comes from PostgreSQL, never from the token.
+   */
+  async profileForPhoneIdentity(actor: ProviderListingActor): Promise<any | null> {
+    if (actor.authProvider !== 'phone' || !actor.supabaseUserId || !UUID_PATTERN.test(actor.supabaseUserId)) {
+      throw new ProviderListingRepositoryError('VERIFIED_PHONE_IDENTITY_REQUIRED', 401);
+    }
+    return this.transaction(actor, async (client) => {
+      const { rows } = await client.query(
+        `select id, email, full_name, phone, role, account_status, avatar_url
+           from public.profiles where id = auth.uid() limit 1`,
+      );
+      if (!rows[0]) return null;
+      if (rows[0].account_status !== 'active') {
+        throw new ProviderListingRepositoryError('PROFILE_INACTIVE', 403);
+      }
+      return rows[0];
+    });
+  }
+
+  /** Update the display name/email of a verified phone account (own row only). */
+  async updatePhoneProfile(
+    actor: ProviderListingActor,
+    values: { fullName: string; email?: string },
+  ): Promise<any> {
+    if (actor.authProvider !== 'phone' || !actor.supabaseUserId || !UUID_PATTERN.test(actor.supabaseUserId)) {
+      throw new ProviderListingRepositoryError('VERIFIED_PHONE_IDENTITY_REQUIRED', 401);
+    }
+    const fullName = String(values.fullName || '').trim().slice(0, 100);
+    const email = String(values.email || '').trim().toLowerCase().slice(0, 254);
+    return this.transaction(actor, async (client) => {
+      const { rows } = await client.query(
+        `update public.profiles
+            set full_name = case when $1 = '' then full_name else $1 end,
+                email = case when $2 = '' then email else $2 end,
+                verified = true,
+                updated_at = now()
+          where id = auth.uid()
+          returning id, email, full_name, phone, role, account_status, avatar_url`,
+        [fullName, email],
+      );
+      if (!rows[0]) throw new ProviderListingRepositoryError('PROFILE_NOT_PROVISIONED', 409);
       return rows[0];
     });
   }

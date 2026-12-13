@@ -712,7 +712,7 @@ export interface AuthoritativeGoogleUser {
   totalBookings: number;
   totalListings: number;
   walletBalance: number;
-  authProvider: 'google';
+  authProvider: 'google' | 'phone';
 }
 
 const SESSION_TOKEN_STORAGE_KEY = 'bos_session_token_v1';
@@ -846,6 +846,155 @@ export async function authenticateWithGoogleServer(params: {
       message: err?.message || 'Google authentication failed.',
     };
   }
+}
+
+export interface PhoneOtpRequestResult {
+  ok: boolean;
+  httpStatus: number;
+  phone?: string;
+  devCode?: string;
+  expiresInSeconds?: number;
+  retryAfterSeconds?: number;
+  error?: string;
+  message?: string;
+}
+
+export interface PhoneOtpVerifyResult {
+  ok: boolean;
+  httpStatus: number;
+  isNewUser?: boolean;
+  user?: AuthoritativeGoogleUser;
+  sessionToken?: string;
+  error?: string;
+  message?: string;
+}
+
+async function postPhoneJson(path: string, body: Record<string, unknown>, token?: string): Promise<{ status: number; data: any }> {
+  try {
+    const response = await fetch(path, {
+      method: path.endsWith('/profile') ? 'PATCH' : 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json().catch(() => ({}));
+    return { status: response.status, data };
+  } catch (error: any) {
+    return { status: 500, data: { ok: false, error: 'NETWORK_ERROR', message: error?.message } };
+  }
+}
+
+/**
+ * Request an OTP. Local development/test gets a simulated code from the
+ * server; everywhere else this asks Supabase Auth to send the SMS.
+ */
+export async function requestPhoneOtp(phone: string): Promise<PhoneOtpRequestResult & { mode: 'local' | 'supabase' }> {
+  const local = await postPhoneJson('/api/auth/phone/local/request', { phone });
+  if (local.status !== 404) {
+    return {
+      ok: local.status < 300 && Boolean(local.data?.ok),
+      httpStatus: local.status,
+      phone: local.data?.phone,
+      devCode: local.data?.devCode,
+      expiresInSeconds: local.data?.expiresInSeconds,
+      retryAfterSeconds: local.data?.retryAfterSeconds,
+      error: local.data?.error,
+      message: local.data?.message,
+      mode: 'local',
+    };
+  }
+  if (!supabase) {
+    return {
+      ok: false,
+      httpStatus: 503,
+      error: 'PHONE_AUTH_NOT_CONFIGURED',
+      message: 'Phone sign-in is unavailable until the Supabase project has an SMS provider configured.',
+      mode: 'supabase',
+    };
+  }
+  const normalized = phone.trim();
+  const { error } = await supabase.auth.signInWithOtp({ phone: normalized });
+  return {
+    ok: !error,
+    httpStatus: error ? 400 : 200,
+    error: error?.message,
+    message: error?.message,
+    mode: 'supabase',
+  };
+}
+
+/** Verify the OTP. Local mode issues the application session directly. */
+export async function verifyPhoneOtp(
+  phone: string,
+  code: string,
+  options?: { mode?: 'local' | 'supabase'; fullName?: string },
+): Promise<PhoneOtpVerifyResult> {
+  if (options?.mode === 'local') {
+    const local = await postPhoneJson('/api/auth/phone/local/verify', {
+      phone,
+      code,
+      ...(options.fullName ? { fullName: options.fullName } : {}),
+    });
+    if (local.status < 300 && local.data?.ok && local.data.sessionToken && local.data.user) {
+      setStoredAuthoritativeSession(local.data.sessionToken, local.data.user);
+    }
+    return {
+      ok: local.status < 300 && Boolean(local.data?.ok),
+      httpStatus: local.status,
+      isNewUser: local.data?.isNewUser,
+      user: local.data?.user,
+      sessionToken: local.data?.sessionToken,
+      error: local.data?.error,
+      message: local.data?.message,
+    };
+  }
+  if (!supabase) {
+    return { ok: false, httpStatus: 503, error: 'PHONE_AUTH_NOT_CONFIGURED' };
+  }
+  const { data, error } = await supabase.auth.verifyOtp({ phone: phone.trim(), token: code.trim(), type: 'sms' });
+  if (error || !data.session?.access_token) {
+    return { ok: false, httpStatus: 401, error: error?.message || 'INVALID_OTP' };
+  }
+  return authenticateWithPhoneServer(data.session.access_token);
+}
+
+/** Exchange a Supabase phone session for the application's own signed session. */
+export async function authenticateWithPhoneServer(accessToken: string): Promise<PhoneOtpVerifyResult> {
+  const response = await postPhoneJson('/api/auth/phone/authenticate', {}, accessToken);
+  if (response.status < 300 && response.data?.ok && response.data.sessionToken && response.data.user) {
+    setStoredAuthoritativeSession(response.data.sessionToken, response.data.user);
+  }
+  return {
+    ok: response.status < 300 && Boolean(response.data?.ok),
+    httpStatus: response.status,
+    isNewUser: response.data?.isNewUser,
+    user: response.data?.user,
+    sessionToken: response.data?.sessionToken,
+    error: response.data?.error,
+    message: response.data?.message,
+  };
+}
+
+/** Complete a phone account's profile (name/email + consent). */
+export async function completePhoneProfile(values: { fullName: string; email?: string; termsAccepted: boolean }): Promise<PhoneOtpVerifyResult> {
+  const response = await postPhoneJson('/api/auth/phone/profile', values, getStoredAuthoritativeSessionToken() || undefined);
+  if (response.status < 300 && response.data?.ok) {
+    if (response.data.sessionToken) setStoredAuthoritativeSession(response.data.sessionToken, response.data.user);
+    return {
+      ok: true,
+      httpStatus: response.status,
+      user: response.data.user,
+      sessionToken: response.data.sessionToken,
+    };
+  }
+  return {
+    ok: false,
+    httpStatus: response.status,
+    error: response.data?.error,
+    message: response.data?.message,
+  };
 }
 
 export async function fetchGoogleOAuthConfig(requestedRole: UserRole = 'customer'): Promise<{

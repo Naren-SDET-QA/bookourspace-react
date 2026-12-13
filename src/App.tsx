@@ -228,6 +228,8 @@ const SimpleLoginPage = import.meta.env?.DEV
 
 const SupabaseAuthModal = lazy(() => import('./components/SupabaseAuthModal').then((module) => ({ default: module.SupabaseAuthModal })));
 const BookOurSpaceEntryExperience = lazy(() => import('./components/BookOurSpaceEntryExperience'));
+const MobileOtpLogin = lazy(() => import('./components/MobileOtpLogin'));
+const LocationAccessStep = lazy(() => import('./components/LocationAccessStep'));
 const ProfileScreen = lazy(() => import('./components/ProfileScreen').then((module) => ({ default: module.ProfileScreen })));
 import {
   AppLanguage,
@@ -555,6 +557,12 @@ function MarketplaceAppContent() {
   const shouldLoadAuthModal = useLazyAfterOpen(isAuthModalOpen);
   const [isLoginPageOpen, setIsLoginPageOpen] = useState<boolean>(() => window.location.hash.replace('#', '').toLowerCase() === 'login');
   const [isProviderOnboardingOpen, setIsProviderOnboardingOpen] = useState(false);
+  const [phoneLoginOpen, setPhoneLoginOpen] = useState(false);
+  // Set after a mobile-OTP sign-in so the first signed-in screen offers the
+  // one-time location permission before the marketplace loads.
+  const [postLoginLocationPending, setPostLoginLocationPending] = useState(() => {
+    try { return localStorage.getItem('bos_post_login_location_v1') === '1'; } catch { return false; }
+  });
   const [entryExperience, setEntryExperience] = useState<'loading' | 'welcome' | 'ready'>(() => {
     try {
       const choice = localStorage.getItem('bos_entry_choice_v1');
@@ -2514,8 +2522,45 @@ function MarketplaceAppContent() {
               }
             }}
             onGoogleSignIn={() => setIsAuthModalOpen(true)}
+            onPhoneSignIn={() => setPhoneLoginOpen(true)}
             onContinueAsGuest={() => {
               try { localStorage.setItem('bos_entry_choice_v1', 'guest'); } catch { /* ignore storage failures */ }
+              setEntryExperience('ready');
+            }}
+          />
+        </Suspense>
+      )}
+
+      {phoneLoginOpen && (
+        <Suspense fallback={null}>
+          <MobileOtpLogin
+            onClose={() => setPhoneLoginOpen(false)}
+            onGoogleSignIn={() => { setPhoneLoginOpen(false); setIsAuthModalOpen(true); }}
+            onContinueAsGuest={() => {
+              setPhoneLoginOpen(false);
+              try { localStorage.setItem('bos_entry_choice_v1', 'guest'); } catch { /* ignore */ }
+              setEntryExperience('ready');
+            }}
+            onAuthenticated={() => {
+              try { localStorage.setItem('bos_post_login_location_v1', '1'); } catch { /* ignore */ }
+              setPhoneLoginOpen(false);
+              window.location.reload();
+            }}
+          />
+        </Suspense>
+      )}
+
+      {postLoginLocationPending && authUser && (
+        <Suspense fallback={null}>
+          <LocationAccessStep
+            onDone={() => {
+              try { localStorage.removeItem('bos_post_login_location_v1'); } catch { /* ignore */ }
+              setPostLoginLocationPending(false);
+              setEntryExperience('ready');
+            }}
+            onSkip={() => {
+              try { localStorage.removeItem('bos_post_login_location_v1'); } catch { /* ignore */ }
+              setPostLoginLocationPending(false);
               setEntryExperience('ready');
             }}
           />
@@ -6163,7 +6208,7 @@ function MarketplaceAppContent() {
                 role: authUser.role,
                 googleConnected: authUser.authProvider === 'google' || supabaseUser?.app_metadata?.provider === 'google',
                 emailVerified: Boolean(supabaseUser?.email_confirmed_at),
-                verified: false,
+                verified: Boolean(authUser.verified),
                 bio: typeof supabaseUser?.user_metadata?.bio === 'string' ? supabaseUser.user_metadata.bio : '',
                 phone: authUser.phone || '',
               } : null}

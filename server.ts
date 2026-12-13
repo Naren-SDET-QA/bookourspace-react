@@ -15,6 +15,9 @@ import {
 } from './src/server/supabaseGoogleIdentity';
 import { assertPostgresConnectionTarget, assertProductionPersistenceReady } from './src/server/persistencePolicy';
 import { assertProductionSupabaseEnvironment } from './src/server/supabaseProductionGuard';
+import { LocalPhoneOtpStore } from './src/server/localPhoneOtp';
+import { decideLocalPhoneOtp, isSixDigitOtp, maskPhone, normalizeIndianMobile } from './src/server/phoneAuthPolicy';
+import { verifySupabasePhoneIdentity } from './src/server/supabasePhoneIdentity';
 import { createHttpsRedirectMiddleware } from './src/server/httpsRedirect';
 import { createSecurityHeadersMiddleware } from './src/server/securityHeaders';
 import { parseCanonicalHttpsOrigin } from './src/server/canonicalAppUrl';
@@ -396,6 +399,10 @@ async function startServer() {
     throw new Error('BOS_SERVER_HMAC_SECRET_REQUIRED');
   }
   const SERVER_HMAC_SECRET = configuredHmacSecret || crypto.randomBytes(32).toString('hex');
+  // Local development only: in-memory phone OTP challenges. Production SMS OTP
+  // is owned by Supabase Auth and verified through /api/auth/phone/authenticate.
+  const localPhoneOtpStore = new LocalPhoneOtpStore();
+  const LOCAL_PHONE_OTP_SECRET = String(process.env.BOS_LOCAL_PHONE_OTP_SECRET || SERVER_HMAC_SECRET);
   if (!configuredHmacSecret) {
     console.warn('BOS_SERVER_HMAC_SECRET is unset; using an ephemeral development-only signing key.');
   }
@@ -1494,7 +1501,7 @@ Task:
     providerId?: string;
     googleSub?: string;
     avatarUrl?: string;
-    authProvider: 'google';
+    authProvider: 'google' | 'phone';
     verified: boolean;
     kycDocument: string;
     accountStatus: 'active' | 'suspended' | 'blocked' | 'pending_verification';
@@ -1930,7 +1937,7 @@ Task:
     scope?: 'super_admin';
     providerId?: string;
     phone?: string;
-    authProvider?: 'google';
+    authProvider?: 'google' | 'phone';
     issuedAt: number;
     expiresAt?: number;
   }
@@ -2867,12 +2874,15 @@ Task:
     }
 
     if (IS_PRODUCTION_RUNTIME) {
-      if (!providerListingRepository || !claims.supabaseUserId || claims.authProvider !== 'google') {
+      if (!providerListingRepository || !claims.supabaseUserId
+          || (claims.authProvider !== 'google' && claims.authProvider !== 'phone')) {
         res.status(503).json({ ok: false, error: 'AUTH_PROFILE_UNAVAILABLE' });
         return;
       }
       try {
-        const profile = await providerListingRepository.profileForIdentity(claims);
+        const profile = claims.authProvider === 'phone'
+          ? await providerListingRepository.profileForPhoneIdentity(claims)
+          : await providerListingRepository.profileForIdentity(claims);
         if (!profile) {
           res.status(503).json({ ok: false, error: 'AUTH_PROFILE_NOT_PROVISIONED' });
           return;
@@ -2894,7 +2904,7 @@ Task:
         res.json({
           ok: true,
           authenticated: true,
-          authProvider: 'google',
+          authProvider: claims.authProvider || 'google',
           supabaseProjectId: SUPABASE_PROJECT_ID,
           claims: refreshedClaims,
           sessionToken: signSessionToken(refreshedClaims),
@@ -2907,7 +2917,7 @@ Task:
             role,
             providerId,
             googleSub: String((claims as any).googleSub || ''),
-            authProvider: 'google',
+            authProvider: claims.authProvider || 'google',
             verified: true,
             accountStatus: 'active',
             status: 'active',
@@ -2948,12 +2958,45 @@ Task:
     const matchedUser = store.users.find(
       (u) =>
         u.id.toLowerCase() === claims.userId.toLowerCase() ||
-        (claims.email && u.email.toLowerCase() === claims.email.toLowerCase())
+        (claims.email && u.email.toLowerCase() === claims.email.toLowerCase()) ||
+        (claims.phone && u.phone === claims.phone)
     );
 
     let effectiveRole = matchedUser ? matchedUser.role : claims.role;
     let refreshedSessionToken: string | undefined;
-    if (providerListingRepository && claims.supabaseUserId && claims.authProvider === 'google') {
+    if (providerListingRepository && claims.supabaseUserId && claims.authProvider === 'phone') {
+      try {
+        const profile = await providerListingRepository.profileForPhoneIdentity(claims);
+        if (!profile) {
+          res.status(503).json({ ok: false, error: 'AUTH_PROFILE_NOT_PROVISIONED' });
+          return;
+        }
+        effectiveRole = String(profile.role) as SessionClaims['role'];
+        if (!['customer', 'provider', 'admin'].includes(effectiveRole) || profile.account_status !== 'active') {
+          res.status(403).json({ ok: false, error: 'AUTH_PROFILE_INACTIVE' });
+          return;
+        }
+        if (matchedUser) {
+          matchedUser.role = effectiveRole;
+          matchedUser.supabaseUserId = claims.supabaseUserId;
+          if (!saveAuthoritativeStore(store)) {
+            res.status(503).json({ ok: false, error: 'ACCOUNT_PERSISTENCE_UNAVAILABLE' });
+            return;
+          }
+        }
+        const refreshedClaims: SessionClaims = {
+          ...claims,
+          role: effectiveRole as SessionClaims['role'],
+          name: String(profile.full_name || claims.name || ''),
+          email: String(profile.email || claims.email || ''),
+        };
+        refreshedSessionToken = signSessionToken(refreshedClaims);
+      } catch (error) {
+        logSafeError('auth', 'phone profile lookup', error);
+        res.status(503).json({ ok: false, error: 'AUTH_PROFILE_UNAVAILABLE' });
+        return;
+      }
+    } else if (providerListingRepository && claims.supabaseUserId && claims.authProvider === 'google') {
       try {
         const profile = await providerListingRepository.profileForIdentity(claims);
         if (!profile) {
@@ -3005,7 +3048,7 @@ Task:
         ? claims.providerId || (claims.supabaseUserId ? `prov-${claims.supabaseUserId.slice(0, 8).toLowerCase()}` : undefined)
         : undefined,
       googleSub: String((claims as any).googleSub || ''),
-      authProvider: 'google',
+      authProvider: claims.authProvider || 'google',
       verified: true,
       accountStatus: 'active',
       status: 'active',
@@ -3020,7 +3063,7 @@ Task:
     res.json({
       ok: true,
       authenticated: true,
-      authProvider: 'google',
+      authProvider: claims.authProvider || 'google',
       supabaseProjectId: SUPABASE_PROJECT_ID,
       claims: {
         ...claims,
@@ -3162,6 +3205,300 @@ Task:
     }
   });
 
+  // 1D-2. MOBILE OTP LOGIN
+  //
+  // Production: Supabase Auth owns the SMS challenge; the browser sends the
+  // resulting Supabase access token to /api/auth/phone/authenticate, which
+  // re-reads the profile (and therefore the role) from PostgreSQL.
+  //
+  // Local development/test: an in-memory OTP simulation behind the same gates
+  // as the local sign-in route (dev/test NODE_ENV, explicit opt-in, loopback,
+  // no proxy-forwarded headers). It never exists in production and never sends
+  // a real SMS.
+  app.post('/api/auth/phone/local/request', (req, res) => {
+    const decision = decideLocalPhoneOtp({
+      nodeEnv: process.env.NODE_ENV,
+      devAuthOptIn: process.env.BOS_LOCAL_DEV_AUTH,
+      isLoopback: isLoopbackAddress(req.socket?.remoteAddress),
+      hasForwardedHeaders: hasForwardedHeaders(req.headers as Record<string, unknown>),
+    });
+    if (!decision.allowed) {
+      res.status(decision.status).json({ ok: false, error: decision.error });
+      return;
+    }
+    const phone = normalizeIndianMobile(req.body?.phone);
+    if (!phone) {
+      res.status(400).json({ ok: false, error: 'INVALID_PHONE_NUMBER', message: 'Enter a valid 10-digit Indian mobile number.' });
+      return;
+    }
+    const result = localPhoneOtpStore.request(phone, LOCAL_PHONE_OTP_SECRET);
+    if (!result.ok) {
+      res.status(429).json({ ok: false, error: result.error, retryAfterSeconds: result.retryAfterSeconds });
+      return;
+    }
+    // The code is returned only here: the local route is unreachable outside a
+    // developer machine, mirroring how the local password is supplied by the
+    // local launcher.
+    res.json({
+      ok: true,
+      authProvider: 'phone',
+      phone: maskPhone(phone),
+      expiresInSeconds: result.expiresInSeconds,
+      retryAfterSeconds: result.retryAfterSeconds,
+      devCode: result.code,
+    });
+  });
+
+  app.post('/api/auth/phone/local/verify', (req, res) => {
+    const decision = decideLocalPhoneOtp({
+      nodeEnv: process.env.NODE_ENV,
+      devAuthOptIn: process.env.BOS_LOCAL_DEV_AUTH,
+      isLoopback: isLoopbackAddress(req.socket?.remoteAddress),
+      hasForwardedHeaders: hasForwardedHeaders(req.headers as Record<string, unknown>),
+    });
+    if (!decision.allowed) {
+      res.status(decision.status).json({ ok: false, error: decision.error });
+      return;
+    }
+    const phone = normalizeIndianMobile(req.body?.phone);
+    const code = String(req.body?.code || '').trim();
+    if (!phone || !isSixDigitOtp(code)) {
+      res.status(400).json({ ok: false, error: 'INVALID_OTP', message: 'Enter the 6-digit code sent to your phone.' });
+      return;
+    }
+    const verified = localPhoneOtpStore.verify(phone, code, LOCAL_PHONE_OTP_SECRET);
+    if (!verified.ok) {
+      const status = verified.error === 'PHONE_OTP_TOO_MANY_ATTEMPTS' ? 429 : 401;
+      res.status(status).json({
+        ok: false,
+        error: verified.error,
+        ...(typeof verified.attemptsRemaining === 'number' ? { attemptsRemaining: verified.attemptsRemaining } : {}),
+      });
+      return;
+    }
+
+    const requestedName = String(req.body?.fullName || '').trim().slice(0, 100);
+    const store = loadAuthoritativeStore();
+    const nowIso = new Date().toISOString();
+    let user = store.users.find((candidate) => candidate.phone === phone);
+    let isNewUser = false;
+    if (user) {
+      user.lastLoginAt = nowIso;
+      user.authProvider = 'phone';
+      user.verified = true;
+      if (requestedName) user.name = requestedName;
+    } else {
+      isNewUser = true;
+      const id = `PHONE-${phone.replace(/\D/g, '').slice(-10)}`;
+      user = {
+        id,
+        name: requestedName || `BookOurSpace User ${phone.slice(-4)}`,
+        email: '',
+        phone,
+        role: 'customer',
+        authProvider: 'phone',
+        verified: true,
+        kycDocument: 'Mobile OTP verified',
+        accountStatus: 'active',
+        city: '',
+        joinedAt: nowIso.slice(0, 10),
+        lastLoginAt: nowIso,
+        listingsCount: 0,
+        bookingsCount: 0,
+        totalSpentOrEarned: 0,
+        permissions: ['book_services', 'post_reviews', 'chat_provider'],
+        publishState: 'published',
+      } as (typeof store.users)[number];
+      store.users.unshift(user);
+    }
+    if (!saveAuthoritativeStore(store)) {
+      res.status(503).json({ ok: false, error: 'ACCOUNT_PERSISTENCE_UNAVAILABLE' });
+      return;
+    }
+    const claims: SessionClaims = {
+      userId: user.id,
+      email: user.email,
+      name: user.name,
+      phone,
+      role: user.role,
+      authProvider: 'phone',
+      issuedAt: Date.now(),
+      expiresAt: Date.now() + 12 * 60 * 60_000,
+    };
+    res.status(isNewUser ? 201 : 200).json({
+      ok: true,
+      authProvider: 'phone',
+      isNewUser,
+      user,
+      claims,
+      sessionToken: signSessionToken(claims),
+      redirectTarget: 'marketplace',
+    });
+  });
+
+  app.post('/api/auth/phone/authenticate', async (req, res) => {
+    const accessToken = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+    if (!accessToken) {
+      res.status(401).json({ ok: false, error: 'VERIFIED_PHONE_SESSION_REQUIRED', message: 'Verify the SMS code with Supabase Auth before requesting an application session.' });
+      return;
+    }
+    if (!SUPABASE_PROJECT_URL || !serverSupabaseConfig.publishableKey) {
+      res.status(503).json({ ok: false, error: 'SUPABASE_AUTH_NOT_CONFIGURED', message: 'Phone sign-in is unavailable until Supabase Auth is configured.' });
+      return;
+    }
+    const identity = await verifySupabasePhoneIdentity({
+      projectUrl: SUPABASE_PROJECT_URL,
+      publishableKey: serverSupabaseConfig.publishableKey,
+      accessToken,
+    });
+    if (!identity) {
+      res.status(401).json({ ok: false, error: 'INVALID_PHONE_SESSION', message: 'Supabase Auth did not verify an active phone identity.' });
+      return;
+    }
+    if (!providerListingRepository) {
+      res.status(503).json({ ok: false, error: 'AUTH_PROFILE_PERSISTENCE_UNAVAILABLE' });
+      return;
+    }
+    try {
+      const actor = {
+        userId: '',
+        supabaseUserId: identity.id,
+        email: identity.email || '',
+        name: identity.name || '',
+        phone: identity.phone,
+        authProvider: 'phone' as const,
+        role: 'customer' as const,
+      };
+      const profile = await providerListingRepository.profileForPhoneIdentity(actor);
+      if (!profile) {
+        res.status(409).json({
+          ok: false,
+          error: 'PROFILE_NOT_PROVISIONED',
+          message: 'Your account exists but its profile has not been provisioned. Contact support.',
+        });
+        return;
+      }
+      const role = String(profile.role) as SessionClaims['role'];
+      if (!['customer', 'provider', 'admin'].includes(role) || profile.account_status !== 'active') {
+        res.status(403).json({ ok: false, error: 'AUTH_PROFILE_INACTIVE' });
+        return;
+      }
+      const providerId = role === 'provider' ? `prov-${identity.id.slice(0, 8).toLowerCase()}` : undefined;
+      const claims: SessionClaims = {
+        userId: String(profile.id),
+        supabaseUserId: identity.id,
+        email: String(profile.email || identity.email || ''),
+        name: String(profile.full_name || identity.name || 'BookOurSpace User'),
+        phone: identity.phone,
+        role,
+        ...(providerId ? { providerId } : {}),
+        authProvider: 'phone',
+        issuedAt: Date.now(),
+        expiresAt: Date.now() + 12 * 60 * 60_000,
+      };
+      res.json({
+        ok: true,
+        authProvider: 'phone',
+        isNewUser: !String(profile.full_name || '').trim(),
+        user: {
+          id: String(profile.id),
+          supabaseUserId: identity.id,
+          name: claims.name,
+          email: claims.email,
+          phone: identity.phone,
+          role,
+          providerId,
+          authProvider: 'phone',
+          verified: true,
+          accountStatus: 'active',
+          city: '',
+          avatarUrl: profile.avatar_url || '',
+          joinedAt: new Date().toISOString().slice(0, 10),
+          lastLoginAt: new Date().toISOString(),
+          listingsCount: 0,
+          bookingsCount: 0,
+          totalSpentOrEarned: 0,
+        },
+        sessionToken: signSessionToken(claims),
+        claims,
+        redirectTarget: resolveRoleRedirectTarget(role),
+      });
+    } catch (error) {
+      logSafeError('auth', 'phone profile lookup', error);
+      if (error instanceof Error && error.message === 'PROFILE_INACTIVE') {
+        res.status(403).json({ ok: false, error: 'AUTH_PROFILE_INACTIVE' });
+        return;
+      }
+      res.status(503).json({ ok: false, error: 'AUTH_PROFILE_UNAVAILABLE' });
+    }
+  });
+
+  app.patch('/api/auth/phone/profile', async (req, res) => {
+    const claims = verifySessionTokenFromRequest(req);
+    if (!claims) {
+      res.status(401).json({ ok: false, error: 'UNAUTHORIZED_SESSION' });
+      return;
+    }
+    if (claims.authProvider !== 'phone') {
+      res.status(403).json({ ok: false, error: 'PHONE_SESSION_REQUIRED' });
+      return;
+    }
+    const fullName = String(req.body?.fullName || '').trim().slice(0, 100);
+    const email = String(req.body?.email || '').trim().toLowerCase().slice(0, 254);
+    if (fullName.length < 2) {
+      res.status(400).json({ ok: false, error: 'INVALID_FULL_NAME', message: 'Enter your full name.' });
+      return;
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ ok: false, error: 'INVALID_EMAIL', message: 'Enter a valid email address or leave it blank.' });
+      return;
+    }
+    if (req.body?.termsAccepted !== true) {
+      res.status(400).json({ ok: false, error: 'TERMS_REQUIRED', message: 'Accept the Terms and Privacy Policy to continue.' });
+      return;
+    }
+    try {
+      if (providerListingRepository && claims.supabaseUserId) {
+        const profile = await providerListingRepository.updatePhoneProfile(claims, { fullName, email });
+        const store = loadAuthoritativeStore();
+        const stored = store.users.find((candidate) => candidate.id === String(profile.id));
+        if (stored) {
+          stored.name = String(profile.full_name || stored.name);
+          if (profile.email) stored.email = String(profile.email);
+          stored.verified = true;
+          saveAuthoritativeStore(store);
+        }
+        const updatedClaims: SessionClaims = {
+          ...claims,
+          name: String(profile.full_name || claims.name || ''),
+          email: String(profile.email || claims.email || ''),
+          phone: String(profile.phone || claims.phone || ''),
+        };
+        res.json({ ok: true, user: profile, sessionToken: signSessionToken(updatedClaims) });
+        return;
+      }
+      const store = loadAuthoritativeStore();
+      const stored = store.users.find((candidate) => candidate.id === claims.userId);
+      if (!stored) {
+        res.status(404).json({ ok: false, error: 'PROFILE_NOT_FOUND' });
+        return;
+      }
+      stored.name = fullName;
+      if (email) stored.email = email;
+      stored.verified = true;
+      stored.lastLoginAt = new Date().toISOString();
+      if (!saveAuthoritativeStore(store)) {
+        res.status(503).json({ ok: false, error: 'ACCOUNT_PERSISTENCE_UNAVAILABLE' });
+        return;
+      }
+      const updatedClaims: SessionClaims = { ...claims, name: stored.name, email: stored.email };
+      res.json({ ok: true, user: stored, sessionToken: signSessionToken(updatedClaims) });
+    } catch (error) {
+      logSafeError('auth', 'phone profile update', error);
+      res.status(503).json({ ok: false, error: 'PROFILE_UPDATE_FAILED' });
+    }
+  });
+
   app.post('/api/auth/logout', async (req, res) => {
     const rawHeader = extractRawTokenFromRequest(req);
     if (rawHeader && rawHeader.includes('.')) {
@@ -3217,12 +3554,15 @@ Task:
     }
 
     if (IS_PRODUCTION_RUNTIME) {
-      if (!providerListingRepository || !claims.supabaseUserId || claims.authProvider !== 'google') {
+      if (!providerListingRepository || !claims.supabaseUserId
+          || (claims.authProvider !== 'google' && claims.authProvider !== 'phone')) {
         res.status(503).json({ ok: false, allowed: false, routeTarget, error: 'AUTH_PROFILE_UNAVAILABLE' });
         return;
       }
       try {
-        const profile = await providerListingRepository.profileForIdentity(claims);
+        const profile = claims.authProvider === 'phone'
+          ? await providerListingRepository.profileForPhoneIdentity(claims)
+          : await providerListingRepository.profileForIdentity(claims);
         if (!profile) {
           res.status(403).json({ ok: false, allowed: false, routeTarget, error: 'AUTH_PROFILE_NOT_PROVISIONED', redirectTarget: 'marketplace' });
           return;

@@ -59,6 +59,7 @@ const copy = {
     language: 'Language', helpCentre: 'Help Centre', ai: 'AI Chat Support', contact: 'Contact Support', feedback: 'Feedback and Complaints',
     share: 'Share App', privacy: 'Privacy Policy', terms: 'Terms and Conditions', refunds: 'Cancellation and Refunds', account: 'Account Settings', signOut: 'Sign Out', delete: 'Delete Account',
     googleConnected: 'Google account connected', emailVerified: 'Email verified', noVerification: 'Verification status is not available',
+    verifiedMember: 'Verified Member', properties: 'My Properties & Enquiries', support: 'Support', phoneLocked: 'Phone number cannot be changed', contactUs: 'Contact Us',
     notReady: 'This account feature is not configured yet.', confirmSignOut: 'Sign out of BookOurSpace on this device?', signOutError: 'Sign out could not be completed. Please try again.',
     deleteTitle: 'Close your account', deleteCopy: 'Closing your account revokes active sessions and removes profile contact details. Booking, payment, refund, dispute and audit records are retained.',
     close: 'Back to Profile', chooseLanguage: 'Choose language',
@@ -73,6 +74,7 @@ const copy = {
     language: 'భాష', helpCentre: 'సహాయ కేంద్రం', ai: 'AI చాట్ సపోర్ట్', contact: 'సపోర్ట్‌ను సంప్రదించండి', feedback: 'అభిప్రాయం మరియు ఫిర్యాదులు',
     share: 'యాప్‌ను షేర్ చేయండి', privacy: 'గోప్యతా విధానం', terms: 'నిబంధనలు మరియు షరతులు', refunds: 'రద్దు మరియు రీఫండ్‌లు', account: 'ఖాతా సెట్టింగ్స్', signOut: 'సైన్ అవుట్', delete: 'ఖాతాను తొలగించండి',
     googleConnected: 'Google ఖాతా కనెక్ట్ అయింది', emailVerified: 'ఈమెయిల్ ధృవీకరించబడింది', noVerification: 'ధృవీకరణ స్థితి అందుబాటులో లేదు',
+    verifiedMember: 'ధృవీకరించబడిన సభ్యుడు', properties: 'నా ఆస్తులు & విచారణలు', support: 'సహాయం', phoneLocked: 'ఫోన్ నంబర్ మార్చలేరు', contactUs: 'సంప్రదించండి',
     notReady: 'ఈ ఖాతా ఫీచర్ ఇంకా సెటప్ కాలేదు.', confirmSignOut: 'ఈ పరికరంలో BookOurSpace నుండి సైన్ అవుట్ చేయాలా?', signOutError: 'సైన్ అవుట్ కాలేదు. మళ్లీ ప్రయత్నించండి.',
     deleteTitle: 'మీ ఖాతాను మూసివేయండి', deleteCopy: 'ఖాతా మూసివేత సెషన్లను రద్దు చేసి ప్రొఫైల్ సంప్రదింపు వివరాలను తొలగిస్తుంది. బుకింగ్, చెల్లింపు, రీఫండ్, వివాదం మరియు ఆడిట్ రికార్డులు ఉంచబడతాయి.',
     close: 'ప్రొఫైల్‌కు తిరిగి', chooseLanguage: 'భాషను ఎంచుకోండి',
@@ -87,6 +89,7 @@ const copy = {
     language: 'भाषा', helpCentre: 'सहायता केंद्र', ai: 'AI चैट सहायता', contact: 'सहायता से संपर्क करें', feedback: 'प्रतिक्रिया और शिकायतें',
     share: 'ऐप साझा करें', privacy: 'गोपनीयता नीति', terms: 'नियम और शर्तें', refunds: 'रद्दीकरण और रिफ़ंड', account: 'खाता सेटिंग्स', signOut: 'साइन आउट', delete: 'खाता हटाएँ',
     googleConnected: 'Google खाता जुड़ा है', emailVerified: 'ईमेल सत्यापित', noVerification: 'सत्यापन स्थिति उपलब्ध नहीं',
+    verifiedMember: 'सत्यापित सदस्य', properties: 'मेरी संपत्तियाँ और पूछताछ', support: 'सहायता', phoneLocked: 'फ़ोन नंबर बदला नहीं जा सकता', contactUs: 'संपर्क करें',
     notReady: 'यह खाता सुविधा अभी सेटअप नहीं है।', confirmSignOut: 'इस डिवाइस पर BookOurSpace से साइन आउट करें?', signOutError: 'साइन आउट पूरा नहीं हुआ। फिर कोशिश करें।',
     deleteTitle: 'अपना खाता बंद करें', deleteCopy: 'खाता बंद करने पर सत्र रद्द होते हैं और प्रोफ़ाइल संपर्क विवरण हटते हैं। बुकिंग, भुगतान, रिफ़ंड, विवाद और ऑडिट रिकॉर्ड रखे जाते हैं।',
     close: 'प्रोफ़ाइल पर वापस', chooseLanguage: 'भाषा चुनें',
@@ -190,7 +193,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <form className="mx-auto max-w-lg space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm" onSubmit={async (event) => { event.preventDefault(); setSaving(true); setSavedMessage(''); try { const ok = await onSaveProfile({ fullName: fullName.trim(), phone: phone.trim(), bio: bio.trim() }); setSavedMessage(ok ? 'Profile saved.' : 'Your profile could not be saved. Please try again.'); if (ok) setScreen('profile'); } catch { setSavedMessage('Your profile could not be saved. Please try again.'); } finally { setSaving(false); } }}>
         <h2 id="edit-profile-title" className="text-lg font-extrabold">{t.edit}</h2>
         <label className="block space-y-1 text-sm font-semibold">Full name<input required maxLength={100} value={fullName} onChange={(event) => setFullName(event.target.value)} className="min-h-12 w-full rounded-xl border border-slate-300 px-3 font-normal focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100" /></label>
-        <label className="block space-y-1 text-sm font-semibold">Phone<input type="tel" maxLength={24} value={phone} onChange={(event) => setPhone(event.target.value)} className="min-h-12 w-full rounded-xl border border-slate-300 px-3 font-normal focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100" /></label>
+        <label className="block space-y-1 text-sm font-semibold">Phone<input type="tel" value={phone || user?.phone || ''} readOnly disabled aria-describedby="profile-phone-locked" className="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-normal text-slate-600" /></label>
+        <p id="profile-phone-locked" className="flex items-center gap-1.5 text-xs font-semibold text-slate-500"><ShieldCheck className="h-3.5 w-3.5" />{t.phoneLocked}</p>
+        {user?.email && <label className="block space-y-1 text-sm font-semibold">Email<input type="email" value={user.email} readOnly disabled className="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-normal text-slate-600" /></label>}
         <label className="block space-y-1 text-sm font-semibold">Short bio<textarea maxLength={240} rows={3} value={bio} onChange={(event) => setBio(event.target.value)} className="w-full rounded-xl border border-slate-300 p-3 font-normal focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100" /></label>
         {user && <div className="space-y-4 rounded-2xl border border-slate-100 p-3">
           <div><p className="mb-2 text-sm font-bold">Profile photo</p><UniversalMediaManager moduleKey="profile" parentType="profile_avatar" parentId={user.id} privacy="private" maxFiles={1} title="Choose profile photo" onChange={onAvatarItems} /></div>
@@ -320,11 +325,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <h2 className="mt-3 text-xl font-extrabold">{user?.name || t.welcome}</h2>
           {user ? <>
             {user.bio?.trim() && <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-slate-600">{user.bio.trim()}</p>}
-            <p className="mt-1 break-all text-sm text-slate-600">{user.email}</p>
+            {user.email && <p className="mt-1 break-all text-sm text-slate-600">{user.email}</p>}
+            {user.phone && <p className="mt-0.5 text-sm font-semibold text-slate-700">{user.phone}</p>}
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               {user.googleConnected && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800"><ShieldCheck className="h-3.5 w-3.5" />{t.googleConnected}</span>}
               {user.emailVerified && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800"><ShieldCheck className="h-3.5 w-3.5" />{t.emailVerified}</span>}
-              {user.verified && <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800"><ShieldCheck className="h-3.5 w-3.5" />{t.verification}</span>}
+              {user.verified && <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800"><ShieldCheck className="h-3.5 w-3.5" />{t.verifiedMember}</span>}
             </div>
           </> : <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-600">{t.guest}</p>}
         </article>
@@ -345,7 +351,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               {row(<WalletCards className="h-5 w-5" />, t.transactions, () => { setPaymentHistoryState('idle'); setScreen('transactions'); })}
               {row(<ShieldCheck className="h-5 w-5" />, t.verification, () => setError(user.verified ? t.emailVerified : t.noVerification))}
               {row(<Bell className="h-5 w-5" />, t.notifications, () => setScreen('settings'))}
+              {row(<BriefcaseBusiness className="h-5 w-5" />, t.properties, onBusiness)}
               {row(<CircleHelp className="h-5 w-5" />, t.help, onHelp)}
+              {row(<CircleHelp className="h-5 w-5" />, t.contactUs, onContactSupport)}
+              {row(<ShieldCheck className="h-5 w-5" />, t.privacy, () => setScreen('privacy'))}
+              {row(<ShieldCheck className="h-5 w-5" />, t.terms, () => setScreen('terms'))}
+              {row(<ShieldCheck className="h-5 w-5" />, t.refunds, () => setScreen('refunds'))}
             </> : <>
               {row(<BriefcaseBusiness className="h-5 w-5" />, user.role === 'provider' || user.role === 'admin' ? t.manage : t.create, onBusiness)}
               {row(<BriefcaseBusiness className="h-5 w-5" />, t.listings, onBusiness)}

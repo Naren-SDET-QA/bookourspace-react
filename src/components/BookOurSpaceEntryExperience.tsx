@@ -1,11 +1,12 @@
 import React from 'react';
-import { Compass, ShieldCheck } from 'lucide-react';
+import { Compass, ShieldCheck, Smartphone } from 'lucide-react';
 import BOSOfficialLogo from './BOSOfficialLogo';
 import { DEMO_DATA_ENABLED } from '../lib/demoDataPolicy';
 
 type EntryExperienceProps = {
   mode: 'loading' | 'welcome';
   onGoogleSignIn: () => void;
+  onPhoneSignIn: () => void;
   onContinueAsGuest: () => void;
   onDemoSignIn?: (role: 'guest' | 'host') => void;
 };
@@ -32,6 +33,7 @@ const GOOGLE_G = () => (
 export default function BookOurSpaceEntryExperience({
   mode,
   onGoogleSignIn,
+  onPhoneSignIn,
   onContinueAsGuest,
   onDemoSignIn,
 }: EntryExperienceProps) {
@@ -78,6 +80,16 @@ export default function BookOurSpaceEntryExperience({
             <div className="bos-entry-actions">
               <button
                 type="button"
+                data-testid="entry-phone-sign-in"
+                onClick={onPhoneSignIn}
+                className="bos-entry-google"
+              >
+                <span className="bos-entry-google-icon"><Smartphone className="h-[18px] w-[18px]" aria-hidden="true" /></span>
+                <span>Continue with mobile number</span>
+              </button>
+
+              <button
+                type="button"
                 data-testid="entry-google-sign-in"
                 onClick={(event) => {
                   // Safari/WebKit does not focus a button on click, so without
@@ -109,7 +121,7 @@ export default function BookOurSpaceEntryExperience({
 
             <p className="bos-entry-trust">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#5EEAD4]" aria-hidden="true" />
-              <span>Google-verified sign-in. Browse first; sign in when you’re ready to book or save favorites.</span>
+              <span>Mobile OTP or Google-verified sign-in. Browse first; sign in when you’re ready to book or save favorites.</span>
             </p>
 
             {DEMO_DATA_ENABLED && onDemoSignIn && (
