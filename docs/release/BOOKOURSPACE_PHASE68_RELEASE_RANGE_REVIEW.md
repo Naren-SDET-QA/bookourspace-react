@@ -8,7 +8,7 @@
 **Default branch:** `main` (no common ancestor with this branch)
 **Verdict:** review required before publication; **no push, merge, rebase, cherry-pick or force-push was performed.**
 
-## 1. Exact lineage (measured)
+## 1. Exact lineage (measured; +3 Phase 68 commits since)
 
 ```
 origin/feat/universal-gps-tracking  c52aaaf  (merge-base)
@@ -18,7 +18,7 @@ origin/feat/universal-gps-tracking  c52aaaf  (merge-base)
 
 | Check | Result |
 |---|---|
-| `git rev-list --left-right --count origin/feat/...HEAD` | `0  85` — 0 behind, 85 ahead; publishing is a **fast-forward** |
+| `git rev-list --left-right --count origin/feat/...HEAD` | `0  85` at review (`0  88` after the three Phase 68 commits) — 0 behind; publishing is a **fast-forward** |
 | `git merge-base HEAD origin/feat/...` | `c52aaaf` (exit 0) |
 | `git merge-base HEAD origin/main` | exit 1 — **no common ancestor** |
 | GitHub compare `main...feat/universal-gps-tracking` | **HTTP 404** “No common ancestor between main and feat/universal-gps-tracking” |
