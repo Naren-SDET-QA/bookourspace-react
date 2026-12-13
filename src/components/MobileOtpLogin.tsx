@@ -160,13 +160,13 @@ export default function MobileOtpLogin({
 
   return (
     <div
-      className="fixed inset-0 z-[210] flex items-start justify-center overflow-y-auto bg-slate-950/70 backdrop-blur-sm sm:items-center sm:p-6"
+      className="fixed inset-0 z-[210] flex items-stretch justify-center overflow-y-auto bg-slate-950/70 backdrop-blur-sm sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="mobile-login-title"
       data-testid="mobile-otp-login"
     >
-      <div className="relative w-full max-w-4xl overflow-hidden bg-white shadow-2xl sm:rounded-3xl">
+      <div className="relative min-h-[100dvh] w-full max-w-4xl overflow-hidden bg-white shadow-2xl sm:min-h-0 sm:rounded-3xl">
         <div className="grid sm:grid-cols-[1.05fr_0.95fr]">
           <section className="px-5 pb-6 pt-5 sm:px-8 sm:py-8">
             <header className="flex items-center justify-between gap-3">
