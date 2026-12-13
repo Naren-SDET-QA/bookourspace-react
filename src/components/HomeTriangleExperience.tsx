@@ -694,7 +694,7 @@ function BannerCarousel({
         <SafeImage category="services" src={banner.image} alt={banner.title} className="aspect-[16/9] w-full object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.opacity = '0'; }} />
         <div className="absolute inset-0 bg-gradient-to-r from-black/45 via-black/10 to-transparent" />
         <div className="absolute inset-0 flex flex-col items-start justify-center gap-2 p-5">
-          <h3 className="max-w-[60%] text-[22px] font-extrabold leading-[1.1] text-white drop-shadow">{banner.title}</h3>
+          <h2 className="max-w-[60%] text-[22px] font-extrabold leading-[1.1] text-white drop-shadow">{banner.title}</h2>
           <span className="rounded bg-white/25 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur">{banner.pill}</span>
           <button type="button" onClick={() => onBook?.(banner.id)} className="mt-1 rounded-md bg-white px-4 py-2 text-[13px] font-bold text-[#111827] shadow">
             Book Now
@@ -1351,7 +1351,7 @@ export function HomeTriangleExperience({ onClose, inline = false, incomingQuery,
       aria-modal={inline ? undefined : true}
       aria-label="Services app"
     >
-      {(!nestedServicesPage || bottomTab === 'orders') && (
+      {(!nestedServicesPage || bottomTab !== 'home') && (
       <div className="shrink-0 border-b border-[#e5e7eb] bg-white">
         <div className="mx-auto flex h-12 max-w-[640px] items-center gap-2 px-4">
           {searchOpen && bottomTab === 'home' ? (

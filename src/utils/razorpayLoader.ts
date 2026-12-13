@@ -110,7 +110,7 @@ export function dismissRazorpayCheckoutOverlay(): void {
         && parent !== document.documentElement
         && /razorpay/i.test(`${parent.id} ${parent.className}`),
       );
-      if (node.tagName === 'IFRAME' && parentLooksLikeCheckout) parent.remove();
+      if (node.tagName === 'IFRAME' && parentLooksLikeCheckout && parent) parent.remove();
       else node.remove();
     });
   }
