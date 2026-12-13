@@ -16,9 +16,10 @@ import { Pool } from 'pg';
 import { startDisposablePostgres } from '../tests/lib/disposable-postgres.mjs';
 
 const ENTERPRISE = 'docs/ai/pending-migrations/20261214000000_ai_memory_escalation_ingestion.sql';
+const DOCUMENTS = 'docs/ai/pending-migrations/20261215000000_ai_knowledge_documents.sql';
 const EMBEDDINGS = 'docs/ai/pending-migrations/20261211000000_ai_listing_embeddings.sql';
 const OUTPUT = 'docs/ai/PHASE2_MIGRATION_REVIEW_RESULTS.json';
-const TABLES = ['ai_conversations', 'ai_conversation_messages', 'ai_support_escalations', 'ai_knowledge_ingestion_jobs'];
+const TABLES = ['ai_conversations', 'ai_conversation_messages', 'ai_support_escalations', 'ai_knowledge_ingestion_jobs', 'ai_knowledge_documents', 'ai_knowledge_document_chunks'];
 
 function stripTransaction(sql) {
   return String(sql)
@@ -42,13 +43,17 @@ async function main() {
     );
     review.checks.push({ check: 'no-preexisting-objects', beforeApply: preexisting.rows.map((row) => row.table_name), pass: preexisting.rows.length === 0 });
 
+    await pool.query('create extension if not exists vector');
+
     // Transactional rollback proof.
     const migrationSql = fs.readFileSync(ENTERPRISE, 'utf8');
+    const documentSql = fs.readFileSync(DOCUMENTS, 'utf8');
     const client = await pool.connect();
     let rolledBackTables = [];
     try {
       await client.query('begin');
       await client.query(stripTransaction(migrationSql));
+      await client.query(stripTransaction(documentSql));
       await client.query('rollback');
       const after = await pool.query(
         `select table_name from information_schema.tables
@@ -64,6 +69,7 @@ async function main() {
     // Apply for real, plus the pre-existing pending embeddings migration.
     await pool.query(migrationSql);
     await pool.query(fs.readFileSync(EMBEDDINGS, 'utf8'));
+    await pool.query(documentSql);
 
     const fks = await pool.query(`
       select c.conname, t.relname as table_name, a.attname as column_name,
@@ -115,9 +121,10 @@ async function main() {
        order by relname`, [TABLES]);
     review.rls = rls.rows;
 
+    const whatChunksSource = await pool.query("select prosrc as text from pg_proc where proname = 'search_ai_knowledge_chunks'");
     const definerFunctions = await pool.query(`
       select proname, prosecdef, proconfig, proacl::text
-        from pg_proc where proname = 'search_ai_listing_embeddings'`);
+        from pg_proc where proname in ('search_ai_listing_embeddings','search_ai_knowledge_chunks') order by proname`);
     review.securityDefinerFunctions = definerFunctions.rows;
 
     // Ordering vs the deployed package and between pending files.
@@ -126,8 +133,10 @@ async function main() {
       maxDeployedMigration: maxDeployed,
       pendingEmbeddings: '20261211000000_ai_listing_embeddings.sql',
       pendingEnterprise: '20261214000000_ai_memory_escalation_ingestion.sql',
-      pendingAfterDeployedPackage: '20261214000000' > maxDeployed.slice(0, 14),
+      pendingDocuments: '20261215000000_ai_knowledge_documents.sql',
+      pendingAfterDeployedPackage: '20261215000000' > maxDeployed.slice(0, 14),
       embeddingsBeforeEnterprise: '20261211000000' < '20261214000000',
+      enterpriseBeforeDocuments: '20261214000000' < '20261215000000',
     };
 
     const failChecks = [];
@@ -138,8 +147,10 @@ async function main() {
     pass('fk-user-scoping', fks.rows.some((row) => row.table_name === 'ai_conversations' && row.column_name === 'user_id' && row.referenced_table === 'users'));
     pass('fk-escalation-conversation-set-null', fks.rows.some((row) => row.table_name === 'ai_support_escalations' && row.column_name === 'conversation_id' && row.confdeltype === 'n'));
     pass('fk-ingestion-listing', fks.rows.some((row) => row.table_name === 'ai_knowledge_ingestion_jobs' && row.column_name === 'listing_id' && row.referenced_table === 'listings'));
+    pass('fk-document-job-and-owner', fks.rows.some((row) => row.table_name === 'ai_knowledge_documents' && row.column_name === 'job_id' && row.referenced_table === 'ai_knowledge_ingestion_jobs')
+      && fks.rows.some((row) => row.table_name === 'ai_knowledge_documents' && row.column_name === 'owner_id' && row.referenced_table === 'users'));
     pass('rls-enabled-all-tables', rls.rows.length === TABLES.length && rls.rows.every((row) => row.rls_enabled));
-    pass('owner-policies-present', policies.rows.filter((row) => row.cmd === 'SELECT').length >= 4
+    pass('owner-policies-present', policies.rows.filter((row) => row.cmd === 'SELECT').length >= 6
       && policies.rows.every((row) => row.cmd === 'SELECT'));
     const authGrants = grants.rows.filter((row) => row.grantee === 'authenticated');
     pass('authenticated-read-only', authGrants.length === TABLES.length && authGrants.every((row) => row.privileges === 'SELECT'));
@@ -152,10 +163,12 @@ async function main() {
     pass('status-check-constraints', constraints.rows.some((row) => row.table_name === 'ai_support_escalations' && /pending/.test(row.definition))
       && constraints.rows.some((row) => row.table_name === 'ai_knowledge_ingestion_jobs' && /queued/.test(row.definition)));
     pass('ingestion-size-check', constraints.rows.some((row) => row.table_name === 'ai_knowledge_ingestion_jobs' && /20971520/.test(row.definition)));
-    pass('definer-search-path-empty', definerFunctions.rows.length === 1
-      && definerFunctions.rows[0].prosecdef === true
-      && JSON.stringify(definerFunctions.rows[0].proconfig) === JSON.stringify(['search_path=""']));
-    pass('indexes-present', indexes.rows.length >= 6);
+    const definers = definerFunctions.rows.filter((row) => row.prosecdef === true);
+    pass('definer-search-path-empty', definerFunctions.rows.length === 2
+      && definers.length === 2
+      && definers.every((row) => JSON.stringify(row.proconfig) === JSON.stringify(['search_path=""'])));
+    pass('document-chunk-search-owner-scoped', /p_owner/.test(whatChunksSource.rows[0]?.text || '') && /d\.owner_id = p_owner/.test(whatChunksSource.rows[0]?.text || ''));
+    pass('indexes-present', indexes.rows.length >= 10);
     review.checks.push({ check: 'unresolved-blockers', blockers: review.blockers });
 
     const result = {
