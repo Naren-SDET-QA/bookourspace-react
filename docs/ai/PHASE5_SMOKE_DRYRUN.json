@@ -1,0 +1,68 @@
+{
+  "ok": true,
+  "dryRun": true,
+  "safeToRun": false,
+  "originConfigured": false,
+  "originValid": false,
+  "sessionTokenConfigured": false,
+  "confirmationConfigured": false,
+  "plannedRequests": [
+    {
+      "name": "health",
+      "method": "GET",
+      "path": "/api/health",
+      "auth": false
+    },
+    {
+      "name": "auth-session",
+      "method": "GET",
+      "path": "/api/auth/me",
+      "auth": true
+    },
+    {
+      "name": "protected-marketplace",
+      "method": "GET",
+      "path": "/api/auth/protected/marketplace",
+      "auth": true
+    },
+    {
+      "name": "booking-read",
+      "method": "GET",
+      "path": "/api/isolation/bookings",
+      "auth": true,
+      "optional": true
+    },
+    {
+      "name": "ai-policy-search",
+      "method": "POST",
+      "path": "/api/ai/multi-agent-search",
+      "auth": true,
+      "body": {
+        "query": "what is the refund policy?",
+        "language": "en"
+      }
+    },
+    {
+      "name": "ai-insufficient-evidence",
+      "method": "POST",
+      "path": "/api/ai/multi-agent-search",
+      "auth": true,
+      "body": {
+        "query": "helicopter charter in Dubai",
+        "language": "en"
+      }
+    },
+    {
+      "name": "ai-escalations-read",
+      "method": "GET",
+      "path": "/api/ai/escalations",
+      "auth": true
+    },
+    {
+      "name": "ai-ingestion-jobs-read",
+      "method": "GET",
+      "path": "/api/ai/knowledge/jobs",
+      "auth": true
+    }
+  ]
+}

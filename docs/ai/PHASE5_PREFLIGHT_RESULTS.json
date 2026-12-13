@@ -1,0 +1,118 @@
+{
+  "generatedAt": "2026-12-13T19:28:04.214Z",
+  "startingCommit": "a8f0029c92679f50f5103339f4c4a1360113eb0b",
+  "authorization": "NOT_GRANTED",
+  "verdict": "STOPPED",
+  "checks": [
+    {
+      "name": "owner-authorization-record",
+      "status": "BLOCKED",
+      "path": "docs/release/approvals/R-6-migration-approvals.json",
+      "required": "owner-created per-file approvals with target_ref, APPROVED decisions, certifying preflight PASS and recovery VERIFIED"
+    },
+    {
+      "name": "migration-hashes",
+      "status": "PASS",
+      "mismatches": []
+    },
+    {
+      "name": "migration-package-consistent",
+      "status": "BLOCKED",
+      "latestAppliedVersion": "20261213090000",
+      "requiresRetimestamp": true,
+      "filesOutsideGatePendingSet": [
+        "docs/ai/pending-migrations/20261211000000_ai_listing_embeddings.sql",
+        "docs/ai/pending-migrations/20261214000000_ai_memory_escalation_ingestion.sql",
+        "docs/ai/pending-migrations/20261215000000_ai_knowledge_documents.sql"
+      ],
+      "gatePendingCount": 13
+    },
+    {
+      "name": "deployment-api-origin",
+      "status": "BLOCKED",
+      "configured": false,
+      "health": null,
+      "ownerAction": "deploy the API and provide the canonical HTTPS origin (do not invent it)"
+    },
+    {
+      "name": "hosting-target-restriction",
+      "status": "BLOCKED",
+      "detail": "the only existing API deployment artifact targets Google Cloud Run, while the Phase 5 restriction forbids GCP; an approved non-GCP hosting target or an explicit owner exemption is required"
+    },
+    {
+      "name": "production-supabase-config",
+      "status": "BLOCKED",
+      "missing": [
+        "VITE_SUPABASE_PROJECT_ID",
+        "VITE_SUPABASE_URL",
+        "VITE_SUPABASE_PUBLISHABLE_KEY",
+        "SUPABASE_SECRET_KEY",
+        "BOS_LISTINGS_DATABASE_URL"
+      ]
+    },
+    {
+      "name": "embedding-model-ready",
+      "status": "BLOCKED",
+      "modelInstalledLocally": true,
+      "reindexAuthorizationRecord": false,
+      "ownerAction": "approve the v2-moe switch and production re-index window (document in PHASE5_REINDEX_AUTHORIZATION.md)"
+    },
+    {
+      "name": "scheduler-install-authorization",
+      "status": "BLOCKED",
+      "ownerAction": "document approval of the host + schedule + alert routing in PHASE5_SCHEDULER_AUTHORIZATION.md"
+    },
+    {
+      "name": "github-required-reviewers",
+      "status": "BLOCKED",
+      "required": 0,
+      "preventSelfReview": null
+    },
+    {
+      "name": "play-console-authorization",
+      "status": "BLOCKED",
+      "configuredCredentialNames": [],
+      "note": "no Play credentials are available in this environment; do not invent them"
+    },
+    {
+      "name": "backup-evidence",
+      "status": "BLOCKED",
+      "required": "owner/operator pre-deploy backup record (restore-point timestamp + verification)"
+    },
+    {
+      "name": "rollback-assets",
+      "status": "PASS"
+    },
+    {
+      "name": "production-smoke-credentials",
+      "status": "BLOCKED",
+      "configured": [],
+      "note": "smoke tests were intentionally not executed against production"
+    }
+  ],
+  "blockers": [
+    "owner-authorization-record",
+    "migration-package-consistent",
+    "deployment-api-origin",
+    "hosting-target-restriction",
+    "production-supabase-config",
+    "embedding-model-ready",
+    "scheduler-install-authorization",
+    "github-required-reviewers",
+    "play-console-authorization",
+    "backup-evidence",
+    "production-smoke-credentials"
+  ],
+  "productionMutationsPerformed": false,
+  "ownerAuthorization": null,
+  "requiredAuthorizations": [
+    "R-6 migration approval record with target_ref, APPROVED decisions, certifying preflight PASS and recovery VERIFIED",
+    "explicit confirmation of the production Supabase project identity and migration window",
+    "approved API hosting target (the existing artifact is Cloud Run/GCP, excluded by this phase restriction) and canonical HTTPS origin",
+    "production Supabase/Auth/Storage/Payment environment configuration via the approved secret manager",
+    "v2-moe re-index authorization and scheduler installation authorization records",
+    "second GitHub reviewer + prevent-self-review",
+    "Play Console service-account credentials and submission authorization",
+    "pre-deploy backup/restore-point evidence and smoke-test session credentials"
+  ]
+}
