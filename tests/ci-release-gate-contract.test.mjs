@@ -75,8 +75,11 @@ test('secret scanning covers full history with a pinned, verified binary', () =>
 
 test('the CI checks job provisions PostgreSQL so DB suites cannot silently skip', () => {
   const runs = checksJobRuns();
-  assert.match(runs, /apt-get install -y -qq postgresql postgresql-client/);
-  assert.match(runs, /pg_config --bindir/, 'the disposable cluster needs initdb/pg_ctl on PATH');
+  // The suite requires the PostgreSQL 17 client (pg_dump/pg_restore/initdb);
+  // Ubuntu's default package is 16, so CI installs 17 from the PGDG repository.
+  assert.match(runs, /apt-get install -y -qq postgresql-17 postgresql-client-17/);
+  assert.match(runs, /apt\.postgresql\.org/);
+  assert.match(runs, /\/usr\/lib\/postgresql\/17\/bin", 'the disposable cluster needs initdb/pg_ctl on PATH');
 });
 
 test('security and migration gates fail closed', () => {
