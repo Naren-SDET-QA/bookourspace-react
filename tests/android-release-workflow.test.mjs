@@ -25,9 +25,14 @@ test('Android signing secrets are required, ephemeral and cleaned up', () => {
   assert.match(workflow, /base64 --decode/);
   assert.match(workflow, /if: always\(\)/);
   assert.match(workflow, /rm -f android\/key\.properties android\/release-upload\.keystore/);
-  assert.match(workflow, /jarsigner -verify -strict/);
+  // AABs are JARs with a non-first manifest, so -strict is a false positive.
+  assert.match(workflow, /jarsigner -verify "\$BUNDLE"/);
+  assert.doesNotMatch(workflow, /jarsigner -verify -strict/);
   assert.match(workflow, /keytool -printcert -jarfile/);
   assert.match(workflow, /ACTUAL_CERT_SHA256/);
+  // keytool emits "SHA256: AA:BB:.."; the old "SHA256 fingerprint" pattern never matched.
+  assert.match(workflow, /\/SHA256:\//);
+  assert.doesNotMatch(workflow, /SHA256 fingerprint/);
   assert.match(workflow, /EXPECTED_CERT_SHA256/);
   assert.match(workflow, /bundletool[^\n]*dump manifest/);
   assert.match(workflow, /sha256sum/);

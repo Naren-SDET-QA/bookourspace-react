@@ -153,3 +153,43 @@ rotation, deployment, signing or Play publication was performed. Evidence:
 **CONDITIONALLY READY** — the complete applicable Chromium suite passes with zero failures and
 every repository-side defect found is fixed. Production activation still depends on
 O68-01…O68-10. Production customer traffic remains **NO-GO** until those gates are evidenced.
+
+---
+
+## G. Phase 68 — authorized hosted window and release preparation (2026-12-13)
+
+On 2026-12-13 the owner gave an in-session instruction to complete the remaining gates. The scope
+actually executed was limited to: **apply the 13 reviewed migrations**, **configure the protected
+GitHub signing environment**, **generate a new upload key and sign the AAB**, and **skip Play and
+deployment**. Login-role removal and PITR were not authorized. Full evidence:
+`docs/release/BOOKOURSPACE_PHASE68_HOSTED_VERIFICATION.md`.
+
+### G.1 Decisions/actions implemented
+
+| ID | Action | Evidence |
+|---|---|---|
+| D68-21 | Hosted identity and read access verified with owner keychain credentials under forced read-only transactions; a write probe was rejected. | `BOOKOURSPACE_PHASE68_HOSTED_VERIFICATION.md` §1–2 |
+| D68-22 | The 13 pending migrations were rehearsed on a logical production replica, then applied to hosted in a controlled window (one transaction per file, lock/statement timeouts, ledger row after commit). One lock timeout from a stale `pg_dump` idle transaction was cleared by terminating that session; the window resumed with no partial state. | §4 of the hosted verification; hosted ledger 98 = baseline + 97 |
+| D68-23 | Hosted postflight verified money guards, booking write revokes (incl. PUBLIC), stay-property ownership binding, session revocations, ad projection, search-path pinning, 94/94 RLS and 177 policies; no data changed. | §5 |
+| D68-24 | Backup posture verified (8 completed daily physical backups, WAL-G archiving healthy) and an isolated logical restore rehearsal passed with identical row counts on all 92 tables; PITR is disabled and was not purchased. | §6 |
+| D68-25 | `cli_login_postgres` disposition documented: NOLOGIN, expired, no owned objects or references, but a password hash and `postgres` membership remain. Removal was **not** authorized. | §7 |
+| D68-26 | `android-release` environment created with deployment branch policies (`main`, tag `v*`); the five signing secrets and three public variables were provisioned. Required reviewers need a second GitHub account. | §9 |
+| D68-27 | A new 4096-bit upload key was generated (no Play upload certificate existed), the AAB was signed (`versionCode 10 / 1.0.10`) and the certificate verified. Two protected-workflow defects were fixed: the invalid `jarsigner -strict` gate on AABs and the certificate-extraction pattern. | §9; `tests/android-release-workflow.test.mjs` |
+
+### G.2 Decisions still required from the owner
+
+| ID | Decision | Owner | Blocking? |
+|---|---|---|---|
+| O68-11 | Record the change ticket / owner signature for the 2026-12-13 hosted migration window (the technical apply is complete and verified). | Production owner | Documentation only, but required by the release gate |
+| O68-12 | Decide PITR: purchase the add-on or formally accept daily RPO. | Supabase owner | Yes (backup gate) |
+| O68-13 | Authorize final containment of `cli_login_postgres`: `ALTER ROLE … PASSWORD NULL; REVOKE postgres FROM …; DROP ROLE …;` (verified no dependants). | Security owner | Yes (incident closure) |
+| O68-14 | Provide `VITE_NATIVE_API_ORIGIN` (deployed production API origin) and add a second GitHub account as required reviewer / prevent self-review. | DevOps/GitHub admin | Yes (protected workflow) |
+| O68-15 | Designate the approved release range/publication target and authorize the push that puts the signing workflow on that ref. | Owner/Tech lead | Yes (workflow run) |
+| O68-16 | Provide Play Console access and complete internal-testing declarations. | Play Console admin | Yes (Play) |
+| O68-17 | Provide the production deployment target, window, smoke tests and rollback authority. | Production owner | Yes (deploy) |
+
+### G.3 Verdict
+
+**CONDITIONALLY READY.** Hosted schema security, migration parity, backups and the signed Android
+artifact are now evidenced. Remaining gates are owner decisions/credentials: login-role removal,
+PITR, GitHub reviewers + release ref, Play Console and deployment authorization.

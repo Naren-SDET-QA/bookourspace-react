@@ -363,23 +363,15 @@ scope.
 These are additive to §1–§7. Full evidence is in
 `docs/release/BOOKOURSPACE_PHASE68_ZERO_BLOCKER_CLOSURE_REPORT.md`.
 
-### 8.1 Owner/DBA — approve and verify pending migration #13
+### 8.1 Owner/DBA — migration window: APPLIED, signature pending
 
-`supabase/migrations/20261213090000_bind_stay_property_listing_ownership.sql`
-SHA-256 `cd9654abc4216a9040c9b423dc19f584c14510f3c16bc2468f6507cff77a72f0`
+All 13 pending files (including `20261213090000_bind_stay_property_listing_ownership.sql`) were
+applied to hosted on 2026-12-13 in an owner-authorized window, after a rehearsal on a logical
+production replica. Hosted ledger is now baseline + 97 (pending 0) and the postflight passed.
+Evidence: `docs/release/BOOKOURSPACE_PHASE68_HOSTED_VERIFICATION.md`.
 
-1. Read the file: it adds `private.stay_property_listing_is_authorized(text,uuid,uuid)`
-   (SECURITY DEFINER, pinned search_path, execute granted to `authenticated`/`service_role`
-   only) and recreates the INSERT and UPDATE policies on `public.stay_properties` so the row
-   must point at a listing the actor owns or manages.
-2. Run the read-only `supabase/tests/phase68_pending_migration_checks.sql` preflight against an
-   authorized connection; record the output.
-3. Approve this file individually in `docs/release/approvals/R-6-migration-approvals.json`
-   (append to the owner register) exactly like the existing 12.
-4. Apply it in the same window as the other 13 pending files using the order in the Phase 68
-   report §5.4. Do **not** run `supabase db push`.
-5. Postflight: confirm both policies exist with the binding predicate, the helper is not
-   executable by `anon`/`PUBLIC`, and no property row has `owner_user_id <> listings.owner_id`.
+Remaining: record the change ticket / owner signature for the window in
+`docs/release/approvals/` and the canonical register (O68-11). Do **not** run `supabase db push`.
 
 ### 8.2 DevOps owner — deployment environment
 
@@ -390,12 +382,16 @@ SHA-256 `cd9654abc4216a9040c9b423dc19f584c14510f3c16bc2468f6507cff77a72f0`
   exposed; never derive it from request headers.
 - Confirm the boot log shows the resolved mode and no database-free preview line.
 
-### 8.3 GitHub admin — unchanged blocking chain
+### 8.3 GitHub admin — environment now exists; reviewers and publication remain
 
-`android-release` environment, required reviewers and the five signing secrets are still
-absent (`GET /repos/Naren-SDET-QA/bookourspace-react/environments` → `total_count: 0`; 0 repo
-secrets, 0 variables). The release workflow is not on `main` and is not registered by Actions.
-Until this exists there is no signed AAB, so Play internal testing cannot start.
+`android-release` was created with deployment branch policies (`main`, tag `v*`); its five signing
+secrets and three public variables are set. A signed AAB (`versionCode 10 / 1.0.10`, certificate
+`d149dcec…6480`) was produced locally and verified.
+
+Still required: (a) `VITE_NATIVE_API_ORIGIN`; (b) a second GitHub account as a required reviewer
+(GitHub blocks self-approval, so a single-account reviewer rule would deadlock); (c) publication of
+the signing workflow to the approved release ref (no push is authorized yet); (d) a run of the
+protected workflow to reproduce the artifact in CI.
 
 ### 8.4 Security/Product — residual decisions
 
@@ -404,8 +400,11 @@ Until this exists there is no signed AAB, so Play internal testing cannot start.
   page currently block a strict policy).
 - O66-05, O66-06, O66-04, O66-07 remain open exactly as recorded in the Phase 66 register.
 
-### 8.5 What this pass did not do
+### 8.5 What this pass did and did not do
 
-- No hosted connection, SQL, migration apply, restore or credential rotation.
-- No signing key generation, secret provisioning, signed AAB, upload or Play publication.
-- No push, merge, reset, clean, amend or force-push; only a reviewed local commit.
+Done (owner-authorized in-session): hosted read-only verification, the 13-file migration window with
+replica rehearsal, backup/restore evidence, GitHub environment + signing secrets, a new upload key
+and signed AAB, workflow verification fixes, and a reviewed local commit.
+
+Not done: login-role removal/rotation, PITR purchase, Play publication, deployment; no push, merge,
+reset, clean, amend or force-push.

@@ -28,12 +28,12 @@ Legend: **REPO PASS** = verified in this repository by a command in the Phase 68
 | 15 | Storage access | **REPO PASS (policies)** | Storage policy tests pass; private/public bucket separation asserted | Hosted bucket/policy verification — **Supabase owner** |
 | 16 | Secrets handling | **REPO PASS** | `.env` untracked; placeholders refused in production; no secrets in `dist/`; gitleaks full history PASS | Secret Manager provisioning — **Owner/DevOps** |
 | 17 | React frontend security | **REPO PASS** | No HTML injection sinks; postMessage origin checks; dev-only login chunk removed from production; OAuth return hash allowlist | Hosting header verification — **Web hosting owner** |
-| 18 | Android / Capacitor config | **REPO PASS (config)** | Package `com.bookourspace.app`, version parameterisation + fail-closed release guard, camera/mic/location permissions backed by feature code, FileProvider cache-only, no cleartext | Protected `android-release` environment + 5 signing secrets — **GitHub admin** |
-| 19 | Android signed AAB | **EXTERNAL** | Local AAB verified: versionCode 9/versionName 1.0.9, SDK 36/24, assets present; **unsigned** (`424dbe21…6932`); GitHub environment verified absent (`total_count: 0`) | Run protected workflow, verify fingerprint — **Release/keystore owner** |
+| 18 | Android / Capacitor config | **REPO PASS** | Package `com.bookourspace.app`, version parameterisation + fail-closed release guard, camera/mic/location permissions backed by feature code, FileProvider cache-only, no cleartext; **`android-release` environment created** with deployment branch policies (`main`, tag `v*`) and the 5 signing secrets + 3 public variables | `VITE_NATIVE_API_ORIGIN`, required reviewers (second GitHub account) and workflow publication on the approved release ref — **owner/GitHub admin** |
+| 19 | Android signed AAB | **REPO PASS (signed artifact)** | New 4096-bit upload key; signed AAB `versionCode 10 / versionName 1.0.10`, SHA-256 `5175e6b7…d9f5`, certificate SHA-256 `d149dcec…6480`; `jarsigner -verify` → jar verified; environment secrets provisioned. Workflow strict-verify and fingerprint-extraction defects fixed. | Publish the workflow to the approved release ref, run it, then Play upload — **Release owner** |
 | 20 | Play Console internal testing | **EXTERNAL** | Not attempted | Play declarations, testers, internal track — **Play Console admin** |
-| 21 | CI/CD reliability | **REPO PASS** | PostgreSQL in CI; pinned actions; Dependabot; serial Chromium with 45-min budget; dedicated local-UI suite added; release-readiness checker 12 PASS / 1 fail-closed BLOCKED | GitHub environment protection — **GitHub admin** |
-| 22 | Migrations | **REPO PASS (packaged)** | Manifest PASS (baseline + **97**); pending validator PASS (**13** reviewed files); forward migrations idempotent; RLS ownership binding proven; local triggers/ACL verified | **Hosted apply remains unauthorized** — owner/DBA window |
-| 23 | Backup / PITR | **EXTERNAL** | — | Daily RPO accepted; PITR not approved; isolated restore required — **Supabase owner/DBA** |
+| 21 | CI/CD reliability | **REPO PASS** | PostgreSQL in CI; pinned actions; Dependabot; serial Chromium with 45-min budget; dedicated local-UI suite added; release-readiness 12 PASS / 1 BLOCKED locally (correct fail-closed); `android-release` environment now exists with branch policies and secrets | Required reviewers + workflow publication — **GitHub admin** |
+| 22 | Migrations | **REPO + HOSTED PASS** | Manifest PASS (baseline + 97); **all 13 pending migrations applied to hosted** in the owner-authorized 2026-12-13 window; hosted ledger now 98 entries = baseline + 97 (pending 0); postflight verified triggers, booking grants, stay-property binding, session revocations, ad projection, search-path pinning, 94/94 RLS and 177 policies | Record the owner change ticket/signature in the register — **owner/DBA** |
+| 23 | Backup / PITR | **PARTIAL PASS** | 8 daily physical backups all COMPLETED (latest 2026-12-13T02:38Z before the window); WAL-G archiving healthy (7,964 archived / 0 failed); **isolated logical restore rehearsal PASS** with identical row counts on all 92 tables; **PITR disabled** | Decide PITR add-on purchase or accept daily RPO — **Supabase owner** |
 | 24 | Logging / monitoring / health | **REPO PASS** | `/health/live` process-only; `/api/health` DB readiness; bounded error logging | Cloud monitoring/alerting + rollback revision — **DevOps owner** |
 | 25 | Rollback readiness | **REPO PASS (procedure)** | Migration rollback/forward plan; deployment rollback documented | Runbook execution approved separately |
 | 26 | Privacy / legal pages | **REPO PASS (pages)** | Legal pages served at canonical routes | Published external account-deletion URL for Play — **Product/Legal** |
@@ -47,18 +47,18 @@ Legend: **REPO PASS** = verified in this repository by a command in the Phase 68
 
 ## Execution gates (must all be true before customer traffic)
 
-1. Owner confirms Supabase production project ownership and authorizes the security inspection.
-2. Hosted RLS, Storage, RPC, grants and migration parity verified with evidence.
-3. Temporary-login-role incident disposition and authorized credential rotation recorded.
-4. Backup/PITR posture accepted and an isolated restore rehearsal passes.
-5. GitHub `android-release` environment, reviewers and five signing secrets exist; signed AAB verified.
-6. Play Console internal-testing declarations completed and tester install verified.
-7. A production deployment window, rollback authority and change ticket exist.
-8. The approved release commit range/publication target is recorded.
-9. `NODE_ENV=production` and the real `BOS_TRUST_PROXY_HOPS` are set in the deployment.
+1. ~~Owner confirms Supabase production project ownership and authorizes the security inspection.~~ **DONE** — identity/read access verified 2026-12-13; owner signature still to be recorded.
+2. ~~Hosted RLS, Storage, RPC, grants and migration parity verified with evidence.~~ **DONE** — see §22 and `BOOKOURSPACE_PHASE68_HOSTED_VERIFICATION.md`.
+3. **OPEN** — login-role incident is contained (NOLOGIN, expired, no objects) but its password hash and `postgres` membership remain; drop not yet authorized.
+4. **PARTIAL** — daily backups + WAL archiving verified and the isolated restore rehearsal passed; **PITR is disabled**.
+5. **PARTIAL** — `android-release` environment, policies and the 5 signing secrets exist and a signed AAB was produced locally; `VITE_NATIVE_API_ORIGIN`, required reviewers and the protected workflow run remain.
+6. **BLOCKED** — Play Console access is not available.
+7. **BLOCKED** — no deployment target/window/change ticket.
+8. **OPEN** — approved release range/publication target not designated (no push authorized).
+9. **OPEN** — deployment must set `NODE_ENV=production` and the real `BOS_TRUST_PROXY_HOPS`.
 
-Until gates 1–5 are evidenced, the production verdict remains **NO-GO for customer traffic**,
-even though the repository is complete.
+Until gates 3–6 are evidenced, the production verdict remains **NO-GO for customer traffic**,
+even though the repository and hosted schema are now verified.
 
 ## Phase 68 commits (local only, not pushed)
 

@@ -173,12 +173,21 @@ jobs:
         run: |
           BUNDLE=android/app/build/outputs/bundle/release/app-release.aab
           test -s "$BUNDLE"
-          jarsigner -verify -strict "$BUNDLE"
+          # An AAB is a JAR whose META-INF/MANIFEST.MF is not the first entry, so
+          # strict-mode verification reports "signed in JarFile but is not
+          # signed in JarInputStream" for every entry and exits 4 even on a valid
+          # bundle. Verify through the JarFile path Play uses, then require the
+          # signed certificate to match ANDROID_UPLOAD_CERT_SHA256 below.
+          jarsigner -verify "$BUNDLE" | grep -q 'jar verified\.'
+          jarsigner -verify -verbose "$BUNDLE" 2>/dev/null | grep -q 'jar verified\.'
+
           java -jar /tmp/bundletool.jar dump manifest --bundle "$BUNDLE" > /tmp/bookourspace-manifest.xml
           grep -q "package=\"$EXPECTED_PACKAGE\"" /tmp/bookourspace-manifest.xml
           grep -q "versionCode=\"$EXPECTED_VERSION_CODE\"" /tmp/bookourspace-manifest.xml
           grep -q "versionName=\"$EXPECTED_VERSION_NAME\"" /tmp/bookourspace-manifest.xml
-          ACTUAL_CERT_SHA256=$(keytool -printcert -jarfile "$BUNDLE" | awk -F': ' '/SHA256 fingerprint/{gsub(":", "", $2); print tolower($2); exit}')
+          # keytool prints the digest as "\t SHA256: AA:BB:...", so parse the
+          # colon-separated hex that follows that label.
+          ACTUAL_CERT_SHA256=$(keytool -printcert -jarfile "$BUNDLE" | awk -F': ' '/SHA256:/{gsub(":", "", $2); print tolower($2); exit}')
           EXPECTED_CERT_SHA256=$(printf '%s' "$ANDROID_UPLOAD_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           test -n "$ACTUAL_CERT_SHA256"
           test "$ACTUAL_CERT_SHA256" = "$EXPECTED_CERT_SHA256"

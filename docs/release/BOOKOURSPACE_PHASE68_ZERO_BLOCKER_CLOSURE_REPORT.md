@@ -197,20 +197,33 @@ SHA-256 `cd9654abc4216a9040c9b423dc19f584c14510f3c16bc2468f6507cff77a72f0`
 The manifest/checksum inventory, installer list, pending validator, approval-count consistency
 tests and `production-readiness-harness` were updated in the same change so no drift is possible.
 
-### 5.3 Hosted parity — NOT VERIFIED
+### 5.3 Hosted parity — VERIFIED AND APPLIED (owner-authorized window, 2026-12-13)
 
-No authorized hosted read/write access was available in Phase 68:
+The full evidence is in `docs/release/BOOKOURSPACE_PHASE68_HOSTED_VERIFICATION.md`. Summary:
 
-- `SUPABASE_ACCESS_TOKEN` is unset and no Supabase CLI access-token file exists.
-- The repository guard forbids remote `supabase migration list` / `db dump` / `db push` because
-  those paths initialise a hosted login role and can print credentials.
-- No owner/DBA authorization to connect was provided.
+- Hosted project identity confirmed (`obkfgxjzlscungkhbyvq`, `ACTIVE_HEALTHY`, ap-south-1).
+- Hosted ledger before the window: 85 entries (baseline + 84); the 13 reviewed files were the
+  only pending set; no version drift.
+- The identical apply script was first rehearsed against a **logical replica of production**
+  (public + private schemas + `auth.users`, restored into a disposable PostgreSQL 17 cluster).
+- **All 13 files were then applied to hosted** in one authorized window, one transaction per file
+  with lock/statement timeouts and the migration history row recorded only after commit.
+  One file hit a lock timeout on a stale `pg_dump` transaction; the idle session was terminated
+  and the window resumed with no partial state.
+- Hosted ledger after: **98 entries = baseline + 97**, pending 0.
+- Postflight verified: three money-guard triggers, booking client-write revokes (including
+  PUBLIC), stay-property ownership binding on both policies, session-revocation table,
+  `security_invoker` ad projection, pinned `search_path`, **94/94 RLS tables, 177 policies**,
+  private storage buckets and no PUBLIC write grants.
+- Daily physical backups (8 × COMPLETED) and WAL-G archiving were verified; an **isolated logical
+  restore rehearsal passed with identical row counts on all 92 tables**. PITR remains disabled.
+- The historical `cli_login_postgres` role is **contained** (NOLOGIN, expired, owns nothing) but
+  still carries a password hash and `postgres` membership; removing it needs owner authorization.
 
-Therefore the hosted migration ledger, RLS/Storage/RPC grants, triggers, schema parity, backup
-posture and the historical `cli_login_postgres` incident disposition remain **unverified**.
-Local PostgreSQL tests do not prove hosted state. Nothing was applied to any hosted database.
+Nothing was applied with `supabase db push`; every change ran through reviewed files and an
+explicit per-file transaction.
 
-### 5.4 Apply order (requires per-file approval; not executed)
+### 5.4 Apply order — EXECUTED in the authorized window (for reference)
 
 1. `20261129100000_application_session_revocations.sql`
 2. `20261130120000_advertisement_campaigns.sql`
@@ -226,10 +239,10 @@ Local PostgreSQL tests do not prove hosted state. Nothing was applied to any hos
 12. `20261206140000_bound_refund_and_claim_amounts.sql`
 13. `20261213090000_bind_stay_property_listing_ownership.sql` (**new**; RLS policy replacement)
 
-Use a fresh backup, a maintenance window, `psql -v ON_ERROR_STOP=1 --single-transaction` per
-file, `set lock_timeout = '5s'` and `set statement_timeout = '60s'`. `supabase db push` remains
-forbidden. The policy replacement is forward-fix; rolling it back would re-open the gap, so
-recovery is the pre-apply backup or a replacement control.
+Each file ran through `psql -v ON_ERROR_STOP=1` in its own transaction with
+`lock_timeout = '30s'` / `statement_timeout = '60s'`; the ledger row was written only after the
+file committed. `supabase db push` was not used. The policy replacement is forward-fix; rolling it
+back would re-open the gap, so recovery is the pre-apply backup or a replacement control.
 
 Read-only preflight/postflight checks: `supabase/tests/phase68_pending_migration_checks.sql`.
 This is a DBA runbook, not evidence of a hosted run.
@@ -271,37 +284,43 @@ remediation-only branch). Full analysis: `docs/release/BOOKOURSPACE_PHASE68_RELE
 | Version (local AAB) | `versionCode=9`, `versionName=1.0.9` |
 | Permissions | INTERNET, CAMERA, ACCESS_COARSE/FINE_LOCATION, RECORD_AUDIO, ACCESS_NETWORK_STATE (+ AndroidX receiver permission). Each dangerous permission has first-party feature code and needs a Play disclosure. |
 | Bundled web assets | `base/assets/public/index.html` (16,106 B) + 218 JS / 2 CSS hashed chunks; all referenced chunks present |
-| Signature | **UNSIGNED** — `jarsigner -verify -strict`: “no manifest. jar is unsigned”; no `META-INF/*.SF`/`.RSA` |
-| AAB SHA-256 | `424dbe214ac7e7605470705be62d3da13dae4b6f0ce8cbac4ffc21acdbda6932` (15,477,225 B) — a local build, **not** a release artifact |
-| Local keystore | absent (`android/key.properties`, `*.jks`, `*.keystore`) — correctly fail-closed |
-| GitHub `android-release` environment | **ABSENT** — `total_count: 0` |
-| Repository secrets / variables | **0 / 0** — the workflow's 5 secrets and 4 variables are unset |
-| Release workflow on default branch | **ABSENT** — only `BookOurSpace CI` is registered; `android-release.yml` 404 on `main` |
+| Signature | **SIGNED** with a new 4096-bit upload key — `jarsigner -verify` → “jar verified.”; `META-INF/BOOKOURS.SF`/`.RSA` present, every entry covered |
+| Version / AAB SHA-256 | `versionCode=10`, `versionName=1.0.10`; `5175e6b71f1394052f0e8d67072bc535d1527bab21ae6f8040d6c726eed5d9f5` (15,528,075 B) |
+| Certificate SHA-256 | `d149dcec51aa8e332666c6ce5f19af57ea7b6f870e9e71c2136ccc00a3c76480` |
+| Local keystore | `android/release-upload.keystore` (PKCS12, RSA 4096, mode 600, gitignored) — owner custody required |
+| GitHub `android-release` environment | **CREATED** with deployment branch policies (`main`, tag `v*`) |
+| Repository secrets / variables | **5 signing secrets set**; 3 public variables set; `VITE_NATIVE_API_ORIGIN` and required reviewers still missing |
+| Release workflow on default branch | Still **ABSENT** — only `BookOurSpace CI` is registered; the workflow must be published to the approved release ref (no push authorized) |
 | Hardening added | FileProvider cache-only; release bundle version guard; `allowBackup=false`; not debuggable; cleartext blocked by target SDK |
 
-The local AAB is not a release candidate. Signed AAB, certificate fingerprint, Play upload and
-internal testing remain blocked on the protected environment, reviewers and five signing
-secrets. No key was generated, fabricated or bypassed.
+The signed AAB is a release candidate that is not yet uploadable to Play until the workflow exists
+on the approved release ref and `VITE_NATIVE_API_ORIGIN` is provided. No key was fabricated: a new
+upload key was generated on the owner's authorization (no Play upload certificate existed). Two
+defects in the protected workflow were fixed while producing it: the invalid `jarsigner -strict`
+check (false positive for AABs) and the certificate-extraction pattern (it never matched keytool's
+`SHA256:` output).
 
 ---
 
 ## 8. External production gates (verified state)
 
-| # | Gate | Owner | Phase 68 evidence |
+| # | Gate | Owner | Status after the 2026-12-13 authorized window |
 |---|---|---|---|
-| E1 | Production/development identity and ownership | Supabase owner | **NOT VERIFIED** — no authorized hosted access (`SUPABASE_ACCESS_TOKEN` unset, no CLI token file) |
-| E2 | Hosted RLS, Storage, RPC, grants, triggers and migration parity | Supabase owner/DBA | **NOT VERIFIED** |
-| E3 | `cli_login_postgres` incident disposition and credential rotation | Owner/security | **OPEN** |
-| E4 | Backup/PITR retention and isolated restore rehearsal | Supabase owner/DBA | **NOT VERIFIED** (daily RPO accepted; PITR not approved) |
-| E5 | Apply the 13 pending migrations | Owner/DBA | **NOT AUTHORIZED** |
-| E6 | GitHub `android-release` environment, reviewers and 5 signing secrets | GitHub admin | **VERIFIED ABSENT** on 2026-12-13 (`environments.total_count=0`, secrets 0, variables 0) |
-| E7 | Signed AAB + certificate fingerprint + protected workflow | Release/keystore owner | **BLOCKED** |
-| E8 | Play Console internal-testing declarations and device validation | Play Console admin | **BLOCKED** (needs E7) |
-| E9 | Production change ticket, window, smoke tests and rollback authority | Production owner | **NOT AUTHORIZED** |
+| E1 | Production/development identity and ownership | Supabase owner | **VERIFIED** — `obkfgxjzlscungkhbyvq`, `ACTIVE_HEALTHY`, ap-south-1; read access proven; owner signature still to be recorded |
+| E2 | Hosted RLS, Storage, RPC, grants, triggers and migration parity | Supabase owner/DBA | **VERIFIED** — 94/94 RLS, 177 policies, triggers/grants/search-path/binding postflight all pass |
+| E3 | `cli_login_postgres` incident disposition and credential rotation | Owner/security | **CONTAINED, NOT CLOSED** — NOLOGIN, expired, no objects; password hash + `postgres` membership remain; drop not authorized |
+| E4 | Backup/PITR retention and isolated restore rehearsal | Supabase owner/DBA | **PARTIAL PASS** — 8 completed daily backups, WAL-G healthy, logical restore rehearsal PASS with identical row counts; **PITR disabled** |
+| E5 | Apply the 13 pending migrations | Owner/DBA | **DONE** — all 13 applied and postflight-verified; hosted ledger 98 = baseline + 97 |
+| E6 | GitHub `android-release` environment, reviewers and 5 signing secrets | GitHub admin | **PARTIAL PASS** — environment created with branch policies, 5 secrets + 3 variables set; reviewers (`VITE_NATIVE_API_ORIGIN`) pending |
+| E7 | Signed AAB + certificate fingerprint + protected workflow | Release/keystore owner | **PARTIAL PASS** — signed AAB produced and verified locally; protected workflow not run (not published; no push authorized) |
+| E8 | Play Console internal-testing declarations and device validation | Play Console admin | **BLOCKED** — no Play Console access |
+| E9 | Production change ticket, window, smoke tests and rollback authority | Production owner | **NOT AUTHORIZED** — no deployment target/window |
 
-GCP/Cloud Run remains out of scope. No production write, migration apply, restore, credential
-rotation, deployment, signing or Play publication was performed. `gh` was used read-only with
-the authenticated owner account; no GitHub state was changed.
+GCP/Cloud Run remains out of scope. The only production write performed was the owner-authorized
+13-file migration window; a stale `pg_dump` idle session was terminated to clear a lock. No
+credential rotation, restore-to-production, deployment or Play publication was performed. `gh` was
+used read-only except for creating the `android-release` environment and setting its secrets and
+variables (owner-authorized).
 
 ---
 
@@ -379,15 +398,18 @@ canonical register `BOOKOURSPACE_PRODUCTION_OWNER_APPROVAL_REGISTER.md`.
 | Full applicable regression suite passing | **PASS** — 1002/1003, 1 environment-gated skip |
 | Full Chromium E2E passing | **PASS** — 203 passed, 0 failed, 38 justified environment skips |
 | Production build and dependency/secret scans | **PASS** |
-| Hosted Supabase security and migration parity independently verified | **NOT VERIFIED** |
-| Historical login-role incident closed | **OPEN** |
-| Backup/PITR and restore proven | **NOT VERIFIED** |
-| Signed and verified Android AAB | **BLOCKED** |
-| Play internal testing completed | **BLOCKED** |
+| Hosted Supabase security and migration parity independently verified | **PASS** — applied and postflight-verified |
+| Historical login-role incident closed | **CONTAINED, NOT CLOSED** — drop not authorized |
+| Backup/PITR and restore proven | **PARTIAL** — backups + logical restore rehearsal PASS; PITR disabled |
+| Signed and verified Android AAB | **PASS (local artifact)** — protected workflow not yet run |
+| Play internal testing completed | **BLOCKED** — no Play Console access |
 | Deployment and rollback approvals recorded | **NOT AUTHORIZED** |
+| Approved release range/publication target | **OPEN** — no push authorized |
 
 # CONDITIONALLY READY
 
-Repository remediation and the complete applicable Chromium suite are done. Production customer
-traffic remains **NO-GO** until the external gates in §8 are independently evidenced and
-approved. This report is not a production authorization.
+Repository remediation, the complete applicable Chromium suite, hosted RLS/grant parity, the
+13-file production migration window and a signed Android artifact are done. Production customer
+traffic remains **NO-GO** until the login-role removal, PITR decision, protected-workflow run,
+Play internal testing and deployment/rollback approvals are completed. This report is not a
+production authorization.
