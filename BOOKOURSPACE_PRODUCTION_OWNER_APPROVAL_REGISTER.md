@@ -116,6 +116,13 @@ publication, and no push/merge.
 - **Protected Android signing workflow** — VERIFIED under direct owner instruction on 2026-12-13 — `release/phase68-candidate` was published (fast-forward; `main` untouched) and the protected workflow ran successfully (`49123555044`): release gates passed, signing secrets materialized, Java 21 bundle built, bundletool metadata and certificate verified, artifact uploaded. Temporary scaffolding was removed afterwards. Three CI/release-integrity defects were fixed: a required source file hidden by `.git/info/exclude`, PostgreSQL 17 client provisioning, and JDK 25 vs Gradle 8.14.3.
 - **Login-role incident (A3)** — credential neutralized under direct owner instruction on 2026-12-13 — `cli_login_postgres` is NOLOGIN, expired, owns no objects, has no grants, and its **password hash was set to NULL**. The role and its `postgres` membership still exist because the available `postgres` connection lacks the ADMIN option required to drop the role; removal needs `supabase_admin` (A29).
 
+### Owner decisions recorded 2026-12-13 (post-verification)
+
+- **GitHub reviewers:** deferred. The owner accepted the `android-release` environment with deployment branch policies (`main`, tag `v*`) and a 5-minute wait timer; required reviewers stay open until a second GitHub account exists (A25/O68-14).
+- **Play internal testing:** deferred. No Play service-account credentials were provided; the signed AAB, certificate and the ready automation (`scripts/play-internal-release.mjs`) are waiting (A26/O68-19).
+- **Production deployment:** owner-executed. No target/window/ticket or production `VITE_NATIVE_API_ORIGIN` was provided; the owner accepted the prepared deployment and rollback runbook (`docs/release/BOOKOURSPACE_PHASE68_DEPLOYMENT_RUNBOOK.md`) (A28/O68-20).
+- **Production identity:** `obkfgxjzlscungkhbyvq` (“React”, ap-south-1) is recorded as the authoritative production project per the owner’s 2026-12-13 instruction; the formal change-ticket signature remains part of A28.
+
 ### New approvals required by Phase 68
 
 | # | Change | Approver | Status |
