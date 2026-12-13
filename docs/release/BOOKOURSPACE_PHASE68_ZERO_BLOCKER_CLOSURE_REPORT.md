@@ -309,7 +309,9 @@ the authenticated owner account; no GitHub state was changed.
 |---|---|
 | `1f1482d` `fix(release): close Phase 68 zero-blocker defects and verify the Chromium suite` | 68 files, +2454 / −292 — source fixes (`server.ts`, `src/server/*`, `src/components/*`, `src/App.tsx`, `src/lib/*`), 16 e2e specs, 21 new regression tests, the new pending migration + re-pinned manifest/validator/installer, Android hardening, CI/package config, and the Phase 68 reports |
 
-This is the only commit created by this pass. Nothing was pushed, merged, rebased or amended.
+This pass created `1f1482d` and then `0523a05` (`docs(release): record the Phase 68
+remediation commit hash`) as the metadata commit that records it. Nothing was pushed, merged,
+rebased, reset or amended.
 Pre-existing user work left uncommitted: `docs/release/BOOKOURSPACE_PHASE37_FINAL_OWNER_HANDOFF.md`,
 `docs/release/CI_ENVIRONMENT_SETUP.md`, `ios/App/CapApp-SPM/Package.swift`,
 `src/components/HomeTriangleExperience.tsx`, `src/utils/razorpayLoader.ts`,
