@@ -135,6 +135,28 @@ publication, and no push/merge.
 | A28 | Production change ticket, window, smoke tests and rollback authority | Production owner | BLOCKED — no deployment target/ticket |
 | A29 | Drop `cli_login_postgres` and its `postgres` membership (password already NULL; NOLOGIN/expired; needs `supabase_admin` ADMIN option) | Security owner / Supabase admin | BLOCKED — available credentials lack ADMIN option |
 
+### Phase 69 final verification (2026-12-13)
+
+- **PITR / backups:** decision `R-5 ACCEPT_DAILY_RPO` remains APPROVED and closed; PITR stays
+  disabled. Verified 8/8 completed daily backups, 7,970 WAL segments archived with 0 failures, and
+  a successful logical restore rehearsal. RPO ≤ 24 h; RTO provider-assisted and not timed
+  end-to-end. Not reopened.
+- **A29 role cleanup:** blocked on a `supabase_admin` (superuser) connection, which is not present
+  on this machine. `cli_login_postgres` currently has no password, no LOGIN, no expiry grant, no
+  owned objects, no grants and no policy references; only the inert role row and its `postgres`
+  membership remain. Exact SQL is recorded in the Phase 69 report §4.1.
+- **Production API origin:** no deployed application API exists publicly (`https://bookourspace.com`
+  and `www` serve a static landing page; `/api/health` → 404). `VITE_NATIVE_API_ORIGIN` was **not**
+  guessed and remains unset.
+- **Android:** protected workflow run `49123555044` remains the verified success; CI artifact
+  re-verified (SHA-256 `c72cc89f…40ce`, certificate `d149dcec…6480`, version 10/1.0.10). The
+  existing upload certificate was preserved; no new key generated.
+- **Play / deployment:** no Play credentials and no deployment target/window/ticket were provided;
+  no upload or deployment was performed.
+- **Validation:** clean `npm ci`, tsc/lint/build/audit, 1002/1003 tests (1 environment skip), full
+  Chromium suite, bundle secret scan, 438-commit gitleaks, migration manifest/validator, hosted
+  parity, and release-readiness 12 PASS / 1 fail-closed BLOCKED.
+
 ### Phase 68 verdict
 
 **CONDITIONALLY READY** — repository complete, hosted schema security and migration parity

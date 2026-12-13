@@ -52,3 +52,29 @@ migration apply, but does not itself authorize an apply.
 
 Complete this file and add the matching entry to
 `BOOKOURSPACE_PRODUCTION_OWNER_APPROVAL_REGISTER.md`. Blank/partial means **not approved**.
+
+---
+
+## Phase 69 evidence addendum (2026-12-13)
+
+> **Record status is still `PREPARED — AWAITING OWNER APPROVAL`.** The execution below occurred
+> under a direct owner instruction in the Phase 68 session (the instruction to "verify backup/PITR
+> and isolated restore"), not through this record's `APPROVED` ladder. It is disclosed here as
+> evidence; the owner signature fields above remain blank. No production restore, no production
+> write and no credential/role change was involved.
+
+| Item | Evidence |
+|---|---|
+| Date | 2026-12-13 |
+| Method | **A2 — logical dump** (`pg_dump` of `public` + `private` schemas plus `auth.users` data) |
+| Source | `obkfgxjzlscungkhbyvq` via a **read-only** session (write probe rejected) |
+| Target | disposable loopback PostgreSQL 17 cluster (`/tmp`, destroyed afterwards) |
+| Restore result | completed; 92/92 tables, 92/92 RLS enabled, 175 policies, 18 private functions, 55 triggers |
+| Data fidelity | **row counts identical to production on all 92 tables** |
+| Cleanup | dump and `auth.users` copy deleted; cluster destroyed (contained production PII) |
+| Production impact | none — no writes, no restore to production, no re-pointing |
+
+**Remaining for R-3 closure:** owner completion of fields 1–9 and confirmations 10–14 to reach
+`APPROVED`/`VERIFIED`, plus a provider (physical, path `C`) restore rehearsal if the owner chooses
+that path. R-5's "successful approved rehearsal" condition is satisfied in substance by the A2
+rehearsal above but is formally pending the owner signature.

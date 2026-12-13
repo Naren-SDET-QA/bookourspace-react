@@ -408,3 +408,76 @@ and signed AAB, workflow verification fixes, and a reviewed local commit.
 
 Not done: login-role removal/rotation, PITR purchase, Play publication, deployment; no push, merge,
 reset, clean, amend or force-push.
+
+---
+
+## 9. Phase 69 — exact remaining owner actions
+
+No repository-side action remains. The items below are owner-only; each is precise and ready.
+
+### 9.1 A29 — drop the inert incident role (needs provider superuser)
+
+Why it cannot be done here: the available credentials are the `postgres` role, which has
+`CREATEROLE` but not the `ADMIN` option on a role created by `supabase_admin`, and cannot
+`SET ROLE supabase_admin`. `cli_login_postgres` already has **no password, no LOGIN, no expiry
+grant, no owned objects, no grants and no policy references ** — it cannot authenticate.
+
+Owner action (Supabase SQL editor with a superuser-capable role, or Support):
+
+```sql
+BEGIN;
+REVOKE postgres FROM cli_login_postgres;
+DROP ROLE cli_login_postgres;
+COMMIT;
+```
+
+Verify afterwards: `select count(*) from pg_roles where rolname='cli_login_postgres';` → 0.
+
+### 9.2 VITE_NATIVE_API_ORIGIN — deploy the API first
+
+No public API exists today (`https://bookourspace.com/api/health` → 404; the site is a static
+landing page). Once the Express server is deployed on its canonical HTTPS origin:
+
+```bash
+printf '%s' 'https://<deployed-api-origin>' \
+  | gh variable set VITE_NATIVE_API_ORIGIN --env android-release \
+      --repo Naren-SDET-QA/bookourspace-react
+node scripts/validate-native-api-origin.mjs   # with the variable exported
+```
+
+Then re-run the protected workflow from the approved release ref with `version_code=10` or higher
+and `version_name=1.0.10`, and verify the certificate equals `d149dcec…6480`.
+
+### 9.3 Second GitHub reviewer
+
+Add an independent account as a collaborator, then either configure required reviewers + prevent
+self-review in **Settings → Environments → android-release**, or record a written decision to keep
+the current wait-timer + branch-policy control. The current account cannot approve its own
+deployment; the environment already has `main`/`v*` branch policies and a 5-minute wait timer.
+
+### 9.4 Play internal testing
+
+Provide the Play service-account JSON path (release permissions for `com.bookourspace.app`), then:
+
+```bash
+node scripts/play-internal-release.mjs \
+  --service-account /owner/path/play-service-account.json \
+  --aab /tmp/bos-ci-artifact/app-release.aab \
+  --version-code 10 --track internal \
+  --testers tester1@example.com,tester2@example.com
+```
+
+The script uploads only to the internal track and never promotes to production.
+
+### 9.5 Production deployment
+
+Provide the hosting target, change-ticket ID, approved window (with timezone) and the deployed API
+origin. Execute with `docs/release/BOOKOURSPACE_PHASE68_DEPLOYMENT_RUNBOOK.md`: pre-flight gates,
+smoke tests, rollback, abort criteria and evidence capture. Never reverse the booking/payment
+security migrations as a rollback shortcut. GCP/Cloud Run remains out of scope.
+
+### 9.6 Publication
+
+No additional push is authorized. The verified candidate remains at
+`origin/release/phase68-candidate` (`f021d1b` + verification commits); the Phase 69 documentation
+commit is local until the owner authorizes publication.

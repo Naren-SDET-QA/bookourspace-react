@@ -33,7 +33,7 @@ Legend: **REPO PASS** = verified in this repository by a command in the Phase 68
 | 20 | Play Console internal testing | **EXTERNAL** | Not attempted | Play declarations, testers, internal track — **Play Console admin** |
 | 21 | CI/CD reliability | **REPO + CI PASS** | PostgreSQL **17** provisioned from PGDG in both workflows; Java 21 for Gradle; pinned actions; Dependabot; serial Chromium with 45-min budget; dedicated local-UI suite; release-readiness 12 PASS / 1 BLOCKED locally (fail-closed); protected signing workflow verified (run `49123555044`) | Required reviewers — **GitHub admin** |
 | 22 | Migrations | **REPO + HOSTED PASS** | Manifest PASS (baseline + 97); **all 13 pending migrations applied to hosted** in the owner-authorized 2026-12-13 window; hosted ledger now 98 entries = baseline + 97 (pending 0); postflight verified triggers, booking grants, stay-property binding, session revocations, ad projection, search-path pinning, 94/94 RLS and 177 policies | Record the owner change ticket/signature in the register — **owner/DBA** |
-| 23 | Backup / PITR | **PARTIAL PASS** | 8 daily physical backups all COMPLETED (latest 2026-12-13T02:38Z before the window); WAL-G archiving healthy (7,964 archived / 0 failed); **isolated logical restore rehearsal PASS** with identical row counts on all 92 tables; **PITR disabled** | Decide PITR add-on purchase or accept daily RPO — **Supabase owner** |
+| 23 | Backup / PITR | **PASS under R-5** | 8/8 daily physical backups COMPLETED (newest 2026-12-13T02:38Z); WAL-G 7,970 archived / 0 failed (last 13:32Z); isolated logical restore rehearsal PASS with identical row counts on all 92 tables; **PITR intentionally disabled — R-5 `ACCEPT_DAILY_RPO` closed as accepted, not reopened** | None (decision closed); RPO ≤ 24 h and provider-assisted RTO documented |
 | 24 | Logging / monitoring / health | **REPO PASS** | `/health/live` process-only; `/api/health` DB readiness; bounded error logging | Cloud monitoring/alerting + rollback revision — **DevOps owner** |
 | 25 | Rollback readiness | **REPO PASS (procedure)** | Migration rollback/forward plan; deployment rollback documented | Runbook execution approved separately |
 | 26 | Privacy / legal pages | **REPO PASS (pages)** | Legal pages served at canonical routes | Published external account-deletion URL for Play — **Product/Legal** |
@@ -59,6 +59,20 @@ Legend: **REPO PASS** = verified in this repository by a command in the Phase 68
 
 Until gates 3–6 are evidenced, the production verdict remains **NO-GO for customer traffic**,
 even though the repository and hosted schema are now verified.
+
+## Phase 69 final status (2026-12-13)
+
+| Area | Status | Evidence |
+|---|---|---|
+| Repository validation | **PASS** | clean `npm ci`; tsc/lint/build/audit; 1002/1003 tests; full Chromium; scans; migration manifest/validator; release readiness 12/1 fail-closed |
+| PITR / backups | **CLOSED AS ACCEPTED** | R-5 addendum: 8/8 backups, WAL healthy, logical restore PASS, PITR disabled |
+| Incident role | **CREDENTIAL CLOSED; HYGIENE BLOCKED** | NOLOGIN, expired, no password hash, no grants/objects; drop requires `supabase_admin` (not available) |
+| Hosted security parity | **VERIFIED** | 94/94 RLS, 177 policies, money guards, booking revokes, stay binding, ledger 98 |
+| Signed AAB | **PASS** | protected workflow run `49123555044`; artifact SHA-256 `c72cc89f…40ce`, cert `d149dcec…6480`, version 10/1.0.10 |
+| Production API origin | **BLOCKED** | public hosts are a static landing page with no API (404 on `/api/health`); not guessed |
+| GitHub reviewers | **BLOCKED** | single-account repo; wait-timer + branch policies accepted |
+| Play internal testing | **BLOCKED** | no Play service-account credentials |
+| Deployment | **NOT AUTHORIZED** | owner-executed; runbook prepared; no target/window/ticket |
 
 ## Phase 68 commits (local only, not pushed)
 

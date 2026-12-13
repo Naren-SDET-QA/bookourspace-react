@@ -49,3 +49,27 @@ never follows from this record alone.
 
 Complete this file and add the matching entry to
 `BOOKOURSPACE_PRODUCTION_OWNER_APPROVAL_REGISTER.md`. Blank/partial means **not approved**.
+
+---
+
+## Phase 69 verification addendum (2026-12-13) — decision unchanged, NOT reopened
+
+Read-only hosted verification performed for Phase 69:
+
+| Check | 2026-12-13 value |
+|---|---|
+| `pitr_enabled` | **false** (unchanged; not purchased/enabled) |
+| `walg_enabled` / region | `true` / `ap-south-1` |
+| Physical backups | **8/8 `COMPLETED`**; newest `2026-12-13T02:38:55.223Z`, oldest `2026-12-06T02:38:54.998Z` (≈8-day retention) |
+| WAL archiving | `archive_mode=on`, `wal_level=logical`, `pg_stat_archiver` = **7,970 archived / 0 failed**, last archived `2026-12-13T13:32:19Z` |
+| Restore evidence | logical restore rehearsal executed 2026-12-13 (see R-3 addendum): 92/92 tables, 92/92 RLS, 175 policies, row counts identical on all 92 tables |
+| Database size | 21 MB |
+
+**Decision status:** `ACCEPT_DAILY_RPO` remains **APPROVED and in force** (owner: Thodeti Narendra
+Babu, 2026-12-06T22:30:00+05:30; review 2027-03-06). PITR remains **not approved**; this addendum
+does not reopen the decision.
+
+**Accepted limitations restated:** RPO ≤ 24 hours; no PITR recovery between daily backups; RTO is
+provider-assisted and not yet timed end-to-end — the provider must restore a physical backup into an
+isolated instance and the application must be re-pointed and re-verified. The logical rehearsal
+proves data recoverability, not provider restore duration.
