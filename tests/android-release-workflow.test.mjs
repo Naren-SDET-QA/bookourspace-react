@@ -10,8 +10,7 @@ const gitignore = read('.gitignore');
 test('Android release is manual, read-only and bound to the protected environment', () => {
   assert.match(workflow, /workflow_dispatch:/);
   assert.doesNotMatch(workflow, /^\s*pull_request:/m);
-  // TEMPORARY (candidate-branch verification only): the branch carries a push trigger.
-  // assert.doesNotMatch(workflow, /^\s*push:/m);
+  assert.doesNotMatch(workflow, /^\s*push:/m);
   assert.match(workflow, /permissions:\s*\n\s*contents:\s*read/);
   assert.match(workflow, /environment:\s*android-release/);
   assert.match(workflow, /group:\s*bookourspace-android-release/);
