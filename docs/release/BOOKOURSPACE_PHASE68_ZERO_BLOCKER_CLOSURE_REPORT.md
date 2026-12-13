@@ -311,8 +311,8 @@ check (false positive for AABs) and the certificate-extraction pattern (it never
 | E3 | `cli_login_postgres` incident disposition and credential rotation | Owner/security | **CONTAINED, NOT CLOSED** — NOLOGIN, expired, no objects; password hash + `postgres` membership remain; drop not authorized |
 | E4 | Backup/PITR retention and isolated restore rehearsal | Supabase owner/DBA | **PARTIAL PASS** — 8 completed daily backups, WAL-G healthy, logical restore rehearsal PASS with identical row counts; **PITR disabled** |
 | E5 | Apply the 13 pending migrations | Owner/DBA | **DONE** — all 13 applied and postflight-verified; hosted ledger 98 = baseline + 97 |
-| E6 | GitHub `android-release` environment, reviewers and 5 signing secrets | GitHub admin | **PARTIAL PASS** — environment created with branch policies, 5 secrets + 3 variables set; reviewers (`VITE_NATIVE_API_ORIGIN`) pending |
-| E7 | Signed AAB + certificate fingerprint + protected workflow | Release/keystore owner | **PARTIAL PASS** — signed AAB produced and verified locally; protected workflow not run (not published; no push authorized) |
+| E6 | GitHub `android-release` environment, reviewers and 5 signing secrets | GitHub admin | **PARTIAL PASS** — environment + branch policies + 5-minute wait timer + 5 secrets + 3 variables; **protected workflow verified end-to-end (run 49123555044)**; required reviewers and production `VITE_NATIVE_API_ORIGIN` pending |
+| E7 | Signed AAB + certificate fingerprint + protected workflow | Release/keystore owner | **PASS** — protected workflow produced and verified the signed bundle from `release/phase68-candidate` (CI artifact SHA-256 `c72cc89f…40ce`, certificate `d149dcec…6480`) |
 | E8 | Play Console internal-testing declarations and device validation | Play Console admin | **BLOCKED** — no Play Console access |
 | E9 | Production change ticket, window, smoke tests and rollback authority | Production owner | **NOT AUTHORIZED** — no deployment target/window |
 
@@ -402,7 +402,7 @@ canonical register `BOOKOURSPACE_PRODUCTION_OWNER_APPROVAL_REGISTER.md`.
 | Hosted Supabase security and migration parity independently verified | **PASS** — applied and postflight-verified |
 | Historical login-role incident closed | **CONTAINED, NOT CLOSED** — drop not authorized |
 | Backup/PITR and restore proven | **PARTIAL** — backups + logical restore rehearsal PASS; PITR disabled |
-| Signed and verified Android AAB | **PASS (local artifact)** — protected workflow not yet run |
+| Signed and verified Android AAB | **PASS (CI artifact)** — protected workflow run `49123555044` verified signature, certificate and bundle metadata |
 | Play internal testing completed | **BLOCKED** — no Play Console access |
 | Deployment and rollback approvals recorded | **NOT AUTHORIZED** |
 | Approved release range/publication target | **OPEN** — no push authorized |

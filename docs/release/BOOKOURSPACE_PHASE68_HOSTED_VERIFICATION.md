@@ -169,8 +169,8 @@ A29 is executed.
 | 2 | Login-role incident and rotation | **CREDENTIAL NEUTRALIZED** — password hash set to NULL (owner-authorized 2026-12-13), NOLOGIN, expired, no objects/grants. Role + `postgres` membership removal needs `supabase_admin` (A29). |
 | 3 | Backup/PITR and isolated restore | **PASS (R-5 reaffirmed)** — daily backups verified, archive healthy, logical restore rehearsal PASS; PITR intentionally not purchased (`ACCEPT_DAILY_RPO`, R-5). |
 | 4 | Reconcile and approve 13 migrations | **APPLIED & VERIFIED** — hosted ledger now matches the package exactly; owner signature/change ticket still to be recorded |
-| 5 | Protected GitHub signing environment | **PARTIAL PASS** — `android-release` environment created with deployment branch policies (`main`, tag `v*`); **5 signing secrets provisioned**; 3 public variables set. Remaining: `VITE_NATIVE_API_ORIGIN`, required reviewers (needs a second GitHub account) and the workflow must be on the approved release ref (no push authorized). |
-| 6 | Signed AAB + certificate | **PASS (local artifact)** — signed with a new 4096-bit upload key, versionCode 10 / versionName 1.0.10, certificate verified; see §9 |
+| 5 | Protected GitHub signing environment | **VERIFIED (run 49123555044)** — environment with branch policies (`main`, tag `v*`) + 5-minute wait timer; 5 signing secrets; 3 public variables; the protected workflow ran end-to-end from `release/phase68-candidate`. Remaining: `VITE_NATIVE_API_ORIGIN` (production API origin) and required reviewers (needs a second GitHub account). |
+| 6 | Signed AAB + certificate | **PASS (CI artifact)** — protected workflow produced and verified the signed bundle: `versionCode 10 / versionName 1.0.10`, certificate `d149dcec…6480`; see §9–§10 |
 | 7 | Play internal testing | **BLOCKED** — no Play Console access |
 | 8 | Production deployment/rollback approval | **BLOCKED** — no deployment authorization or hosting target |
 
@@ -215,3 +215,45 @@ each run by design; the local copy is the only copy outside GitHub secrets.
 workflow to the approved release ref (requires the release-range decision and a push authorization),
 run it, verify the artifact hash/certificate, then upload to Play internal testing (blocked: no Play
 Console access).
+
+
+---
+
+## 10. Protected workflow verification (gate 5/6)
+
+The owner authorized publishing HEAD to a dedicated candidate branch. The protected workflow was
+verified from that branch; the temporary scaffolding used to trigger it has been removed.
+
+| Step | Evidence |
+|---|---|
+| Branch pushed | `release/phase68-candidate` (fast-forward publish; `main` and the existing feature branch untouched) |
+| Fail-closed run | `49117712147` @ `c5074cc` — **failed at “Require the production client configuration”** because `VITE_NATIVE_API_ORIGIN` was unset. Correct fail-closed behaviour. |
+| First signing attempt | `49121005124` @ `77dcd13` — release gates and signing inputs passed; Gradle failed with `Unsupported class file major version 69` (runner JDK 25). Fixed by pinning a Java 21 toolchain. |
+| **Successful protected run** | `49123555044` @ `f7a3810` — **success**, all steps: config → release gates (1002/1003 unit tests) → Capacitor sync → signing inputs → Java 21 → signed bundle → pinned bundletool → manifest/certificate verification → artifact upload |
+| CI artifact | `app-release.aab`, 15,528,200 bytes, SHA-256 `c72cc89f9b03571c77ed6756d094e445a15f9319f6d1d9605316d09123d640ce` (matches the workflow sidecar) |
+| Signature | `jarsigner -verify` → “jar verified.” |
+| Certificate | `d149dcec51aa8e332666c6ce5f19af57ea7b6f870e9e71c2136ccc00a3c76480` — equals `ANDROID_UPLOAD_CERT_SHA256` and the local artifact |
+| Bundle metadata | `package=com.bookourspace.app`, `versionCode=10`, `versionName=1.0.10`, minSdk 24 / targetSdk 36 |
+
+### 10.1 Release-integrity defects found and fixed during this verification
+
+| # | Defect | Fix | Commit |
+|---|---|---|---|
+| 1 | `src/components/HelperLiveTracking.tsx` was hidden by a local `.git/info/exclude` rule and never committed, so `HelperJourney`/`HomeTriangleExperience` imported a module absent from every clean checkout. The committed tree did not typecheck. | File force-added, together with the required `HomeTriangleExperience` type/heading fix and the `razorpayLoader` null guard. | `b32b52d` |
+| 2 | CI installed the distribution’s PostgreSQL 16, but the recovery/rehearsal suites require the PostgreSQL 17 client, so three tests failed (`PostgreSQL 17 client/pg_restore is required`). | Both workflows now install `postgresql-17`/`postgresql-client-17` from the PGDG repository and put its bin dir first on PATH. | `c1027f5`/`5905e31` |
+| 3 | The runner’s default JDK 25 cannot run Gradle 8.14.3 (`class file major version 69`). | Pin `openjdk-21-jdk-headless` and `JAVA_HOME` for the bundle build. | `77dcd13` |
+| 4 | `jarsigner -verify -strict` exits 4 on every valid AAB (manifest is not the first JAR entry). | Verify through the JarFile path Play uses; keep the certificate equality check. | `eb9a7aa` |
+| 5 | Certificate extraction looked for `SHA256 fingerprint`, but keytool prints `\t SHA256: AA:BB:…`, so the comparison was always empty. | Parse the `SHA256:` label. | `eb9a7aa` |
+
+### 10.2 Temporary verification scaffolding (removed)
+
+To execute a file that is not registered on the default branch, the candidate branch temporarily
+carried a push trigger, explicit version values and two relaxed workflow-test assertions, and the
+environment temporarily held a loopback `VITE_NATIVE_API_ORIGIN` (`http://10.0.2.2:3000`, device
+debugging only). All of it was removed in commit `d0df0c5`; the environment variable and the
+candidate-branch deployment policy were deleted. The final workflow is manual-only again and the
+reviewed assertions are restored.
+
+**The artifact from that run is a workflow-verification build, not a production release candidate**:
+it was compiled with a loopback API origin. A production build requires the real
+`VITE_NATIVE_API_ORIGIN`.

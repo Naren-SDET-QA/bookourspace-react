@@ -184,6 +184,16 @@ deployment**. Login-role removal and PITR were not authorized. Full evidence:
 | O68-12 | Decide PITR: purchase the add-on or formally accept daily RPO. | Supabase owner | Yes (backup gate) |
 | O68-13 | Execute the remaining `cli_login_postgres` hygiene with a `supabase_admin` connection: `REVOKE postgres FROM cli_login_postgres; DROP ROLE cli_login_postgres;` — password is already NULL and the role cannot log in. | Security owner / Supabase admin | No (exploitability closed; hygiene only) |
 | O68-18 | Production identity sign-off: record the owner signature for `obkfgxjzlscungkhbyvq` as the authoritative production project (designation recorded 2026-12-13 from the direct owner instruction). | Owner | Yes (deployment gate) |
+| O68-19 | Provide the Play service-account JSON path for internal testing (the release automation is prepared). | Play Console admin | Yes (Play) |
+| O68-20 | Provide the deployed production API origin (`VITE_NATIVE_API_ORIGIN`) and the deployment target/window/ticket. | DevOps / Production owner | Yes (release) |
+
+### G.4 Release-integrity findings fixed during workflow verification
+
+| ID | Finding | Fix |
+|---|---|---|
+| D68-28 | A required component (`HelperLiveTracking.tsx`) was hidden by `.git/info/exclude` and never committed; the committed tree did not typecheck from a clean checkout. | Force-added with the required HomeTriangle/razorpayLoader fixes (`b32b52d`); clean-tree typecheck re-verified. |
+| D68-29 | CI installed PostgreSQL 16 while the recovery suites require the PostgreSQL 17 client (3 failures), and the runner JDK 25 cannot run Gradle 8.14.3. | PGDG PostgreSQL 17 provisioning in both workflows; Java 21 toolchain pin for the bundle build. |
+| D68-30 | Protected workflow verified: fail-closed config gate and successful signed-artifact run (`49123555044`, certificate `d149dcec…6480`, SHA-256 `c72cc89f…40ce`). Temporary push/inputs scaffolding removed. | `docs/release/BOOKOURSPACE_PHASE68_HOSTED_VERIFICATION.md` §10 |
 | O68-14 | Provide `VITE_NATIVE_API_ORIGIN` (deployed production API origin) and add a second GitHub account as required reviewer / prevent self-review. | DevOps/GitHub admin | Yes (protected workflow) |
 | O68-15 | Designate the approved release range/publication target and authorize the push that puts the signing workflow on that ref. | Owner/Tech lead | Yes (workflow run) |
 | O68-16 | Provide Play Console access and complete internal-testing declarations. | Play Console admin | Yes (Play) |
