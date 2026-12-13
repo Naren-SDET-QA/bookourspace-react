@@ -336,7 +336,7 @@ touched by a reviewed Phase 68 fix. No user file was reverted, cleaned or overwr
 | `npm run build` | **PASS** — exit 0, `dist/` produced |
 | `npm audit` | **PASS** — 0 vulnerabilities |
 | `node scripts/check-client-bundle-secrets.mjs` | **PASS** — 220 artifacts, no privileged credential |
-| `gitleaks git . --config .gitleaks.toml --log-opts=--all` | **PASS** — 420 commits (after the local Phase 68 commits), no leaks |
+| `gitleaks git . --config .gitleaks.toml --log-opts=--all` | **PASS** at gate time — 420 commits scanned, no leaks; the pre-commit credential guard also passed on every subsequent local commit |
 | `bash scripts/prevent-credential-commit.sh --tracked` | **PASS** |
 | `node supabase/tests/migration_manifest.mjs` | **PASS** — baseline + 97 |
 | `bash supabase/tests/validate_pending_production_migrations.sh` | **PASS** — all 13 pending files |

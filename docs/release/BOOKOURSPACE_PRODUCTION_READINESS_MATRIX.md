@@ -17,7 +17,7 @@ Legend: **REPO PASS** = verified in this repository by a command in the Phase 68
 | 4 | Production web build | **REPO PASS** | `npm run build` → exit 0, clean `dist/` | Hosting deploy approved separately |
 | 5 | Browser artifact secret scan | **REPO PASS** | `node scripts/check-client-bundle-secrets.mjs` → PASS, 220 artifacts | — |
 | 6 | Dependency vulnerabilities | **REPO PASS** | `npm audit` → 0 vulnerabilities | Re-run on release cut |
-| 7 | Secret scanning (history) | **REPO PASS** | gitleaks 8.30.1: 420 commits, 0 findings with reviewed `.gitleaks.toml` | — |
+| 7 | Secret scanning (history) | **REPO PASS** | gitleaks 8.30.1: full-history scan PASS (420 commits at gate time), 0 findings with reviewed `.gitleaks.toml` | — |
 | 8 | Authentication (web) | **REPO PASS (local)** | Auth/identity tests pass; local-dev sign-in is development/test-only, loopback-only and rejects proxy-forwarded requests; production boot fails closed | Hosted Google OAuth client, redirect allowlist — **Supabase/Google owner** |
 | 9 | Authorization / role enforcement | **REPO PASS (local)** | Access-control, negative-gap, RLS and admin tests pass; suspended-admin fallback closed; showtime authority now re-read from `profiles` | **Hosted RLS/ACL verification — Supabase owner/DBA** |
 | 10 | API validation, rate limiting, errors | **REPO PASS** | Canonical `/api` prefix, strict native/web CORS, no-store, bounded body, generic errors, bounded 5xx text (`publicErrorMessage`), explicit `BOS_TRUST_PROXY_HOPS` proxy identity | Edge WAF/rate limits if used — hosting owner |
