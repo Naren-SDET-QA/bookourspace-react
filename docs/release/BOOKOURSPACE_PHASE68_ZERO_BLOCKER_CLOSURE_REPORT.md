@@ -239,8 +239,9 @@ This is a DBA runbook, not evidence of a hosted run.
 ## 6. Git lineage and release branch
 
 - `origin/feat/universal-gps-tracking` is the published base (`c52aaaf`); at review the branch
-  was **85 commits ahead, 0 behind, 0 merges** (now 88 ahead including the three Phase 68
-  commits) — publishing is a fast-forward, no force-push needed.
+  was **85 commits ahead, 0 behind, 0 merges**. The Phase 68 remediation adds one commit
+  (`1f1482d`, 88 ahead) followed by documentation/metadata commits; publishing remains a
+  fast-forward, no force-push needed.
 - The 85 commits are predominantly product features (35 feat, 17 fix, 20 docs, 7 test, 3 chore,
   2 ci, 1 refactor). The Phase 66/67 remediation commits (`c4f8c70`, `78c96cb`, `aeafe45`,
   `8972508`, docs) are in the range.
