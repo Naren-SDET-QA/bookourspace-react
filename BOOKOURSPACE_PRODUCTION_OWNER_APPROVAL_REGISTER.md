@@ -109,18 +109,27 @@ Handoffs: `docs/release/BOOKOURSPACE_PHASE66_OWNER_HANDOFFS.md` §7.
 SQL, migration apply, restore, credential rotation, deployment, signing or Play
 publication, and no push/merge.
 
+- **Production designation** — APPROVED by Thodeti Narendra Babu (Owner) on 2026-12-13 via direct owner instruction — `obkfgxjzlscungkhbyvq` (“React”, ap-south-1) is the **authoritative production Supabase project and identity** for this release. Read access and health were independently verified (`ACTIVE_HEALTHY`, PostgreSQL 17.11); owner signature line for the deployment change ticket remains open (A28).
+- **Hosted migration window** — EXECUTED under direct owner instruction on 2026-12-13T13:19–13:21Z — all **13 reviewed pending migrations** applied to `obkfgxjzlscungkhbyvq` after a rehearsal on a logical production replica; one transaction per file with lock/statement timeouts; ledger rows recorded after commit; hosted ledger now **98 = baseline + 97**, pending 0. A stale `pg_dump` idle transaction was terminated to clear a lock. Formal change-ticket ID remains pending (A28).
+- **PITR decision (R-5) reaffirmed** — APPROVED by Thodeti Narendra Babu (Owner) on 2026-12-13 — `ACCEPT_DAILY_RPO` remains in force; PITR is **not** purchased. Current evidence: 8 completed daily physical backups, WAL-G healthy, and an isolated logical restore rehearsal with identical row counts on all 92 tables.
+- **Android release signing** — EXECUTED under direct owner instruction on 2026-12-13 — new 4096-bit upload key generated (no prior Play upload certificate existed), `android-release` environment created with branch policies (`main`, tag `v*`) and a 5-minute wait timer, five signing secrets and three public variables provisioned, and a signed AAB produced (`versionCode 10`, certificate `d149dcec…6480`). Required reviewers and `VITE_NATIVE_API_ORIGIN` remain open (A25).
+- **Login-role incident (A3)** — credential neutralized under direct owner instruction on 2026-12-13 — `cli_login_postgres` is NOLOGIN, expired, owns no objects, has no grants, and its **password hash was set to NULL**. The role and its `postgres` membership still exist because the available `postgres` connection lacks the ADMIN option required to drop the role; removal needs `supabase_admin` (A29).
+
 ### New approvals required by Phase 68
 
 | # | Change | Approver | Status |
 |---|---|---|---|
-| A23 | Re-approve the updated `20261206120000_guard_booking_money_columns.sql` hash `1ff90edf3d372a97b9fd6d08bdd719a375aab375bb0b51cd66367240858c5994` (adds the PUBLIC revoke) | Supabase owner + DBA | BLOCKED — file still unapplied |
-| A24 | Designate the approved release commit range and publication target | Owner / Tech lead | BLOCKED — 85-commit range requires a decision |
-| A25 | Create the GitHub `android-release` environment, reviewers and five signing secrets | GitHub admin + keystore owner | BLOCKED — verified absent on 2026-12-13 |
-| A26 | Play Console internal-testing declarations and tester validation | Play Console admin | BLOCKED — external |
-| A27 | Hosted RLS/Storage/RPC/migration/incident/backup evidence and restore rehearsal | Supabase owner/DBA | BLOCKED — no authorized hosted access |
-| A28 | Production change ticket, window, smoke tests and rollback authority | Production owner | BLOCKED — external |
+| A23 | Applied `20261206120000_guard_booking_money_columns.sql` (PUBLIC revoke hash `1ff90edf…5994`) | Supabase owner + DBA | **APPLIED** 2026-12-13 and postflight-verified |
+| A24 | Designate the approved release commit range and publication target | Owner / Tech lead | BLOCKED — 93-commit range still requires a decision (no push authorized) |
+| A25 | GitHub `android-release` environment, reviewers and signing secrets | GitHub admin + keystore owner | **PARTIAL** — environment + branch policies + wait timer + 5 secrets + 3 variables set; required reviewers need a second account; `VITE_NATIVE_API_ORIGIN` missing |
+| A26 | Play Console internal-testing declarations and tester validation | Play Console admin | BLOCKED — no Play Console access |
+| A27 | Hosted RLS/Storage/RPC/migration/incident/backup evidence and restore rehearsal | Supabase owner/DBA | **VERIFIED** 2026-12-13 — see `docs/release/BOOKOURSPACE_PHASE68_HOSTED_VERIFICATION.md` |
+| A28 | Production change ticket, window, smoke tests and rollback authority | Production owner | BLOCKED — no deployment target/ticket |
+| A29 | Drop `cli_login_postgres` and its `postgres` membership (password already NULL; NOLOGIN/expired; needs `supabase_admin` ADMIN option) | Security owner / Supabase admin | BLOCKED — available credentials lack ADMIN option |
 
 ### Phase 68 verdict
 
-**CONDITIONALLY READY** — repository complete; production traffic remains **NO-GO** until
-A23–A28 are approved and evidenced.
+**CONDITIONALLY READY** — repository complete, hosted schema security and migration parity
+verified, the 13-file migration window applied, backups and a restore rehearsal evidenced, and a
+signed Android artifact produced. Production traffic remains **NO-GO** until A24–A29 are closed
+(release range, reviewer/origin, Play, deployment, role removal).

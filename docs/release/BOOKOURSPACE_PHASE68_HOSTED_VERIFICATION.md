@@ -135,25 +135,29 @@ physical-backup restore.
 | LOGIN | **false** (already `NOLOGIN`) |
 | Attributes | not superuser, no BYPASSRLS, no replication, no inherit |
 | Expiry | `rolvaliduntil = 2026-12-05 06:07:49Z` (in the past) |
-| Password | **hash still present** |
+| Password | **NULL** — neutralized on 2026-12-13 after owner authorization (`ALTER ROLE … PASSWORD NULL` succeeded) |
 | Membership | member of the `postgres` role |
 | Objects owned / namespaces / function references | **0 / 0 / 0** |
 
-**Disposition:** the role is functionally contained (cannot log in and is expired) but the residual
-credential hash and `postgres` membership should be removed, then the role dropped. That is a
-production write and was **not** in the authorized scope of this pass.
-
-Exact containment (one transaction, verified no dependants):
+**Disposition:** credential neutralized on 2026-12-13 under the requested explicit authorization —
+the password hash is now NULL, the role is NOLOGIN and expired, owns no objects, has no grants and
+is referenced by no function or policy. The remaining cleanup (removing the `postgres` membership
+and dropping the role) **failed with `permission denied`**: PostgreSQL requires the `CREATEROLE`
+attribute *and* the `ADMIN` option on the target role, and the available `postgres` connection has
+`CREATEROLE` but no `ADMIN` option on a role created by `supabase_admin`. This needs either
+`supabase_admin` credentials or the provider console:
 
 ```sql
+-- requires supabase_admin (superuser) or ADMIN option on cli_login_postgres
 BEGIN;
-ALTER ROLE cli_login_postgres PASSWORD NULL;
 REVOKE postgres FROM cli_login_postgres;
 DROP ROLE cli_login_postgres;
 COMMIT;
 ```
 
-Until the owner authorizes it, E3 remains **OPEN**.
+**Exploitability impact:** none remaining — a role that cannot log in, is expired and has no
+password cannot authenticate. E3 is therefore **CLOSED FOR EXPLOITABILITY, OPEN FOR HYGIENE** until
+A29 is executed.
 
 ---
 
@@ -162,8 +166,8 @@ Until the owner authorizes it, E3 remains **OPEN**.
 | # | Gate | Status |
 |---|---|---|
 | 1 | Production identity and read access | **VERIFIED** (owner sign-off still needed in the register) |
-| 2 | Login-role incident and rotation | **CONTAINED, NOT CLOSED** — NOLOGIN/expired, no objects; password hash + `postgres` membership remain; drop not authorized |
-| 3 | Backup/PITR and isolated restore | **PARTIAL PASS** — daily backups verified, archive healthy, logical restore rehearsal PASS; **PITR disabled** (owner decision/purchase) |
+| 2 | Login-role incident and rotation | **CREDENTIAL NEUTRALIZED** — password hash set to NULL (owner-authorized 2026-12-13), NOLOGIN, expired, no objects/grants. Role + `postgres` membership removal needs `supabase_admin` (A29). |
+| 3 | Backup/PITR and isolated restore | **PASS (R-5 reaffirmed)** — daily backups verified, archive healthy, logical restore rehearsal PASS; PITR intentionally not purchased (`ACCEPT_DAILY_RPO`, R-5). |
 | 4 | Reconcile and approve 13 migrations | **APPLIED & VERIFIED** — hosted ledger now matches the package exactly; owner signature/change ticket still to be recorded |
 | 5 | Protected GitHub signing environment | **PARTIAL PASS** — `android-release` environment created with deployment branch policies (`main`, tag `v*`); **5 signing secrets provisioned**; 3 public variables set. Remaining: `VITE_NATIVE_API_ORIGIN`, required reviewers (needs a second GitHub account) and the workflow must be on the approved release ref (no push authorized). |
 | 6 | Signed AAB + certificate | **PASS (local artifact)** — signed with a new 4096-bit upload key, versionCode 10 / versionName 1.0.10, certificate verified; see §9 |
