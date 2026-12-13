@@ -64,7 +64,7 @@ even though the repository is complete.
 
 | Commit | Summary |
 |---|---|
-| {{PHASE68_COMMIT}} | Phase 68 zero-blocker closure: Chromium contract fixes, security hardening (runtime mode, proxy identity, stay inventory RLS, error exposure, showtime authority, Android), pending migration #13, tests and release documentation |
+| `1f1482d` | Phase 68 zero-blocker closure: Chromium contract fixes, security hardening (runtime mode, proxy identity, stay inventory RLS, error exposure, showtime authority, Android), pending migration #13, tests and release documentation (68 files, +2454/−292) |
 | `f428ced` | Prior Phase 67 metadata commit (base for Phase 68) |
 
 No commit was pushed. External gates in this matrix remain unverified.

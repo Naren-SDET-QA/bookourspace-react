@@ -305,7 +305,16 @@ the authenticated owner account; no GitHub state was changed.
 
 ## 9. Commits and changed files
 
-{{COMMITS}}
+| Commit | Contents |
+|---|---|
+| `1f1482d` `fix(release): close Phase 68 zero-blocker defects and verify the Chromium suite` | 68 files, +2454 / −292 — source fixes (`server.ts`, `src/server/*`, `src/components/*`, `src/App.tsx`, `src/lib/*`), 16 e2e specs, 21 new regression tests, the new pending migration + re-pinned manifest/validator/installer, Android hardening, CI/package config, and the Phase 68 reports |
+
+This is the only commit created by this pass. Nothing was pushed, merged, rebased or amended.
+Pre-existing user work left uncommitted: `docs/release/BOOKOURSPACE_PHASE37_FINAL_OWNER_HANDOFF.md`,
+`docs/release/CI_ENVIRONMENT_SETUP.md`, `ios/App/CapApp-SPM/Package.swift`,
+`src/components/HomeTriangleExperience.tsx`, `src/utils/razorpayLoader.ts`,
+`tests/phase5-local-e2e.mts`, plus the pre-existing untracked `docs/ai/**` and
+`docs/release/BOOKOURSPACE_PHASE2x–3x` records. Those files were not reverted or overwritten.
 
 Pre-existing user work that is unrelated to the release (docs for earlier phases, `ios/…`,
 `src/components/HomeTriangleExperience.tsx`, etc.) was left uncommitted where it was not
