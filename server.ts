@@ -73,6 +73,10 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
 import { registerMultiAgentSearchApi } from './src/server/ai/multiAgentSearchApi';
+import { ConversationRepository } from './src/server/ai/conversationRepository';
+import { EscalationRepository } from './src/server/ai/escalationRepository';
+import { KnowledgeIngestionRepository } from './src/server/ai/knowledgeIngestion';
+import { registerEnterpriseAiApi } from './src/server/ai/enterpriseApi';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -651,13 +655,40 @@ async function startServer() {
     });
   }
 
+  const aiResolveSubject = (req: express.Request): string | null => {
+    const claims = verifySessionTokenFromRequest(req);
+    return claims?.supabaseUserId || claims?.userId || null;
+  };
+  const aiConversations = pgRuntimePool ? new ConversationRepository(pgRuntimePool as any) : undefined;
+  const aiEscalations = pgRuntimePool ? new EscalationRepository(pgRuntimePool as any) : undefined;
+  const aiIngestion = pgRuntimePool ? new KnowledgeIngestionRepository(pgRuntimePool as any) : undefined;
+  const aiIsAdmin = async (req: express.Request): Promise<boolean> => {
+    const claims = verifySessionTokenFromRequest(req);
+    if (!claims || claims.role !== 'admin') return false;
+    if (!pgRuntimePool) return false;
+    const subject = claims.supabaseUserId || claims.userId;
+    if (!/^[0-9a-f-]{36}$/i.test(subject)) return false;
+    const result = await pgRuntimePool.query(
+      'select role, account_status, is_super_admin from public.profiles where id = $1 limit 1',
+      [subject],
+    );
+    const profile = result.rows[0];
+    return Boolean(profile && profile.account_status === 'active' && (profile.role === 'admin' || profile.is_super_admin === true));
+  };
+  const aiIsListingOwner = async (subject: string, listingId: string): Promise<boolean> => {
+    if (!pgRuntimePool || !/^[0-9a-f-]{36}$/i.test(subject)) return false;
+    const result = await pgRuntimePool.query(
+      'select 1 from public.listings where id = $1 and owner_id = $2 limit 1',
+      [listingId, subject],
+    );
+    return result.rows.length > 0;
+  };
+
   registerMultiAgentSearchApi(app, {
     pool: pgRuntimePool as any,
     env: process.env,
-    resolveSubject: (req) => {
-      const claims = verifySessionTokenFromRequest(req);
-      return claims?.supabaseUserId || claims?.userId || null;
-    },
+    resolveSubject: aiResolveSubject,
+    conversations: aiConversations,
     maxConcurrency: Math.max(1, Math.min(Number(process.env.BOS_AI_MAX_CONCURRENCY || 4), 16)),
     authorizeSubject: async (subject) => {
       if (!pgRuntimePool) return true;
@@ -667,6 +698,16 @@ async function startServer() {
       );
       return result.rows[0]?.account_status === 'active';
     },
+  });
+
+  registerEnterpriseAiApi(app, {
+    pool: pgRuntimePool as any,
+    conversations: aiConversations,
+    escalations: aiEscalations,
+    ingestion: aiIngestion,
+    resolveSubject: aiResolveSubject,
+    isAdmin: aiIsAdmin,
+    isListingOwner: aiIsListingOwner,
   });
 
   // A database-free process is a frontend preview by default. The legacy JSON

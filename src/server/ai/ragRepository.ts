@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
-import type { RagListing } from './multiAgentRag';
-import type { EmbeddingProvider } from './embeddingProvider';
-import { embeddingContentHash } from './embeddingProvider';
+import type { RagListing } from './multiAgentRag.ts';
+import type { EmbeddingProvider } from './embeddingProvider.ts';
+import { embeddingContentHash } from './embeddingProvider.ts';
 
 export interface RagSearchOptions {
   queryText: string;

@@ -190,13 +190,20 @@ test('database failure returns a safe retrieval error', async () => {
   });
 });
 
-test('empty retrieval returns an honest empty result', async () => {
-  await withApi({ pool: { async query() { return { rows: [] }; } } }, async (origin) => {
+test('empty retrieval returns an honest insufficient-evidence answer without calling the model', async () => {
+  let modelCalls = 0;
+  await withApi({
+    pool: { async query() { return { rows: [] }; } },
+    llm: fakeLlm({ async generate() { modelCalls += 1; return 'Grounded answer'; } }),
+  }, async (origin) => {
     const response = await post(origin, { query: 'nothing matches this' });
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.deepEqual(body.sources, []);
-    assert.match(body.answer, /Grounded answer/);
+    assert.equal(body.insufficientEvidence, true);
+    assert.match(body.answer, /enough authorised, published information/i);
+    assert.equal(body.evaluation.insufficientEvidence, true);
+    assert.equal(modelCalls, 0, 'no evidence means no model call, so nothing can be hallucinated');
   });
 });
 
