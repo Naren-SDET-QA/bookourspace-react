@@ -4,6 +4,7 @@ import path from 'path';
 import type express from 'express';
 import { assertPostgresConnectionTarget } from './persistencePolicy';
 import { getSharedPostgresPool } from './postgresPool';
+import { publicErrorMessage } from './safeLogging';
 import {
   ProviderListingRepositoryError,
   type ProviderListingRepository,
@@ -256,7 +257,7 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
       try {
         assertPostgresConnectionTarget(connectionString, env);
       } catch (error: any) {
-        res.status(503).json({ ok: false, error: 'MODULE_FLAGS_UNAVAILABLE', message: error?.message || 'The PostgreSQL target is not valid for this environment.' });
+        res.status(503).json({ ok: false, error: 'MODULE_FLAGS_UNAVAILABLE', message: publicErrorMessage(error, 'The PostgreSQL target is not valid for this environment.') });
         return;
       }
     }
@@ -273,7 +274,7 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
       );
       res.json({ ok: true, modules: result.rows });
     } catch (error: any) {
-      res.status(503).json({ ok: false, error: 'MODULE_FLAGS_UNAVAILABLE', message: error?.message || 'Module flags could not be read.' });
+      res.status(503).json({ ok: false, error: 'MODULE_FLAGS_UNAVAILABLE', message: publicErrorMessage(error, 'Module flags could not be read.') });
     }
   });
 
@@ -895,7 +896,7 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
         message: 'Store snapshot written. This is a JSON compatibility store snapshot, not a PostgreSQL dump.',
       });
     } catch (err: any) {
-      res.status(500).json({ ok: false, error: 'SNAPSHOT_FAILED', message: err?.message || 'Snapshot failed.' });
+      res.status(500).json({ ok: false, error: 'SNAPSHOT_FAILED', message: publicErrorMessage(err, 'Snapshot failed.') });
     }
   });
 

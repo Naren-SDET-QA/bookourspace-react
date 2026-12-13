@@ -221,7 +221,10 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
 
   if (!isOpen) return null;
 
-  const showLocalDevSignIn = Boolean(import.meta.env?.DEV) || import.meta.env?.VITE_BOS_LOCAL_DEV_AUTH === '1';
+  // An explicit VITE_BOS_LOCAL_DEV_AUTH=0 disables the local UI even in a
+  // Vite development build, matching the production-like E2E configuration.
+  const showLocalDevSignIn = import.meta.env?.VITE_BOS_LOCAL_DEV_AUTH === '1'
+    || (Boolean(import.meta.env?.DEV) && import.meta.env?.VITE_BOS_LOCAL_DEV_AUTH !== '0');
 
   const handleLocalDevSignIn = async (role: 'admin' | 'customer' | 'provider' | 'super_admin') => {
     setLocalDevLoading(role);

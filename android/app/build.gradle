@@ -16,6 +16,23 @@ if (keystorePropertiesFile.exists()) {
 def bosVersionCode = (findProperty('BOS_VERSION_CODE') ?: '1').toString()
 def bosVersionName = (findProperty('BOS_VERSION_NAME') ?: '1.0').toString()
 
+// Fail closed for store bundles: the local defaults above exist so a plain
+// debug build works, but an AAB built without explicit -P flags would ship
+// versionCode=1, which Play rejects as a reused version. Refuse the bundle
+// instead of silently producing an unuploadable artifact.
+gradle.taskGraph.whenReady { graph ->
+    def buildsStoreBundle = graph.allTasks.any {
+        it.name == 'bundleRelease' || it.name == 'packageReleaseBundle'
+    }
+    if (buildsStoreBundle
+            && (!project.hasProperty('BOS_VERSION_CODE') || !project.hasProperty('BOS_VERSION_NAME'))) {
+        throw new GradleException(
+            'Release bundles require -PBOS_VERSION_CODE and -PBOS_VERSION_NAME ' +
+            '(the local default versionCode=1 must never be shipped).'
+        )
+    }
+}
+
 android {
     namespace = "com.bookourspace.app"
     compileSdk = rootProject.ext.compileSdkVersion

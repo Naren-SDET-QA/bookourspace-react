@@ -29,7 +29,7 @@ test('customer cannot escalate to owner or admin through the React session path'
   assert.match(server, /profile\.account_status !== 'active'/);
   assert.match(server, /decideLocalDevSession\(/, 'local sign-in must use the shared policy');
   assert.match(server, /isLoopbackAddress\(req\.socket\?\.remoteAddress\)/, 'local sign-in must be loopback-only');
-  assert.match(localDev, /nodeEnv === 'production'/);
+  assert.match(localDev, /nodeEnv !== 'development' && nodeEnv !== 'test'/, 'local sign-in must be limited to development/test');
   assert.match(localDev, /devAuthOptIn \|\| ''\) !== '1'/);
   assert.match(localDev, /LOCAL_DEV_LOOPBACK_ONLY/);
 });

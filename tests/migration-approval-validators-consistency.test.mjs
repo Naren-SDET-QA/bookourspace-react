@@ -17,7 +17,7 @@ const MUMBAI_INSTALLER = path.join(ROOT, 'supabase/install_mumbai_migrations.sh'
 
 test('both R-6 validators derive the same pending set', () => {
   const pending = readPendingMigrations();
-  assert.equal(pending.length, 12, 'authoritative pending set must stay at 10 reviewed files');
+  assert.equal(pending.length, 13, 'authoritative pending set must stay at the reviewed file count');
   const result = validateMigrationApprovals();
   assert.equal(result.pending, pending.length, 'plural validator must check every pending migration');
 });
@@ -47,9 +47,9 @@ test('the aggregate validator enforces one evidence-backed approval per file', (
   );
   const result = validateMigrationApprovals({ approvalsPath: evidencePath });
   assert.equal(result.ok, false);
-  assert.equal(result.pending, 12);
+  assert.equal(result.pending, 13);
   // Empty approvals must produce one blocker per pending migration, not one aggregate pass.
-  assert.equal(result.problems.length, 12, result.problems.join('\n'));
+  assert.equal(result.problems.length, 13, result.problems.join('\n'));
   assert.ok(result.problems.every((problem) => /no approval for/.test(problem)));
 });
 

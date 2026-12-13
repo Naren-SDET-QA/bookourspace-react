@@ -6,6 +6,7 @@ import { stayListingUnbookableReason, stayPayload } from '../lib/stayListingGate
 import { issueBookingQr } from './bookingQr';
 import { assertPostgresConnectionTarget } from './persistencePolicy';
 import { getSharedPostgresPool } from './postgresPool';
+import { publicErrorMessage } from './safeLogging';
 
 /**
  * Stay availability, hold, booking and cancellation API.
@@ -141,7 +142,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
       res.setHeader('Cache-Control', 'private, no-store');
       res.json({ ok: true, listingIds: ids, source: 'user_favorites' });
     } catch (error: any) {
-      bad(res, 500, 'WISHLIST_FAILED', error?.message || 'Wishlists could not be loaded.');
+      bad(res, 500, 'WISHLIST_FAILED', publicErrorMessage(error, 'Wishlists could not be loaded.'));
     }
   });
 
@@ -161,7 +162,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
       });
       res.json({ ok: true, listingId: stayFavoriteKey(String(req.params.listingId || '')).slice(STAY_FAVORITE_PREFIX.length), saved: true });
     } catch (error: any) {
-      bad(res, 500, 'WISHLIST_SAVE_FAILED', error?.message || 'That stay could not be saved.');
+      bad(res, 500, 'WISHLIST_SAVE_FAILED', publicErrorMessage(error, 'That stay could not be saved.'));
     }
   });
 
@@ -179,7 +180,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
       });
       res.json({ ok: true, listingId: String(req.params.listingId || ''), saved: false });
     } catch (error: any) {
-      bad(res, 500, 'WISHLIST_DELETE_FAILED', error?.message || 'That stay could not be removed.');
+      bad(res, 500, 'WISHLIST_DELETE_FAILED', publicErrorMessage(error, 'That stay could not be removed.'));
     }
   });
 
@@ -188,7 +189,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
       `select rt.id, rt.name, rt.base_price_paise, rt.max_adults, rt.max_children, rt.amenities
        from public.stay_room_types rt
        join public.stay_properties p on p.id = rt.property_id
-       join public.listings l on l.id = p.listing_id
+       join public.listings l on l.id = p.listing_id and p.owner_user_id = l.owner_id
        join public.public_provider_profile_projection host on host.id = p.owner_user_id and host.verified is true
        where p.listing_id = $1 and rt.is_active and p.is_active and l.status = 'active'
          and l.is_verified is true and l.verified_by is not null
@@ -212,7 +213,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
       res.setHeader('Cache-Control', 'public, max-age=30');
       res.json({ ok: true, listingId, roomTypes });
     } catch (error: any) {
-      bad(res, 500, 'STAY_ROOM_TYPES_UNAVAILABLE', error?.message || 'Stay room types could not be loaded.');
+      bad(res, 500, 'STAY_ROOM_TYPES_UNAVAILABLE', publicErrorMessage(error, 'Stay room types could not be loaded.'));
     }
   });
 
@@ -249,7 +250,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
       });
       res.json({ ok: true, listingId, checkIn, checkOut, roomTypes });
     } catch (error: any) {
-      bad(res, 500, 'STAY_AVAILABILITY_FAILED', error?.message || 'Availability lookup failed.');
+      bad(res, 500, 'STAY_AVAILABILITY_FAILED', publicErrorMessage(error, 'Availability lookup failed.'));
     }
   });
 
@@ -283,7 +284,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
         const owned = await client.query(
           `select 1 from public.stay_room_types rt
            join public.stay_properties p on p.id = rt.property_id
-           join public.listings l on l.id = p.listing_id
+           join public.listings l on l.id = p.listing_id and p.owner_user_id = l.owner_id
            join public.public_provider_profile_projection host on host.id = p.owner_user_id and host.verified is true
            where rt.id = $1 and p.listing_id = $2 and rt.is_active and p.is_active
              and l.status = 'active' and l.is_verified is true and l.verified_by is not null
@@ -370,7 +371,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
       }
       res.status(201).json({ ok: true, ...result });
     } catch (error: any) {
-      const message = String(error?.message || '');
+      const message = String(publicErrorMessage(error, ''));
       if (error?.code === '42501') {
         if (message.includes('NOT_OWNED_BY_ACTOR')) {
           return bad(res, 403, 'FORBIDDEN', 'That hold or booking belongs to a different account.');
@@ -383,7 +384,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
       if (error?.code === 'P0002' || error?.code === 'P0001') {
         return bad(res, 409, 'HOLD_EXPIRED', 'The hold expired. Start a new hold.');
       }
-      bad(res, 500, 'STAY_CONFIRM_FAILED', error?.message || 'Confirmation failed.');
+      bad(res, 500, 'STAY_CONFIRM_FAILED', publicErrorMessage(error, 'Confirmation failed.'));
     }
   });
 
@@ -401,7 +402,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
       if (released !== 1) return bad(res, 404, 'HOLD_NOT_FOUND', 'No active hold for this account.');
       res.json({ ok: true });
     } catch (error: any) {
-      bad(res, 500, 'STAY_RELEASE_FAILED', error?.message || 'Release failed.');
+      bad(res, 500, 'STAY_RELEASE_FAILED', publicErrorMessage(error, 'Release failed.'));
     }
   });
 
@@ -436,7 +437,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
         note: 'Refund quote only. Settlement must be confirmed by the payment provider.',
       });
     } catch (error: any) {
-      bad(res, 500, 'STAY_CANCEL_FAILED', error?.message || 'Cancellation failed.');
+      bad(res, 500, 'STAY_CANCEL_FAILED', publicErrorMessage(error, 'Cancellation failed.'));
     }
   });
 
@@ -515,7 +516,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
       if (result?.ok === false) return bad(res, 409, String(result.error || 'REQUEST_FAILED'), 'The request could not be created.');
       res.status(result?.replayed ? 200 : 201).json(result);
     } catch (error: any) {
-      const message = String(error?.message || '');
+      const message = String(publicErrorMessage(error, ''));
       if (message.includes('STAY_DEMO_NOT_BOOKABLE')) return bad(res, 409, 'STAY_DEMO_NOT_BOOKABLE', 'Demo hotels cannot accept real bookings.');
       if (message.includes('STAY_NOT_APPROVED') || message.includes('STAY_NOT_ACTIVE') || message.includes('STAY_NOT_PUBLICLY_BOOKABLE')) {
         return bad(res, 409, 'STAY_NOT_APPROVED', 'This hotel is not approved, active and available for booking.');
@@ -591,7 +592,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
         }
         res.json(outcome);
       } catch (error: any) {
-        bad(res, 500, 'SELF_CHECKIN_FAILED', error?.message || 'The booking could not be updated.');
+        bad(res, 500, 'SELF_CHECKIN_FAILED', publicErrorMessage(error, 'The booking could not be updated.'));
       }
     });
   }
@@ -618,7 +619,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
       res.setHeader('Cache-Control', 'private, no-store');
       res.json({ ok: true, bookingId, token: qr.token, expiresAt: qr.expiresAt, status: booking.status, paymentStatus: booking.payment_status });
     } catch (error: any) {
-      bad(res, 500, 'BOOKING_QR_FAILED', error?.message || 'The booking QR could not be issued.');
+      bad(res, 500, 'BOOKING_QR_FAILED', publicErrorMessage(error, 'The booking QR could not be issued.'));
     }
   });
 
@@ -747,7 +748,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
         qrExpiresAt: qr.expiresAt,
       });
     } catch (error: any) {
-      bad(res, 500, 'RECEIPT_FAILED', error?.message || 'The receipt could not be generated.');
+      bad(res, 500, 'RECEIPT_FAILED', publicErrorMessage(error, 'The receipt could not be generated.'));
     }
   });
 
@@ -896,7 +897,7 @@ export function registerStayApi(app: express.Express, deps: StayApiDeps): void {
         })),
       });
     } catch (error: any) {
-      bad(res, 500, 'STAY_BOOKINGS_FAILED', error?.message || 'Booking lookup failed.');
+      bad(res, 500, 'STAY_BOOKINGS_FAILED', publicErrorMessage(error, 'Booking lookup failed.'));
     }
   });
 }

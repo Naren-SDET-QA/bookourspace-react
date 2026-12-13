@@ -125,8 +125,12 @@ test.describe('services mobile category rail', () => {
     await page.locator('#triangle-service-search').fill('zzzz-no-match');
     await expect(page.getByTestId('services-search-empty')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'More Categories', exact: true })).toBeVisible();
+    // The search overlay's own control is "Close search"; closing it returns to
+    // the category split (the "More Categories" button belongs to the Services
+    // home, not the split).
+    await page.getByRole('button', { name: 'Close search', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Categories', exact: true })).toBeVisible();
+    await expect(page.getByTestId('services-category-rail')).toBeVisible();
   });
 });
 
@@ -145,7 +149,10 @@ test.describe('services device shell uses only the global bottom nav', () => {
       await expect(page.getByRole('navigation', { name: /bottom navigation/i })).toHaveCount(1);
       await expect(page.getByRole('button', { name: 'My Orders', exact: true })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Account', exact: true })).toHaveCount(0);
-      await expect(page.getByTestId('human-help-my-bookings')).toBeVisible();
+      // The services split intentionally has no second in-app footer/orders
+      // overlay; the single global bottom navigation is the booking entry point.
+      await expect(globalNav.getByRole('button', { name: 'My Bookings', exact: true })).toBeVisible();
+      await expect(page.getByTestId('human-help-orders')).toHaveCount(0);
 
       const search = await openServiceSearch(page);
       await expect(search).toBeVisible();
@@ -167,7 +174,7 @@ test.describe('services device shell uses only the global bottom nav', () => {
         };
       });
 
-      let layout = await measure();
+      const layout = await measure();
       expect(layout.searchBottom, 'search sits under the global footer').toBeLessThanOrEqual(layout.navTop + 1);
       expect(layout.shellBottom, 'services shell ends at the global footer').toBeLessThanOrEqual(layout.navTop + 2);
       expect(layout.navBottom).toBeLessThanOrEqual(layout.viewport + 1);
@@ -196,13 +203,11 @@ test.describe('services device shell uses only the global bottom nav', () => {
       expect(split.railHeight).toBeGreaterThan(80);
       expect(split.resultsHeight).toBeGreaterThan(80);
 
-      await page.getByTestId('human-help-my-bookings').click();
-      await expect(page.getByTestId('human-help-orders')).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'My Orders', exact: true })).toBeVisible();
-      layout = await measure();
-      expect(layout.navBottom).toBeLessThanOrEqual(layout.viewport + 1);
-      await page.getByRole('button', { name: 'Back to services', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'More Categories', exact: true })).toBeVisible();
+      // The split is usable with the global footer visible; no separate orders
+      // sheet replaces the category workspace.
+      const finalLayout = await measure();
+      expect(finalLayout.navBottom).toBeLessThanOrEqual(finalLayout.viewport + 1);
+      expect(finalLayout.searchBottom, 'search remains above the global footer').toBeLessThanOrEqual(finalLayout.navTop + 1);
     });
   }
 });

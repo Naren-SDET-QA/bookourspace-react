@@ -128,6 +128,11 @@ async function newPage(
     viewport,
     deviceScaleFactor: 1,
     serviceWorkers: 'block',
+    // The Classes hero runs continuous transform animations. Playwright waits
+    // for an element to be stable before clicking; under reduced motion the app
+    // keeps the same controls without the perpetual transform, which makes the
+    // journey deterministic and exercises a supported accessibility mode.
+    reducedMotion: 'reduce',
   });
   await context.addInitScript(
     ({ token, storedUser }) => {
@@ -163,7 +168,10 @@ async function newPage(
 
 async function openClasses(page: Page): Promise<void> {
   await page.goto(`${harness.uiUrl}/#classes`, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: 'Classes', exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  // Style 5 owns the module surface through `main[aria-label="Classes"]`; an
+  // equivalent "Classes" heading exists only in some transitional headers, so
+  // waiting for it made the helper timing-dependent.
+  await expect(page.getByRole('main', { name: 'Classes', exact: true })).toBeVisible({ timeout: 30_000 });
   // The consent sheet is modal on a first visit; dismiss it so footer actions
   // are clickable later in the journey. Bounded so pages without it cost 2s.
   await page
@@ -171,6 +179,30 @@ async function openClasses(page: Page): Promise<void> {
     .getByRole('button', { name: 'Essential only' })
     .click({ timeout: 2_000 })
     .catch(() => undefined);
+}
+
+/**
+ * Open My Classes through the control each viewport actually renders.
+ *
+ * The Style 5 header keeps the shortcut from `sm:` up only: below that width the
+ * header row overflows the module section (which is `overflow-hidden`), so the
+ * button is clipped and can never receive a click. Phone users open the Profile
+ * pane from the "Classes sections" bottom navigation instead. Asserting only the
+ * desktop control made the mobile journey wait 30s for an unreachable button.
+ */
+async function openMyClasses(page: Page): Promise<void> {
+  const headerShortcut = page.getByRole('button', { name: 'My classes', exact: true });
+  if (await headerShortcut.isVisible().catch(() => false)) {
+    await headerShortcut.click();
+    return;
+  }
+  const navigation = page.getByRole('navigation', { name: 'Classes sections' });
+  await expect(navigation).toBeVisible({ timeout: 30_000 });
+  await navigation.getByRole('button', { name: 'Profile', exact: true }).click();
+  await page
+    .getByTestId('classes-style5-profile')
+    .getByRole('button', { name: 'My classes', exact: true })
+    .click();
 }
 
 async function api(
@@ -185,6 +217,9 @@ async function api(
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(body ? { 'Content-Type': 'application/json' } : {}),
     },
+    // A stalled API must surface as a concrete failed request, not consume the
+    // whole journey timeout with no diagnostic.
+    signal: AbortSignal.timeout(20_000),
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const data = await response.json().catch(() => null);
@@ -235,7 +270,7 @@ function courseCard(page: Page) {
 async function openCourseDetail(page: Page) {
   await page.getByLabel('Search courses').fill('E2E Algebra Mastery');
   await expect(courseCard(page)).toBeVisible({ timeout: 20_000 });
-  await page.getByRole('button', { name: 'View E2E Algebra Mastery' }).click();
+  await page.getByRole('button', { name: /^View (details for )?E2E Algebra Mastery$/ }).first().click();
   const detail = page.getByTestId('class-detail-modal');
   await expect(detail).toBeVisible({ timeout: 15_000 });
   return detail;
@@ -680,75 +715,90 @@ test('forged fees, unauthorized access and the last-seat race are rejected by th
   expect(raceRows[0].count).toBe(1);
 });
 
-test('the full enrollment and cancellation journey works at mobile, tablet and desktop viewports', async ({ browser }) => {
-  test.setTimeout(180_000);
+async function runEnrollmentJourney(
+  browser: Browser,
+  index: number,
+  viewport: (typeof VIEWPORTS)[number],
+): Promise<void> {
   const students = [USERS.customerA, USERS.customerB, USERS.customerC];
-  for (const [index, viewport] of VIEWPORTS.entries()) {
-    const title = `Responsive ${viewport.name.split(' ')[0]} Batch`;
-    const batch = await createApprovedBatch({
-      title,
-      capacity: 2,
-      waitlistCapacity: 0,
-      startDate: futureDate(5 + index),
-      startTime: '19:00',
-      endTime: '20:30',
-      area: 'Gachibowli',
-      facultyName: `Prof. ${viewport.name.split(' ')[0]}`,
-      facultyExperience: '9 years',
-      onlineFee: 3500,
-      offlineFee: 4500,
-    });
+  const title = `Responsive ${viewport.name.split(' ')[0]} Batch`;
+  const batch = await createApprovedBatch({
+    title,
+    capacity: 2,
+    waitlistCapacity: 0,
+    startDate: futureDate(5 + index),
+    startTime: '19:00',
+    endTime: '20:30',
+    area: 'Gachibowli',
+    facultyName: `Prof. ${viewport.name.split(' ')[0]}`,
+    facultyExperience: '9 years',
+    onlineFee: 3500,
+    offlineFee: 4500,
+  });
 
-    const student = await newPage(browser, students[index], { width: viewport.width, height: viewport.height });
-    await openClasses(student.page);
-    await student.page.getByLabel('Search courses').fill('E2E Algebra Mastery');
-    const card = courseCard(student.page);
-    await expect(card).toBeVisible({ timeout: 20_000 });
-    await noHorizontalOverflow(student.page, `${viewport.name} discovery`);
+  const student = await newPage(browser, students[index], { width: viewport.width, height: viewport.height });
+  await openClasses(student.page);
+  await student.page.getByLabel('Search courses').fill('E2E Algebra Mastery');
+  const card = courseCard(student.page);
+  await expect(card).toBeVisible({ timeout: 20_000 });
+  await noHorizontalOverflow(student.page, `${viewport.name} discovery`);
 
-    await student.page.getByRole('button', { name: 'View E2E Algebra Mastery' }).click();
-    const detail = student.page.getByTestId('class-detail-modal');
-    await expect(detail).toBeVisible();
-    await expect(detail).toContainText('Batches & Timings');
-    await noHorizontalOverflow(student.page, `${viewport.name} course detail`);
-    await detail.getByRole('button', { name: 'Enroll Now' }).click();
-    const enrollment = student.page.getByTestId('class-enrollment-modal');
-    await expect(enrollment).toBeVisible();
-    await enrollment.getByRole('radio').filter({ hasText: title }).click();
-    await expect(enrollment).toContainText(`Prof. ${viewport.name.split(' ')[0]}`);
-    await enrollment.getByRole('radio', { name: 'offline', exact: true }).click();
-    await expect(enrollment).toContainText(/₹4,500\s*\/\s*month/i);
-    await noHorizontalOverflow(student.page, `${viewport.name} enrollment`);
-    await enrollment.getByRole('button', { name: 'Confirm enrollment' }).click();
-    await expect(enrollment.getByRole('heading', { name: 'Seat confirmed' })).toBeVisible();
-    await expect(enrollment).toContainText(/₹4,500\s*\/\s*month/i);
-    await enrollment.getByRole('button', { name: 'Done' }).click();
-    await detail.getByRole('button', { name: 'Back to all classes' }).click();
+  // Centre the card before opening it. A card scrolled to the bottom edge sits
+  // under the fixed global footer on a phone, so Playwright's default
+  // scroll-into-view can leave the action obscured and retry until timeout.
+  await card.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'auto' }));
+  await student.page.getByRole('button', { name: /^View (details for )?E2E Algebra Mastery$/ }).first().click();
+  const detail = student.page.getByTestId('class-detail-modal');
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText('Batches & Timings');
+  await noHorizontalOverflow(student.page, `${viewport.name} course detail`);
+  await detail.getByRole('button', { name: 'Enroll Now' }).click();
+  const enrollment = student.page.getByTestId('class-enrollment-modal');
+  await expect(enrollment).toBeVisible();
+  await enrollment.getByRole('radio').filter({ hasText: title }).click();
+  await expect(enrollment).toContainText(`Prof. ${viewport.name.split(' ')[0]}`);
+  await enrollment.getByRole('radio', { name: 'offline', exact: true }).click();
+  await expect(enrollment).toContainText(/₹4,500\s*\/\s*month/i);
+  await noHorizontalOverflow(student.page, `${viewport.name} enrollment`);
+  await enrollment.getByRole('button', { name: 'Confirm enrollment' }).click();
+  await expect(enrollment.getByRole('heading', { name: 'Seat confirmed' })).toBeVisible();
+  await expect(enrollment).toContainText(/₹4,500\s*\/\s*month/i);
+  await enrollment.getByRole('button', { name: 'Done' }).click();
+  await detail.getByRole('button', { name: 'Back to all classes' }).click();
 
-    await student.page.getByRole('button', { name: 'My classes' }).click();
-    const myClasses = student.page.getByRole('dialog', { name: 'My Classes' });
-    const group = myClasses
-      .getByRole('group', { name: 'Enrollment E2E Algebra Mastery' })
-      .filter({ hasText: title });
-    await expect(group).toContainText('confirmed');
-    await noHorizontalOverflow(student.page, `${viewport.name} my classes`);
-    await group.getByRole('button', { name: 'Cancel enrollment' }).click();
-    await expect(myClasses).toContainText('Cancellation recorded');
-    await expect(group).toContainText('cancelled');
-    await expect(student.pageErrors).toHaveLength(0);
+  await openMyClasses(student.page);
+  const myClasses = student.page.getByRole('dialog', { name: 'My Classes' });
+  const group = myClasses
+    .getByRole('group', { name: 'Enrollment E2E Algebra Mastery' })
+    .filter({ hasText: title });
+  await expect(group).toContainText('confirmed');
+  await noHorizontalOverflow(student.page, `${viewport.name} my classes`);
+  await group.getByRole('button', { name: 'Cancel enrollment' }).click();
+  await expect(myClasses).toContainText('Cancellation recorded');
+  await expect(group).toContainText('cancelled');
+  await expect(student.pageErrors).toHaveLength(0);
 
-    const stored = await harness.query(
-      `select status, fee_amount, refund_policy
-         from public.class_enrollments
-        where batch_id = $1 and student_id = $2`,
-      [batch.id, students[index].authId],
-    );
-    expect(stored[0].status).toBe('cancelled');
-    expect(Number(stored[0].fee_amount)).toBe(4500);
-    expect(stored[0].refund_policy).toBe('FREE_CANCELLATION_48H');
-    await student.close();
-  }
-});
+  const stored = await harness.query(
+    `select status, fee_amount, refund_policy
+       from public.class_enrollments
+      where batch_id = $1 and student_id = $2`,
+    [batch.id, students[index].authId],
+  );
+  expect(stored[0].status).toBe('cancelled');
+  expect(Number(stored[0].fee_amount)).toBe(4500);
+  expect(stored[0].refund_policy).toBe('FREE_CANCELLATION_48H');
+  await student.close();
+}
+
+for (const [index, viewport] of VIEWPORTS.entries()) {
+  test(`the full enrollment and cancellation journey works at ${viewport.name}`, async ({ browser }) => {
+    // One real browser context, one PostgreSQL-approved batch and a full
+    // enroll/cancel cycle. Separate tests stop one slow surface from consuming
+    // the other viewports' budget.
+    test.setTimeout(150_000);
+    await runEnrollmentJourney(browser, index, viewport);
+  });
+}
 
 test('classes admin review queue validates the audit reason and publishes a trainer batch', async ({ browser }) => {
   test.setTimeout(180_000);

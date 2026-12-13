@@ -81,9 +81,10 @@ function card(page: Page, title: string) {
 }
 
 async function expectTotal(page: Page, total: number) {
-  // The heading wording is "N stays" in the current UI; older builds said
-  // "N verified stays". Accept both while still asserting the exact count.
-  await expect(page.getByText(new RegExp(`^${total} (?:verified )?stays?`)).first()).toBeVisible({ timeout: 20_000 });
+  // The current UI says "N places across BookOurSpace"; older builds said
+  // "N stays"/"N verified stays". Accept the reviewed variants while still
+  // asserting the exact count.
+  await expect(page.getByText(new RegExp(`^${total} (?:verified )?(?:stays?|places?)`)).first()).toBeVisible({ timeout: 20_000 });
 }
 
 async function openFilters(page: Page) {
@@ -300,7 +301,7 @@ test('published stays are discoverable while draft and demo rows stay hidden', a
   }
 });
 
-test('filters persist across navigation and survive a reload', async ({ browser }) => {
+test('filters persist across in-app navigation and a hard reload returns a clean hub', async ({ browser }) => {
   const { page, context } = await openApp(browser);
   try {
     await openStays(page);
@@ -309,6 +310,7 @@ test('filters persist across navigation and survive a reload', async ({ browser 
     await applyFilters(page, dialog);
     await expectTotal(page, 2);
 
+    // In-app navigation keeps the selected filters.
     await page.evaluate(() => { window.location.hash = '#pg'; });
     await page.waitForTimeout(800);
     await page.evaluate(() => { window.location.hash = '#stays/airbnb'; });
@@ -316,10 +318,23 @@ test('filters persist across navigation and survive a reload', async ({ browser 
     await expect(page.getByLabel('Selected filters')).toContainText('Pets allowed');
     await expectTotal(page, 2);
 
+    // A hard refresh is a deliberate reset in production: the customer
+    // marketplace returns to the hub and transient stay filters are cleared
+    // (`consumeReloadToMarketplaceHub`). Assert the contract instead of a
+    // persistence behaviour the app intentionally does not provide.
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('button', { name: 'Open All Sections & Quick Menu' })).toBeVisible({ timeout: 30_000 });
+    await expect.poll(async () => page.evaluate(() => window.location.hash)).toBe('');
+    await expect(page.getByLabel('Selected filters')).toHaveCount(0);
+
+    // Re-entering Stays starts from the full inventory, not the previous filter.
+    // Use the hub's module tab (a real in-app navigation) after the reload
+    // rather than another hash-only goto on the freshly reset document.
+    await page.getByTestId('market-section-hotel_stay').click();
+    await expect(page.locator('button[aria-label^="View "]').first()).toBeVisible({ timeout: 30_000 });
     await expect(card(page, 'E2E Palm Pool Villa')).toBeVisible({ timeout: 30_000 });
-    await expectTotal(page, 2);
-    await expect(page.getByLabel('Selected filters')).toContainText('Pets allowed');
+    await expectTotal(page, 5);
+    await expect(page.getByLabel('Selected filters')).toHaveCount(0);
   } finally {
     await context.close();
   }

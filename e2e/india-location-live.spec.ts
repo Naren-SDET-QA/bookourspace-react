@@ -166,12 +166,34 @@ test('selecting Hyderabad keeps the same real city across all six modules', asyn
   const header = page.getByTestId('universal-marketplace-header');
   await expect(header.getByRole('button', { name: 'Select city or locality' })).toContainText(/Hyderabad/);
 
+  const MODULE_HASH: Record<(typeof MODULES)[number], string> = {
+    pg_hostels: '#pg',
+    classes: '#classes',
+    venues: '#venues',
+    services: '#services',
+    hotel_stay: '#stays',
+    movies: '#movies',
+  };
   for (const section of MODULES) {
-    const tab = header.getByTestId(`market-section-${section}`);
-    await tab.click();
-    await expect(tab).toHaveAttribute('aria-pressed', 'true');
-    await expect(header.getByRole('button', { name: 'Select city or locality' })).toContainText(/Hyderabad/);
+    // Dedicated module pages replace the hub header, so the shared tab no
+    // longer exists inside the module. Use the same hash router the app uses
+    // and prove the persisted city is reflected on the mounted surface.
+    await page.evaluate((hash) => { window.location.hash = hash; }, MODULE_HASH[section]);
+    await expect(page.locator(`section[aria-label="${section} section"]`)).toBeVisible({ timeout: 30_000 });
+    const cityControl = page.getByRole('button', { name: 'Select city or locality' });
+    if (await cityControl.isVisible().catch(() => false)) {
+      await expect(cityControl).toContainText(/Hyderabad/);
+    } else {
+      await expect(page.locator('body')).toContainText(/Hyderabad/);
+    }
   }
+  expect(await page.evaluate(() => {
+    try {
+      return JSON.parse(localStorage.getItem('bos_selected_location') || '{}').city || '';
+    } catch {
+      return '';
+    }
+  })).toBe('Hyderabad');
 });
 
 test('an unmatched village does not invent listings in other cities', async ({ page }) => {

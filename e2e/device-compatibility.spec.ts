@@ -45,21 +45,25 @@ const MODULES: Array<{ route: string; section: string; loading?: string }> = [
 async function boot(page: Page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#root > *', { state: 'attached', timeout: 30_000 });
+  // A cold document can show the first-run welcome gate even with the stored
+  // Guest choice (for example after a reload race). Dismiss it explicitly so
+  // every viewport starts from the hub rather than a modal.
+  const guest = page.getByRole('button', { name: 'Explore Spaces as Guest', exact: true });
+  if (await guest.isVisible().catch(() => false)) await guest.click();
   await expect(page.getByRole('button', { name: 'Open All Sections & Quick Menu' }))
     .toBeVisible({ timeout: 30_000 });
 }
 
 async function openModule(page: Page, module: (typeof MODULES)[number]) {
-  const header = page.getByTestId('universal-marketplace-header');
-  const tab = header.getByTestId(`market-section-${module.section}`);
-  if (!(await tab.isVisible())) {
-    await header.getByRole('button', { name: 'Open All Sections & Quick Menu' }).click();
-  }
-  await tab.click();
-  await expect(tab).toHaveAttribute('aria-pressed', 'true');
+  // Each module is a dedicated routed page. Once a module opens, the hub's
+  // in-page module tabs are intentionally replaced by that module's chrome, so
+  // navigate through the same hash the app's router uses instead of assuming
+  // the hub tab still exists. Tab switching itself is covered by
+  // module-routing.spec.ts.
+  await page.evaluate((hash) => { window.location.hash = hash; }, module.route);
+  const section = page.locator(`section[aria-label="${module.section} section"]`);
+  await expect(section).toBeVisible({ timeout: 30_000 });
   if (module.loading) {
-    const section = page.locator(`section[aria-label="${module.section} section"]`);
-    await expect(section).toBeVisible();
     await expect(section.getByRole('status').filter({ hasText: module.loading })).toHaveCount(0);
   }
   await expect

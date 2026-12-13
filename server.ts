@@ -302,6 +302,42 @@ function saveServerStore(data: ServerStoreData): boolean {
 }
 
 async function startServer() {
+  // Fail closed on an ambiguous runtime mode. Every production control is keyed
+  // to NODE_ENV === 'production', so a deployment carrying an unset, misspelled
+  // or non-standard value ('prod', 'Production', 'staging') previously booted
+  // with the JSON compatibility stores, no durable session revocation, no HTTPS
+  // redirect/HSTS and no Supabase production guard. A local, database-free
+  // preview without an explicit mode keeps working; any deployed or
+  // database-backed process must name a supported mode.
+  const rawRuntimeMode = String(process.env.NODE_ENV ?? '').trim();
+  const isDeployedRuntime = Boolean(String(process.env.K_SERVICE ?? '').trim());
+  const hasDatabaseTarget = Boolean(
+    String(process.env.BOS_LISTINGS_DATABASE_URL || process.env.BOS_PG_URL || '').trim(),
+  );
+  if (!['production', 'development', 'test'].includes(rawRuntimeMode)) {
+    if (isDeployedRuntime || hasDatabaseTarget) {
+      throw new Error(
+        `BOS_NODE_ENV_INVALID: NODE_ENV must be exactly production, development or test `
+        + `(received ${rawRuntimeMode ? JSON.stringify(rawRuntimeMode) : 'an unset value'}).`,
+      );
+    }
+    console.warn('NODE_ENV is unset and no database is configured; running the local database-free preview.');
+  }
+
+  // A reverse proxy is never assumed. Without an exact hop count, Express
+  // reports the proxy as req.ip, which collapses every anonymous rate-limit
+  // bucket into one shared budget: one client can exhaust public reads for
+  // everyone. The operator declares the hop count; headers are never trusted
+  // on their own.
+  const rawTrustProxyHops = String(process.env.BOS_TRUST_PROXY_HOPS ?? '').trim();
+  if (rawTrustProxyHops !== '') {
+    if (!/^\d{1,2}$/.test(rawTrustProxyHops) || Number(rawTrustProxyHops) > 10) {
+      throw new Error(
+        'BOS_TRUST_PROXY_HOPS_INVALID: expected the exact number of trusted proxy hops (0-10).',
+      );
+    }
+  }
+
   // Google AI Studio previews do not provide the production PostgreSQL pool.
   // In that preview only, allow the UI/server to boot as a read-only frontend preview;
   // Cloud Run production still fails closed and readiness reports 503.
@@ -470,6 +506,12 @@ async function startServer() {
 
   const app = express();
   app.disable('x-powered-by');
+  // See the BOS_TRUST_PROXY_HOPS validation above: only an explicitly declared
+  // hop count is trusted, so req.ip is the real client behind that many proxies
+  // and a forged X-Forwarded-For header is not believed.
+  if (rawTrustProxyHops !== '') {
+    app.set('trust proxy', Number(rawTrustProxyHops));
+  }
   // Plaintext downgrades (explicit x-forwarded-proto: http) are redirected to
   // the canonical HTTPS origin before any route, body parsing or state change.
   app.use(createHttpsRedirectMiddleware());
@@ -956,13 +998,23 @@ async function startServer() {
 
   // 6. POST AI Quick Book Concierge Endpoint (Server-Side @google/genai with gemini-3.8-flash)
   app.post('/api/ai/quick-book', async (req, res) => {
-    const {
+    let {
       userMessage = '',
       chatHistory = [],
       activeFilters = {},
       candidateListings = [],
       language = 'en',
     } = req.body || {};
+
+    // Bound the input to the server-funded model call: this route is reachable
+    // without a session, so an unbounded prompt/history would let a caller burn
+    // the deployment's Gemini quota. The caps are documentation-level limits,
+    // not a substitute for the production rate limiter.
+    userMessage = String(userMessage ?? '').slice(0, 2_000);
+    chatHistory = Array.isArray(chatHistory) ? chatHistory.slice(-12) : [];
+    candidateListings = Array.isArray(candidateListings) ? candidateListings.slice(0, 18) : [];
+    activeFilters = activeFilters && typeof activeFilters === 'object' ? activeFilters : {};
+    language = String(language ?? 'en').slice(0, 8);
 
     interface CandidateSummary {
       id: string;

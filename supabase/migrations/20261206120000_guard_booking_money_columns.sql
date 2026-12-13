@@ -76,6 +76,10 @@ create trigger guard_booking_money_columns
 -- remains, filtered by the row-level policies.
 revoke insert, update, delete on public.bookings from anon;
 revoke insert, update, delete on public.bookings from authenticated;
+-- A role still inherits privileges granted to PUBLIC. Revoke those too; the
+-- explicit anon/authenticated revoke above is not sufficient if a hosting
+-- default privilege ever grants the table to PUBLIC.
+revoke insert, update, delete on public.bookings from public;
 grant select on public.bookings to authenticated;
 
 comment on function private.guard_booking_money_columns() is

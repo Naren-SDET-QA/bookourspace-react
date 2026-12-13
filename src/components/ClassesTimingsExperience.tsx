@@ -1128,6 +1128,10 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
               >
                 <Mic className="h-4 w-4" aria-hidden="true" />
               </button>
+              {/* The header keeps the desktop shortcut only: at 390px the row is
+                  clipped by the section's overflow-hidden and the button would
+                  be unreachable. Mobile reaches My Classes through the Profile
+                  pane in the "Classes sections" bottom navigation. */}
               <button type="button" onClick={() => setShowMyClasses(true)} className="hidden h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/25 px-3 text-[11.5px] font-bold text-white sm:inline-flex">
                 <CalendarDays className="h-3.5 w-3.5" /> {typeof window !== 'undefined' && window.localStorage.getItem('bos_language') === 'te' ? 'నా క్లాసులు' : 'My classes'}
               </button>
@@ -1218,7 +1222,7 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
               sectionRequest={academicSectionRequest}
               admissionRequest={admissionRequest}
               scope={explorerScope}
-              sectionId={style4Group === 'All' ? undefined : style4Group}
+              sectionId={isClassMainSectionId(style4Group) ? style4Group : undefined}
             />
           </div>
         ) : null}
@@ -1336,7 +1340,7 @@ export function ClassesTimingsExperience({ onClose, inline = false, listings = [
                     sectionRequest={academicSectionRequest}
                     admissionRequest={admissionRequest}
                     scope={explorerScope}
-                    sectionId={style4Group === 'All' ? undefined : style4Group}
+                    sectionId={isClassMainSectionId(style4Group) ? style4Group : undefined}
                   />
                 </div>
               }

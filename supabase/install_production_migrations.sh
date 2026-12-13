@@ -49,6 +49,7 @@ PENDING_FILES=(
   supabase/migrations/20261206120000_guard_booking_money_columns.sql
   supabase/migrations/20261206130000_pg_partial_refund_settlement.sql
   supabase/migrations/20261206140000_bound_refund_and_claim_amounts.sql
+  supabase/migrations/20261213090000_bind_stay_property_listing_ownership.sql
 )
 PREFLIGHT_TARGET="${BOS_MIGRATION_PREFLIGHT_TARGET:-}"
 if [[ -n "$PREFLIGHT_TARGET" ]]; then

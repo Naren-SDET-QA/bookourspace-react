@@ -74,6 +74,7 @@ import type { MarketSectionType } from './data/moduleCategories';
 import { playAlertChime } from './utils/audio';
 import { dismissRazorpayCheckoutOverlay, installRazorpayLeftoverClickThrough, requestStayChromeBack } from './utils/razorpayLoader';
 import { clearLiveMarketplaceOverlays, clearTransientMarketplaceSession, consumeReloadToMarketplaceHub, marketplaceHubHref, resetMarketplaceToHubLocation } from './lib/marketplaceBaseState';
+import { resolveOAuthReturnHash } from './lib/oauthReturnDestination';
 import { canAccessAdminConsole } from './lib/accessControl';
 import type { SuperAdminSectionId } from './components/AdminDashboard';
 import { applyLivePageOverrides } from './lib/livePageOverrides';
@@ -117,7 +118,11 @@ function applyRouteStyleToSectionStyles(base: SectionStyles): SectionStyles {
 // The simple local-dev sign-in page talks to a development-only endpoint. The
 // same flag already gates the local block inside SupabaseAuthModal. The import
 // itself is conditional so a production build does not emit the chunk at all.
-const LOCAL_DEV_SIGN_IN_ENABLED = Boolean(import.meta.env?.DEV) || import.meta.env?.VITE_BOS_LOCAL_DEV_AUTH === '1';
+// An explicit VITE_BOS_LOCAL_DEV_AUTH=0 disables the local UI even in a Vite
+// development build; this is how the production-like E2E run verifies the
+// Google-only surface.
+const LOCAL_DEV_SIGN_IN_ENABLED = import.meta.env?.VITE_BOS_LOCAL_DEV_AUTH === '1'
+  || (Boolean(import.meta.env?.DEV) && import.meta.env?.VITE_BOS_LOCAL_DEV_AUTH !== '0');
 
 const ADMIN_CONSOLE_TABS: { id: SuperAdminSectionId; label: string }[] = [
   { id: 'dashboard', label: 'Overview' },
@@ -868,9 +873,16 @@ function MarketplaceAppContent() {
     const handleOAuthRedirect = (e: Event) => {
       void e;
       let returnTarget = '';
+      let returnHash = '';
+      let returnSection = '';
       try {
         returnTarget = sessionStorage.getItem('bos_profile_after_auth') || '';
+        returnHash = sessionStorage.getItem('bos_oauth_return_hash_v1') || '';
+        returnSection = sessionStorage.getItem('bos_oauth_return_section_v1') || '';
         sessionStorage.removeItem('bos_profile_after_auth');
+        sessionStorage.removeItem('bos_oauth_return_hash_v1');
+        sessionStorage.removeItem('bos_oauth_return_section_v1');
+        sessionStorage.removeItem('bos_oauth_return_path_v1');
       } catch { /* ignore */ }
       try { localStorage.setItem('bos_entry_choice_v1', 'signed-in'); } catch { /* ignore storage failures */ }
       setEntryExperience('ready');
@@ -879,6 +891,13 @@ function MarketplaceAppContent() {
       setIsFooterProfileOpen(returnTarget === 'profile');
       setIsMyBookingsOpen(returnTarget === 'bookings');
       if (returnTarget === 'favorites') setActiveQuickModal('favorites');
+      // Restore the pre-OAuth module destination. Only an allowlisted in-app
+      // hash is accepted, so a tampered session value cannot become an open
+      // redirect (covered by tests/oauth-return-destination.test.mjs).
+      const targetHash = resolveOAuthReturnHash(returnHash, returnSection);
+      if (targetHash) {
+        window.history.replaceState(window.history.state, '', targetHash);
+      }
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     };
     const handleOAuthLogout = () => {
@@ -6397,7 +6416,7 @@ function MarketplaceAppContent() {
             onClick={async () => {
               if (!isAdminSession) {
                 // Local development: one tap to the seeded admin profile.
-                if (import.meta.env?.DEV || import.meta.env?.VITE_BOS_LOCAL_DEV_AUTH === '1') {
+                if (LOCAL_DEV_SIGN_IN_ENABLED) {
                   try {
                     const response = await fetch('/api/auth/local-dev/session', {
                       method: 'POST',

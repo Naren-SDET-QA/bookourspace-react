@@ -60,7 +60,10 @@ const HALL_SHOWCASE_PHOTOS: Record<string, string[]> = {
 const hallShowcaseImage = (listing: MarketplaceListing, index = 0): string | null => {
   const photos = listingImageSources(listing);
   const isMock = /mock|demo/i.test(`${listing.id} ${listing.title} ${listing.providerName || ''}`);
-  if (photos[0] && !isMock && !DEMO_DATA_ENABLED) return photos[0];
+  // Prefer a real owner photo whenever one exists. Demo mode only supplies a
+  // curated gallery for sample/mock rows that have no real image; it must not
+  // hide live PostgreSQL media in the local preview.
+  if (photos[0] && !isMock) return photos[0];
   const haystack = `${listing.title} ${listing.subcategory} ${listing.categoryId}`.toLowerCase();
   const key = /marriage|mandap|kalyana|wedding/.test(haystack) ? 'marriage'
     : /government|municipal|town hall/.test(haystack) ? 'government'
@@ -335,13 +338,14 @@ export function HallsMandapExperience({ listings, activeType, onSelectType, onOp
   );
 
   return (
-    <section className="bos-marketplace-module w-full">
+    <section role="main" className="bos-marketplace-module w-full">
 
       {/* Heading */}
-      {/* The app shell owns the document h1; module and section titles are h2. */}
-      <h2 className="mt-3 text-[22px] font-black tracking-tight text-slate-900 sm:text-[26px]">
+      {/* Dedicated module pages replace the hub, so this module owns the single
+          document h1; only one of its style variants renders at a time. */}
+      <h1 className="mt-3 text-[22px] font-black tracking-tight text-slate-900 sm:text-[26px]">
         {heading}
-      </h2>
+      </h1>
       <p className="mt-1 max-w-3xl text-[12px] leading-5 text-slate-600">
         Find the right function hall for weddings, receptions and celebrations — venue capacity, pricing and availability in one place.
         Every card shows only what the venue listed — sample listings are marked demo.

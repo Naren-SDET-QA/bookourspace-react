@@ -38,7 +38,7 @@ export function HomeServicesSection({
           ? 'flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100'
           : 'fixed inset-0 z-[71] flex flex-col overflow-hidden bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100'
       }
-      role={inline ? undefined : 'dialog'}
+      role={inline ? 'main' : 'dialog'}
       aria-modal={inline ? undefined : true}
       aria-labelledby="services-section-title"
       data-testid="services-triangle-shell"

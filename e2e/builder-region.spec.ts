@@ -127,8 +127,16 @@ test('a failed published fetch with no cache leaves the original page unchanged'
     await route.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' });
   });
   await page.goto('/#classes', { waitUntil: 'domcontentloaded' });
-  await page.evaluate(() => window.localStorage.clear());
+  // Remove only the builder cache. Clearing all storage would also delete the
+  // guest entry choice and show the first-run welcome gate, so the module would
+  // never mount and the failure would prove nothing about the builder.
+  await page.evaluate(() => window.localStorage.removeItem('bos_builder_page_v1:classes'));
+  // A hard refresh deliberately returns to the hub (covered by
+  // marketplace-base-state.spec.ts), so re-enter the module after the new
+  // document has loaded before asserting the fail-closed builder behaviour.
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('button', { name: 'Open All Sections & Quick Menu' })).toBeVisible({ timeout: 30_000 });
+  await page.goto('/#classes', { waitUntil: 'domcontentloaded' });
 
   await expect(page.locator('section[aria-label="classes section"]')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[data-builder-page="classes"]')).toHaveCount(0);

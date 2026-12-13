@@ -16,6 +16,7 @@ import {
 } from '../types/marketplace';
 import { all44Categories } from '../data/categoriesData';
 import { DEMO_DATA_ENABLED } from '../lib/demoDataPolicy';
+import { mergeDemoListings } from '../lib/demoListingMerge';
 import { initialPostingPlans } from '../data/postingPlans';
 import { ensureListingPriceBreakdown } from '../data/listingPrice';
 import { launchGoogleOAuthWindow } from '../lib/googleOAuthLauncher';
@@ -389,9 +390,17 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     void import('../data/seedData').then((seed) => {
       if (!active) return;
       demoListingIdsRef.current = new Set(seed.initialListings.map((listing) => listing.id));
-      setListings((current) => current.length > 20
-        ? current
-        : loadStoredOrSeed('marketplace_listings_v18', seed.initialListings).map(ensureListingPriceBreakdown));
+      // Do not skip the seed just because the live feed returned rows: the
+      // local database can contain stays only, while the demo catalog covers
+      // every module. Live rows still win on id conflicts.
+      // Always merge the seed itself. `marketplace_listings_v18` may already
+      // contain the live feed (written by the persistence effect before this
+      // async import resolves), and preferring that cached subset would drop
+      // every demo module the live feed does not provide.
+      setListings((current) => mergeDemoListings(
+        seed.initialListings.map(ensureListingPriceBreakdown),
+        current,
+      ));
       setEnquiries((current) => current.length ? current : loadStoredOrSeed('marketplace_enquiries', seed.initialEnquiries));
       setBookings((current) => current.length ? current : loadStoredOrSeed('marketplace_bookings', seed.initialBookings));
       setReviews((current) => current.length ? current : loadStoredOrSeed('marketplace_reviews', seed.initialReviews));

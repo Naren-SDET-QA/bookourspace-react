@@ -58,10 +58,28 @@ export function registerMoviesShowtimesApi(app: express.Express, deps: Deps): vo
   const unavailable = (res: express.Response) =>
     res.status(503).json({ ok: false, error: 'MOVIES_SHOWTIMES_UNAVAILABLE', message: 'Showtimes require the PostgreSQL cinema repository.' });
 
+  // The signed token lives for 12h+, so a demoted or suspended administrator
+  // would keep showtime-edit authority until it expired. Re-read the current
+  // profile row for every showtime request and use that role, not the claim.
+  const currentProfileRole = async (userId: string | undefined): Promise<string | null> => {
+    if (!deps.pool || !userId) return null;
+    try {
+      const { rows } = await deps.pool.query(
+        'select role, account_status from public.profiles where id = $1 limit 1',
+        [userId],
+      );
+      if (!rows[0] || rows[0].account_status !== 'active') return null;
+      return typeof rows[0].role === 'string' ? rows[0].role : null;
+    } catch {
+      return null;
+    }
+  };
+
   app.get('/api/movies/showtimes', async (req, res) => {
     if (!deps.pool) return unavailable(res);
     const claims = deps.verifySession(req);
-    const isAdmin = claims?.role === 'admin';
+    const currentRole = await currentProfileRole(claims?.userId);
+    const isAdmin = currentRole === 'admin';
     const includeHidden = isAdmin && String(req.query.includeHidden || '') === '1';
     const city = text(req.query.city, 80);
     const area = text(req.query.area, 120);
@@ -112,7 +130,8 @@ export function registerMoviesShowtimesApi(app: express.Express, deps: Deps): vo
     if (!deps.pool) return unavailable(res);
     const claims = deps.verifySession(req);
     if (!claims) return res.status(401).json({ ok: false, error: 'AUTH_REQUIRED' });
-    if (claims.role !== 'admin' && claims.role !== 'provider') {
+    const currentRole = await currentProfileRole(claims.userId);
+    if (currentRole !== 'admin' && currentRole !== 'provider') {
       return res.status(403).json({ ok: false, error: 'ADMIN_OR_THEATRE_OWNER_REQUIRED' });
     }
     const screenId = String(req.params.screenId || '').trim();
@@ -132,7 +151,7 @@ export function registerMoviesShowtimesApi(app: express.Express, deps: Deps): vo
     }
     const isVisible = typeof body.isVisible === 'boolean' ? body.isVisible : null;
     try {
-      if (claims.role === 'provider') {
+      if (currentRole === 'provider') {
         const owner = await deps.pool.query(
           `select 1 from public.live_edit_cinema_screen_owners where screen_id = $1 and owner_user_id = $2
            union
@@ -181,7 +200,9 @@ export function registerMoviesShowtimesApi(app: express.Express, deps: Deps): vo
   app.post('/api/movies/showtimes/sync', async (req, res) => {
     if (!deps.pool) return unavailable(res);
     const claims = deps.verifySession(req);
-    if (claims?.role !== 'admin') return res.status(403).json({ ok: false, error: 'ADMIN_REQUIRED' });
+    if ((await currentProfileRole(claims?.userId)) !== 'admin') {
+      return res.status(403).json({ ok: false, error: 'ADMIN_REQUIRED' });
+    }
     const expected = String(deps.env.BOS_MOVIES_SYNC_TOKEN || '').trim();
     if (expected.length < 16) {
       return res.status(503).json({

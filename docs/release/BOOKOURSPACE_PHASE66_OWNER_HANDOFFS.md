@@ -260,3 +260,152 @@ keys/webhook, monitoring and rollback revision.
 - It will not accept a development project, a placeholder secret or a client-writable
   payment field as a shortcut.
 - It will not report an external gate as PASS without evidence.
+
+---
+
+## 7. Phase 68 status and exact remaining owner actions (2026-12-13)
+
+Phase 68 re-verified the repository and closed the remaining Chromium failures. The
+following was observed with authorized read-only access on 2026-12-13:
+
+- GitHub repository `Naren-SDET-QA/bookourspace-react` is **public**, default branch `main`.
+- The `android-release` environment **does not exist** (`GET /repos/.../environments`
+  returned `total_count: 0`); there are **no environment secrets or variables** and **no
+  repository secrets**. The signing workflow is **not present on the default branch**
+  (only `BookOurSpace CI` is listed).
+- No Supabase CLI access token is configured (`SUPABASE_ACCESS_TOKEN` unset, no
+  `~/.supabase/access-token`); the repository guard forbids remote `supabase migration
+  list`/`db dump` paths because they initialise a hosted login role. Hosted verification
+  therefore remains inaccessible and is **not claimed**.
+- The local AAB at `android/app/build/outputs/bundle/release/app-release.aab` is
+  **unsigned** (`jarsigner -verify -strict`: "jar is unsigned") and `android/key.properties`
+  is absent. It is not a release artifact.
+
+### 7.1 GitHub administrator — exact actions
+
+1. Confirm the keystore owner has approved a specific upload certificate SHA-256.
+2. Create the protected environment and restrict it to the release branch/tag:
+
+   ```bash
+   gh api --method PUT repos/Naren-SDET-QA/bookourspace-react/environments/android-release \
+     -f wait_timer=0 \
+     --input - <<'JSON'
+   {"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}
+   JSON
+   ```
+
+3. Add required reviewers and enable **Prevent self-review** in the environment
+   protection rules. At least one reviewer must not be the workflow initiator.
+4. Add the four public variables and five environment secrets (names only):
+   `VITE_NATIVE_API_ORIGIN`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PROJECT_ID`,
+   `VITE_SUPABASE_PUBLISHABLE_KEY`; `ANDROID_KEYSTORE_B64`,
+   `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`,
+   `ANDROID_UPLOAD_CERT_SHA256`.
+5. Merge/publish the reviewed workflow to the target branch, then run
+   **BookOurSpace Android Release Candidate** with `publish=false`, a strictly increasing
+   `version_code` and the release `version_name`.
+6. Approve the protected deployment; verify the artifact's package (`com.bookourspace.app`),
+   version, `jarsigner -verify -strict`, the certificate SHA-256 and the `.sha256` sidecar.
+   Do **not** send keystore/password values through chat.
+
+### 7.2 Supabase owner/DBA — exact actions
+
+1. Grant a read-only verifier session and run
+   `supabase/tests/phase68_pending_migration_checks.sql` preflight (or the equivalent
+   queries in §1.2). Record the hosted ledger.
+2. Confirm the hosted `public.bookings` privileges are SELECT-only for clients **and**
+   that `PUBLIC` has no INSERT/UPDATE/DELETE after the migration set is applied.
+3. Provide provider audit evidence for `cli_login_postgres`, then authorize (or reject)
+   credential rotation in writing.
+4. Confirm backup retention and run an isolated restore rehearsal; record row counts,
+   schema/RLS parity and measured restore time.
+5. Approve the 12 pending migrations **individually**, including the re-pinned
+   `20261206120000_guard_booking_money_columns.sql` (`1ff90edf…5994`). Use a maintenance
+   window, one approval per file, `psql -v ON_ERROR_STOP=1 --single-transaction`, and the
+   rollback plan. `supabase db push` remains forbidden.
+6. Re-run the postflight block and retain the evidence under
+   `docs/release/evidence/hosted-readonly/<timestamp>/` (no secret values).
+
+### 7.3 Release owner — exact actions
+
+1. Decide the publication range and target (see
+   `BOOKOURSPACE_PHASE68_RELEASE_RANGE_REVIEW.md`). The 85-commit branch is not approved
+   merely because it builds.
+2. Do not push/merge until the release gates and the owner decision are recorded.
+3. The Phase 68 candidate commit/branch is a local review marker only.
+
+### 7.4 Play Console administrator — exact actions
+
+After the signed AAB exists: complete Privacy Policy, Terms, support, external
+account-deletion URL, Data Safety, content rating, ads, permissions declarations and
+reviewer access; add internal testers; upload only to **internal testing**; install and
+exercise the physical-device checklist; record defects and tester approval. Do not promote
+to production without separate release approval.
+
+### 7.5 Production owner — exact actions
+
+Create one change ticket with the maintenance window, named operators, scope, rollback
+authority, evidence location and smoke-test plan. Do not deploy while hosted identity,
+RLS/Storage/RPC, migration parity, session revocation, backup/restore, payment provider
+keys/webhook, monitoring or rollback revision is unverified. GCP/Cloud Run remains out of
+scope.
+
+### 7.6 What Phase 68 did not do
+
+- No hosted connection, SQL, migration apply, restore or credential rotation.
+- No signing key generation, secret provisioning, signed AAB, upload or Play publication.
+- No push, merge, reset, clean, amend or force-push.
+
+---
+
+## 8. Phase 68 (second pass) — additional owner handoffs
+
+These are additive to §1–§7. Full evidence is in
+`docs/release/BOOKOURSPACE_PHASE68_ZERO_BLOCKER_CLOSURE_REPORT.md`.
+
+### 8.1 Owner/DBA — approve and verify pending migration #13
+
+`supabase/migrations/20261213090000_bind_stay_property_listing_ownership.sql`
+SHA-256 `cd9654abc4216a9040c9b423dc19f584c14510f3c16bc2468f6507cff77a72f0`
+
+1. Read the file: it adds `private.stay_property_listing_is_authorized(text,uuid,uuid)`
+   (SECURITY DEFINER, pinned search_path, execute granted to `authenticated`/`service_role`
+   only) and recreates the INSERT and UPDATE policies on `public.stay_properties` so the row
+   must point at a listing the actor owns or manages.
+2. Run the read-only `supabase/tests/phase68_pending_migration_checks.sql` preflight against an
+   authorized connection; record the output.
+3. Approve this file individually in `docs/release/approvals/R-6-migration-approvals.json`
+   (append to the owner register) exactly like the existing 12.
+4. Apply it in the same window as the other 13 pending files using the order in the Phase 68
+   report §5.4. Do **not** run `supabase db push`.
+5. Postflight: confirm both policies exist with the binding predicate, the helper is not
+   executable by `anon`/`PUBLIC`, and no property row has `owner_user_id <> listings.owner_id`.
+
+### 8.2 DevOps owner — deployment environment
+
+- Set `NODE_ENV=production` (exact token). Any other value on a deployed or database-backed
+  process now aborts startup with `BOS_NODE_ENV_INVALID`.
+- Set `BOS_TRUST_PROXY_HOPS` to the real number of trusted proxy hops in front of the process
+  (single Cloud Run front proxy = `1`). Leave it unset only when the process is directly
+  exposed; never derive it from request headers.
+- Confirm the boot log shows the resolved mode and no database-free preview line.
+
+### 8.3 GitHub admin — unchanged blocking chain
+
+`android-release` environment, required reviewers and the five signing secrets are still
+absent (`GET /repos/Naren-SDET-QA/bookourspace-react/environments` → `total_count: 0`; 0 repo
+secrets, 0 variables). The release workflow is not on `main` and is not registered by Actions.
+Until this exists there is no signed AAB, so Play internal testing cannot start.
+
+### 8.4 Security/Product — residual decisions
+
+- O68-08: whether `/api/ai/quick-book` needs a session and/or a per-subject daily quota.
+- O68-09: whether to fund a CSP `script-src` rollout (inline boot markup and the OAuth callback
+  page currently block a strict policy).
+- O66-05, O66-06, O66-04, O66-07 remain open exactly as recorded in the Phase 66 register.
+
+### 8.5 What this pass did not do
+
+- No hosted connection, SQL, migration apply, restore or credential rotation.
+- No signing key generation, secret provisioning, signed AAB, upload or Play publication.
+- No push, merge, reset, clean, amend or force-push; only a reviewed local commit.

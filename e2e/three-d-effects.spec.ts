@@ -7,8 +7,11 @@ test('3D marketplace surfaces remain visible on touch and desktop layouts', asyn
 
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/#classes', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Open All Sections & Quick Menu' }).waitFor({ timeout: 30_000 });
+    // The 3D category rail belongs to the shared marketplace header. Dedicated
+    // module pages (notably the immersive Classes page) intentionally replace
+    // that header, so exercise the hub where the shared surface is mounted.
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('universal-marketplace-header')).toBeVisible({ timeout: 30_000 });
     await expect.poll(async () => page.locator('.bos-rail-3d').count(), { timeout: 10_000 }).toBeGreaterThan(0);
 
     const depth = await page.locator('.bos-rail-3d').first().evaluate((rail) => ({

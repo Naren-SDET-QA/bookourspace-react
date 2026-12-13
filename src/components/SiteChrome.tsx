@@ -12,13 +12,29 @@ import {
   type PrivacyChoice,
 } from '../lib/privacyConsent';
 
+function activeScrollContainer(): HTMLElement | null {
+  // The app can scroll the hub window, the module shell, or the module section
+  // (the PG/Stay pages put `overflow-y: auto` on the section itself). Pick the
+  // first surface that actually owns a scroll range so the progress bar and the
+  // Back-to-top control describe the content the reader is moving.
+  if (typeof document === 'undefined') return null;
+  for (const element of Array.from(
+    document.querySelectorAll<HTMLElement>('.bos-app-shell, [aria-label$=" section"], main'),
+  )) {
+    const style = window.getComputedStyle(element);
+    if (style.overflowY !== 'auto' && style.overflowY !== 'scroll') continue;
+    if (element.scrollHeight > element.clientHeight + 24) return element;
+  }
+  return null;
+}
+
 function getScrollMetrics() {
-  const shell = document.querySelector('.bos-app-shell:not(.bos-app-shell-bento)') as HTMLElement | null;
-  if (shell && shell.scrollHeight > shell.clientHeight + 24) {
+  const container = activeScrollContainer();
+  if (container) {
     return {
-      target: shell as HTMLElement | Window,
-      top: shell.scrollTop,
-      max: Math.max(1, shell.scrollHeight - shell.clientHeight),
+      target: container as HTMLElement | Window,
+      top: container.scrollTop,
+      max: Math.max(1, container.scrollHeight - container.clientHeight),
     };
   }
   const doc = document.documentElement;
@@ -77,11 +93,14 @@ export default function SiteChrome({ onOpenHelp }: { onOpenHelp: () => void }) {
       setShowTop(top > Math.min(420, Math.max(120, max * 0.5)));
     };
     onScroll();
-    const shell = document.querySelector('.bos-app-shell:not(.bos-app-shell-bento)');
-    shell?.addEventListener('scroll', onScroll, { passive: true });
+    // `scroll` does not bubble, but it is delivered during the capture phase.
+    // Listening on the document captures the window, the hub shell and the
+    // module shell (which replaces the bento shell after navigation), so the
+    // control is not bound to whichever surface happened to exist at mount.
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      shell?.removeEventListener('scroll', onScroll);
+      document.removeEventListener('scroll', onScroll, { capture: true });
       window.removeEventListener('scroll', onScroll);
     };
   }, []);

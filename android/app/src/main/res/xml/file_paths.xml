@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <cache-path name="my_cache_images" path="." />
+    <!-- The only file the app hands to the native share sheet is the booking
+         receipt PDF written to the app cache (src/lib/stayReceiptPdf.ts). A
+         broad external-storage root let a stolen URI grant reach the whole
+         external tree; the provider is exported=false and grants are per-URI,
+         but least privilege still requires the narrowest root. -->
+    <cache-path name="receipts" path="." />
 </paths>

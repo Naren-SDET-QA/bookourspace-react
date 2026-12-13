@@ -13,7 +13,7 @@
     "bytes": 1767,
     "sha256": "52288dd132ef41454aa8b7f2de06ab41db4501f8e3dbbc2432d5198e8ab9e7e0"
   },
-  "migrationCount": 96,
+  "migrationCount": 97,
   "migrations": [
     {
       "order": 2,
@@ -764,8 +764,8 @@
       "version": "20261206120000",
       "name": "guard_booking_money_columns",
       "file": "supabase/migrations/20261206120000_guard_booking_money_columns.sql",
-      "bytes": 3415,
-      "sha256": "5b95536e5f19babcae1e84fd7db13b08cd4f5b830868f309bb289ab495aa790e"
+      "bytes": 3683,
+      "sha256": "1ff90edf3d372a97b9fd6d08bdd719a375aab375bb0b51cd66367240858c5994"
     },
     {
       "order": 96,
@@ -782,12 +782,20 @@
       "file": "supabase/migrations/20261206140000_bound_refund_and_claim_amounts.sql",
       "bytes": 2910,
       "sha256": "79b6355e32187a6b69def84dbdf4778a7b7e5688e7459d2f5cf5eb850803c3db"
+    },
+    {
+      "order": 98,
+      "version": "20261213090000",
+      "name": "bind_stay_property_listing_ownership",
+      "file": "supabase/migrations/20261213090000_bind_stay_property_listing_ownership.sql",
+      "bytes": 4351,
+      "sha256": "cd9654abc4216a9040c9b423dc19f584c14510f3c16bc2468f6507cff77a72f0"
     }
   ],
   "review": {
-    "at": "2026-12-04T16:48:18.208Z",
-    "note": "Wrap catalog search_path pins in a transaction; add ad_public_projection security_invoker",
-    "migrationCount": 90,
+    "at": "2026-12-13T08:57:10.651Z",
+    "note": "Phase 68: bind stay_properties listing ownership (pending, unapplied) and revoke PUBLIC booking writes",
+    "migrationCount": 97,
     "baselineSha256": "f37bdbcaf1870a05fe8f45acbf2ec17f0cc99162cd7e60270d5f8d5fabe412c2"
   }
 }

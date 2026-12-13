@@ -11,8 +11,11 @@ async function openAuthModal(page: import('@playwright/test').Page) {
   await expect(page.getByPlaceholder('admin / provider / customer')).toBeVisible();
 }
 
+const localUiEnabled = process.env.BOS_E2E_LOCAL_UI === '1';
+
 test.describe('local development Customer, Owner, Admin and Super Admin', () => {
   test('the sign-in modal is a simple username and password form', async ({ page }) => {
+    test.skip(!localUiEnabled, 'The local username/password UI runs in the dedicated BOS_E2E_LOCAL_UI=1 suite');
     await openAuthModal(page);
     await expect(page.getByPlaceholder('admin / provider / customer')).toBeVisible();
     await expect(page.getByPlaceholder('Enter password')).toBeVisible();
@@ -21,6 +24,7 @@ test.describe('local development Customer, Owner, Admin and Super Admin', () => 
   });
 
   test('a local username and password signs in as the matching role', async ({ page }) => {
+    test.skip(!localUiEnabled, 'The local username/password UI runs in the dedicated BOS_E2E_LOCAL_UI=1 suite');
     await openAuthModal(page);
     await page.getByPlaceholder('admin / provider / customer').fill('provider');
     await page.getByPlaceholder('Enter password').fill('bookourspace');

@@ -94,7 +94,10 @@ jobs:
   chromium:
     name: Chromium E2E
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The full suite is intentionally serialised (one worker, no retries) so a
+    # failure is never hidden by a retry. Serial execution needs more than the
+    # old 20-minute budget.
+    timeout-minutes: 45
     steps:
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -129,6 +132,16 @@ jobs:
           BOS_PLAYWRIGHT_DB_PORT: 14621
           BOS_PLAYWRIGHT_DB_DATA_DIR: /tmp/bookourspace-playwright-db-4621
         run: npm run e2e -- --project=chromium --workers=1 --retries=0
+
+      # The default browser run is production-like and deliberately hides the
+      # development username/password UI. Exercise that UI in its own isolated
+      # server so those contracts are not silently skipped in CI.
+      - name: Run the dedicated local sign-in UI suite
+        env:
+          BOS_PLAYWRIGHT_PORT: 4622
+          BOS_PLAYWRIGHT_DB_PORT: 14622
+          BOS_PLAYWRIGHT_DB_DATA_DIR: /tmp/bookourspace-playwright-db-4622
+        run: npm run e2e:local-ui -- --workers=1 --retries=0
 
       - name: Upload browser diagnostics
         if: failure()

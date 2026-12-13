@@ -250,6 +250,13 @@ export async function startClassesHarness(): Promise<ClassesHarness> {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     apiChild = child;
+    // A later crash would otherwise surface only as ECONNREFUSED in the browser.
+    // Keep the tail so a real server defect is diagnosable.
+    child.on('exit', (code, signal) => {
+      if (code !== null && code !== 0) {
+        console.error(`[classes-e2e] API exited code=${code} signal=${signal}\n${apiOutput.slice(-6000)}`);
+      }
+    });
     child.stdout?.on('data', (chunk) => { apiOutput += String(chunk); });
     child.stderr?.on('data', (chunk) => { apiOutput += String(chunk); });
 

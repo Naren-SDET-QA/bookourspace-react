@@ -13,13 +13,19 @@ const base = {
   ...loopback,
 };
 
-test('local sign-in is unavailable in production and without an explicit opt-in', () => {
-  assert.deepEqual(decideLocalDevSession({ ...base, nodeEnv: 'production' }), {
-    allowed: false, status: 404, error: 'NOT_FOUND',
-  });
+test('local sign-in is unavailable outside development/test and without an explicit opt-in', () => {
+  for (const nodeEnv of ['production', 'staging', 'prod', '', undefined]) {
+    assert.deepEqual(decideLocalDevSession({ ...base, nodeEnv }), {
+      allowed: false, status: 404, error: 'NOT_FOUND',
+    }, String(nodeEnv));
+  }
   assert.deepEqual(decideLocalDevSession({ ...base, devAuthOptIn: '' }), {
     allowed: false, status: 404, error: 'NOT_FOUND',
   });
+  // A local launcher may set NODE_ENV case-insensitively; both local modes work.
+  for (const nodeEnv of ['development', 'test', 'Development']) {
+    assert.deepEqual(decideLocalDevSession({ ...base, nodeEnv }), { allowed: true }, nodeEnv);
+  }
 });
 
 test('only a loopback request may use the local sign-in', () => {

@@ -94,8 +94,12 @@ export default defineConfig({
       // Vite still serves the current modules; only its websocket reload path
       // is disabled for the lifetime of this isolated test server.
       DISABLE_HMR: 'true',
+      // The server route stays enabled so API-driven role sessions work, but
+      // the in-app local username/password UI is a separate configuration. The
+      // default run is production-like (Google-only UI); `BOS_E2E_LOCAL_UI=1`
+      // runs the dedicated local-UI spec.
       BOS_LOCAL_DEV_AUTH: '1',
-      VITE_BOS_LOCAL_DEV_AUTH: '1',
+      VITE_BOS_LOCAL_DEV_AUTH: process.env.BOS_E2E_LOCAL_UI === '1' ? '1' : '0',
       // Tests only inspect the Mumbai OAuth URL; they never authenticate. Use
       // a synthetic public key and a synthetic hosted project so accidental
       // .env credentials cannot be inherited and the production project is

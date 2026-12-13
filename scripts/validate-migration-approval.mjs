@@ -2,7 +2,7 @@
 /**
  * Fail-closed per-migration approval gate for R-6.
  *
- * Execution model: the nine pending migrations are applied by the database
+ * Execution model: the reviewed pending migrations are applied by the database
  * owner in an approved session. This script is the authorization check that
  * must pass, per file, immediately before that file is applied. It never
  * connects to Supabase and never writes anything.

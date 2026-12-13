@@ -6,7 +6,8 @@ import { timingSafeEqual } from 'node:crypto';
  * The route exists only to exercise seeded local profiles. It is not an
  * authentication provider, so every allowance must be explicit:
  *
- *  - disabled unless NODE_ENV is not production AND the operator opted in;
+ *  - disabled unless NODE_ENV is exactly development or test AND the operator
+ *    opted in;
  *  - loopback requests only, so enabling it on a laptop never exposes an
  *    unauthenticated role picker to the LAN;
  *  - when a password is configured it is required for every request;
@@ -43,7 +44,10 @@ function safeEqual(supplied: string, expected: string): boolean {
 }
 
 export function decideLocalDevSession(input: LocalDevSessionPolicyInput): LocalDevSessionDecision {
-  if (input.nodeEnv === 'production' || String(input.devAuthOptIn || '') !== '1') {
+  // Only the two local modes may expose this route. A staging host, a typo or
+  // an unset NODE_ENV must fail closed even when the opt-in flag is present.
+  const nodeEnv = String(input.nodeEnv || '').trim().toLowerCase();
+  if ((nodeEnv !== 'development' && nodeEnv !== 'test') || String(input.devAuthOptIn || '') !== '1') {
     return { allowed: false, status: 404, error: 'NOT_FOUND' };
   }
   if (input.hasForwardedHeaders) {

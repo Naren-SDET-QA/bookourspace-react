@@ -35,9 +35,26 @@ test('relogin from a stay URL lands on the hub', async ({ page }) => {
 });
 
 test('hard refresh keeps the login hash', async ({ page }) => {
+  const localUiEnabled = process.env.BOS_E2E_LOCAL_UI === '1';
+  const devLogin = page.getByRole('dialog', { name: /Sign in to BookOurSpace/i });
+  const googleLogin = page.getByRole('button', { name: 'Continue with Google', exact: true }).first();
+
   await page.goto('/#login', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('dialog', { name: /Sign in to BookOurSpace/i })).toBeVisible({ timeout: 20_000 });
+  if (localUiEnabled) {
+    await expect(devLogin).toBeVisible({ timeout: 20_000 });
+  } else {
+    // The username/password page is a development-only surface. In the
+    // production-like harness the hash must not expose it; the supported
+    // Google entry point must still be reachable.
+    await expect(devLogin).toHaveCount(0);
+    await expect(googleLogin).toBeVisible({ timeout: 30_000 });
+  }
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect.poll(async () => page.evaluate(() => window.location.hash.toLowerCase())).toBe('#login');
-  await expect(page.getByRole('dialog', { name: /Sign in to BookOurSpace/i })).toBeVisible({ timeout: 20_000 });
+  if (localUiEnabled) {
+    await expect(devLogin).toBeVisible({ timeout: 20_000 });
+  } else {
+    await expect(devLogin).toHaveCount(0);
+    await expect(googleLogin).toBeVisible({ timeout: 30_000 });
+  }
 });

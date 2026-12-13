@@ -161,3 +161,28 @@ test('auth, admin and write routes use their stricter policies', async () => {
   }
   assert.deepEqual(limits, [20, 300, 120, 300]);
 });
+
+test('a declared proxy hop gives each anonymous client its own bucket', async () => {
+  // Cloud Run/reverse-proxy deployments terminate the connection at the proxy.
+  // Express must be told the exact hop count (BOS_TRUST_PROXY_HOPS) or every
+  // anonymous client shares the proxy address and one attacker exhausts the
+  // public-read budget for all users.
+  const hashes = [];
+  const pool = { async query(_sql, params) { hashes.push(params[0]); return { rows: [{ allowed: true, retry_after_seconds: 60, remaining: 299 }] }; } };
+  const app = express();
+  app.set('trust proxy', 1);
+  app.use(createDistributedApiRateLimitMiddleware({ pool, hmacSecret: 'i'.repeat(32), enabled: true }));
+  app.get('/api/catalog', (_req, res) => res.json({ ok: true }));
+  const server = createServer(app);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    await fetch(`${origin}/api/catalog`, { headers: { 'x-forwarded-for': '203.0.113.7' } });
+    await fetch(`${origin}/api/catalog`, { headers: { 'x-forwarded-for': '198.51.100.9' } });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+  assert.equal(hashes.length, 2);
+  assert.notEqual(hashes[0], hashes[1], 'two proxied clients must not share one bucket');
+});

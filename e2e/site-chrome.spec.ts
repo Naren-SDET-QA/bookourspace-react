@@ -19,10 +19,15 @@ test.describe('site chrome', () => {
     await page.getByTestId('market-section-pg_hostels').click();
     await expect(page.locator('article[aria-label^="PG listing"]').first()).toBeVisible({ timeout: 30_000 });
     await page.evaluate(() => {
-      // Mirror SiteChrome.getScrollMetrics: only the non-bento shell is a real
-      // scroll container; otherwise the document scrolls.
-      const shell = document.querySelector('.bos-app-shell:not(.bos-app-shell-bento)') as HTMLElement | null;
-      if (shell && shell.scrollHeight > shell.clientHeight + 24) shell.scrollTop = 900;
+      // The module shell or the module section may own the scroll range; scroll
+      // whichever one actually overflows (the hub falls back to the window).
+      const candidates = [
+        document.querySelector('.bos-app-shell:not(.bos-app-shell-bento)') as HTMLElement | null,
+        document.querySelector('section[aria-label="pg_hostels section"]') as HTMLElement | null,
+        document.scrollingElement as HTMLElement | null,
+      ];
+      const target = candidates.find((element) => element && element.scrollHeight > element.clientHeight + 24);
+      if (target) target.scrollTop = 900;
       else window.scrollTo(0, 1200);
     });
     await expect(page.getByRole('button', { name: 'Back to top' })).toBeVisible({ timeout: 5_000 });

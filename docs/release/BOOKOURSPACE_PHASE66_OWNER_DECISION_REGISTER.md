@@ -72,3 +72,84 @@ hosted write.
 **CONDITIONALLY READY** — the repository is committed, reviewed and locally verified;
 production activation still depends on the external gates listed in the Phase 67 report
 and handoffs. Production traffic remains **NO-GO** until those gates are evidenced.
+
+---
+
+## E. Phase 68 — zero-blocker closure (2026-12-13)
+
+Phase 68 closed the remaining repository-side Chromium failures and two additional
+application defects, and re-verified the pending migration package. No hosted connection,
+migration apply, credential rotation, deployment, signing or Play publication was
+performed. Full evidence: `docs/release/BOOKOURSPACE_PHASE68_ZERO_BLOCKER_CLOSURE_REPORT.md`.
+
+### E.1 Repository decisions implemented (no hosted write)
+
+| ID | Decision | Rationale | Where implemented |
+|---|---|---|---|
+| D68-01 | Demo fixtures merge with the live feed instead of being skipped when the feed has more than 20 rows. | The loopback database can contain stays only; the old shortcut left whole modules empty in the local/E2E harness. Production never loads demo fixtures. | `src/lib/demoListingMerge.ts`, `src/context/MarketplaceContext.tsx`, `tests/demo-listing-merge.test.mjs` |
+| D68-02 | A hard refresh of a module URL returns the hub; browser tests must re-enter the module through the hash after reload. | This is the existing production routing contract; several specs assumed the module persisted across a reload. | `e2e/builder-region.spec.ts`, `e2e/safe-image-rendering.spec.ts` |
+| D68-03 | Dedicated module pages own the document `h1`/main landmark; the app shell `h1` exists only on the hub. | The old accessibility spec assumed a hub-shaped outline and a style-1 venue agenda that is no longer the default surface. | `src/components/HallsMandapExperience.tsx`, `src/components/HomeServicesSection.tsx`, `e2e/accessibility-tree.spec.ts` |
+| D68-04 | Local development sign-in and the demo-session route are enabled only for `NODE_ENV=development|test`, in addition to the existing loopback/proxy-header/password/opt-in gates. | Staging, a typo or an unset `NODE_ENV` must fail closed. | `src/server/localDevSessionPolicy.ts`, `tests/local-dev-session-policy.test.mjs` |
+| D68-05 | The pre-OAuth destination is restored through a pure allowlist that only accepts an in-app hash; external/scheme/protocol-relative values are discarded. | The restore was previously lost and the stored value is attacker-controlled if script execution occurs. | `src/lib/oauthReturnDestination.ts`, `src/App.tsx`, `tests/oauth-return-destination.test.mjs` |
+| D68-06 | `20261206120000_guard_booking_money_columns.sql` also revokes INSERT/UPDATE/DELETE on `public.bookings` from `PUBLIC` (not only anon/authenticated). | A role inherits a PUBLIC grant, so the anon/authenticated revoke alone is insufficient on a host with PUBLIC grants. The file is still unapplied; its pinned hash and validator were re-reviewed. | migration, `supabase/MIGRATION_MANIFEST.json`, `supabase/tests/validate_pending_production_migrations.sh` |
+| D68-07 | Function Hall prefers a real owner photo even when demo mode is on; the curated gallery is only a fallback for sample rows without media. | Demo mode previously hid live PostgreSQL media in the local preview. | `src/components/HallsMandapExperience.tsx` |
+| D68-08 | The site scroll progress/Back-to-top control follows the element that actually owns the scroll range (hub window, module shell or module section). | The control was bound to the shell that existed at mount, so module-section scrolling never revealed it. | `src/components/SiteChrome.tsx`, `e2e/site-chrome.spec.ts` |
+| D68-09 | CI runs the dedicated local sign-in UI suite in addition to the production-like serial Chromium suite, and allows 45 minutes for the serial suite. | The two local-UI contracts were skipped in the default production-like suite, and the old 20-minute budget could not fit a one-worker/no-retry run. | `.github/workflows/ci.yml`, `package.json` |
+| D68-10 | The release range is not published or merged. A security-only cherry-pick was probed and rejected because it conflicts with prerequisite feature code. | The 85-commit range needs an explicit owner decision. | `docs/release/BOOKOURSPACE_PHASE68_RELEASE_RANGE_REVIEW.md` |
+
+### E.2 Decisions still required from the owner
+
+| ID | Decision | Owner | Blocking? | Notes |
+|---|---|---|---|---|
+| O68-01 | Re-approve the updated `20261206120000_guard_booking_money_columns.sql` hash (`1ff90edf…5994`) before it is applied. | Owner/DBA | Yes (production) | The file is still unapplied; the change is the PUBLIC revoke. |
+| O68-02 | Designate the approved release commit range/publication target (85-commit feature branch vs a re-implemented remediation-only branch). | Owner/Tech lead | Yes (publication) | See the release range review. |
+| O68-03 | Provide the GitHub `android-release` environment, required reviewers and five signing secrets. | GitHub admin/keystore owner | Yes (AAB) | Verified absent on 2026-12-13 (`total_count: 0`, no environment/repo secrets). |
+| O68-04 | Complete Play Console internal testing and declarations. | Play Console admin | Yes (Play) | Requires the signed AAB first. |
+| O68-05 | Provide hosted Supabase RLS/Storage/RPC/migration evidence, the login-role incident disposition, and a restore rehearsal. | Supabase owner/DBA | Yes (production) | No authorized hosted access was available. |
+| O68-06 | Approve the production change ticket, window, smoke tests and rollback authority. | Production owner | Yes (deploy) | No deployment is authorized. |
+
+### E.3 Phase 68 verdict
+
+**CONDITIONALLY READY** — repository remediation and the full applicable Chromium suite are
+complete; production activation still depends on O68-01…O68-06. Production customer
+traffic remains **NO-GO** until those gates are evidenced.
+
+---
+
+## F. Phase 68 — zero-blocker closure, second pass (2026-12-13)
+
+A second Phase 68 pass re-verified the repository instead of trusting the earlier report. It
+reproduced the Chromium failures serially, found two contract defects, and closed the remaining
+actionable application-security findings. No hosted connection, migration apply, credential
+rotation, deployment, signing or Play publication was performed. Evidence:
+`docs/release/BOOKOURSPACE_PHASE68_ZERO_BLOCKER_CLOSURE_REPORT.md`.
+
+### F.1 Repository decisions implemented (no hosted write)
+
+| ID | Decision | Rationale | Where implemented |
+|---|---|---|---|
+| D68-11 | A hard refresh returns the marketplace hub and clears transient stay filters; the browser test asserts that contract instead of "filters survive a reload". | The routing reset is deliberate (`consumeReloadToMarketplaceHub`); the spec contradicted it and failed after the feature landed. | `e2e/stays-filters.spec.ts` |
+| D68-12 | The Classes header keeps the desktop My Classes shortcut only; phone users open My Classes from the Profile pane of the `Classes sections` bottom navigation. | At 390px the header row overflows the `overflow-hidden` module section, so an unhidden button is clipped and unreachable. The previous pass had unhidden it to satisfy a test. | `src/components/ClassesTimingsExperience.tsx`, `e2e/classes-journey.spec.ts` |
+| D68-13 | A deployed or database-backed process must carry exactly `production`, `development` or `test`; anything else fails startup with `BOS_NODE_ENV_INVALID`. A local database-free preview without an explicit mode still starts. | Every production control keyed to `NODE_ENV==='production'`; a typo/unset value booted with JSON stores, no revocation, no HTTPS redirect/HSTS and no Supabase separation. | `server.ts`, `tests/runtime-mode-fail-closed.test.mjs` |
+| D68-14 | Proxy identity is declared, never inferred: `BOS_TRUST_PROXY_HOPS` (0-10) is validated at boot and passed to Express `trust proxy`; an invalid value fails startup. | Without it `req.ip` is the proxy address and every anonymous rate-limit bucket collapses into one shared budget. | `server.ts`, `deploy/env.production.example`, `tests/distributed-api-rate-limit.test.mjs` |
+| D68-15 | `stay_properties` writes must point at a listing the actor owns/manages (`owner_user_id`/`business_id` must match the listing); the public room-type/availability projections require `p.owner_user_id = l.owner_id`. Implemented as pending migration #13. | The Phase 3 policy authorized by row ownership only, allowing inventory squatting on another owner's listing and attacker-controlled room data. | `supabase/migrations/20261213090000_bind_stay_property_listing_ownership.sql`, `src/server/stayApi.ts`, `tests/stay-property-listing-binding.test.mjs` |
+| D68-16 | 5xx payloads never echo a database/provider message; only a fixed text is returned and a bounded code logged. | Raw PostgreSQL messages leak relation/constraint names and duplicated key values. | `src/server/safeLogging.ts`, `src/server/stayApi.ts`, `src/server/platformApi.ts`, `tests/error-message-leak.test.mjs` |
+| D68-17 | Movies showtime hidden-screen access, edit and sync authority re-read the current `profiles` row (active role) instead of the 12h signed role claim. | A demoted/suspended admin kept showtime authority until token expiry. | `src/server/moviesShowtimesApi.ts`, `tests/movies-showtimes-authorization.test.mjs` |
+| D68-18 | `/api/ai/quick-book` bounds message/history/candidate input before the server-funded model call. | An unauthenticated caller could send unbounded input to a paid model. Requiring a session/quota remains an owner product decision (O68-08). | `server.ts` |
+| D68-19 | The Android FileProvider exposes only the app cache, and a release bundle without `-PBOS_VERSION_CODE`/`-PBOS_VERSION_NAME` fails the Gradle build. | No app feature shares files outside the cache; the broad external root was unnecessary exposure. A bundle without flags shipped `versionCode=1`, which Play rejects. | `android/app/src/main/res/xml/file_paths.xml`, `android/app/build.gradle`, `tests/android-manifest-hardening.test.mjs` |
+| D68-20 | The pending migration set is now 13 files; manifest/checksum inventory, installer and every consistency test were updated atomically. | The new RLS migration must not drift from the reviewed package. | `supabase/MIGRATION_MANIFEST.json`, `supabase/migrations.sha256`, `supabase/install_production_migrations.sh`, `supabase/tests/validate_pending_production_migrations.sh` |
+
+### F.2 Decisions still required from the owner
+
+| ID | Decision | Owner | Blocking? | Notes |
+|---|---|---|---|---|
+| O68-07 | Approve the new pending migration `20261213090000_bind_stay_property_listing_ownership.sql` (SHA-256 `cd9654ab…72f0`) individually, alongside the existing 12. | Owner/DBA | Yes (production) | It replaces two RLS policies; rollback re-opens the authorization gap, so recovery is a pre-apply backup or a replacement control. |
+| O68-08 | Decide whether `/api/ai/quick-book` requires a session and/or a per-subject daily quota. | Product/Security | No | Input bounds are in place; the endpoint is still anonymous. |
+| O68-09 | Approve a CSP `script-src` rollout (nonce/hash) so session tokens in `localStorage` are not one XSS away from exfiltration. | Security/Web | No | Blocked by inline boot markup and the OAuth callback page; needs a design change. |
+| O68-10 | Set `NODE_ENV=production` and the real `BOS_TRUST_PROXY_HOPS` in the deployment environment. | DevOps owner | Yes (deploy) | Both are now validated at boot and documented in `deploy/env.production.example`. |
+
+### F.3 Phase 68 (second pass) verdict
+
+**CONDITIONALLY READY** — the complete applicable Chromium suite passes with zero failures and
+every repository-side defect found is fixed. Production activation still depends on
+O68-01…O68-10. Production customer traffic remains **NO-GO** until those gates are evidenced.

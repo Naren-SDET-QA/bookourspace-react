@@ -92,3 +92,35 @@ report is `docs/release/BOOKOURSPACE_PHASE67_FINAL_PRODUCTION_READINESS_REPORT.m
 
 **Phase 67 verdict:** **CONDITIONALLY READY** — repository complete; production traffic
 remains **NO-GO** until the external gates are evidenced.
+
+---
+
+## Phase 68 — zero-blocker repository closure (2026-12-13)
+
+**Repository status:** CONDITIONALLY READY. Phase 68 closed the remaining Chromium
+failures, added two security hardening changes and re-verified the pending migration
+package. Full report:
+`docs/release/BOOKOURSPACE_PHASE68_ZERO_BLOCKER_CLOSURE_REPORT.md`.
+Release range review: `docs/release/BOOKOURSPACE_PHASE68_RELEASE_RANGE_REVIEW.md`.
+Decision register: `docs/release/BOOKOURSPACE_PHASE66_OWNER_DECISION_REGISTER.md` §E.
+Handoffs: `docs/release/BOOKOURSPACE_PHASE66_OWNER_HANDOFFS.md` §7.
+
+**No approval below is granted by that work.** Phase 68 performed no hosted connection,
+SQL, migration apply, restore, credential rotation, deployment, signing or Play
+publication, and no push/merge.
+
+### New approvals required by Phase 68
+
+| # | Change | Approver | Status |
+|---|---|---|---|
+| A23 | Re-approve the updated `20261206120000_guard_booking_money_columns.sql` hash `1ff90edf3d372a97b9fd6d08bdd719a375aab375bb0b51cd66367240858c5994` (adds the PUBLIC revoke) | Supabase owner + DBA | BLOCKED — file still unapplied |
+| A24 | Designate the approved release commit range and publication target | Owner / Tech lead | BLOCKED — 85-commit range requires a decision |
+| A25 | Create the GitHub `android-release` environment, reviewers and five signing secrets | GitHub admin + keystore owner | BLOCKED — verified absent on 2026-12-13 |
+| A26 | Play Console internal-testing declarations and tester validation | Play Console admin | BLOCKED — external |
+| A27 | Hosted RLS/Storage/RPC/migration/incident/backup evidence and restore rehearsal | Supabase owner/DBA | BLOCKED — no authorized hosted access |
+| A28 | Production change ticket, window, smoke tests and rollback authority | Production owner | BLOCKED — external |
+
+### Phase 68 verdict
+
+**CONDITIONALLY READY** — repository complete; production traffic remains **NO-GO** until
+A23–A28 are approved and evidenced.
