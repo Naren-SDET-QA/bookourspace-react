@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T18:48:33.922Z",
+  "generatedAt": "2026-12-13T19:00:37.830Z",
   "stack": {
     "database": "PostgreSQL 17 + pgvector",
     "embedding": "ollama nomic-embed-text (768d)",
@@ -39,7 +39,7 @@
   },
   "zeroResultSupportedCases": 0,
   "rewriteRecoveredCases": 4,
-  "durationMs": 6514,
+  "durationMs": 6860,
   "results": [
     {
       "id": "en-discovery-hotel_stay-Hyderabad-0",

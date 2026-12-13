@@ -35,6 +35,11 @@ function fail(res: express.Response, status: number, error: string): void {
   res.status(status).json({ ok: false, error });
 }
 
+function isInfrastructureError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : '';
+  return /relation .* does not exist|does not exist|ECONNREFUSED|ENOTFOUND|connection (?:terminated|refused)|timeout|DATABASE|POSTGRES/i.test(message);
+}
+
 function safeMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
   if (/CONVERSATION_FORBIDDEN|FORBIDDEN|ADMIN_REQUIRED/.test(message)) return 'FORBIDDEN';
@@ -110,7 +115,8 @@ export function registerEnterpriseAiApi(app: express.Express, deps: EnterpriseAi
         requestedAction,
       });
       res.status(201).json({ ok: true, escalation, requiresHumanApproval: isSensitiveAction(requestedAction) });
-    } catch {
+    } catch (error) {
+      if (isInfrastructureError(error)) return fail(res, 503, 'AI_ESCALATION_UNAVAILABLE');
       fail(res, 400, 'ESCALATION_NOT_CREATED');
     }
   });
@@ -153,6 +159,7 @@ export function registerEnterpriseAiApi(app: express.Express, deps: EnterpriseAi
       if (message === 'ESCALATION_NOT_PENDING_OR_EXPIRED' || message === 'ESCALATION_NOT_FOUND') {
         return fail(res, 409, 'ESCALATION_NOT_PENDING_OR_EXPIRED');
       }
+      if (isInfrastructureError(error)) return fail(res, 503, 'AI_ESCALATION_UNAVAILABLE');
       fail(res, 400, 'ESCALATION_DECISION_FAILED');
     }
   });

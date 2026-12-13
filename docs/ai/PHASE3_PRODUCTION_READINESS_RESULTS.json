@@ -1,0 +1,103 @@
+{
+  "generatedAt": "2026-12-13T18:59:51.233Z",
+  "verdict": "PASS",
+  "checks": [
+    {
+      "check": "environment-contract",
+      "pass": true,
+      "entries": [
+        {
+          "name": "BOS_ENABLE_LIVE_RAG",
+          "purpose": "explicit AI enable flag (unset ⇒ AI disabled)",
+          "present": false
+        },
+        {
+          "name": "OLLAMA_BASE_URL",
+          "purpose": "local Ollama endpoint (defaults to localhost)",
+          "present": false
+        },
+        {
+          "name": "OLLAMA_LLM_MODEL",
+          "purpose": "qwen model tag (defaults to qwen2.5:3b)",
+          "present": false
+        },
+        {
+          "name": "OLLAMA_EMBED_MODEL",
+          "purpose": "embedding model tag (defaults to nomic-embed-text)",
+          "present": false
+        },
+        {
+          "name": "BOS_LISTINGS_DATABASE_URL",
+          "purpose": "PostgreSQL target for RAG/memory/approvals",
+          "present": false
+        },
+        {
+          "name": "VITE_SUPABASE_URL",
+          "purpose": "Supabase project URL for storage/auth",
+          "present": false
+        },
+        {
+          "name": "SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY",
+          "purpose": "server-only Storage reader for documents",
+          "present": false
+        },
+        {
+          "name": "BOS_AI_MAINTENANCE_CONFIRM",
+          "purpose": "required only for scheduled maintenance on production/hosted",
+          "present": false
+        }
+      ]
+    },
+    {
+      "check": "auth-required",
+      "pass": true,
+      "status": 401,
+      "body": {
+        "ok": false,
+        "error": "AUTHENTICATION_REQUIRED"
+      }
+    },
+    {
+      "check": "policy-works-without-model",
+      "pass": true,
+      "status": 200,
+      "intent": "policy",
+      "sources": [
+        {
+          "listingId": "",
+          "sourceRef": "policy:refund-policy",
+          "title": "refunds"
+        }
+      ]
+    },
+    {
+      "check": "persistent-memory-available",
+      "pass": true,
+      "conversations": 1
+    },
+    {
+      "check": "admin-only-approval",
+      "pass": true,
+      "createStatus": 201,
+      "userDecisionStatus": 403,
+      "adminStatus": 200
+    },
+    {
+      "check": "ai-disabled-core-available",
+      "pass": true,
+      "aiStatus": 503,
+      "aiError": "LIVE_RAG_DISABLED",
+      "coreStatus": 200
+    },
+    {
+      "check": "missing-migration-fail-closed",
+      "pass": true,
+      "policyStatus": 200,
+      "memoryMode": "ephemeral",
+      "escalationStatus": 503,
+      "metricsStatus": 200
+    }
+  ],
+  "rollbackReadiness": "Additive migrations only; down-migration drops the AI tables (reverse FK order). Rollback rehearsal in PHASE2_MIGRATION_REVIEW_RESULTS.json left zero objects.",
+  "rlsReadiness": "RLS owner predicates, authenticated SELECT-only and anon-no-grants verified against PostgreSQL 17 in PHASE2_MIGRATION_REVIEW_RESULTS.json and tests/ai-enterprise-db-integration.test.mjs."
+}

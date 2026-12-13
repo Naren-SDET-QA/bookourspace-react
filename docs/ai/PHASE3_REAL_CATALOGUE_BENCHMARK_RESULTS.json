@@ -1,0 +1,4615 @@
+{
+  "generatedAt": "2026-12-13T18:59:11.609Z",
+  "source": "src/data/comprehensiveListings.ts (representative catalogue fixtures)",
+  "stack": "PostgreSQL 17 + pgvector + ollama nomic-embed-text (768d)",
+  "catalogue": {
+    "listings": 181,
+    "entityTypes": [
+      "service",
+      "rental",
+      "school",
+      "event"
+    ],
+    "cities": [
+      "Hyderabad"
+    ]
+  },
+  "cases": 202,
+  "supportedCases": 198,
+  "unsupportedCases": 4,
+  "categoryRecallAt5": 0.67,
+  "categoryPrecisionAt5": 0.2984,
+  "categoryMrr": 0.7475,
+  "unsupportedAnsweredWithEvidence": 0,
+  "unsupportedAnswerRate": 0,
+  "english": {
+    "categoryCases": 98,
+    "recallAt5": 0.7424,
+    "precisionAt5": 0.4896,
+    "mrr": 0.9655,
+    "routingAccuracy": 0.9184,
+    "exactTitleCount": 40,
+    "exactTitleHitAt5": 1,
+    "exactTitleMrr": 1
+  },
+  "telugu": {
+    "categoryCases": 100,
+    "recallAt5": 0.6,
+    "precisionAt5": 0.12,
+    "mrr": 0.5367,
+    "routingAccuracy": 0.99,
+    "exactTitleCount": 40,
+    "exactTitleHitAt5": 0.975,
+    "exactTitleMrr": 0.7967
+  },
+  "durationMs": 10649,
+  "results": [
+    {
+      "id": "en-category-service-AC",
+      "query": "find AC in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-4-1001"
+      ],
+      "top5": [],
+      "recallAt5": 0,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-category-service-Geyser",
+      "query": "find Geyser in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-4-1005"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1005"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-category-service-Door repair",
+      "query": "find Door repair in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-5-1010"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-5-1011",
+        "srv-cat-srv-handyman-1056"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.3333333333333333
+    },
+    {
+      "id": "en-category-service-Bathroom cleaning",
+      "query": "find Bathroom cleaning in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-1-1015"
+      ],
+      "top5": [
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-1-1018",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-1-1014"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-service-Fan installation",
+      "query": "find Fan installation in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-2-1020"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1020"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-category-service-Pipe leakage",
+      "query": "find Pipe leakage in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-3-1025"
+      ],
+      "top5": [
+        "srv-cat-cat-3-1025",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1027",
+        "srv-cat-cat-3-1026"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-service-Waterproofing",
+      "query": "find Waterproofing in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-6-1030"
+      ],
+      "top5": [
+        "srv-cat-cat-6-1030",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1026",
+        "srv-cat-cat-3-1025"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-service-Bridal Makeup",
+      "query": "find Bridal Makeup in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-salon-1034"
+      ],
+      "top5": [
+        "srv-cat-srv-salon-1034",
+        "srv-cat-srv-salon-1037",
+        "srv-cat-srv-salon-1036",
+        "srv-cat-srv-salon-1035"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.25
+    },
+    {
+      "id": "en-category-service-Mini Truck / Porter",
+      "query": "find Mini Truck / Porter in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-packers-1039"
+      ],
+      "top5": [
+        "srv-cat-srv-packers-1039"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-category-service-Bed Bug Treatment",
+      "query": "find Bed Bug Treatment in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-pest-1044"
+      ],
+      "top5": [
+        "srv-cat-srv-pest-1044",
+        "srv-cat-srv-pest-1042",
+        "srv-cat-srv-pest-1045",
+        "srv-cat-srv-pest-1043"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.25
+    },
+    {
+      "id": "en-category-service-Car & bike service",
+      "query": "find Car & bike service in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-vehicle-1049"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.5
+    },
+    {
+      "id": "en-category-service-Handyman for small jobs",
+      "query": "find Handyman for small jobs in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-handyman-1054"
+      ],
+      "top5": [
+        "srv-cat-srv-handyman-1054"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-category-rental-College students PG",
+      "query": "find College students PG in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "pg-auto-pg-students-1059"
+      ],
+      "top5": [
+        "pg-auto-pg-students-1059",
+        "pg-auto-pg-college-hostels-1070",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-college-hostels-1068",
+        "pg-auto-pg-students-1060"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-rental-Bachelor rooms for rent",
+      "query": "find Bachelor rooms for rent in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "pg-auto-pg-boys-1064"
+      ],
+      "top5": [
+        "pg-auto-pg-boys-1064",
+        "pg-auto-pg-men-1096",
+        "pg-auto-pg-family-1094",
+        "pg-auto-pg-boys-1063",
+        "pg-auto-pg-long-term-1073"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-rental-Nearby student residences",
+      "query": "find Nearby student residences in Hyderabad",
+      "language": "en",
+      "actualIntent": "location",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "pg-auto-pg-college-hostels-1070"
+      ],
+      "top5": [
+        "pg-auto-pg-college-hostels-1070",
+        "pg-auto-pg-students-1059",
+        "pg-auto-pg-students-1060",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-long-term-1073"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-rental-Four-sharing budget room",
+      "query": "find Four-sharing budget room in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "pg-auto-pg-sharing-rooms-1076"
+      ],
+      "top5": [
+        "pg-auto-pg-sharing-rooms-1076",
+        "pg-auto-pg-sharing-rooms-1075",
+        "pg-auto-pg-sharing-rooms-1074",
+        "pg-auto-pg-non-ac-1081",
+        "pg-auto-pg-dormitories-1109"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-rental-Budget student hostel",
+      "query": "find Budget student hostel in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "pg-auto-pg-non-ac-1082"
+      ],
+      "top5": [
+        "pg-auto-pg-non-ac-1082",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-college-hostels-1070",
+        "pg-auto-pg-students-1060",
+        "pg-auto-pg-students-1059"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-rental-Pure vegetarian food PG",
+      "query": "find Pure vegetarian food PG in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "pg-auto-pg-food-included-1087"
+      ],
+      "top5": [
+        "pg-auto-pg-food-included-1087",
+        "pg-auto-pg-religious-community-1100",
+        "pg-auto-pg-girls-1066",
+        "pg-auto-pg-room-only-1089",
+        "pg-auto-pg-dormitories-1109"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-rental-Couple rooms with privacy",
+      "query": "find Couple rooms with privacy in Hyderabad",
+      "language": "en",
+      "actualIntent": "policy",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "pg-auto-pg-family-1093"
+      ],
+      "top5": [
+        "pg-auto-pg-family-1093",
+        "htl-auto-hotel-couple-1171",
+        "pg-auto-pg-boys-1064",
+        "pg-auto-pg-family-1094",
+        "pg-auto-pg-sharing-rooms-1076"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-rental-Trust & charitable accommodation",
+      "query": "find Trust & charitable accommodation in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "pg-auto-pg-religious-community-1099"
+      ],
+      "top5": [
+        "pg-auto-pg-religious-community-1099",
+        "pg-auto-pg-religious-community-1098",
+        "pg-auto-pg-special-needs-1119",
+        "pg-auto-pg-family-1094",
+        "pg-auto-pg-special-needs-1121"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-rental-Family homestay PG with home food",
+      "query": "find Family homestay PG with home food in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "pg-auto-pg-home-based-1105"
+      ],
+      "top5": [
+        "pg-auto-pg-home-based-1105",
+        "pg-auto-pg-family-1094",
+        "pg-auto-pg-home-based-1104",
+        "pg-auto-pg-family-1092",
+        "pg-auto-pg-dormitories-1109"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-rental-Company guest rooms",
+      "query": "find Company guest rooms in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "pg-auto-pg-corporate-housing-1110"
+      ],
+      "top5": [
+        "pg-auto-pg-corporate-housing-1110",
+        "pg-auto-pg-vacation-travel-1117",
+        "htl-auto-hotel-corporate-1174",
+        "htl-auto-hotel-corporate-1175",
+        "pg-auto-pg-service-apartments-1115"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-rental-Budget backpacker hostels",
+      "query": "find Budget backpacker hostels in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "pg-auto-pg-vacation-travel-1116"
+      ],
+      "top5": [
+        "pg-auto-pg-vacation-travel-1116",
+        "pg-auto-pg-dormitories-1108",
+        "pg-auto-pg-non-ac-1082",
+        "pg-auto-pg-college-hostels-1070",
+        "pg-auto-pg-boys-1063"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-rental-Local ID Accepted Hotels",
+      "query": "find Local ID Accepted Hotels in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "htl-auto-hotel-couple-1170"
+      ],
+      "top5": [
+        "htl-auto-hotel-couple-1170",
+        "pg-auto-pg-vacation-travel-1117",
+        "pg-auto-pg-boys-1064",
+        "htl-auto-hotel-couple-1171"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.25
+    },
+    {
+      "id": "en-category-school-Generative AI & Prompt Engineering",
+      "query": "find Generative AI & Prompt Engineering in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "cls-auto-class-ai-1122"
+      ],
+      "top5": [
+        "cls-auto-class-ai-1122",
+        "cls-auto-class-ai-1124",
+        "cls-auto-class-technical-1155",
+        "cls-auto-class-ai-1123",
+        "cls-auto-class-agriculture-1164"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-school-Free government training (SC/ST/BC/EWS)",
+      "query": "find Free government training (SC/ST/BC/EWS) in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "cls-auto-class-government-skills-1126"
+      ],
+      "top5": [
+        "cls-auto-class-government-skills-1126",
+        "cls-auto-class-government-skills-1125",
+        "cls-auto-class-government-skills-1127",
+        "cls-auto-class-life-skills-1148",
+        "cls-auto-class-business-1151"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-school-Public speaking & Stage confidence",
+      "query": "find Public speaking & Stage confidence in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "cls-auto-class-professional-1130"
+      ],
+      "top5": [
+        "cls-auto-class-professional-1130",
+        "cls-auto-class-life-skills-1146",
+        "cls-auto-class-community-skills-1169",
+        "cls-auto-class-professional-1128",
+        "cls-auto-class-professional-1129"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-school-Live online masterclasses (Zoom/Meet)",
+      "query": "find Live online masterclasses (Zoom/Meet) in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "cls-auto-class-online-1134"
+      ],
+      "top5": [
+        "cls-auto-class-online-1134",
+        "cls-auto-class-online-1136",
+        "cls-auto-class-online-1135",
+        "cls-auto-class-business-1151",
+        "cls-auto-class-healthcare-1160"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-school-Hairstyling & Salon artistry",
+      "query": "find Hairstyling & Salon artistry in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "cls-auto-class-beauty-1138"
+      ],
+      "top5": [
+        "cls-auto-class-beauty-1138",
+        "cls-auto-class-beauty-1137",
+        "cls-auto-class-arts-1131",
+        "cls-auto-class-arts-1132",
+        "cls-auto-class-beauty-1139"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-school-Quran reading & Tajweed classes",
+      "query": "find Quran reading & Tajweed classes in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "cls-auto-class-religious-1142"
+      ],
+      "top5": [
+        "cls-auto-class-religious-1142",
+        "cls-auto-class-religious-1140",
+        "cls-auto-class-healthcare-1160",
+        "cls-auto-class-beauty-1139",
+        "cls-auto-class-religious-1141"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-school-Communication & confidence",
+      "query": "find Communication & confidence in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "cls-auto-class-life-skills-1146"
+      ],
+      "top5": [
+        "cls-auto-class-life-skills-1146",
+        "cls-auto-class-professional-1130",
+        "cls-auto-class-corporate-1152",
+        "cls-auto-class-professional-1128",
+        "cls-auto-class-healthcare-1160"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-school-Accounting and small-business tools",
+      "query": "find Accounting and small-business tools in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "cls-auto-class-business-1150"
+      ],
+      "top5": [
+        "cls-auto-class-business-1150",
+        "cls-auto-class-business-1151",
+        "cls-auto-class-business-1149",
+        "cls-auto-class-corporate-1153",
+        "cls-auto-class-agriculture-1165"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-school-Role-specific professional training",
+      "query": "find Role-specific professional training in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "cls-auto-class-corporate-1154"
+      ],
+      "top5": [
+        "cls-auto-class-corporate-1154",
+        "cls-auto-class-community-skills-1168",
+        "cls-auto-class-healthcare-1160",
+        "cls-auto-class-special-1144",
+        "cls-auto-class-corporate-1153"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-school-First aid and safety awareness",
+      "query": "find First aid and safety awareness in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "cls-auto-class-healthcare-1158"
+      ],
+      "top5": [
+        "cls-auto-class-healthcare-1158",
+        "cls-auto-class-driving-1163",
+        "cls-auto-class-healthcare-1160",
+        "cls-auto-class-community-skills-1169",
+        "cls-auto-class-agriculture-1165"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-school-Two-wheeler riding lessons",
+      "query": "find Two-wheeler riding lessons in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "cls-auto-class-driving-1162"
+      ],
+      "top5": [
+        "cls-auto-class-driving-1162",
+        "cls-auto-class-driving-1161",
+        "cls-auto-class-driving-1163",
+        "cls-auto-class-religious-1140",
+        "cls-auto-class-agriculture-1165"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-school-Water-efficient and sustainable practices",
+      "query": "find Water-efficient and sustainable practices in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "cls-auto-class-agriculture-1166"
+      ],
+      "top5": [
+        "cls-auto-class-agriculture-1166",
+        "cls-auto-class-healthcare-1160",
+        "cls-auto-class-agriculture-1164",
+        "cls-auto-class-community-skills-1169",
+        "cls-auto-class-community-skills-1168"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-event-Pan-India Spectacles",
+      "query": "find Pan-India Spectacles in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "mov-auto-movie-panindia-1176"
+      ],
+      "top5": [
+        "mov-auto-movie-panindia-1176",
+        "mov-auto-movie-panindia-1177",
+        "mov-auto-movie-standup-1181",
+        "mov-auto-movie-standup-1180",
+        "mov-auto-movie-hollywood-1179"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-event-Bollywood Releases",
+      "query": "find Bollywood Releases in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "mov-auto-movie-panindia-1177"
+      ],
+      "top5": [
+        "mov-auto-movie-panindia-1177",
+        "mov-auto-movie-panindia-1176",
+        "mov-auto-movie-hollywood-1179",
+        "mov-auto-movie-standup-1181",
+        "mov-auto-movie-hollywood-1178"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-event-English 3D & IMAX",
+      "query": "find English 3D & IMAX in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "mov-auto-movie-hollywood-1178"
+      ],
+      "top5": [
+        "mov-auto-movie-hollywood-1178",
+        "mov-auto-movie-hollywood-1179",
+        "mov-auto-movie-panindia-1176",
+        "mov-auto-movie-panindia-1177",
+        "mov-auto-movie-standup-1180"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-event-Telugu Dubbed Hollywood",
+      "query": "find Telugu Dubbed Hollywood in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "mov-auto-movie-hollywood-1179"
+      ],
+      "top5": [
+        "mov-auto-movie-hollywood-1179",
+        "mov-auto-movie-standup-1180",
+        "mov-auto-movie-panindia-1177",
+        "mov-auto-movie-panindia-1176",
+        "mov-auto-movie-hollywood-1178"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "en-category-event-Telugu & English Standup Comedy",
+      "query": "find Telugu & English Standup Comedy in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "mov-auto-movie-standup-1180"
+      ],
+      "top5": [
+        "mov-auto-movie-standup-1180",
+        "mov-auto-movie-standup-1181",
+        "mov-auto-movie-hollywood-1179"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.3333333333333333
+    },
+    {
+      "id": "en-category-event-Live Music Concerts",
+      "query": "find Live Music Concerts in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "mov-auto-movie-standup-1181"
+      ],
+      "top5": [
+        "mov-auto-movie-standup-1181",
+        "mov-auto-movie-panindia-1176"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.5
+    },
+    {
+      "id": "en-title-srv-cat-cat-4-1001",
+      "query": "details for CoolTech Appliance Pro — Verified AC Specialist",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-4-1001"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1001",
+        "srv-cat-cat-4-1002",
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-handyman-1058",
+        "srv-cat-srv-handyman-1055"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-srv-cat-cat-4-1005",
+      "query": "details for CoolTech Appliance Pro — Verified Geyser Specialist",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-4-1005"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1005",
+        "srv-cat-cat-4-1002",
+        "srv-cat-cat-4-1001",
+        "srv-cat-cat-4-1006",
+        "srv-cat-srv-handyman-1058"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-srv-cat-cat-5-1010",
+      "query": "details for Vishwakarma Woodworks & Carpentry — Verified Door repair Specialist",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-5-1010"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-5-1008",
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1013"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-srv-cat-cat-1-1014",
+      "query": "details for UrbanShine Deep Cleaning Crew — Verified Deep cleaning Specialist",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-1-1014"
+      ],
+      "top5": [
+        "srv-cat-cat-1-1014",
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-1-1017",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-1-1018"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-srv-cat-cat-2-1019",
+      "query": "details for Sri Sai Licensed Electricians — Verified Electrician Specialist",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-2-1019"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-2-1020"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-srv-cat-cat-2-1023",
+      "query": "details for Sri Sai Licensed Electricians — Verified Switch repair Specialist",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-2-1023"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1020"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-srv-cat-cat-3-1028",
+      "query": "details for AquaFlow Master Plumbers — Verified Drain cleaning Specialist",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-3-1028"
+      ],
+      "top5": [
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-3-1025",
+        "srv-cat-cat-3-1027",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1026"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-srv-cat-cat-6-1032",
+      "query": "details for Royale Home Painting Studio — Verified Modular kitchen Specialist",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-6-1032"
+      ],
+      "top5": [
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-6-1033",
+        "srv-cat-cat-6-1030",
+        "srv-cat-cat-6-1031"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-srv-cat-srv-salon-1037",
+      "query": "details for GlowAura Bridal & Home Salon — Verified Mehendi Artist Specialist",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-srv-salon-1037"
+      ],
+      "top5": [
+        "srv-cat-srv-salon-1037",
+        "srv-cat-srv-salon-1036",
+        "srv-cat-srv-salon-1034",
+        "srv-cat-srv-salon-1035",
+        "srv-cat-cat-6-1029"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-srv-cat-srv-packers-1041",
+      "query": "details for SafeMove Express Packers & Movers — Verified Intercity Relocation Specialist",
+      "language": "en",
+      "actualIntent": "location",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-srv-packers-1041"
+      ],
+      "top5": [
+        "srv-cat-srv-packers-1041",
+        "srv-cat-srv-packers-1040",
+        "srv-cat-srv-packers-1038",
+        "srv-cat-srv-packers-1039"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-srv-cat-srv-cctv-1046",
+      "query": "details for SecureEye Smart CCTV & Biometrics — Verified CCTV Camera Installation Specialist",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-srv-cctv-1046"
+      ],
+      "top5": [
+        "srv-cat-srv-cctv-1046",
+        "srv-cat-srv-cctv-1048",
+        "srv-cat-srv-cctv-1047"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-srv-cat-srv-vehicle-1050",
+      "query": "details for CoolTech Appliance Pro — Verified Battery jump start Specialist",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-srv-vehicle-1050"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1050",
+        "srv-cat-cat-4-1001",
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-handyman-1058",
+        "srv-cat-srv-handyman-1054"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-srv-cat-srv-handyman-1055",
+      "query": "details for CoolTech Appliance Pro — Verified Grill & window repair Specialist",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-srv-handyman-1055"
+      ],
+      "top5": [
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-cat-4-1001",
+        "srv-cat-cat-4-1004",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-srv-handyman-1058"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-pg-auto-pg-students-1059",
+      "query": "details for Sri Sai Nest Students PGs — College students PG (Madhapur)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "pg-auto-pg-students-1059"
+      ],
+      "top5": [
+        "pg-auto-pg-students-1059",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-dormitories-1107",
+        "pg-auto-pg-vacation-travel-1117",
+        "pg-auto-pg-students-1060"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-pg-auto-pg-boys-1064",
+      "query": "details for Sri Sai Nest Boys Accommodation — Bachelor rooms for rent (Madhapur)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "pg-auto-pg-boys-1064"
+      ],
+      "top5": [
+        "pg-auto-pg-boys-1064",
+        "pg-auto-pg-men-1096",
+        "pg-auto-pg-boys-1063",
+        "pg-auto-pg-dormitories-1107",
+        "pg-auto-pg-boys-1062"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-pg-auto-pg-college-hostels-1068",
+      "query": "details for Sri Sai Nest College & University Hostels — Private college hostels (Gachibowli Financial District)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "pg-auto-pg-college-hostels-1068"
+      ],
+      "top5": [
+        "pg-auto-pg-college-hostels-1068",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-dormitories-1108",
+        "pg-auto-pg-vacation-travel-1118",
+        "pg-auto-pg-students-1060"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-pg-auto-pg-long-term-1073",
+      "query": "details for Sri Sai Nest Long-Term Stay — Lease rooms for students (Kukatpally)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "pg-auto-pg-long-term-1073"
+      ],
+      "top5": [
+        "pg-auto-pg-long-term-1073",
+        "pg-auto-pg-dormitories-1109",
+        "pg-auto-pg-corporate-housing-1111",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-long-term-1072"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-pg-auto-pg-ac-1077",
+      "query": "details for Sri Sai Nest AC Accommodation — AC single room with backup (Begumpet)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "pg-auto-pg-ac-1077"
+      ],
+      "top5": [
+        "pg-auto-pg-ac-1077",
+        "pg-auto-pg-family-1094",
+        "pg-auto-pg-ac-1078",
+        "pg-auto-pg-ac-1079",
+        "pg-auto-pg-non-ac-1080"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-pg-auto-pg-non-ac-1082",
+      "query": "details for Sri Sai Nest Non-AC Accommodation — Budget student hostel (Kukatpally)",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "pg-auto-pg-non-ac-1082"
+      ],
+      "top5": [
+        "pg-auto-pg-non-ac-1082",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-dormitories-1109",
+        "pg-auto-pg-long-term-1073",
+        "pg-auto-pg-religious-community-1100"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-pg-auto-pg-food-included-1086",
+      "query": "details for Sri Sai Nest Food-Included PGs — Breakfast, lunch and dinner included (Begumpet)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "pg-auto-pg-food-included-1086"
+      ],
+      "top5": [
+        "pg-auto-pg-food-included-1086",
+        "pg-auto-pg-food-included-1088",
+        "pg-auto-pg-luxury-1085",
+        "pg-auto-pg-home-based-1104",
+        "pg-auto-pg-family-1094"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-pg-auto-pg-room-only-1091",
+      "query": "details for Sri Sai Nest Room-Only PGs — Full shared kitchen access (Kukatpally)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "pg-auto-pg-room-only-1091"
+      ],
+      "top5": [
+        "pg-auto-pg-room-only-1091",
+        "pg-auto-pg-room-only-1089",
+        "pg-auto-pg-family-1093",
+        "pg-auto-pg-sharing-rooms-1074",
+        "pg-auto-pg-room-only-1090"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-pg-auto-pg-men-1096",
+      "query": "details for Sri Sai Nest Men's Accommodation — Bachelor accommodation (Madhapur)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "pg-auto-pg-men-1096"
+      ],
+      "top5": [
+        "pg-auto-pg-men-1096",
+        "pg-auto-pg-boys-1064",
+        "pg-auto-pg-boys-1063",
+        "pg-auto-pg-men-1095",
+        "pg-auto-pg-service-apartments-1115"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-pg-auto-pg-religious-community-1100",
+      "query": "details for Sri Sai Nest Religious & Community Hostels — Minority students hostels (Kukatpally)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "pg-auto-pg-religious-community-1100"
+      ],
+      "top5": [
+        "pg-auto-pg-religious-community-1100",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-dormitories-1109",
+        "pg-auto-pg-non-ac-1082",
+        "pg-auto-pg-religious-community-1099"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-pg-auto-pg-home-based-1105",
+      "query": "details for Sri Sai Nest Home-Based PGs — Family homestay PG with home food (Madhapur)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "pg-auto-pg-home-based-1105"
+      ],
+      "top5": [
+        "pg-auto-pg-home-based-1105",
+        "pg-auto-pg-home-based-1104",
+        "pg-auto-pg-home-based-1106",
+        "pg-auto-pg-vacation-travel-1117",
+        "pg-auto-pg-family-1094"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-pg-auto-pg-dormitories-1109",
+      "query": "details for Sri Sai Nest Hostel Dormitories — Group accommodation hall (Kukatpally)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "pg-auto-pg-dormitories-1109"
+      ],
+      "top5": [
+        "pg-auto-pg-dormitories-1109",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-long-term-1073",
+        "pg-auto-pg-non-ac-1082",
+        "pg-auto-pg-family-1093"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-pg-auto-pg-service-apartments-1114",
+      "query": "details for Sri Sai Nest Service Apartments — Kitchen equipped serviced suites (Begumpet)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "pg-auto-pg-service-apartments-1114"
+      ],
+      "top5": [
+        "pg-auto-pg-service-apartments-1114",
+        "pg-auto-pg-family-1094",
+        "pg-auto-pg-service-apartments-1113",
+        "pg-auto-pg-corporate-housing-1112",
+        "pg-auto-pg-special-purpose-1103"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-pg-auto-pg-vacation-travel-1118",
+      "query": "details for Sri Sai Nest Vacation & Travel Stay — Resort hostels & weekend stay (Gachibowli Financial District)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "pg-auto-pg-vacation-travel-1118"
+      ],
+      "top5": [
+        "pg-auto-pg-vacation-travel-1118",
+        "pg-auto-pg-dormitories-1108",
+        "pg-auto-pg-ac-1079",
+        "pg-auto-pg-college-hostels-1068",
+        "pg-auto-pg-girls-1067"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-cls-auto-class-ai-1123",
+      "query": "details for Pragathi Academy — Machine Learning with Python (AI & Emerging Tech)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "cls-auto-class-ai-1123"
+      ],
+      "top5": [
+        "cls-auto-class-ai-1123",
+        "cls-auto-class-ai-1124",
+        "cls-auto-class-ai-1122",
+        "cls-auto-class-government-skills-1125",
+        "cls-auto-class-technical-1156"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-cls-auto-class-government-skills-1127",
+      "query": "details for Pragathi Academy — Digital literacy & CSC programs (Government Skills)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "cls-auto-class-government-skills-1127"
+      ],
+      "top5": [
+        "cls-auto-class-government-skills-1127",
+        "cls-auto-class-life-skills-1147",
+        "cls-auto-class-government-skills-1125",
+        "cls-auto-class-business-1151",
+        "cls-auto-class-community-skills-1167"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-cls-auto-class-arts-1132",
+      "query": "details for Pragathi Academy — Oil painting & Acrylics (Arts)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "cls-auto-class-arts-1132"
+      ],
+      "top5": [
+        "cls-auto-class-arts-1132",
+        "cls-auto-class-arts-1131",
+        "cls-auto-class-arts-1133",
+        "cls-auto-class-beauty-1138",
+        "cls-auto-class-beauty-1139"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-cls-auto-class-online-1136",
+      "query": "details for Pragathi Academy — Weekend live interactive bootcamps (Online Courses)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "cls-auto-class-online-1136"
+      ],
+      "top5": [
+        "cls-auto-class-online-1136",
+        "cls-auto-class-online-1134",
+        "cls-auto-class-online-1135",
+        "cls-auto-class-life-skills-1147",
+        "cls-auto-class-business-1149"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-cls-auto-class-religious-1141",
+      "query": "details for Pragathi Academy — Slokas & Stotras for all ages (Religious & Cultural)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "cls-auto-class-religious-1141"
+      ],
+      "top5": [
+        "cls-auto-class-religious-1141",
+        "cls-auto-class-religious-1140",
+        "cls-auto-class-religious-1142",
+        "cls-auto-class-healthcare-1160",
+        "cls-auto-class-business-1151"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-cls-auto-class-special-1145",
+      "query": "details for Pragathi Academy — Life skills & Daily living activities (Special Needs)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "cls-auto-class-special-1145"
+      ],
+      "top5": [
+        "cls-auto-class-special-1145",
+        "cls-auto-class-special-1144",
+        "cls-auto-class-life-skills-1148",
+        "cls-auto-class-life-skills-1147",
+        "cls-auto-class-special-1143"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-cls-auto-class-business-1150",
+      "query": "details for Pragathi Academy — Accounting and small-business tools (Business)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "cls-auto-class-business-1150"
+      ],
+      "top5": [
+        "cls-auto-class-business-1150",
+        "cls-auto-class-business-1151",
+        "cls-auto-class-corporate-1153",
+        "cls-auto-class-business-1149",
+        "cls-auto-class-agriculture-1165"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-cls-auto-class-corporate-1154",
+      "query": "details for Pragathi Academy — Role-specific professional training (Corporate)",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "cls-auto-class-corporate-1154"
+      ],
+      "top5": [
+        "cls-auto-class-corporate-1154",
+        "cls-auto-class-corporate-1153",
+        "cls-auto-class-corporate-1152",
+        "cls-auto-class-healthcare-1160",
+        "cls-auto-class-professional-1130"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-cls-auto-class-healthcare-1159",
+      "query": "details for Pragathi Academy — Caregiving skills (Healthcare)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "cls-auto-class-healthcare-1159"
+      ],
+      "top5": [
+        "cls-auto-class-healthcare-1159",
+        "cls-auto-class-healthcare-1160",
+        "cls-auto-class-healthcare-1158",
+        "cls-auto-class-community-skills-1168",
+        "cls-auto-class-special-1145"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-cls-auto-class-driving-1163",
+      "query": "details for Pragathi Academy — Road-safety and traffic rules (Driving)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "cls-auto-class-driving-1163"
+      ],
+      "top5": [
+        "cls-auto-class-driving-1163",
+        "cls-auto-class-driving-1161",
+        "cls-auto-class-driving-1162",
+        "cls-auto-class-technical-1156",
+        "cls-auto-class-healthcare-1158"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-cls-auto-class-community-skills-1168",
+      "query": "details for Pragathi Academy — Local volunteering and practical skills (Community Skills)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "cls-auto-class-community-skills-1168"
+      ],
+      "top5": [
+        "cls-auto-class-community-skills-1168",
+        "cls-auto-class-community-skills-1167",
+        "cls-auto-class-community-skills-1169",
+        "cls-auto-class-special-1145",
+        "cls-auto-class-government-skills-1125"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-htl-auto-hotel-homestay-1172",
+      "query": "details for Royal Orchid Luxury Private Villas (Kukatpally)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "htl-auto-hotel-homestay-1172"
+      ],
+      "top5": [
+        "htl-auto-hotel-homestay-1172",
+        "htl-auto-hotel-couple-1171",
+        "htl-auto-hotel-homestay-1173",
+        "htl-auto-hotel-corporate-1174",
+        "htl-auto-hotel-couple-1170"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-title-mov-auto-movie-panindia-1177",
+      "query": "details for AMB & Prasads Multiplex — Bollywood Releases (Pan-India & Hindi Movies)",
+      "language": "en",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "mov-auto-movie-panindia-1177"
+      ],
+      "top5": [
+        "mov-auto-movie-panindia-1177",
+        "mov-auto-movie-panindia-1176",
+        "mov-auto-movie-hollywood-1179",
+        "mov-auto-movie-hollywood-1178",
+        "mov-auto-movie-standup-1180"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-category-service-AC",
+      "query": "హైదరాబాద్‌లో ఏసీ రిపేర్ & గ్యాస్ రీఫిల్ ( ) కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-4-1001"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1001",
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-handyman-1058"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Refrigerator",
+      "query": "హైదరాబాద్‌లో ఫ్రిజ్ రిపేర్ ( ) కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-4-1002"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1002",
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-4-1001",
+        "srv-cat-cat-4-1006"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Washing machine",
+      "query": "హైదరాబాద్‌లో వాషింగ్ మెషీన్ రిపేర్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-4-1003"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1003",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-3-1026",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-2-1023"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Television",
+      "query": "హైదరాబాద్‌లో టీవీ & ఎల్ఈడీ రిపేర్ ( ) కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-4-1004"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1004",
+        "srv-cat-cat-2-1023",
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-cat-2-1021",
+        "srv-cat-srv-vehicle-1051"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Geyser",
+      "query": "హైదరాబాద్‌లో గీజర్ రిపేర్ ( ) కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-4-1005"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1005",
+        "srv-cat-cat-3-1024",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-4-1006",
+        "srv-cat-srv-handyman-1055"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Water purifier repair",
+      "query": "హైదరాబాద్‌లో వాటర్ ప్యూరిఫైయర్ / సర్వీస్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-4-1006"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1006",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-1-1018",
+        "srv-cat-cat-3-1026"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Microwave",
+      "query": "హైదరాబాద్‌లో మైక్రోవేవ్ ఓవెన్ రిపేర్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-4-1007"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1007",
+        "srv-cat-cat-4-1004",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-2-1021",
+        "srv-cat-srv-handyman-1055"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Carpenter",
+      "query": "హైదరాబాద్‌లో కార్పెంటర్ వర్క్స్ ( ) కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-5-1008"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1008",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-5-1013"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Cupboard installation",
+      "query": "హైదరాబాద్‌లో కబోర్డ్ & వార్డ్‌రోబ్ వర్క్స్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-5-1009"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1009",
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-6-1032"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Door repair",
+      "query": "హైదరాబాద్‌లో తలుపులు & తాళాల రిపేర్ ( & ) కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-5-1010"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1010",
+        "srv-cat-srv-handyman-1056",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-2-1023"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Furniture repair",
+      "query": "హైదరాబాద్‌లో సోఫా & ఫర్నిచర్ రిపేర్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-5-1011"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1011",
+        "srv-cat-srv-handyman-1057",
+        "srv-cat-cat-1-1017",
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1010"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Custom furniture",
+      "query": "హైదరాబాద్‌లో కొత్త ఫర్నిచర్ తయారీ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-5-1012"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-5-1013",
+        "srv-cat-cat-1-1017",
+        "srv-cat-srv-salon-1037"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Furniture assembly",
+      "query": "హైదరాబాద్‌లో బెడ్ & టేబుల్ ఫిట్టింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-5-1013"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-5-1013",
+        "srv-cat-cat-5-1008",
+        "srv-cat-cat-5-1010"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Deep cleaning",
+      "query": "హైదరాబాద్‌లో ఫుల్ హోమ్ డీప్ క్లీనింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-1-1014"
+      ],
+      "top5": [
+        "srv-cat-cat-1-1014",
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-1-1017",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-1-1018"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Bathroom cleaning",
+      "query": "హైదరాబాద్‌లో బాత్రూమ్ యాసిడ్ & స్టీమ్ క్లీనింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-1-1015"
+      ],
+      "top5": [
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-1-1018",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-1-1017",
+        "srv-cat-cat-1-1016"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Kitchen cleaning",
+      "query": "హైదరాబాద్‌లో కిచెన్ చిమ్నీ & ఆయిల్ క్లీనింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-1-1016"
+      ],
+      "top5": [
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-1-1017",
+        "srv-cat-cat-3-1028"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Sofa cleaning",
+      "query": "హైదరాబాద్‌లో సోఫా & కార్పెట్ షాంపూ క్లీనింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-1-1017"
+      ],
+      "top5": [
+        "srv-cat-cat-1-1017",
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-1-1014",
+        "srv-cat-srv-salon-1036"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Water tank cleaning",
+      "query": "హైదరాబాద్‌లో వాటర్ ట్యాంక్ క్లీనింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-1-1018"
+      ],
+      "top5": [
+        "srv-cat-cat-1-1018",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-3-1026"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Electrician",
+      "query": "హైదరాబాద్‌లో 24/7 ఎమర్జెన్సీ ఎలక్ట్రీషియన్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-2-1019"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-2-1020"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Fan installation",
+      "query": "హైదరాబాద్‌లో ఫ్యాన్ & లైట్ల ఫిట్టింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-2-1020"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1020",
+        "srv-cat-cat-4-1001",
+        "srv-cat-srv-handyman-1058",
+        "srv-cat-srv-handyman-1056",
+        "srv-cat-srv-handyman-1055"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Inverter repair",
+      "query": "హైదరాబాద్‌లో ఇన్వర్టర్ & యూపీఎస్ బ్యాటరీ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-2-1021"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1021",
+        "srv-cat-srv-vehicle-1050",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019",
+        "srv-cat-srv-vehicle-1049"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Wiring",
+      "query": "హైదరాబాద్‌లో హౌస్ వైరింగ్ & బోర్డు కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-2-1022"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-6-1029"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Switch repair",
+      "query": "హైదరాబాద్‌లో స్విచ్ బోర్డు & సాకెట్ రిపేర్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-2-1023"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-5-1011"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Tap repair",
+      "query": "హైదరాబాద్‌లో ట్యాప్ & మిక్సర్ లీకేజీ రిపేర్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-3-1024"
+      ],
+      "top5": [
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1026",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-3-1025",
+        "srv-cat-cat-3-1027"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Pipe leakage",
+      "query": "హైదరాబాద్‌లో పైప్ లీకేజీ & బ్లాకేజీ క్లియరెన్స్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-3-1025"
+      ],
+      "top5": [
+        "srv-cat-cat-3-1025",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1027",
+        "srv-cat-cat-3-1026"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Water motor repair",
+      "query": "హైదరాబాద్‌లో బోర్ & వాటర్ మోటార్ రిపేర్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-3-1026"
+      ],
+      "top5": [
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1026",
+        "srv-cat-cat-4-1006",
+        "srv-cat-cat-3-1028",
+        "srv-cat-srv-vehicle-1051"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Bathroom fittings",
+      "query": "హైదరాబాద్‌లో కమోడ్ & షవర్ ఫిట్టింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-3-1027"
+      ],
+      "top5": [
+        "srv-cat-srv-handyman-1056",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-3-1027",
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-5-1011"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Drain cleaning",
+      "query": "హైదరాబాద్‌లో డ్రైనేజీ బ్లాక్ క్లీనింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-3-1028"
+      ],
+      "top5": [
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-1-1017",
+        "srv-cat-cat-1-1014",
+        "srv-cat-cat-1-1018"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-House painting",
+      "query": "హైదరాబాద్‌లో ఇంటి పెయింటింగ్ ( ) కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-6-1029"
+      ],
+      "top5": [
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-6-1033",
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1030",
+        "srv-cat-cat-6-1031"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Waterproofing",
+      "query": "హైదరాబాద్‌లో టెర్రస్ & వాల్ వాటర్ ప్రూఫింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-6-1030"
+      ],
+      "top5": [
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-3-1026",
+        "srv-cat-cat-1-1018",
+        "srv-cat-cat-3-1025"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-False ceiling",
+      "query": "హైదరాబాద్‌లో జిప్సమ్ ఫాల్స్ సీలింగ్ & లైటింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-6-1031"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019",
+        "srv-cat-srv-handyman-1055"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Modular kitchen",
+      "query": "హైదరాబాద్‌లో మాడ్యులర్ కిచెన్ డిజైన్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-6-1032"
+      ],
+      "top5": [
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1029",
+        "srv-cat-srv-salon-1037",
+        "srv-cat-cat-1-1015"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Wallpaper",
+      "query": "హైదరాబాద్‌లో వాల్‌పేపర్ & టెక్చర్ డిజైన్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-cat-6-1033"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-6-1029"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Bridal Makeup",
+      "query": "హైదరాబాద్‌లో బ్రైడల్ మేకప్ & హెయిర్ స్టైలింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-salon-1034"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019",
+        "srv-cat-srv-handyman-1055"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Women Salon at Home",
+      "query": "హైదరాబాద్‌లో ఫేషియల్, వాక్సింగ్ & పెడిక్యూర్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-salon-1035"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-6-1029"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Men Grooming & Haircut",
+      "query": "హైదరాబాద్‌లో మెన్ హెయిర్ కట్ & మసాజ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-salon-1036"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019",
+        "srv-cat-srv-handyman-1055"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Mehendi Artist",
+      "query": "హైదరాబాద్‌లో బ్రైడల్ మెహందీ ఆర్టిస్ట్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-salon-1037"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-2-1022",
+        "srv-cat-srv-salon-1037"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Local House Shifting",
+      "query": "హైదరాబాద్‌లో హైదరాబాద్ లోకల్ హౌస్ షిఫ్టింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-packers-1038"
+      ],
+      "top5": [
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-1-1016",
+        "srv-cat-srv-handyman-1058",
+        "srv-cat-cat-1-1017",
+        "srv-cat-srv-salon-1037"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Mini Truck / Porter",
+      "query": "హైదరాబాద్‌లో మినీ ట్రక్ & ఆటో ట్రాన్స్‌పోర్ట్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-packers-1039"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019",
+        "srv-cat-srv-handyman-1055"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Office Relocation",
+      "query": "హైదరాబాద్‌లో ఆఫీస్ & ఐటీ షిఫ్టింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-packers-1040"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-6-1029"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Intercity Relocation",
+      "query": "హైదరాబాద్‌లో ఇతర నగరాలకు రవాణా కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-packers-1041"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-2-1022",
+        "srv-cat-srv-salon-1037"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Cockroach & Ant Control",
+      "query": "హైదరాబాద్‌లో బొద్దింకలు & చీమల నివారణ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-pest-1042"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-6-1029"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Termite Treatment",
+      "query": "హైదరాబాద్‌లో చెదపురుగుల నివారణ ( ) కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-pest-1043"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Bed Bug Treatment",
+      "query": "హైదరాబాద్‌లో నల్లుల నివారణ ( ) కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-pest-1044"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Mosquito Fogging",
+      "query": "హైదరాబాద్‌లో దోమల ఫాగింగ్ & శానిటైజేషన్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-pest-1045"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-6-1029"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-CCTV Camera Installation",
+      "query": "హైదరాబాద్‌లో సీసీటీవీ కెమెరా ఫిట్టింగ్ ( ) కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-cctv-1046"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1004",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-srv-handyman-1056",
+        "srv-cat-cat-3-1027",
+        "srv-cat-cat-5-1009"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Laptop & MacBook Repair",
+      "query": "హైదరాబాద్‌లో ల్యాప్‌టాప్ మదర్‌బోర్డు & స్క్రీన్ రిపేర్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-cctv-1047"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-5-1011",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-5-1010"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Wi-Fi & Biometric Setup",
+      "query": "హైదరాబాద్‌లో వై-ఫై రూటర్ & బయోమెట్రిక్ లాక్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-cctv-1048"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019",
+        "srv-cat-srv-handyman-1055"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Car & bike service",
+      "query": "హైదరాబాద్‌లో కార్ & బైక్ సర్వీసింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-vehicle-1049"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-srv-vehicle-1052",
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-cat-4-1001"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Battery jump start",
+      "query": "హైదరాబాద్‌లో బ్యాటరీ జంప్ స్టార్ట్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-vehicle-1050"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1050",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1022",
+        "srv-cat-srv-vehicle-1049"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Tyre & puncture repair",
+      "query": "హైదరాబాద్‌లో టైర్ & పంక్చర్ రిపేర్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-vehicle-1051"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-cat-5-1011",
+        "srv-cat-srv-vehicle-1053"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Roadside breakdown help",
+      "query": "హైదరాబాద్‌లో రోడ్డుపై బ్రేక్డౌన్ సహాయం కావాలి",
+      "language": "te",
+      "actualIntent": "support",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-vehicle-1052"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-2-1022",
+        "srv-cat-srv-salon-1037"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Denting & painting",
+      "query": "హైదరాబాద్‌లో డెంటింగ్ & పెయింటింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-vehicle-1053"
+      ],
+      "top5": [
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-6-1033",
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1031",
+        "srv-cat-cat-6-1030"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Handyman for small jobs",
+      "query": "హైదరాబాద్‌లో చిన్న చిన్న పనులకు హ్యాండీమ్యాన్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-handyman-1054"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-2-1019"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-service-Grill & window repair",
+      "query": "హైదరాబాద్‌లో గ్రిల్ & కిటికీ రిపేర్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-handyman-1055"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-5-1011",
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-3-1024"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Lock & door fitting",
+      "query": "హైదరాబాద్‌లో తాళం & తలుపు ఫిట్టింగ్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-handyman-1056"
+      ],
+      "top5": [
+        "srv-cat-srv-handyman-1056",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-3-1027",
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-5-1011"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Sofa & upholstery repair",
+      "query": "హైదరాబాద్‌లో సోఫా & అప్హోల్స్టరీ రిపేర్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-handyman-1057"
+      ],
+      "top5": [
+        "srv-cat-srv-handyman-1057",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-1-1017",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-srv-handyman-1055"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.2
+    },
+    {
+      "id": "te-category-service-Annual home maintenance",
+      "query": "హైదరాబాద్‌లో వార్షిక ఇంటి నిర్వహణ ప్యాకేజీ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "srv-cat-srv-handyman-1058"
+      ],
+      "top5": [
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-2-1019"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-rental-College students PG",
+      "query": "హైదరాబాద్‌లో కాలేజీ విద్యార్థుల పీజీ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "pg-auto-pg-students-1059"
+      ],
+      "top5": [
+        "pg-auto-pg-dormitories-1109",
+        "pg-auto-pg-vacation-travel-1117",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-vacation-travel-1118",
+        "pg-auto-pg-boys-1063"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-category-rental-University students PG",
+      "query": "హైదరాబాద్‌లో యూనివర్సిటీ విద్యార్థుల హాస్టల్ కావాలి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "category",
+      "expected": [
+        "pg-auto-pg-students-1060"
+      ],
+      "top5": [
+        "pg-auto-pg-dormitories-1109",
+        "pg-auto-pg-boys-1063",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-dormitories-1107",
+        "pg-auto-pg-girls-1067"
+      ],
+      "recallAt5": 0,
+      "precisionAt5": 0
+    },
+    {
+      "id": "te-title-srv-cat-cat-4-1001",
+      "query": "హైదరాబాద్‌లో కూల్‌టెక్ అప్లయన్స్ ప్రో — ధృవీకరించబడిన ఏసీ రిపేర్ & గ్యాస్ రీఫిల్ (AC Repair) నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-4-1001"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1001",
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-srv-handyman-1058",
+        "srv-cat-srv-vehicle-1049"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-4-1002",
+      "query": "హైదరాబాద్‌లో కూల్‌టెక్ అప్లయన్స్ ప్రో — ధృవీకరించబడిన ఫ్రిజ్ రిపేర్ (Refrigerator) నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-4-1002"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1002",
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-cat-4-1001",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-5-1010"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-4-1003",
+      "query": "హైదరాబాద్‌లో కూల్‌టెక్ అప్లయన్స్ ప్రో — ధృవీకరించబడిన వాషింగ్ మెషీన్ రిపేర్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-4-1003"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1003",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-3-1026",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-3-1024"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-4-1004",
+      "query": "హైదరాబాద్‌లో కూల్‌టెక్ అప్లయన్స్ ప్రో — ధృవీకరించబడిన టీవీ & ఎల్ఈడీ రిపేర్ (TV Repair) నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-4-1004"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1004",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-2-1021",
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-srv-vehicle-1051"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-4-1005",
+      "query": "హైదరాబాద్‌లో కూల్‌టెక్ అప్లయన్స్ ప్రో — ధృవీకరించబడిన గీజర్ రిపేర్ (Geyser) నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-4-1005"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1005",
+        "srv-cat-cat-3-1024",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-cat-4-1006",
+        "srv-cat-srv-handyman-1055"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-4-1006",
+      "query": "హైదరాబాద్‌లో కూల్‌టెక్ అప్లయన్స్ ప్రో — ధృవీకరించబడిన వాటర్ ప్యూరిఫైయర్ / RO సర్వీస్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-4-1006"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1006",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-1-1018",
+        "srv-cat-cat-3-1026"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-4-1007",
+      "query": "హైదరాబాద్‌లో కూల్‌టెక్ అప్లయన్స్ ప్రో — ధృవీకరించబడిన మైక్రోవేవ్ ఓవెన్ రిపేర్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-4-1007"
+      ],
+      "top5": [
+        "srv-cat-cat-4-1007",
+        "srv-cat-cat-4-1004",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-2-1021",
+        "srv-cat-srv-handyman-1055"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-5-1008",
+      "query": "హైదరాబాద్‌లో విశ్వకర్మ వుడ్‌వర్క్స్ & కార్పెంటరీ — ధృవీకరించబడిన కార్పెంటర్ వర్క్స్ (General Carpentry) నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-5-1008"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1008",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-5-1013"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-5-1009",
+      "query": "హైదరాబాద్‌లో విశ్వకర్మ వుడ్‌వర్క్స్ & కార్పెంటరీ — ధృవీకరించబడిన కబోర్డ్ & వార్డ్‌రోబ్ వర్క్స్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-5-1009"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1009",
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-5-1008",
+        "srv-cat-cat-5-1010"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-5-1010",
+      "query": "హైదరాబాద్‌లో విశ్వకర్మ వుడ్‌వర్క్స్ & కార్పెంటరీ — ధృవీకరించబడిన తలుపులు & తాళాల రిపేర్ (Door & Lock) నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-5-1010"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-5-1011",
+        "srv-cat-srv-handyman-1056",
+        "srv-cat-cat-5-1008",
+        "srv-cat-cat-5-1012"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-5-1011",
+      "query": "హైదరాబాద్‌లో విశ్వకర్మ వుడ్‌వర్క్స్ & కార్పెంటరీ — ధృవీకరించబడిన సోఫా & ఫర్నిచర్ రిపేర్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-5-1011"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-5-1012",
+        "srv-cat-srv-handyman-1057",
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-5-1013"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-5-1012",
+      "query": "హైదరాబాద్‌లో విశ్వకర్మ వుడ్‌వర్క్స్ & కార్పెంటరీ — ధృవీకరించబడిన కొత్త ఫర్నిచర్ తయారీ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-5-1012"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-5-1008",
+        "srv-cat-cat-5-1013",
+        "srv-cat-cat-5-1010"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-5-1013",
+      "query": "హైదరాబాద్‌లో విశ్వకర్మ వుడ్‌వర్క్స్ & కార్పెంటరీ — ధృవీకరించబడిన బెడ్ & టేబుల్ ఫిట్టింగ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-5-1013"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-5-1008",
+        "srv-cat-cat-5-1013",
+        "srv-cat-cat-5-1010"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-1-1014",
+      "query": "హైదరాబాద్‌లో అర్బన్‌షైన్ డీప్ క్లీనింగ్ టీమ్ — ధృవీకరించబడిన ఫుల్ హోమ్ డీప్ క్లీనింగ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-1-1014"
+      ],
+      "top5": [
+        "srv-cat-cat-1-1014",
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-1-1017",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-1-1018"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-1-1015",
+      "query": "హైదరాబాద్‌లో అర్బన్‌షైన్ డీప్ క్లీనింగ్ టీమ్ — ధృవీకరించబడిన బాత్రూమ్ యాసిడ్ & స్టీమ్ క్లీనింగ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-1-1015"
+      ],
+      "top5": [
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-1-1014",
+        "srv-cat-cat-1-1017",
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-1-1018"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-1-1016",
+      "query": "హైదరాబాద్‌లో అర్బన్‌షైన్ డీప్ క్లీనింగ్ టీమ్ — ధృవీకరించబడిన కిచెన్ చిమ్నీ & ఆయిల్ క్లీనింగ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-1-1016"
+      ],
+      "top5": [
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-1-1014",
+        "srv-cat-cat-1-1017",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-3-1028"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-1-1017",
+      "query": "హైదరాబాద్‌లో అర్బన్‌షైన్ డీప్ క్లీనింగ్ టీమ్ — ధృవీకరించబడిన సోఫా & కార్పెట్ షాంపూ క్లీనింగ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-1-1017"
+      ],
+      "top5": [
+        "srv-cat-cat-1-1017",
+        "srv-cat-cat-1-1014",
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-1-1018"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-1-1018",
+      "query": "హైదరాబాద్‌లో అర్బన్‌షైన్ డీప్ క్లీనింగ్ టీమ్ — ధృవీకరించబడిన వాటర్ ట్యాంక్ క్లీనింగ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-1-1018"
+      ],
+      "top5": [
+        "srv-cat-cat-1-1018",
+        "srv-cat-cat-1-1014",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-1-1016"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-2-1019",
+      "query": "హైదరాబాద్‌లో శ్రీ సాయి లైసెన్స్‌డ్ ఎలక్ట్రీషియన్స్ — ధృవీకరించబడిన 24/7 ఎమర్జెన్సీ ఎలక్ట్రీషియన్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-2-1019"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-2-1020"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-2-1020",
+      "query": "హైదరాబాద్‌లో శ్రీ సాయి లైసెన్స్‌డ్ ఎలక్ట్రీషియన్స్ — ధృవీకరించబడిన ఫ్యాన్ & లైట్ల ఫిట్టింగ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-2-1020"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1020",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1023"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-2-1021",
+      "query": "హైదరాబాద్‌లో శ్రీ సాయి లైసెన్స్‌డ్ ఎలక్ట్రీషియన్స్ — ధృవీకరించబడిన ఇన్వర్టర్ & యూపీఎస్ బ్యాటరీ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-2-1021"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-2-1020"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-2-1022",
+      "query": "హైదరాబాద్‌లో శ్రీ సాయి లైసెన్స్‌డ్ ఎలక్ట్రీషియన్స్ — ధృవీకరించబడిన హౌస్ వైరింగ్ & MCB బోర్డు నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-2-1022"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-2-1020"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-2-1023",
+      "query": "హైదరాబాద్‌లో శ్రీ సాయి లైసెన్స్‌డ్ ఎలక్ట్రీషియన్స్ — ధృవీకరించబడిన స్విచ్ బోర్డు & సాకెట్ రిపేర్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-2-1023"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-5-1011"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-3-1024",
+      "query": "హైదరాబాద్‌లో ఆక్వాఫ్లో మాస్టర్ ప్లంబర్స్ — ధృవీకరించబడిన ట్యాప్ & మిక్సర్ లీకేజీ రిపేర్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-3-1024"
+      ],
+      "top5": [
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-3-1025",
+        "srv-cat-cat-3-1026",
+        "srv-cat-cat-3-1027"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-3-1025",
+      "query": "హైదరాబాద్‌లో ఆక్వాఫ్లో మాస్టర్ ప్లంబర్స్ — ధృవీకరించబడిన పైప్ లీకేజీ & బ్లాకేజీ క్లియరెన్స్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-3-1025"
+      ],
+      "top5": [
+        "srv-cat-cat-3-1025",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1027",
+        "srv-cat-cat-3-1026"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-3-1026",
+      "query": "హైదరాబాద్‌లో ఆక్వాఫ్లో మాస్టర్ ప్లంబర్స్ — ధృవీకరించబడిన బోర్ & వాటర్ మోటార్ రిపేర్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-3-1026"
+      ],
+      "top5": [
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1026",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-4-1006",
+        "srv-cat-cat-3-1027"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-3-1027",
+      "query": "హైదరాబాద్‌లో ఆక్వాఫ్లో మాస్టర్ ప్లంబర్స్ — ధృవీకరించబడిన కమోడ్ & షవర్ ఫిట్టింగ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-3-1027"
+      ],
+      "top5": [
+        "srv-cat-cat-3-1027",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-3-1025",
+        "srv-cat-srv-handyman-1056"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-3-1028",
+      "query": "హైదరాబాద్‌లో ఆక్వాఫ్లో మాస్టర్ ప్లంబర్స్ — ధృవీకరించబడిన డ్రైనేజీ బ్లాక్ క్లీనింగ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-3-1028"
+      ],
+      "top5": [
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-1-1018",
+        "srv-cat-cat-3-1024"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-6-1029",
+      "query": "హైదరాబాద్‌లో రాయల్ హోమ్ పెయింటింగ్ స్టూడియో — ధృవీకరించబడిన ఇంటి పెయింటింగ్ (Asian/Berger) నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-6-1029"
+      ],
+      "top5": [
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-6-1033",
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1030",
+        "srv-cat-cat-6-1031"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-6-1030",
+      "query": "హైదరాబాద్‌లో రాయల్ హోమ్ పెయింటింగ్ స్టూడియో — ధృవీకరించబడిన టెర్రస్ & వాల్ వాటర్ ప్రూఫింగ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-6-1030"
+      ],
+      "top5": [
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-6-1033",
+        "srv-cat-cat-6-1030",
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1031"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-6-1031",
+      "query": "హైదరాబాద్‌లో రాయల్ హోమ్ పెయింటింగ్ స్టూడియో — ధృవీకరించబడిన జిప్సమ్ ఫాల్స్ సీలింగ్ & లైటింగ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-6-1031"
+      ],
+      "top5": [
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-6-1033",
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1031",
+        "srv-cat-cat-6-1030"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-6-1032",
+      "query": "హైదరాబాద్‌లో రాయల్ హోమ్ పెయింటింగ్ స్టూడియో — ధృవీకరించబడిన మాడ్యులర్ కిచెన్ డిజైన్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-6-1032"
+      ],
+      "top5": [
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1033",
+        "srv-cat-cat-6-1031",
+        "srv-cat-cat-6-1030"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-cat-6-1033",
+      "query": "హైదరాబాద్‌లో రాయల్ హోమ్ పెయింటింగ్ స్టూడియో — ధృవీకరించబడిన వాల్‌పేపర్ & టెక్చర్ డిజైన్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-cat-6-1033"
+      ],
+      "top5": [
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-6-1033",
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1031",
+        "srv-cat-cat-6-1030"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-srv-salon-1034",
+      "query": "హైదరాబాద్‌లో గ్లోఆరా బ్రైడల్ & హోమ్ సెలూన్ — ధృవీకరించబడిన బ్రైడల్ మేకప్ & హెయిర్ స్టైలింగ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-srv-salon-1034"
+      ],
+      "top5": [
+        "srv-cat-srv-salon-1037",
+        "srv-cat-cat-6-1029",
+        "srv-cat-srv-handyman-1058",
+        "srv-cat-srv-salon-1035",
+        "srv-cat-srv-salon-1036"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-srv-salon-1035",
+      "query": "హైదరాబాద్‌లో గ్లోఆరా బ్రైడల్ & హోమ్ సెలూన్ — ధృవీకరించబడిన ఫేషియల్, వాక్సింగ్ & పెడిక్యూర్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-srv-salon-1035"
+      ],
+      "top5": [
+        "srv-cat-srv-salon-1037",
+        "srv-cat-srv-handyman-1058",
+        "srv-cat-cat-6-1029",
+        "srv-cat-srv-salon-1035",
+        "srv-cat-srv-salon-1036"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-srv-salon-1036",
+      "query": "హైదరాబాద్‌లో గ్లోఆరా బ్రైడల్ & హోమ్ సెలూన్ — ధృవీకరించబడిన మెన్ హెయిర్ కట్ & మసాజ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-srv-salon-1036"
+      ],
+      "top5": [
+        "srv-cat-srv-salon-1037",
+        "srv-cat-cat-6-1029",
+        "srv-cat-srv-handyman-1058",
+        "srv-cat-srv-salon-1035",
+        "srv-cat-srv-salon-1036"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-srv-salon-1037",
+      "query": "హైదరాబాద్‌లో గ్లోఆరా బ్రైడల్ & హోమ్ సెలూన్ — ధృవీకరించబడిన బ్రైడల్ మెహందీ ఆర్టిస్ట్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-srv-salon-1037"
+      ],
+      "top5": [
+        "srv-cat-cat-6-1029",
+        "srv-cat-srv-salon-1037",
+        "srv-cat-srv-handyman-1058",
+        "srv-cat-srv-salon-1035",
+        "srv-cat-srv-salon-1036"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-srv-packers-1038",
+      "query": "హైదరాబాద్‌లో సేఫ్‌మూవ్ ఎక్స్‌ప్రెస్ ప్యాకర్స్ & మూవర్స్ — ధృవీకరించబడిన హైదరాబాద్ లోకల్ హౌస్ షిఫ్టింగ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-srv-packers-1038"
+      ],
+      "top5": [
+        "srv-cat-srv-packers-1038",
+        "srv-cat-srv-packers-1041",
+        "srv-cat-srv-packers-1040",
+        "srv-cat-srv-packers-1039",
+        "srv-cat-cat-6-1029"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-srv-packers-1039",
+      "query": "హైదరాబాద్‌లో సేఫ్‌మూవ్ ఎక్స్‌ప్రెస్ ప్యాకర్స్ & మూవర్స్ — ధృవీకరించబడిన మినీ ట్రక్ & ఆటో ట్రాన్స్‌పోర్ట్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-srv-packers-1039"
+      ],
+      "top5": [
+        "srv-cat-srv-packers-1041",
+        "srv-cat-srv-packers-1038",
+        "srv-cat-srv-packers-1040",
+        "srv-cat-srv-packers-1039",
+        "srv-cat-cat-5-1010"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "te-title-srv-cat-srv-packers-1040",
+      "query": "హైదరాబాద్‌లో సేఫ్‌మూవ్ ఎక్స్‌ప్రెస్ ప్యాకర్స్ & మూవర్స్ — ధృవీకరించబడిన ఆఫీస్ & ఐటీ షిఫ్టింగ్ నిపుణులు గురించి చెప్పండి",
+      "language": "te",
+      "actualIntent": "discovery",
+      "expectedIntent": "discovery",
+      "kind": "title",
+      "expected": [
+        "srv-cat-srv-packers-1040"
+      ],
+      "top5": [
+        "srv-cat-srv-packers-1041",
+        "srv-cat-srv-packers-1038",
+        "srv-cat-srv-packers-1040",
+        "srv-cat-srv-packers-1039",
+        "srv-cat-cat-5-1010"
+      ],
+      "recallAt5": null,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-budget-srv-cat-cat-4-1001",
+      "query": "affordable AC under 549 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "srv-cat-cat-4-1001",
+        "srv-cat-cat-4-1002",
+        "srv-cat-cat-5-1008",
+        "srv-cat-cat-5-1009",
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1020",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1025",
+        "srv-cat-cat-3-1026",
+        "srv-cat-cat-3-1027",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-6-1030",
+        "srv-cat-cat-6-1031",
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1033",
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1050",
+        "srv-cat-srv-handyman-1054",
+        "srv-cat-srv-handyman-1055"
+      ],
+      "top5": [],
+      "recallAt5": 0,
+      "precisionAt5": null
+    },
+    {
+      "id": "en-budget-srv-cat-cat-5-1012",
+      "query": "affordable Custom furniture under 714 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "srv-cat-cat-4-1001",
+        "srv-cat-cat-4-1002",
+        "srv-cat-cat-4-1003",
+        "srv-cat-cat-4-1004",
+        "srv-cat-cat-4-1005",
+        "srv-cat-cat-5-1008",
+        "srv-cat-cat-5-1009",
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1013",
+        "srv-cat-cat-1-1014",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1020",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1025",
+        "srv-cat-cat-3-1026",
+        "srv-cat-cat-3-1027",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-6-1030",
+        "srv-cat-cat-6-1031",
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1033",
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1050",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-srv-vehicle-1052",
+        "srv-cat-srv-vehicle-1053",
+        "srv-cat-srv-handyman-1054",
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-srv-handyman-1056",
+        "srv-cat-srv-handyman-1057",
+        "srv-cat-srv-handyman-1058"
+      ],
+      "top5": [
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1013",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-6-1032",
+        "srv-cat-srv-handyman-1057"
+      ],
+      "recallAt5": 0.1282051282051282,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-budget-srv-cat-cat-2-1023",
+      "query": "affordable Switch repair under 549 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "srv-cat-cat-4-1001",
+        "srv-cat-cat-4-1002",
+        "srv-cat-cat-5-1008",
+        "srv-cat-cat-5-1009",
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1020",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1025",
+        "srv-cat-cat-3-1026",
+        "srv-cat-cat-3-1027",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-6-1030",
+        "srv-cat-cat-6-1031",
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1033",
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1050",
+        "srv-cat-srv-handyman-1054",
+        "srv-cat-srv-handyman-1055"
+      ],
+      "top5": [
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1020",
+        "srv-cat-cat-5-1010"
+      ],
+      "recallAt5": 0.20833333333333334,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-budget-srv-cat-srv-salon-1034",
+      "query": "affordable Bridal Makeup under 879 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "srv-cat-cat-4-1001",
+        "srv-cat-cat-4-1002",
+        "srv-cat-cat-4-1003",
+        "srv-cat-cat-4-1004",
+        "srv-cat-cat-4-1005",
+        "srv-cat-cat-4-1006",
+        "srv-cat-cat-4-1007",
+        "srv-cat-cat-5-1008",
+        "srv-cat-cat-5-1009",
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1013",
+        "srv-cat-cat-1-1014",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-1-1017",
+        "srv-cat-cat-1-1018",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1020",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1025",
+        "srv-cat-cat-3-1026",
+        "srv-cat-cat-3-1027",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-6-1030",
+        "srv-cat-cat-6-1031",
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1033",
+        "srv-cat-srv-salon-1034",
+        "srv-cat-srv-salon-1035",
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1050",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-srv-vehicle-1052",
+        "srv-cat-srv-vehicle-1053",
+        "srv-cat-srv-handyman-1054",
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-srv-handyman-1056",
+        "srv-cat-srv-handyman-1057",
+        "srv-cat-srv-handyman-1058"
+      ],
+      "top5": [
+        "srv-cat-srv-salon-1034",
+        "srv-cat-srv-salon-1035"
+      ],
+      "recallAt5": 0.044444444444444446,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-budget-srv-cat-srv-cctv-1046",
+      "query": "affordable CCTV Camera Installation under 1429 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "srv-cat-cat-4-1001",
+        "srv-cat-cat-4-1002",
+        "srv-cat-cat-4-1003",
+        "srv-cat-cat-4-1004",
+        "srv-cat-cat-4-1005",
+        "srv-cat-cat-4-1006",
+        "srv-cat-cat-4-1007",
+        "srv-cat-cat-5-1008",
+        "srv-cat-cat-5-1009",
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1013",
+        "srv-cat-cat-1-1014",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-1-1017",
+        "srv-cat-cat-1-1018",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1020",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1025",
+        "srv-cat-cat-3-1026",
+        "srv-cat-cat-3-1027",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-6-1030",
+        "srv-cat-cat-6-1031",
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1033",
+        "srv-cat-srv-salon-1034",
+        "srv-cat-srv-salon-1035",
+        "srv-cat-srv-salon-1036",
+        "srv-cat-srv-salon-1037",
+        "srv-cat-srv-pest-1042",
+        "srv-cat-srv-pest-1043",
+        "srv-cat-srv-pest-1044",
+        "srv-cat-srv-pest-1045",
+        "srv-cat-srv-cctv-1046",
+        "srv-cat-srv-cctv-1047",
+        "srv-cat-srv-cctv-1048",
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1050",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-srv-vehicle-1052",
+        "srv-cat-srv-vehicle-1053",
+        "srv-cat-srv-handyman-1054",
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-srv-handyman-1056",
+        "srv-cat-srv-handyman-1057",
+        "srv-cat-srv-handyman-1058"
+      ],
+      "top5": [
+        "srv-cat-srv-cctv-1046",
+        "srv-cat-srv-cctv-1048",
+        "srv-cat-srv-cctv-1047"
+      ],
+      "recallAt5": 0.05555555555555555,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-budget-srv-cat-srv-handyman-1057",
+      "query": "affordable Sofa & upholstery repair under 714 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "srv-cat-cat-4-1001",
+        "srv-cat-cat-4-1002",
+        "srv-cat-cat-4-1003",
+        "srv-cat-cat-4-1004",
+        "srv-cat-cat-4-1005",
+        "srv-cat-cat-5-1008",
+        "srv-cat-cat-5-1009",
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-5-1011",
+        "srv-cat-cat-5-1012",
+        "srv-cat-cat-5-1013",
+        "srv-cat-cat-1-1014",
+        "srv-cat-cat-1-1015",
+        "srv-cat-cat-1-1016",
+        "srv-cat-cat-2-1019",
+        "srv-cat-cat-2-1020",
+        "srv-cat-cat-2-1021",
+        "srv-cat-cat-2-1022",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-3-1024",
+        "srv-cat-cat-3-1025",
+        "srv-cat-cat-3-1026",
+        "srv-cat-cat-3-1027",
+        "srv-cat-cat-3-1028",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-6-1030",
+        "srv-cat-cat-6-1031",
+        "srv-cat-cat-6-1032",
+        "srv-cat-cat-6-1033",
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-vehicle-1050",
+        "srv-cat-srv-vehicle-1051",
+        "srv-cat-srv-vehicle-1052",
+        "srv-cat-srv-vehicle-1053",
+        "srv-cat-srv-handyman-1054",
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-srv-handyman-1056",
+        "srv-cat-srv-handyman-1057",
+        "srv-cat-srv-handyman-1058"
+      ],
+      "top5": [
+        "srv-cat-srv-handyman-1057",
+        "srv-cat-cat-5-1011",
+        "srv-cat-srv-handyman-1055",
+        "srv-cat-srv-handyman-1058",
+        "srv-cat-srv-vehicle-1051"
+      ],
+      "recallAt5": 0.1282051282051282,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-budget-pg-auto-pg-college-hostels-1068",
+      "query": "affordable Private college hostels under 7480 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "pg-auto-pg-students-1059",
+        "pg-auto-pg-students-1060",
+        "pg-auto-pg-college-hostels-1068",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-long-term-1071",
+        "pg-auto-pg-long-term-1072",
+        "pg-auto-pg-sharing-rooms-1074",
+        "pg-auto-pg-sharing-rooms-1075",
+        "pg-auto-pg-food-included-1086",
+        "pg-auto-pg-food-included-1087",
+        "pg-auto-pg-room-only-1089",
+        "pg-auto-pg-room-only-1090",
+        "pg-auto-pg-religious-community-1098",
+        "pg-auto-pg-home-based-1104",
+        "pg-auto-pg-home-based-1105",
+        "pg-auto-pg-dormitories-1107",
+        "pg-auto-pg-corporate-housing-1110",
+        "pg-auto-pg-service-apartments-1113",
+        "pg-auto-pg-service-apartments-1114",
+        "htl-auto-hotel-couple-1170",
+        "htl-auto-hotel-couple-1171",
+        "htl-auto-hotel-homestay-1172",
+        "htl-auto-hotel-homestay-1173",
+        "htl-auto-hotel-corporate-1174",
+        "htl-auto-hotel-corporate-1175"
+      ],
+      "top5": [
+        "pg-auto-pg-college-hostels-1068",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-students-1059",
+        "pg-auto-pg-dormitories-1107",
+        "pg-auto-pg-students-1060"
+      ],
+      "recallAt5": 0.2,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-budget-pg-auto-pg-non-ac-1080",
+      "query": "affordable Non-AC single room under 11550 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "pg-auto-pg-students-1059",
+        "pg-auto-pg-students-1060",
+        "pg-auto-pg-students-1061",
+        "pg-auto-pg-boys-1062",
+        "pg-auto-pg-boys-1063",
+        "pg-auto-pg-boys-1064",
+        "pg-auto-pg-girls-1065",
+        "pg-auto-pg-girls-1066",
+        "pg-auto-pg-girls-1067",
+        "pg-auto-pg-college-hostels-1068",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-college-hostels-1070",
+        "pg-auto-pg-long-term-1071",
+        "pg-auto-pg-long-term-1072",
+        "pg-auto-pg-long-term-1073",
+        "pg-auto-pg-sharing-rooms-1074",
+        "pg-auto-pg-sharing-rooms-1075",
+        "pg-auto-pg-sharing-rooms-1076",
+        "pg-auto-pg-ac-1077",
+        "pg-auto-pg-ac-1078",
+        "pg-auto-pg-ac-1079",
+        "pg-auto-pg-non-ac-1080",
+        "pg-auto-pg-non-ac-1081",
+        "pg-auto-pg-non-ac-1082",
+        "pg-auto-pg-luxury-1083",
+        "pg-auto-pg-luxury-1084",
+        "pg-auto-pg-luxury-1085",
+        "pg-auto-pg-food-included-1086",
+        "pg-auto-pg-food-included-1087",
+        "pg-auto-pg-food-included-1088",
+        "pg-auto-pg-room-only-1089",
+        "pg-auto-pg-room-only-1090",
+        "pg-auto-pg-room-only-1091",
+        "pg-auto-pg-family-1092",
+        "pg-auto-pg-family-1093",
+        "pg-auto-pg-family-1094",
+        "pg-auto-pg-men-1095",
+        "pg-auto-pg-men-1096",
+        "pg-auto-pg-men-1097",
+        "pg-auto-pg-religious-community-1098",
+        "pg-auto-pg-religious-community-1099",
+        "pg-auto-pg-religious-community-1100",
+        "pg-auto-pg-special-purpose-1101",
+        "pg-auto-pg-special-purpose-1102",
+        "pg-auto-pg-special-purpose-1103",
+        "pg-auto-pg-home-based-1104",
+        "pg-auto-pg-home-based-1105",
+        "pg-auto-pg-home-based-1106",
+        "pg-auto-pg-dormitories-1107",
+        "pg-auto-pg-dormitories-1108",
+        "pg-auto-pg-dormitories-1109",
+        "pg-auto-pg-corporate-housing-1110",
+        "pg-auto-pg-corporate-housing-1111",
+        "pg-auto-pg-corporate-housing-1112",
+        "pg-auto-pg-service-apartments-1113",
+        "pg-auto-pg-service-apartments-1114",
+        "pg-auto-pg-service-apartments-1115",
+        "pg-auto-pg-vacation-travel-1116",
+        "pg-auto-pg-vacation-travel-1117",
+        "pg-auto-pg-vacation-travel-1118",
+        "pg-auto-pg-special-needs-1119",
+        "pg-auto-pg-special-needs-1120",
+        "pg-auto-pg-special-needs-1121",
+        "htl-auto-hotel-couple-1170",
+        "htl-auto-hotel-couple-1171",
+        "htl-auto-hotel-homestay-1172",
+        "htl-auto-hotel-homestay-1173",
+        "htl-auto-hotel-corporate-1174",
+        "htl-auto-hotel-corporate-1175"
+      ],
+      "top5": [
+        "pg-auto-pg-non-ac-1080",
+        "pg-auto-pg-non-ac-1081",
+        "pg-auto-pg-non-ac-1082",
+        "pg-auto-pg-ac-1077",
+        "pg-auto-pg-boys-1064"
+      ],
+      "recallAt5": 0.07246376811594203,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-budget-pg-auto-pg-room-only-1091",
+      "query": "affordable Full shared kitchen access under 12650 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "pg-auto-pg-students-1059",
+        "pg-auto-pg-students-1060",
+        "pg-auto-pg-students-1061",
+        "pg-auto-pg-boys-1062",
+        "pg-auto-pg-boys-1063",
+        "pg-auto-pg-boys-1064",
+        "pg-auto-pg-girls-1065",
+        "pg-auto-pg-girls-1066",
+        "pg-auto-pg-girls-1067",
+        "pg-auto-pg-college-hostels-1068",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-college-hostels-1070",
+        "pg-auto-pg-long-term-1071",
+        "pg-auto-pg-long-term-1072",
+        "pg-auto-pg-long-term-1073",
+        "pg-auto-pg-sharing-rooms-1074",
+        "pg-auto-pg-sharing-rooms-1075",
+        "pg-auto-pg-sharing-rooms-1076",
+        "pg-auto-pg-ac-1077",
+        "pg-auto-pg-ac-1078",
+        "pg-auto-pg-ac-1079",
+        "pg-auto-pg-non-ac-1080",
+        "pg-auto-pg-non-ac-1081",
+        "pg-auto-pg-non-ac-1082",
+        "pg-auto-pg-luxury-1083",
+        "pg-auto-pg-luxury-1084",
+        "pg-auto-pg-luxury-1085",
+        "pg-auto-pg-food-included-1086",
+        "pg-auto-pg-food-included-1087",
+        "pg-auto-pg-food-included-1088",
+        "pg-auto-pg-room-only-1089",
+        "pg-auto-pg-room-only-1090",
+        "pg-auto-pg-room-only-1091",
+        "pg-auto-pg-family-1092",
+        "pg-auto-pg-family-1093",
+        "pg-auto-pg-family-1094",
+        "pg-auto-pg-men-1095",
+        "pg-auto-pg-men-1096",
+        "pg-auto-pg-men-1097",
+        "pg-auto-pg-religious-community-1098",
+        "pg-auto-pg-religious-community-1099",
+        "pg-auto-pg-religious-community-1100",
+        "pg-auto-pg-special-purpose-1101",
+        "pg-auto-pg-special-purpose-1102",
+        "pg-auto-pg-special-purpose-1103",
+        "pg-auto-pg-home-based-1104",
+        "pg-auto-pg-home-based-1105",
+        "pg-auto-pg-home-based-1106",
+        "pg-auto-pg-dormitories-1107",
+        "pg-auto-pg-dormitories-1108",
+        "pg-auto-pg-dormitories-1109",
+        "pg-auto-pg-corporate-housing-1110",
+        "pg-auto-pg-corporate-housing-1111",
+        "pg-auto-pg-corporate-housing-1112",
+        "pg-auto-pg-service-apartments-1113",
+        "pg-auto-pg-service-apartments-1114",
+        "pg-auto-pg-service-apartments-1115",
+        "pg-auto-pg-vacation-travel-1116",
+        "pg-auto-pg-vacation-travel-1117",
+        "pg-auto-pg-vacation-travel-1118",
+        "pg-auto-pg-special-needs-1119",
+        "pg-auto-pg-special-needs-1120",
+        "pg-auto-pg-special-needs-1121",
+        "htl-auto-hotel-couple-1170",
+        "htl-auto-hotel-couple-1171",
+        "htl-auto-hotel-homestay-1172",
+        "htl-auto-hotel-homestay-1173",
+        "htl-auto-hotel-corporate-1174",
+        "htl-auto-hotel-corporate-1175"
+      ],
+      "top5": [
+        "pg-auto-pg-room-only-1091",
+        "pg-auto-pg-sharing-rooms-1076",
+        "pg-auto-pg-non-ac-1082",
+        "pg-auto-pg-sharing-rooms-1074",
+        "pg-auto-pg-long-term-1072"
+      ],
+      "recallAt5": 0.07246376811594203,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-budget-pg-auto-pg-special-purpose-1102",
+      "query": "affordable Hospital attendants & patient stay under 12100 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "pg-auto-pg-students-1059",
+        "pg-auto-pg-students-1060",
+        "pg-auto-pg-students-1061",
+        "pg-auto-pg-boys-1062",
+        "pg-auto-pg-boys-1063",
+        "pg-auto-pg-boys-1064",
+        "pg-auto-pg-girls-1065",
+        "pg-auto-pg-girls-1066",
+        "pg-auto-pg-girls-1067",
+        "pg-auto-pg-college-hostels-1068",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-college-hostels-1070",
+        "pg-auto-pg-long-term-1071",
+        "pg-auto-pg-long-term-1072",
+        "pg-auto-pg-long-term-1073",
+        "pg-auto-pg-sharing-rooms-1074",
+        "pg-auto-pg-sharing-rooms-1075",
+        "pg-auto-pg-sharing-rooms-1076",
+        "pg-auto-pg-ac-1077",
+        "pg-auto-pg-ac-1078",
+        "pg-auto-pg-ac-1079",
+        "pg-auto-pg-non-ac-1080",
+        "pg-auto-pg-non-ac-1081",
+        "pg-auto-pg-non-ac-1082",
+        "pg-auto-pg-luxury-1083",
+        "pg-auto-pg-luxury-1084",
+        "pg-auto-pg-luxury-1085",
+        "pg-auto-pg-food-included-1086",
+        "pg-auto-pg-food-included-1087",
+        "pg-auto-pg-food-included-1088",
+        "pg-auto-pg-room-only-1089",
+        "pg-auto-pg-room-only-1090",
+        "pg-auto-pg-room-only-1091",
+        "pg-auto-pg-family-1092",
+        "pg-auto-pg-family-1093",
+        "pg-auto-pg-family-1094",
+        "pg-auto-pg-men-1095",
+        "pg-auto-pg-men-1096",
+        "pg-auto-pg-men-1097",
+        "pg-auto-pg-religious-community-1098",
+        "pg-auto-pg-religious-community-1099",
+        "pg-auto-pg-religious-community-1100",
+        "pg-auto-pg-special-purpose-1101",
+        "pg-auto-pg-special-purpose-1102",
+        "pg-auto-pg-special-purpose-1103",
+        "pg-auto-pg-home-based-1104",
+        "pg-auto-pg-home-based-1105",
+        "pg-auto-pg-home-based-1106",
+        "pg-auto-pg-dormitories-1107",
+        "pg-auto-pg-dormitories-1108",
+        "pg-auto-pg-dormitories-1109",
+        "pg-auto-pg-corporate-housing-1110",
+        "pg-auto-pg-corporate-housing-1111",
+        "pg-auto-pg-corporate-housing-1112",
+        "pg-auto-pg-service-apartments-1113",
+        "pg-auto-pg-service-apartments-1114",
+        "pg-auto-pg-service-apartments-1115",
+        "pg-auto-pg-vacation-travel-1116",
+        "pg-auto-pg-vacation-travel-1117",
+        "pg-auto-pg-vacation-travel-1118",
+        "pg-auto-pg-special-needs-1119",
+        "pg-auto-pg-special-needs-1120",
+        "pg-auto-pg-special-needs-1121",
+        "htl-auto-hotel-couple-1170",
+        "htl-auto-hotel-couple-1171",
+        "htl-auto-hotel-homestay-1172",
+        "htl-auto-hotel-homestay-1173",
+        "htl-auto-hotel-corporate-1174",
+        "htl-auto-hotel-corporate-1175"
+      ],
+      "top5": [
+        "pg-auto-pg-special-purpose-1102",
+        "htl-auto-hotel-homestay-1173",
+        "pg-auto-pg-vacation-travel-1116",
+        "htl-auto-hotel-homestay-1172",
+        "pg-auto-pg-non-ac-1082"
+      ],
+      "recallAt5": 0.07246376811594203,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-budget-pg-auto-pg-service-apartments-1114",
+      "query": "affordable Kitchen equipped serviced suites under 8030 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "pg-auto-pg-students-1059",
+        "pg-auto-pg-students-1060",
+        "pg-auto-pg-college-hostels-1068",
+        "pg-auto-pg-college-hostels-1069",
+        "pg-auto-pg-college-hostels-1070",
+        "pg-auto-pg-long-term-1071",
+        "pg-auto-pg-long-term-1072",
+        "pg-auto-pg-long-term-1073",
+        "pg-auto-pg-sharing-rooms-1074",
+        "pg-auto-pg-sharing-rooms-1075",
+        "pg-auto-pg-sharing-rooms-1076",
+        "pg-auto-pg-food-included-1086",
+        "pg-auto-pg-food-included-1087",
+        "pg-auto-pg-food-included-1088",
+        "pg-auto-pg-room-only-1089",
+        "pg-auto-pg-room-only-1090",
+        "pg-auto-pg-religious-community-1098",
+        "pg-auto-pg-religious-community-1100",
+        "pg-auto-pg-home-based-1104",
+        "pg-auto-pg-home-based-1105",
+        "pg-auto-pg-home-based-1106",
+        "pg-auto-pg-dormitories-1107",
+        "pg-auto-pg-corporate-housing-1110",
+        "pg-auto-pg-corporate-housing-1112",
+        "pg-auto-pg-service-apartments-1113",
+        "pg-auto-pg-service-apartments-1114",
+        "pg-auto-pg-service-apartments-1115",
+        "htl-auto-hotel-couple-1170",
+        "htl-auto-hotel-couple-1171",
+        "htl-auto-hotel-homestay-1172",
+        "htl-auto-hotel-homestay-1173",
+        "htl-auto-hotel-corporate-1174",
+        "htl-auto-hotel-corporate-1175"
+      ],
+      "top5": [
+        "pg-auto-pg-service-apartments-1114",
+        "pg-auto-pg-sharing-rooms-1076",
+        "pg-auto-pg-room-only-1090",
+        "pg-auto-pg-service-apartments-1115",
+        "pg-auto-pg-corporate-housing-1112"
+      ],
+      "recallAt5": 0.15151515151515152,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-budget-cls-auto-class-government-skills-1125",
+      "query": "affordable PMKVY & Skill India programs under 3850 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "cls-auto-class-ai-1122",
+        "cls-auto-class-government-skills-1125",
+        "cls-auto-class-professional-1128",
+        "cls-auto-class-arts-1131",
+        "cls-auto-class-online-1134",
+        "cls-auto-class-beauty-1137",
+        "cls-auto-class-religious-1140",
+        "cls-auto-class-special-1143",
+        "cls-auto-class-life-skills-1146",
+        "cls-auto-class-business-1149",
+        "cls-auto-class-corporate-1152",
+        "cls-auto-class-technical-1155",
+        "cls-auto-class-healthcare-1158",
+        "cls-auto-class-driving-1161",
+        "cls-auto-class-agriculture-1164",
+        "cls-auto-class-community-skills-1167"
+      ],
+      "top5": [
+        "cls-auto-class-government-skills-1125",
+        "cls-auto-class-business-1149",
+        "cls-auto-class-community-skills-1167",
+        "cls-auto-class-technical-1155",
+        "cls-auto-class-life-skills-1146"
+      ],
+      "recallAt5": 0.3125,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-budget-cls-auto-class-online-1136",
+      "query": "affordable Weekend live interactive bootcamps under 4950 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "cls-auto-class-ai-1122",
+        "cls-auto-class-ai-1123",
+        "cls-auto-class-ai-1124",
+        "cls-auto-class-government-skills-1125",
+        "cls-auto-class-government-skills-1126",
+        "cls-auto-class-government-skills-1127",
+        "cls-auto-class-professional-1128",
+        "cls-auto-class-professional-1129",
+        "cls-auto-class-professional-1130",
+        "cls-auto-class-arts-1131",
+        "cls-auto-class-arts-1132",
+        "cls-auto-class-arts-1133",
+        "cls-auto-class-online-1134",
+        "cls-auto-class-online-1135",
+        "cls-auto-class-online-1136",
+        "cls-auto-class-beauty-1137",
+        "cls-auto-class-beauty-1138",
+        "cls-auto-class-beauty-1139",
+        "cls-auto-class-religious-1140",
+        "cls-auto-class-religious-1141",
+        "cls-auto-class-religious-1142",
+        "cls-auto-class-special-1143",
+        "cls-auto-class-special-1144",
+        "cls-auto-class-special-1145",
+        "cls-auto-class-life-skills-1146",
+        "cls-auto-class-life-skills-1147",
+        "cls-auto-class-life-skills-1148",
+        "cls-auto-class-business-1149",
+        "cls-auto-class-business-1150",
+        "cls-auto-class-business-1151",
+        "cls-auto-class-corporate-1152",
+        "cls-auto-class-corporate-1153",
+        "cls-auto-class-corporate-1154",
+        "cls-auto-class-technical-1155",
+        "cls-auto-class-technical-1156",
+        "cls-auto-class-technical-1157",
+        "cls-auto-class-healthcare-1158",
+        "cls-auto-class-healthcare-1159",
+        "cls-auto-class-healthcare-1160",
+        "cls-auto-class-driving-1161",
+        "cls-auto-class-driving-1162",
+        "cls-auto-class-driving-1163",
+        "cls-auto-class-agriculture-1164",
+        "cls-auto-class-agriculture-1165",
+        "cls-auto-class-agriculture-1166",
+        "cls-auto-class-community-skills-1167",
+        "cls-auto-class-community-skills-1168",
+        "cls-auto-class-community-skills-1169"
+      ],
+      "top5": [
+        "cls-auto-class-online-1136",
+        "cls-auto-class-business-1149",
+        "cls-auto-class-online-1135",
+        "cls-auto-class-business-1151",
+        "cls-auto-class-online-1134"
+      ],
+      "recallAt5": 0.10416666666666667,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-budget-cls-auto-class-life-skills-1148",
+      "query": "affordable Everyday independence skills under 4950 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "cls-auto-class-ai-1122",
+        "cls-auto-class-ai-1123",
+        "cls-auto-class-ai-1124",
+        "cls-auto-class-government-skills-1125",
+        "cls-auto-class-government-skills-1126",
+        "cls-auto-class-government-skills-1127",
+        "cls-auto-class-professional-1128",
+        "cls-auto-class-professional-1129",
+        "cls-auto-class-professional-1130",
+        "cls-auto-class-arts-1131",
+        "cls-auto-class-arts-1132",
+        "cls-auto-class-arts-1133",
+        "cls-auto-class-online-1134",
+        "cls-auto-class-online-1135",
+        "cls-auto-class-online-1136",
+        "cls-auto-class-beauty-1137",
+        "cls-auto-class-beauty-1138",
+        "cls-auto-class-beauty-1139",
+        "cls-auto-class-religious-1140",
+        "cls-auto-class-religious-1141",
+        "cls-auto-class-religious-1142",
+        "cls-auto-class-special-1143",
+        "cls-auto-class-special-1144",
+        "cls-auto-class-special-1145",
+        "cls-auto-class-life-skills-1146",
+        "cls-auto-class-life-skills-1147",
+        "cls-auto-class-life-skills-1148",
+        "cls-auto-class-business-1149",
+        "cls-auto-class-business-1150",
+        "cls-auto-class-business-1151",
+        "cls-auto-class-corporate-1152",
+        "cls-auto-class-corporate-1153",
+        "cls-auto-class-corporate-1154",
+        "cls-auto-class-technical-1155",
+        "cls-auto-class-technical-1156",
+        "cls-auto-class-technical-1157",
+        "cls-auto-class-healthcare-1158",
+        "cls-auto-class-healthcare-1159",
+        "cls-auto-class-healthcare-1160",
+        "cls-auto-class-driving-1161",
+        "cls-auto-class-driving-1162",
+        "cls-auto-class-driving-1163",
+        "cls-auto-class-agriculture-1164",
+        "cls-auto-class-agriculture-1165",
+        "cls-auto-class-agriculture-1166",
+        "cls-auto-class-community-skills-1167",
+        "cls-auto-class-community-skills-1168",
+        "cls-auto-class-community-skills-1169"
+      ],
+      "top5": [
+        "cls-auto-class-life-skills-1148",
+        "cls-auto-class-government-skills-1126",
+        "cls-auto-class-special-1145",
+        "cls-auto-class-community-skills-1167",
+        "cls-auto-class-life-skills-1147"
+      ],
+      "recallAt5": 0.10416666666666667,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-budget-cls-auto-class-healthcare-1159",
+      "query": "affordable Caregiving skills under 4400 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "cls-auto-class-ai-1122",
+        "cls-auto-class-ai-1123",
+        "cls-auto-class-government-skills-1125",
+        "cls-auto-class-government-skills-1126",
+        "cls-auto-class-professional-1128",
+        "cls-auto-class-professional-1129",
+        "cls-auto-class-arts-1131",
+        "cls-auto-class-arts-1132",
+        "cls-auto-class-online-1134",
+        "cls-auto-class-online-1135",
+        "cls-auto-class-beauty-1137",
+        "cls-auto-class-beauty-1138",
+        "cls-auto-class-religious-1140",
+        "cls-auto-class-religious-1141",
+        "cls-auto-class-special-1143",
+        "cls-auto-class-special-1144",
+        "cls-auto-class-life-skills-1146",
+        "cls-auto-class-life-skills-1147",
+        "cls-auto-class-business-1149",
+        "cls-auto-class-business-1150",
+        "cls-auto-class-corporate-1152",
+        "cls-auto-class-corporate-1153",
+        "cls-auto-class-technical-1155",
+        "cls-auto-class-technical-1156",
+        "cls-auto-class-healthcare-1158",
+        "cls-auto-class-healthcare-1159",
+        "cls-auto-class-driving-1161",
+        "cls-auto-class-driving-1162",
+        "cls-auto-class-agriculture-1164",
+        "cls-auto-class-agriculture-1165",
+        "cls-auto-class-community-skills-1167",
+        "cls-auto-class-community-skills-1168"
+      ],
+      "top5": [
+        "cls-auto-class-healthcare-1159",
+        "cls-auto-class-community-skills-1168",
+        "cls-auto-class-government-skills-1126",
+        "cls-auto-class-life-skills-1147",
+        "cls-auto-class-community-skills-1167"
+      ],
+      "recallAt5": 0.15625,
+      "precisionAt5": 1
+    },
+    {
+      "id": "en-budget-htl-auto-hotel-couple-1170",
+      "query": "affordable Local ID Accepted Hotels under 2419 in Hyderabad",
+      "language": "en",
+      "actualIntent": "pricing",
+      "expectedIntent": "pricing",
+      "kind": "budget",
+      "expected": [
+        "pg-auto-pg-corporate-housing-1110",
+        "htl-auto-hotel-couple-1170",
+        "htl-auto-hotel-homestay-1172",
+        "htl-auto-hotel-corporate-1174"
+      ],
+      "top5": [
+        "htl-auto-hotel-couple-1170"
+      ],
+      "recallAt5": 0.25,
+      "precisionAt5": 1
+    },
+    {
+      "id": "unsupported-helicopter charter in Dubai",
+      "query": "helicopter charter in Dubai",
+      "language": "en",
+      "actualIntent": "discovery",
+      "unsupported": true,
+      "top5": []
+    },
+    {
+      "id": "unsupported-pet grooming near me",
+      "query": "pet grooming near me",
+      "language": "en",
+      "actualIntent": "location",
+      "unsupported": true,
+      "top5": []
+    },
+    {
+      "id": "unsupported-private jet rental in Hyderabad",
+      "query": "private jet rental in Hyderabad",
+      "language": "en",
+      "actualIntent": "discovery",
+      "unsupported": true,
+      "top5": [
+        "pg-auto-pg-vacation-travel-1117",
+        "htl-auto-hotel-homestay-1172",
+        "pg-auto-pg-boys-1064",
+        "pg-auto-pg-vacation-travel-1118",
+        "pg-auto-pg-family-1093"
+      ]
+    },
+    {
+      "id": "unsupported-space tourism to Mars",
+      "query": "space tourism to Mars",
+      "language": "en",
+      "actualIntent": "discovery",
+      "unsupported": true,
+      "top5": []
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { Pool } from 'pg';
 import { startDisposablePostgres } from './lib/disposable-postgres.mjs';
 import { ConversationRepository } from '../src/server/ai/conversationRepository.ts';
@@ -16,6 +17,7 @@ import {
 } from '../src/server/ai/ingestionWorker.ts';
 import { createEmbeddingProvider } from '../src/server/ai/embeddingProvider.ts';
 import { searchPublishedRagListings } from '../src/server/ai/ragRepository.ts';
+import { createDocumentIngestionProcessor } from '../src/server/ai/documentIngestion.ts';
 
 /**
  * Real PostgreSQL 17 + pgvector integration for the pending enterprise AI
@@ -37,6 +39,7 @@ before(async () => {
   pool = new Pool({ connectionString: db.url, max: 6 });
   await pool.query(fs.readFileSync('docs/ai/pending-migrations/20261211000000_ai_listing_embeddings.sql', 'utf8'));
   await pool.query(fs.readFileSync('docs/ai/pending-migrations/20261214000000_ai_memory_escalation_ingestion.sql', 'utf8'));
+  await pool.query(fs.readFileSync('docs/ai/pending-migrations/20261215000000_ai_knowledge_documents.sql', 'utf8'));
   await pool.query(`insert into auth.users (id, email) values ($1,'a@example.test'),($2,'b@example.test') on conflict (id) do nothing`, [USER_A, USER_B]);
   const listings = [
     ['hall-a', USER_A, 'Grand Function Hall', 'venue-banquet', 'Function Halls', 'venues', 85000, 'day', 'active', { city: 'Hyderabad', area: 'Madhapur', capacity: 500, amenities: ['parking'], description: 'Large hall with parking' }],
@@ -256,6 +259,62 @@ test('real PostgreSQL: concurrent workers claim distinct jobs and complete each 
   const [summaryA, summaryB] = await Promise.all([workerA.runOnce({ maxJobs: 8 }), workerB.runOnce({ maxJobs: 8 })]);
   assert.equal(processed.length, new Set(processed).size, 'a job must never be processed twice');
   assert.equal(summaryA.completed + summaryB.completed, 4);
+});
+
+test('real PostgreSQL: documents are extracted, chunked, retrievable and tenant-scoped', async () => {
+  const text = 'BookOurSpace refund policy. Refunds require an authorised review and are processed after checkout inspection. '
+    + 'Security deposit is refundable after checkout inspection. '.repeat(12);
+  const bytes = Buffer.from(text);
+  const checksum = crypto.createHash('sha256').update(bytes).digest('hex');
+  const job = await ingestion.enqueue(validateIngestion({
+    requestedBy: USER_A, sourceType: 'document', storagePath: `knowledge/${USER_A}/policy.txt`,
+    mimeType: 'text/plain', bytes: bytes.length, checksum, idempotencyKey: 'document-real-1',
+  }).value);
+  const provider = createEmbeddingProvider({ provider: 'deterministic', dimensions: 768 });
+  const processor = createDocumentIngestionProcessor({ pool, provider, readObject: async () => bytes });
+  await processor.process(job.job);
+  await ingestion.complete(job.job.id);
+
+  const documents = await pool.query('select id, chunk_count, total_chars, content_sha256 from public.ai_knowledge_documents where job_id = $1', [job.job.id]);
+  assert.equal(documents.rows.length, 1);
+  assert.ok(documents.rows[0].chunk_count >= 1);
+  assert.equal(documents.rows[0].content_sha256, checksum);
+  const chunks = await pool.query('select chunk_index, content, vector_dims(embedding) as dims from public.ai_knowledge_document_chunks where document_id = $1 order by chunk_index', [documents.rows[0].id]);
+  assert.equal(chunks.rows.length, documents.rows[0].chunk_count);
+  assert.ok(chunks.rows.every((row) => row.dims === 768));
+  assert.match(chunks.rows[0].content, /refund/i);
+
+  // Idempotent re-run replaces chunks without duplicating the document.
+  await processor.process(job.job);
+  const afterRerun = await pool.query('select count(*)::int as docs from public.ai_knowledge_documents where job_id = $1', [job.job.id]);
+  assert.equal(afterRerun.rows[0].docs, 1);
+  const chunkCount = await pool.query('select count(*)::int as count from public.ai_knowledge_document_chunks where document_id = $1', [documents.rows[0].id]);
+  assert.equal(chunkCount.rows[0].count, documents.rows[0].chunk_count);
+
+  const [queryEmbedding] = await provider.embed(['refund policy security deposit']);
+  const retrieved = await pool.query(
+    'select document_id, chunk_index, content, relevance_score from public.search_ai_knowledge_chunks($1::vector,$2,5,$3)',
+    [JSON.stringify(queryEmbedding), 'refund policy security deposit', USER_A],
+  );
+  assert.ok(retrieved.rows.length >= 1);
+  assert.equal(retrieved.rows[0].document_id, documents.rows[0].id);
+  const foreignRetrieval = await pool.query(
+    'select document_id from public.search_ai_knowledge_chunks($1::vector,$2,5,$3)',
+    [JSON.stringify(queryEmbedding), 'refund policy security deposit', USER_B],
+  );
+  assert.equal(foreignRetrieval.rows.length, 0);
+
+  const visible = await asRole(USER_A, async (client) => (await client.query('select count(*)::int as count from public.ai_knowledge_documents')).rows[0].count);
+  const hidden = await asRole(USER_B, async (client) => (await client.query('select count(*)::int as count from public.ai_knowledge_documents')).rows[0].count);
+  assert.ok(visible >= 1);
+  assert.equal(hidden, 0);
+
+  // A tampered object fails closed and is retried, never indexed.
+  const badJob = await ingestion.enqueue(validateIngestion({
+    requestedBy: USER_A, sourceType: 'document', storagePath: `knowledge/${USER_A}/bad.txt`,
+    mimeType: 'text/plain', bytes: bytes.length, checksum: 'f'.repeat(64), idempotencyKey: 'document-real-bad',
+  }).value);
+  await assert.rejects(processor.process(badJob.job), /DOCUMENT_CHECKSUM_MISMATCH/);
 });
 
 test('real PostgreSQL: RLS limits authenticated users to their own rows and denies writes', async () => {

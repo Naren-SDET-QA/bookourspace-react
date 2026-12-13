@@ -17,6 +17,8 @@ export type AgentName =
 export interface RagListing {
   id: string;
   title: string;
+  titleTe?: string;
+  descriptionTe?: string;
   sectionType: string;
   categoryId?: string;
   subcategory?: string;
@@ -138,7 +140,7 @@ function trace<T>(state: AgentState, agent: AgentName, work: () => Promise<T> | 
 }
 
 function searchable(listing: RagListing): string {
-  return [listing.title, listing.sectionType, listing.categoryId, listing.subcategory, listing.city, listing.area, listing.description, ...(listing.tags ?? []), ...(listing.highlights ?? [])]
+  return [listing.title, listing.titleTe, listing.sectionType, listing.categoryId, listing.subcategory, listing.city, listing.area, listing.description, listing.descriptionTe, ...(listing.tags ?? []), ...(listing.highlights ?? [])]
     .filter(Boolean).join(' ').toLowerCase();
 }
 

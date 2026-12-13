@@ -2,6 +2,7 @@ import type { Pool } from 'pg';
 import type { IngestionJob } from './knowledgeIngestion.ts';
 import { KnowledgeIngestionRepository } from './knowledgeIngestion.ts';
 import { upsertListingEmbedding } from './ragRepository.ts';
+import { createDocumentIngestionProcessor } from './documentIngestion.ts';
 import type { EmbeddingProvider } from './embeddingProvider.ts';
 
 /**
@@ -164,16 +165,33 @@ export class KnowledgeIngestionWorker {
   }
 }
 
+export interface DefaultIngestionProcessorOptions {
+  /** Reads the referenced Storage object; when absent, documents fail closed. */
+  readObject?: (job: IngestionJob) => Promise<Buffer>;
+}
+
 /**
- * Default processor for listing media. Document files intentionally fail with a
- * stable code until a text extractor is approved; no new extraction dependency
- * is introduced here.
+ * Default processor: listing media is re-embedded with the existing provider;
+ * documents use the approved local extractor when a Storage reader is wired.
+ * Without a reader, document jobs fail closed with a stable code.
  */
-export function createDefaultIngestionProcessor(pool: Pool, provider: EmbeddingProvider): IngestionProcessor {
+export function createDefaultIngestionProcessor(
+  pool: Pool,
+  provider: EmbeddingProvider,
+  options: DefaultIngestionProcessorOptions = {},
+): IngestionProcessor {
+  const documentProcessor = options.readObject
+    ? createDocumentIngestionProcessor({ pool, provider, readObject: options.readObject })
+    : null;
   return {
     async process(job: IngestionJob): Promise<void> {
+      if (job.sourceType === 'document') {
+        if (!documentProcessor) throw new Error('DOCUMENT_STORAGE_NOT_CONFIGURED');
+        await documentProcessor.process(job);
+        return;
+      }
       if (job.sourceType !== 'listing_media' || !job.listingId) {
-        throw new Error('DOCUMENT_PROCESSING_NOT_CONFIGURED');
+        throw new Error('INGESTION_SOURCE_UNSUPPORTED');
       }
       const result = await pool.query(
         `select id, owner_id, title, category_id, subcategory, entity_type, price, price_unit, status, payload
@@ -198,6 +216,8 @@ export function createDefaultIngestionProcessor(pool: Pool, provider: EmbeddingP
         price: Number(listing.price || 0),
         priceUnit: String(listing.price_unit || ''),
         description: typeof payload.description === 'string' ? payload.description : '',
+        titleTe: typeof payload.titleTe === 'string' ? payload.titleTe : '',
+        descriptionTe: typeof payload.descriptionTe === 'string' ? payload.descriptionTe : '',
         amenities: Array.isArray(payload.amenities) ? payload.amenities.map(String) : [],
         capacity: Number(payload.capacity || 0) || undefined,
         published: true,

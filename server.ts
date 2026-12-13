@@ -664,6 +664,32 @@ async function startServer() {
   const aiConversations = pgRuntimePool ? new ConversationRepository(pgRuntimePool as any) : undefined;
   const aiEscalations = pgRuntimePool ? new EscalationRepository(pgRuntimePool as any) : undefined;
   const aiIngestion = pgRuntimePool ? new KnowledgeIngestionRepository(pgRuntimePool as any) : undefined;
+  // Server-side Storage reader for document ingestion. Bytes are streamed from
+  // Supabase Storage with the existing server secret; no bytes are persisted in
+  // PostgreSQL. Without credentials document jobs fail closed.
+  const aiDocumentBucket = String(process.env.BOS_AI_DOCUMENT_BUCKET || 'bos-private-documents');
+  const aiStorageSecret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  const aiReadDocumentObject = async (job: { requestedBy: string; storagePath: string; bytes: number }): Promise<Buffer> => {
+    if (!SUPABASE_PROJECT_URL || !aiStorageSecret) throw new Error('DOCUMENT_STORAGE_NOT_CONFIGURED');
+    if (!job.storagePath.startsWith(`knowledge/${job.requestedBy}/`) || job.storagePath.includes('..')) {
+      throw new Error('DOCUMENT_PATH_FORBIDDEN');
+    }
+    const safePath = job.storagePath.split('/').map((part) => encodeURIComponent(part)).join('/');
+    const response = await fetch(
+      `${SUPABASE_PROJECT_URL}/storage/v1/object/authenticated/${encodeURIComponent(aiDocumentBucket)}/${safePath}`,
+      {
+        headers: {
+          apikey: aiStorageSecret,
+          ...(aiStorageSecret.startsWith('sb_secret_') ? {} : { Authorization: `Bearer ${aiStorageSecret}` }),
+          Accept: 'application/octet-stream',
+        },
+      },
+    );
+    if (!response.ok) throw new Error('DOCUMENT_READ_FAILED');
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (bytes.length !== Number(job.bytes)) throw new Error('DOCUMENT_SIZE_MISMATCH');
+    return bytes;
+  };
   const aiWorker = pgRuntimePool && aiIngestion
     ? new KnowledgeIngestionWorker({
         repository: aiIngestion,
@@ -676,6 +702,7 @@ async function startServer() {
             model: process.env.OLLAMA_EMBED_MODEL || 'nomic-embed-text',
             dimensions: Number(process.env.OLLAMA_EMBED_DIMENSIONS || 768),
           }),
+          { readObject: aiReadDocumentObject as any },
         ),
       })
     : undefined;

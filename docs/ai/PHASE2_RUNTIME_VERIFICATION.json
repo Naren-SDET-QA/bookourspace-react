@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-13T18:46:17.899Z",
+  "startedAt": "2026-12-13T19:00:09.081Z",
   "checks": [
     {
       "check": "ollama-models",
@@ -20,7 +20,7 @@
       "sources": [
         "listing:hall-hyd-grand"
       ],
-      "groundedAnswerLength": 145,
+      "groundedAnswerLength": 87,
       "memory": "persistent",
       "evaluation": {
         "grounded": true,
@@ -32,7 +32,7 @@
         "score": 1,
         "reasons": []
       },
-      "latencyMs": 462
+      "latencyMs": 1256
     },
     {
       "check": "policy-support-no-retrieval",
@@ -107,7 +107,7 @@
       "check": "timeout",
       "status": 503,
       "error": "AI_TIMEOUT",
-      "latencyMs": 1204
+      "latencyMs": 1205
     },
     {
       "check": "ollama-unavailable",
@@ -152,19 +152,19 @@
       "statuses": {
         "200": 6
       },
-      "maxLatencyMs": 4740,
-      "totalMs": 4741,
-      "memoryRssMb": 120.5
+      "maxLatencyMs": 4707,
+      "totalMs": 4708,
+      "memoryRssMb": 118.8
     }
   ],
   "measurements": {
-    "durationMs": 15005,
-    "processRssMb": 120.6,
+    "durationMs": 14891,
+    "processRssMb": 118.8,
     "cpuUsage": {
-      "user": 506201,
-      "system": 200136
+      "user": 522904,
+      "system": 192019
     }
   },
-  "conversationId": "fe226dbf-2f27-4699-868e-c07dc894476b",
-  "completedAt": "2026-12-13T18:46:32.904Z"
+  "conversationId": "d05dbd4b-ea06-448c-be26-87cc69863719",
+  "completedAt": "2026-12-13T19:00:23.972Z"
 }

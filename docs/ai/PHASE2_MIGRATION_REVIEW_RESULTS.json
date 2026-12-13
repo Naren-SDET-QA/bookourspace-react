@@ -3,7 +3,7 @@
   "failedChecks": [],
   "dataLossRisk": "Additive tables only; rollback drops tables (drop in reverse dependency order) and therefore deletes AI memory/escalation/job history. No existing table is altered.",
   "rollbackPlan": "drop table public.ai_knowledge_ingestion_jobs, public.ai_support_escalations, public.ai_conversation_messages, public.ai_conversations cascade; no existing object is touched.",
-  "generatedAt": "2026-12-13T18:46:05.238Z",
+  "generatedAt": "2026-12-13T19:00:02.021Z",
   "checks": [
     {
       "check": "no-preexisting-objects",
@@ -25,6 +25,10 @@
     },
     {
       "check": "fk-ingestion-listing",
+      "pass": true
+    },
+    {
+      "check": "fk-document-job-and-owner",
       "pass": true
     },
     {
@@ -64,6 +68,10 @@
       "pass": true
     },
     {
+      "check": "document-chunk-search-owner-scoped",
+      "pass": true
+    },
+    {
       "check": "indexes-present",
       "pass": true
     },
@@ -87,6 +95,30 @@
       "conname": "ai_conversations_user_id_fkey",
       "table_name": "ai_conversations",
       "column_name": "user_id",
+      "referenced_table": "users",
+      "referenced_column": "id",
+      "confdeltype": "c"
+    },
+    {
+      "conname": "ai_knowledge_document_chunks_document_id_fkey",
+      "table_name": "ai_knowledge_document_chunks",
+      "column_name": "document_id",
+      "referenced_table": "ai_knowledge_documents",
+      "referenced_column": "id",
+      "confdeltype": "c"
+    },
+    {
+      "conname": "ai_knowledge_documents_job_id_fkey",
+      "table_name": "ai_knowledge_documents",
+      "column_name": "job_id",
+      "referenced_table": "ai_knowledge_ingestion_jobs",
+      "referenced_column": "id",
+      "confdeltype": "c"
+    },
+    {
+      "conname": "ai_knowledge_documents_owner_id_fkey",
+      "table_name": "ai_knowledge_documents",
+      "column_name": "owner_id",
       "referenced_table": "users",
       "referenced_column": "id",
       "confdeltype": "c"
@@ -162,6 +194,48 @@
       "conname": "ai_conversations_turns_check",
       "contype": "c",
       "definition": "CHECK ((turns >= 0))"
+    },
+    {
+      "table_name": "ai_knowledge_document_chunks",
+      "conname": "ai_knowledge_document_chunks_chunk_index_check",
+      "contype": "c",
+      "definition": "CHECK ((chunk_index >= 0))"
+    },
+    {
+      "table_name": "ai_knowledge_document_chunks",
+      "conname": "ai_knowledge_document_chunks_document_id_chunk_index_key",
+      "contype": "u",
+      "definition": "UNIQUE (document_id, chunk_index)"
+    },
+    {
+      "table_name": "ai_knowledge_document_chunks",
+      "conname": "ai_knowledge_document_chunks_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ai_knowledge_documents",
+      "conname": "ai_knowledge_documents_chunk_count_check",
+      "contype": "c",
+      "definition": "CHECK ((chunk_count >= 0))"
+    },
+    {
+      "table_name": "ai_knowledge_documents",
+      "conname": "ai_knowledge_documents_job_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (job_id)"
+    },
+    {
+      "table_name": "ai_knowledge_documents",
+      "conname": "ai_knowledge_documents_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ai_knowledge_documents",
+      "conname": "ai_knowledge_documents_total_chars_check",
+      "contype": "c",
+      "definition": "CHECK ((total_chars >= 0))"
     },
     {
       "table_name": "ai_knowledge_ingestion_jobs",
@@ -245,6 +319,46 @@
       "indexdef": "CREATE INDEX ai_conversations_user_idx ON public.ai_conversations USING btree (user_id, updated_at DESC)"
     },
     {
+      "tablename": "ai_knowledge_document_chunks",
+      "indexname": "ai_knowledge_document_chunks_document_id_chunk_index_key",
+      "indexdef": "CREATE UNIQUE INDEX ai_knowledge_document_chunks_document_id_chunk_index_key ON public.ai_knowledge_document_chunks USING btree (document_id, chunk_index)"
+    },
+    {
+      "tablename": "ai_knowledge_document_chunks",
+      "indexname": "ai_knowledge_document_chunks_document_idx",
+      "indexdef": "CREATE INDEX ai_knowledge_document_chunks_document_idx ON public.ai_knowledge_document_chunks USING btree (document_id, chunk_index)"
+    },
+    {
+      "tablename": "ai_knowledge_document_chunks",
+      "indexname": "ai_knowledge_document_chunks_keyword_idx",
+      "indexdef": "CREATE INDEX ai_knowledge_document_chunks_keyword_idx ON public.ai_knowledge_document_chunks USING gin (content_tsv)"
+    },
+    {
+      "tablename": "ai_knowledge_document_chunks",
+      "indexname": "ai_knowledge_document_chunks_pkey",
+      "indexdef": "CREATE UNIQUE INDEX ai_knowledge_document_chunks_pkey ON public.ai_knowledge_document_chunks USING btree (id)"
+    },
+    {
+      "tablename": "ai_knowledge_document_chunks",
+      "indexname": "ai_knowledge_document_chunks_vector_idx",
+      "indexdef": "CREATE INDEX ai_knowledge_document_chunks_vector_idx ON public.ai_knowledge_document_chunks USING hnsw (embedding vector_cosine_ops)"
+    },
+    {
+      "tablename": "ai_knowledge_documents",
+      "indexname": "ai_knowledge_documents_job_id_key",
+      "indexdef": "CREATE UNIQUE INDEX ai_knowledge_documents_job_id_key ON public.ai_knowledge_documents USING btree (job_id)"
+    },
+    {
+      "tablename": "ai_knowledge_documents",
+      "indexname": "ai_knowledge_documents_owner_idx",
+      "indexdef": "CREATE INDEX ai_knowledge_documents_owner_idx ON public.ai_knowledge_documents USING btree (owner_id, created_at DESC)"
+    },
+    {
+      "tablename": "ai_knowledge_documents",
+      "indexname": "ai_knowledge_documents_pkey",
+      "indexdef": "CREATE UNIQUE INDEX ai_knowledge_documents_pkey ON public.ai_knowledge_documents USING btree (id)"
+    },
+    {
       "tablename": "ai_knowledge_ingestion_jobs",
       "indexname": "ai_knowledge_ingestion_jobs_pkey",
       "indexdef": "CREATE UNIQUE INDEX ai_knowledge_ingestion_jobs_pkey ON public.ai_knowledge_ingestion_jobs USING btree (id)"
@@ -296,6 +410,20 @@
       "with_check": null
     },
     {
+      "tablename": "ai_knowledge_document_chunks",
+      "policyname": "Owners read own AI knowledge chunks",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM ai_knowledge_documents d\n  WHERE ((d.id = ai_knowledge_document_chunks.document_id) AND (d.owner_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null
+    },
+    {
+      "tablename": "ai_knowledge_documents",
+      "policyname": "Owners read own AI knowledge documents",
+      "cmd": "SELECT",
+      "qual": "(owner_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
       "tablename": "ai_knowledge_ingestion_jobs",
       "policyname": "Owners read own AI ingestion jobs",
       "cmd": "SELECT",
@@ -328,6 +456,26 @@
     },
     {
       "table_name": "ai_conversations",
+      "grantee": "service_role",
+      "privileges": "DELETE,INSERT,SELECT,UPDATE"
+    },
+    {
+      "table_name": "ai_knowledge_document_chunks",
+      "grantee": "authenticated",
+      "privileges": "SELECT"
+    },
+    {
+      "table_name": "ai_knowledge_document_chunks",
+      "grantee": "service_role",
+      "privileges": "DELETE,INSERT,SELECT,UPDATE"
+    },
+    {
+      "table_name": "ai_knowledge_documents",
+      "grantee": "authenticated",
+      "privileges": "SELECT"
+    },
+    {
+      "table_name": "ai_knowledge_documents",
       "grantee": "service_role",
       "privileges": "DELETE,INSERT,SELECT,UPDATE"
     },
@@ -370,6 +518,16 @@
       "forced": false
     },
     {
+      "table_name": "ai_knowledge_document_chunks",
+      "rls_enabled": true,
+      "forced": false
+    },
+    {
+      "table_name": "ai_knowledge_documents",
+      "rls_enabled": true,
+      "forced": false
+    },
+    {
       "table_name": "ai_knowledge_ingestion_jobs",
       "rls_enabled": true,
       "forced": false
@@ -381,6 +539,14 @@
     }
   ],
   "securityDefinerFunctions": [
+    {
+      "proname": "search_ai_knowledge_chunks",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "proacl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
     {
       "proname": "search_ai_listing_embeddings",
       "prosecdef": true,
@@ -394,7 +560,9 @@
     "maxDeployedMigration": "20261213090000_bind_stay_property_listing_ownership.sql",
     "pendingEmbeddings": "20261211000000_ai_listing_embeddings.sql",
     "pendingEnterprise": "20261214000000_ai_memory_escalation_ingestion.sql",
+    "pendingDocuments": "20261215000000_ai_knowledge_documents.sql",
     "pendingAfterDeployedPackage": true,
-    "embeddingsBeforeEnterprise": true
+    "embeddingsBeforeEnterprise": true,
+    "enterpriseBeforeDocuments": true
   }
 }

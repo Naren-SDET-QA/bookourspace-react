@@ -296,7 +296,9 @@ export function registerMultiAgentSearchApi(app: express.Express, deps: MultiAge
         const safeMaxResults = Number.isFinite(maxResults) ? Math.min(Math.max(Math.trunc(maxResults), 1), 20) : 20;
 
         let retrievalPlan = buildRetrievalPlan({ query: rawQuery, language, filters });
-        let queryForRetrieval = rawQuery;
+        // Telugu benefits from deterministic glossary expansion before the first
+        // embedding call (nomic is English-focused); English keeps the raw query.
+        let queryForRetrieval = language === 'te' && retrievalPlan.changed ? retrievalPlan.rewrittenQuery : rawQuery;
         let candidates: RagListing[] = [];
         let result = await runMultiAgentSearch({ query: rawQuery, language, filters, candidates: [] });
 
