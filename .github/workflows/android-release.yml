@@ -1,6 +1,12 @@
 name: BookOurSpace Android Release Candidate
 
 on:
+  # TEMPORARY (candidate-branch verification only): GitHub registers
+  # workflow_dispatch workflows on the default branch, so a push trigger is the
+  # only way to execute this file from release/phase68-candidate. Removed again
+  # immediately after the verification run.
+  push:
+    branches: [release/phase68-candidate]
   workflow_dispatch:
     inputs:
       publish:
