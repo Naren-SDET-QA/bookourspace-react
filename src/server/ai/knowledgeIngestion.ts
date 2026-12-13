@@ -26,6 +26,7 @@ export interface IngestionJob {
   maxAttempts: number;
   idempotencyKey: string;
   lastErrorCode?: string;
+  nextAttemptAt: string;
   createdAt: string;
   updatedAt: string;
   completedAt?: string;
@@ -135,6 +136,7 @@ function toJob(row: any): IngestionJob {
     maxAttempts: Number(row.max_attempts || MAX_ATTEMPTS),
     idempotencyKey: String(row.idempotency_key),
     ...(row.last_error_code ? { lastErrorCode: String(row.last_error_code) } : {}),
+    nextAttemptAt: row.next_attempt_at ? new Date(row.next_attempt_at).toISOString() : new Date().toISOString(),
     createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
     updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : new Date().toISOString(),
     ...(row.completed_at ? { completedAt: new Date(row.completed_at).toISOString() } : {}),
@@ -194,8 +196,9 @@ export class KnowledgeIngestionRepository {
           set status = 'processing', attempts = attempts + 1, updated_at = now()
         where id = (
           select id from public.ai_knowledge_ingestion_jobs
-           where status = 'queued' or (status = 'failed' and attempts < max_attempts)
-           order by created_at asc
+           where (status = 'queued' or (status = 'failed' and attempts < max_attempts))
+             and next_attempt_at <= now()
+           order by next_attempt_at asc, created_at asc
            for update skip locked
            limit 1
         )
@@ -219,12 +222,42 @@ export class KnowledgeIngestionRepository {
       `update public.ai_knowledge_ingestion_jobs
           set status = case when attempts < max_attempts then 'queued' else 'failed' end,
               last_error_code = $2,
+              next_attempt_at = case when attempts < max_attempts
+                                     then now() + (least(300, 15 * power(2, greatest(attempts - 1, 0))) || ' seconds')::interval
+                                     else next_attempt_at end,
               updated_at = now()
         where id = $1
         returning status`,
       [id, String(errorCode || 'INGESTION_FAILED').replace(/[^A-Z0-9_]/gi, '').slice(0, 60) || 'INGESTION_FAILED'],
     );
     return (updated.rows[0]?.status || 'failed') as IngestionStatus;
+  }
+
+  /**
+   * Recovery for interrupted workers: a job stuck in `processing` beyond the
+   * lease window returns to `queued` (the claim is atomic, so no duplicate can
+   * exist while a live worker holds it).
+   */
+  async recoverStaleProcessing(olderThanMinutes = 15): Promise<number> {
+    const result = await this.pool.query(
+      `update public.ai_knowledge_ingestion_jobs
+          set status = 'queued', last_error_code = 'WORKER_INTERRUPTED', updated_at = now()
+        where status = 'processing'
+          and updated_at < now() - ($1 || ' minutes')::interval
+        returning id`,
+      [String(Math.max(1, Math.min(olderThanMinutes, 24 * 60)))],
+    );
+    return result.rows.length;
+  }
+
+  /** Operational snapshot without exposing file paths or identities. */
+  async statusSnapshot(): Promise<Record<string, number>> {
+    const result = await this.pool.query(
+      `select status, count(*)::int as count from public.ai_knowledge_ingestion_jobs group by status`,
+    );
+    const snapshot: Record<string, number> = { queued: 0, processing: 0, completed: 0, failed: 0 };
+    for (const row of result.rows) snapshot[String(row.status)] = Number(row.count || 0);
+    return snapshot;
   }
 
   async cleanupCompleted(olderThanDays = 30): Promise<number> {

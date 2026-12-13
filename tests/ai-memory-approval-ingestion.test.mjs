@@ -410,5 +410,6 @@ test('pending enterprise migration enables RLS and keeps AI tables server-write-
   assert.match(migration, /requested_by = \(select auth\.uid\(\)\)/);
   assert.match(migration, /unique \(requested_by, idempotency_key\)/);
   assert.match(migration, /check \(status in \('pending','approved','rejected','expired'\)\)/);
-  assert.doesNotMatch(migration, /grant\s+(insert|update|delete)/i);
+  assert.doesNotMatch(migration, /grant\s+(insert|update|delete)[^;]*to\s+(anon|authenticated)/i);
+  assert.match(migration, /grant select, insert, update, delete on table public\.ai_conversations to service_role/);
 });

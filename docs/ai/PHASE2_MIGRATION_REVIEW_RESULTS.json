@@ -1,0 +1,400 @@
+{
+  "verdict": "PASS",
+  "failedChecks": [],
+  "dataLossRisk": "Additive tables only; rollback drops tables (drop in reverse dependency order) and therefore deletes AI memory/escalation/job history. No existing table is altered.",
+  "rollbackPlan": "drop table public.ai_knowledge_ingestion_jobs, public.ai_support_escalations, public.ai_conversation_messages, public.ai_conversations cascade; no existing object is touched.",
+  "generatedAt": "2026-12-13T18:46:05.238Z",
+  "checks": [
+    {
+      "check": "no-preexisting-objects",
+      "beforeApply": [],
+      "pass": true
+    },
+    {
+      "check": "transactional-rollback",
+      "tablesAfterRollback": [],
+      "pass": true
+    },
+    {
+      "check": "fk-user-scoping",
+      "pass": true
+    },
+    {
+      "check": "fk-escalation-conversation-set-null",
+      "pass": true
+    },
+    {
+      "check": "fk-ingestion-listing",
+      "pass": true
+    },
+    {
+      "check": "rls-enabled-all-tables",
+      "pass": true
+    },
+    {
+      "check": "owner-policies-present",
+      "pass": true
+    },
+    {
+      "check": "authenticated-read-only",
+      "pass": true
+    },
+    {
+      "check": "anon-no-grants",
+      "pass": true
+    },
+    {
+      "check": "service-role-dml",
+      "pass": true
+    },
+    {
+      "check": "ingestion-idempotency-unique",
+      "pass": true
+    },
+    {
+      "check": "status-check-constraints",
+      "pass": true
+    },
+    {
+      "check": "ingestion-size-check",
+      "pass": true
+    },
+    {
+      "check": "definer-search-path-empty",
+      "pass": true
+    },
+    {
+      "check": "indexes-present",
+      "pass": true
+    },
+    {
+      "check": "unresolved-blockers",
+      "blockers": []
+    }
+  ],
+  "blockers": [],
+  "postgresVersion": "17.11 (Homebrew)",
+  "foreignKeys": [
+    {
+      "conname": "ai_conversation_messages_conversation_id_fkey",
+      "table_name": "ai_conversation_messages",
+      "column_name": "conversation_id",
+      "referenced_table": "ai_conversations",
+      "referenced_column": "id",
+      "confdeltype": "c"
+    },
+    {
+      "conname": "ai_conversations_user_id_fkey",
+      "table_name": "ai_conversations",
+      "column_name": "user_id",
+      "referenced_table": "users",
+      "referenced_column": "id",
+      "confdeltype": "c"
+    },
+    {
+      "conname": "ai_knowledge_ingestion_jobs_listing_id_fkey",
+      "table_name": "ai_knowledge_ingestion_jobs",
+      "column_name": "listing_id",
+      "referenced_table": "listings",
+      "referenced_column": "id",
+      "confdeltype": "c"
+    },
+    {
+      "conname": "ai_knowledge_ingestion_jobs_requested_by_fkey",
+      "table_name": "ai_knowledge_ingestion_jobs",
+      "column_name": "requested_by",
+      "referenced_table": "users",
+      "referenced_column": "id",
+      "confdeltype": "c"
+    },
+    {
+      "conname": "ai_support_escalations_conversation_id_fkey",
+      "table_name": "ai_support_escalations",
+      "column_name": "conversation_id",
+      "referenced_table": "ai_conversations",
+      "referenced_column": "id",
+      "confdeltype": "n"
+    },
+    {
+      "conname": "ai_support_escalations_decided_by_fkey",
+      "table_name": "ai_support_escalations",
+      "column_name": "decided_by",
+      "referenced_table": "users",
+      "referenced_column": "id",
+      "confdeltype": "n"
+    },
+    {
+      "conname": "ai_support_escalations_user_id_fkey",
+      "table_name": "ai_support_escalations",
+      "column_name": "user_id",
+      "referenced_table": "users",
+      "referenced_column": "id",
+      "confdeltype": "c"
+    }
+  ],
+  "constraints": [
+    {
+      "table_name": "ai_conversation_messages",
+      "conname": "ai_conversation_messages_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ai_conversation_messages",
+      "conname": "ai_conversation_messages_role_check",
+      "contype": "c",
+      "definition": "CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text])))"
+    },
+    {
+      "table_name": "ai_conversations",
+      "conname": "ai_conversations_language_check",
+      "contype": "c",
+      "definition": "CHECK ((language = ANY (ARRAY['en'::text, 'te'::text])))"
+    },
+    {
+      "table_name": "ai_conversations",
+      "conname": "ai_conversations_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ai_conversations",
+      "conname": "ai_conversations_turns_check",
+      "contype": "c",
+      "definition": "CHECK ((turns >= 0))"
+    },
+    {
+      "table_name": "ai_knowledge_ingestion_jobs",
+      "conname": "ai_knowledge_ingestion_jobs_attempts_check",
+      "contype": "c",
+      "definition": "CHECK ((attempts >= 0))"
+    },
+    {
+      "table_name": "ai_knowledge_ingestion_jobs",
+      "conname": "ai_knowledge_ingestion_jobs_bytes_check",
+      "contype": "c",
+      "definition": "CHECK (((bytes > 0) AND (bytes <= 20971520)))"
+    },
+    {
+      "table_name": "ai_knowledge_ingestion_jobs",
+      "conname": "ai_knowledge_ingestion_jobs_max_attempts_check",
+      "contype": "c",
+      "definition": "CHECK (((max_attempts >= 1) AND (max_attempts <= 10)))"
+    },
+    {
+      "table_name": "ai_knowledge_ingestion_jobs",
+      "conname": "ai_knowledge_ingestion_jobs_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ai_knowledge_ingestion_jobs",
+      "conname": "ai_knowledge_ingestion_jobs_requested_by_idempotency_key_key",
+      "contype": "u",
+      "definition": "UNIQUE (requested_by, idempotency_key)"
+    },
+    {
+      "table_name": "ai_knowledge_ingestion_jobs",
+      "conname": "ai_knowledge_ingestion_jobs_source_type_check",
+      "contype": "c",
+      "definition": "CHECK ((source_type = ANY (ARRAY['document'::text, 'listing_media'::text])))"
+    },
+    {
+      "table_name": "ai_knowledge_ingestion_jobs",
+      "conname": "ai_knowledge_ingestion_jobs_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['queued'::text, 'processing'::text, 'completed'::text, 'failed'::text])))"
+    },
+    {
+      "table_name": "ai_support_escalations",
+      "conname": "ai_support_escalations_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ai_support_escalations",
+      "conname": "ai_support_escalations_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'expired'::text])))"
+    }
+  ],
+  "indexes": [
+    {
+      "tablename": "ai_conversation_messages",
+      "indexname": "ai_conversation_messages_conversation_idx",
+      "indexdef": "CREATE INDEX ai_conversation_messages_conversation_idx ON public.ai_conversation_messages USING btree (conversation_id, created_at DESC)"
+    },
+    {
+      "tablename": "ai_conversation_messages",
+      "indexname": "ai_conversation_messages_pkey",
+      "indexdef": "CREATE UNIQUE INDEX ai_conversation_messages_pkey ON public.ai_conversation_messages USING btree (id)"
+    },
+    {
+      "tablename": "ai_conversations",
+      "indexname": "ai_conversations_expiry_idx",
+      "indexdef": "CREATE INDEX ai_conversations_expiry_idx ON public.ai_conversations USING btree (expires_at)"
+    },
+    {
+      "tablename": "ai_conversations",
+      "indexname": "ai_conversations_pkey",
+      "indexdef": "CREATE UNIQUE INDEX ai_conversations_pkey ON public.ai_conversations USING btree (id)"
+    },
+    {
+      "tablename": "ai_conversations",
+      "indexname": "ai_conversations_user_idx",
+      "indexdef": "CREATE INDEX ai_conversations_user_idx ON public.ai_conversations USING btree (user_id, updated_at DESC)"
+    },
+    {
+      "tablename": "ai_knowledge_ingestion_jobs",
+      "indexname": "ai_knowledge_ingestion_jobs_pkey",
+      "indexdef": "CREATE UNIQUE INDEX ai_knowledge_ingestion_jobs_pkey ON public.ai_knowledge_ingestion_jobs USING btree (id)"
+    },
+    {
+      "tablename": "ai_knowledge_ingestion_jobs",
+      "indexname": "ai_knowledge_ingestion_jobs_requested_by_idempotency_key_key",
+      "indexdef": "CREATE UNIQUE INDEX ai_knowledge_ingestion_jobs_requested_by_idempotency_key_key ON public.ai_knowledge_ingestion_jobs USING btree (requested_by, idempotency_key)"
+    },
+    {
+      "tablename": "ai_knowledge_ingestion_jobs",
+      "indexname": "ai_knowledge_jobs_queue_idx",
+      "indexdef": "CREATE INDEX ai_knowledge_jobs_queue_idx ON public.ai_knowledge_ingestion_jobs USING btree (status, next_attempt_at, created_at)"
+    },
+    {
+      "tablename": "ai_knowledge_ingestion_jobs",
+      "indexname": "ai_knowledge_jobs_user_idx",
+      "indexdef": "CREATE INDEX ai_knowledge_jobs_user_idx ON public.ai_knowledge_ingestion_jobs USING btree (requested_by, created_at DESC)"
+    },
+    {
+      "tablename": "ai_support_escalations",
+      "indexname": "ai_support_escalations_pending_idx",
+      "indexdef": "CREATE INDEX ai_support_escalations_pending_idx ON public.ai_support_escalations USING btree (status, expires_at)"
+    },
+    {
+      "tablename": "ai_support_escalations",
+      "indexname": "ai_support_escalations_pkey",
+      "indexdef": "CREATE UNIQUE INDEX ai_support_escalations_pkey ON public.ai_support_escalations USING btree (id)"
+    },
+    {
+      "tablename": "ai_support_escalations",
+      "indexname": "ai_support_escalations_user_idx",
+      "indexdef": "CREATE INDEX ai_support_escalations_user_idx ON public.ai_support_escalations USING btree (user_id, created_at DESC)"
+    }
+  ],
+  "policies": [
+    {
+      "tablename": "ai_conversation_messages",
+      "policyname": "Owners read own AI conversation turns",
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM ai_conversations c\n  WHERE ((c.id = ai_conversation_messages.conversation_id) AND (c.user_id = ( SELECT auth.uid() AS uid)))))",
+      "with_check": null
+    },
+    {
+      "tablename": "ai_conversations",
+      "policyname": "Owners read own AI conversations",
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "tablename": "ai_knowledge_ingestion_jobs",
+      "policyname": "Owners read own AI ingestion jobs",
+      "cmd": "SELECT",
+      "qual": "(requested_by = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    },
+    {
+      "tablename": "ai_support_escalations",
+      "policyname": "Owners read own AI escalations",
+      "cmd": "SELECT",
+      "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+      "with_check": null
+    }
+  ],
+  "grants": [
+    {
+      "table_name": "ai_conversation_messages",
+      "grantee": "authenticated",
+      "privileges": "SELECT"
+    },
+    {
+      "table_name": "ai_conversation_messages",
+      "grantee": "service_role",
+      "privileges": "DELETE,INSERT,SELECT,UPDATE"
+    },
+    {
+      "table_name": "ai_conversations",
+      "grantee": "authenticated",
+      "privileges": "SELECT"
+    },
+    {
+      "table_name": "ai_conversations",
+      "grantee": "service_role",
+      "privileges": "DELETE,INSERT,SELECT,UPDATE"
+    },
+    {
+      "table_name": "ai_knowledge_ingestion_jobs",
+      "grantee": "authenticated",
+      "privileges": "SELECT"
+    },
+    {
+      "table_name": "ai_knowledge_ingestion_jobs",
+      "grantee": "service_role",
+      "privileges": "DELETE,INSERT,SELECT,UPDATE"
+    },
+    {
+      "table_name": "ai_support_escalations",
+      "grantee": "authenticated",
+      "privileges": "SELECT"
+    },
+    {
+      "table_name": "ai_support_escalations",
+      "grantee": "service_role",
+      "privileges": "DELETE,INSERT,SELECT,UPDATE"
+    }
+  ],
+  "sequenceGrants": [
+    {
+      "grantee": "service_role",
+      "privilege_type": "USAGE"
+    }
+  ],
+  "rls": [
+    {
+      "table_name": "ai_conversation_messages",
+      "rls_enabled": true,
+      "forced": false
+    },
+    {
+      "table_name": "ai_conversations",
+      "rls_enabled": true,
+      "forced": false
+    },
+    {
+      "table_name": "ai_knowledge_ingestion_jobs",
+      "rls_enabled": true,
+      "forced": false
+    },
+    {
+      "table_name": "ai_support_escalations",
+      "rls_enabled": true,
+      "forced": false
+    }
+  ],
+  "securityDefinerFunctions": [
+    {
+      "proname": "search_ai_listing_embeddings",
+      "prosecdef": true,
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "proacl": "{postgres=X/postgres,service_role=X/postgres}"
+    }
+  ],
+  "ordering": {
+    "maxDeployedMigration": "20261213090000_bind_stay_property_listing_ownership.sql",
+    "pendingEmbeddings": "20261211000000_ai_listing_embeddings.sql",
+    "pendingEnterprise": "20261214000000_ai_memory_escalation_ingestion.sql",
+    "pendingAfterDeployedPackage": true,
+    "embeddingsBeforeEnterprise": true
+  }
+}

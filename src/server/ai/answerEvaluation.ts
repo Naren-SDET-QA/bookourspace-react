@@ -102,7 +102,9 @@ export function evaluateAnswer(input: AnswerEvaluationInput): AnswerEvaluation {
     : grounded;
   if (!complete) reasons.push('answer-incomplete');
 
-  const retryRecommended = (!grounded || !complete) && input.retrievalAttempts < input.maxRetrievalAttempts;
+  // One answer regeneration is allowed when evidence exists but the answer is
+  // not grounded/complete/compliant. Empty evidence never triggers a retry.
+  const retryRecommended = input.sources.length > 0 && policyCompliant && (!grounded || !complete);
 
   const score = [grounded, relevant, complete, policyCompliant]
     .filter(Boolean).length / 4;

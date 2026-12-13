@@ -77,6 +77,8 @@ import { ConversationRepository } from './src/server/ai/conversationRepository';
 import { EscalationRepository } from './src/server/ai/escalationRepository';
 import { KnowledgeIngestionRepository } from './src/server/ai/knowledgeIngestion';
 import { registerEnterpriseAiApi } from './src/server/ai/enterpriseApi';
+import { createEmbeddingProvider } from './src/server/ai/embeddingProvider';
+import { KnowledgeIngestionWorker, createDefaultIngestionProcessor } from './src/server/ai/ingestionWorker';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -662,6 +664,21 @@ async function startServer() {
   const aiConversations = pgRuntimePool ? new ConversationRepository(pgRuntimePool as any) : undefined;
   const aiEscalations = pgRuntimePool ? new EscalationRepository(pgRuntimePool as any) : undefined;
   const aiIngestion = pgRuntimePool ? new KnowledgeIngestionRepository(pgRuntimePool as any) : undefined;
+  const aiWorker = pgRuntimePool && aiIngestion
+    ? new KnowledgeIngestionWorker({
+        repository: aiIngestion,
+        concurrency: Math.max(1, Math.min(Number(process.env.BOS_AI_INGESTION_CONCURRENCY || 2), 8)),
+        processor: createDefaultIngestionProcessor(
+          pgRuntimePool as any,
+          createEmbeddingProvider({
+            provider: 'ollama',
+            baseUrl: process.env.OLLAMA_BASE_URL || process.env.BOS_OLLAMA_URL,
+            model: process.env.OLLAMA_EMBED_MODEL || 'nomic-embed-text',
+            dimensions: Number(process.env.OLLAMA_EMBED_DIMENSIONS || 768),
+          }),
+        ),
+      })
+    : undefined;
   const aiIsAdmin = async (req: express.Request): Promise<boolean> => {
     const claims = verifySessionTokenFromRequest(req);
     if (!claims || claims.role !== 'admin') return false;
@@ -705,6 +722,7 @@ async function startServer() {
     conversations: aiConversations,
     escalations: aiEscalations,
     ingestion: aiIngestion,
+    worker: aiWorker,
     resolveSubject: aiResolveSubject,
     isAdmin: aiIsAdmin,
     isListingOwner: aiIsListingOwner,

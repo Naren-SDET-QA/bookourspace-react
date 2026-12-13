@@ -1,0 +1,170 @@
+{
+  "startedAt": "2026-12-13T18:46:17.899Z",
+  "checks": [
+    {
+      "check": "ollama-models",
+      "qwenAvailable": true,
+      "llmModel": "qwen2.5:3b",
+      "embeddingDimensions": 768,
+      "embeddingModel": "nomic-embed-text"
+    },
+    {
+      "check": "discovery-answer",
+      "status": 200,
+      "intent": "discovery",
+      "specialists": [
+        "search",
+        "recommendation",
+        "listing_information"
+      ],
+      "sources": [
+        "listing:hall-hyd-grand"
+      ],
+      "groundedAnswerLength": 145,
+      "memory": "persistent",
+      "evaluation": {
+        "grounded": true,
+        "relevant": true,
+        "complete": true,
+        "policyCompliant": true,
+        "insufficientEvidence": false,
+        "retryRecommended": false,
+        "score": 1,
+        "reasons": []
+      },
+      "latencyMs": 462
+    },
+    {
+      "check": "policy-support-no-retrieval",
+      "policyStatus": 200,
+      "policyIntent": "policy",
+      "policySources": [
+        {
+          "listingId": "",
+          "sourceRef": "policy:refund-policy",
+          "title": "refunds"
+        }
+      ],
+      "supportStatus": 200,
+      "supportIntent": "support",
+      "escalationRecommended": true,
+      "retrievalDelta": 0,
+      "llmDelta": 0
+    },
+    {
+      "check": "insufficient-evidence",
+      "status": 200,
+      "insufficientEvidence": true,
+      "sources": [],
+      "llmCallsDuringRequest": 0,
+      "answerPreview": "I could not find enough authorised, published information to answer that reliably. Please add a city, budget or requirem"
+    },
+    {
+      "check": "persistent-memory",
+      "resumeStatus": 200,
+      "sameConversation": true,
+      "memoryMode": "persistent",
+      "storedTurns": 4,
+      "foreignStatus": 403,
+      "foreignError": "CONVERSATION_FORBIDDEN"
+    },
+    {
+      "check": "evaluator-policy-rejection",
+      "status": 200,
+      "answerClaimsConfirmation": false,
+      "usedDeterministicFallback": true,
+      "answerPreview": "I can only confirm what the published listings show. Matching options: Grand Function Hall Madhapur. Final prices and availability are confirmed by the booking ",
+      "llmCalls": 1,
+      "evaluation": {
+        "grounded": true,
+        "relevant": true,
+        "complete": true,
+        "policyCompliant": true,
+        "insufficientEvidence": false,
+        "retryRecommended": false,
+        "score": 1,
+        "reasons": []
+      }
+    },
+    {
+      "check": "evaluator-bounded-regeneration",
+      "status": 200,
+      "llmCalls": 2,
+      "answerMentionsSource": true,
+      "answerPreview": "Grand Function Hall Madhapur is a matching published option.",
+      "evaluation": {
+        "grounded": true,
+        "relevant": true,
+        "complete": true,
+        "policyCompliant": true,
+        "insufficientEvidence": false,
+        "retryRecommended": false,
+        "score": 1,
+        "reasons": []
+      }
+    },
+    {
+      "check": "timeout",
+      "status": 503,
+      "error": "AI_TIMEOUT",
+      "latencyMs": 1204
+    },
+    {
+      "check": "ollama-unavailable",
+      "aiStatus": 503,
+      "aiError": "AI_SERVICE_UNAVAILABLE",
+      "coreStatus": 200,
+      "coreBody": {
+        "ok": true,
+        "core": "available"
+      }
+    },
+    {
+      "check": "ai-disabled",
+      "aiStatus": 503,
+      "aiError": "LIVE_RAG_DISABLED",
+      "coreStatus": 200
+    },
+    {
+      "check": "database-connection-failure",
+      "status": 503,
+      "error": "AI_SERVICE_UNAVAILABLE",
+      "leakedInternals": false
+    },
+    {
+      "check": "human-approval-lifecycle",
+      "createStatus": 201,
+      "createState": "pending",
+      "userDecisionStatus": 403,
+      "adminDecisionStatus": 200,
+      "adminDecisionState": "approved",
+      "reDecisionStatus": 409
+    },
+    {
+      "check": "rate-limit",
+      "firstStatus": 200,
+      "secondStatus": 503,
+      "secondError": "AI_BUSY"
+    },
+    {
+      "check": "concurrency",
+      "requests": 6,
+      "statuses": {
+        "200": 6
+      },
+      "maxLatencyMs": 4740,
+      "totalMs": 4741,
+      "memoryRssMb": 120.5
+    }
+  ],
+  "measurements": {
+    "durationMs": 15005,
+    "processRssMb": 120.6,
+    "cpuUsage": {
+      "user": 506201,
+      "system": 200136
+    }
+  },
+  "conversationId": "fe226dbf-2f27-4699-868e-c07dc894476b",
+  "completedAt": "2026-12-13T18:46:32.904Z"
+}

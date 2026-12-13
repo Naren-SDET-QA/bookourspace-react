@@ -9,6 +9,7 @@ import {
   validateIngestion,
 } from './knowledgeIngestion.ts';
 import { getAiMetrics } from './observability.ts';
+import { getIngestionWorkerMetrics, type KnowledgeIngestionWorker } from './ingestionWorker.ts';
 import { redactPii } from './guardrails.ts';
 
 /**
@@ -24,6 +25,7 @@ export interface EnterpriseAiApiDeps {
   conversations?: ConversationRepository;
   escalations?: EscalationRepository;
   ingestion?: KnowledgeIngestionRepository;
+  worker?: KnowledgeIngestionWorker;
   resolveSubject?: (req: express.Request) => string | null;
   isAdmin?: (req: express.Request) => Promise<boolean> | boolean;
   isListingOwner?: (subject: string, listingId: string) => Promise<boolean>;
@@ -230,6 +232,44 @@ export function registerEnterpriseAiApi(app: express.Express, deps: EnterpriseAi
       res.json({ ok: true, job });
     } catch {
       fail(res, 503, 'AI_INGESTION_UNAVAILABLE');
+    }
+  });
+
+  app.get('/api/ai/knowledge/worker/metrics', async (req, res) => {
+    const subject = subjectOf(req);
+    if (!subject) return fail(res, 401, 'AUTHENTICATION_REQUIRED');
+    if (!deps.isAdmin || !(await deps.isAdmin(req))) return fail(res, 403, 'ADMIN_REQUIRED');
+    let statuses: Record<string, number> = {};
+    if (deps.ingestion) {
+      try { statuses = await deps.ingestion.statusSnapshot(); } catch { statuses = {}; }
+    }
+    res.json({ ok: true, worker: getIngestionWorkerMetrics(), statuses });
+  });
+
+  app.post('/api/ai/knowledge/worker/recover', async (req, res) => {
+    const subject = subjectOf(req);
+    if (!subject) return fail(res, 401, 'AUTHENTICATION_REQUIRED');
+    if (!deps.isAdmin || !(await deps.isAdmin(req))) return fail(res, 403, 'ADMIN_REQUIRED');
+    if (!deps.ingestion) return fail(res, 503, 'AI_INGESTION_UNAVAILABLE');
+    try {
+      const recovered = await deps.ingestion.recoverStaleProcessing(Number(req.body?.olderThanMinutes) || 15);
+      res.json({ ok: true, recovered });
+    } catch {
+      fail(res, 503, 'AI_INGESTION_UNAVAILABLE');
+    }
+  });
+
+  app.post('/api/ai/knowledge/worker/run', async (req, res) => {
+    const subject = subjectOf(req);
+    if (!subject) return fail(res, 401, 'AUTHENTICATION_REQUIRED');
+    if (!deps.isAdmin || !(await deps.isAdmin(req))) return fail(res, 403, 'ADMIN_REQUIRED');
+    if (!deps.worker) return fail(res, 503, 'AI_INGESTION_WORKER_UNAVAILABLE');
+    try {
+      const maxJobs = Math.max(1, Math.min(Number(req.body?.maxJobs) || 10, 25));
+      const summary = await deps.worker.runOnce({ maxJobs });
+      res.json({ ok: true, summary, worker: getIngestionWorkerMetrics() });
+    } catch {
+      fail(res, 503, 'AI_INGESTION_WORKER_FAILED');
     }
   });
 

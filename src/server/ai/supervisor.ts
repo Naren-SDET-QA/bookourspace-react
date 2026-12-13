@@ -55,8 +55,8 @@ const INTENT_RULES: Array<{ intent: Intent; patterns: RegExp[]; weight: number }
     intent: 'booking_assistance',
     weight: 2,
     patterns: [
-      /book|reserve|reservation|availability|available|check-?in|checkout|pay|payment|upi|ticket|confirm/i,
-      /బుక్|రిజర్వ్|అందుబాటు|చెల్లింపు|టికెట్/i,
+      /book|reserve|reservation|availability|available|check-?in|checkout|pay|payment|upi|confirm/i,
+      /బుక్|బుకింగ్|రిజర్వ్|అందుబాటు|చెల్లింపు|టికెట్/i,
     ],
   },
   {
@@ -71,7 +71,7 @@ const INTENT_RULES: Array<{ intent: Intent; patterns: RegExp[]; weight: number }
     intent: 'location',
     weight: 2,
     patterns: [
-      /near me|nearby|location|locality|area|city|distance|directions|where is|map/i,
+      /\bnear\b|nearby|location|locality|area|city|distance|directions|where is|map/i,
       /దగ్గర|ప్రాంతం|నగరం|ప్రదేశం|దూరం/i,
     ],
   },

@@ -28,6 +28,7 @@ create index if not exists ai_conversations_expiry_idx on public.ai_conversation
 alter table public.ai_conversations enable row level security;
 revoke all on table public.ai_conversations from public, anon, authenticated;
 grant select on table public.ai_conversations to authenticated;
+grant select, insert, update, delete on table public.ai_conversations to service_role;
 
 drop policy if exists "Owners read own AI conversations" on public.ai_conversations;
 create policy "Owners read own AI conversations" on public.ai_conversations
@@ -49,6 +50,8 @@ create index if not exists ai_conversation_messages_conversation_idx
 alter table public.ai_conversation_messages enable row level security;
 revoke all on table public.ai_conversation_messages from public, anon, authenticated;
 grant select on table public.ai_conversation_messages to authenticated;
+grant select, insert, update, delete on table public.ai_conversation_messages to service_role;
+grant usage, select on sequence public.ai_conversation_messages_id_seq to service_role;
 
 drop policy if exists "Owners read own AI conversation turns" on public.ai_conversation_messages;
 create policy "Owners read own AI conversation turns" on public.ai_conversation_messages
@@ -85,6 +88,7 @@ create index if not exists ai_support_escalations_pending_idx on public.ai_suppo
 alter table public.ai_support_escalations enable row level security;
 revoke all on table public.ai_support_escalations from public, anon, authenticated;
 grant select on table public.ai_support_escalations to authenticated;
+grant select, insert, update, delete on table public.ai_support_escalations to service_role;
 
 drop policy if exists "Owners read own AI escalations" on public.ai_support_escalations;
 create policy "Owners read own AI escalations" on public.ai_support_escalations
@@ -113,18 +117,20 @@ create table if not exists public.ai_knowledge_ingestion_jobs (
   max_attempts     integer not null default 3 check (max_attempts between 1 and 10),
   idempotency_key  text not null,
   last_error_code  text,
+  next_attempt_at  timestamptz not null default now(),
   created_at       timestamptz not null default now(),
   updated_at       timestamptz not null default now(),
   completed_at     timestamptz,
   unique (requested_by, idempotency_key)
 );
 
-create index if not exists ai_knowledge_jobs_queue_idx on public.ai_knowledge_ingestion_jobs (status, created_at);
+create index if not exists ai_knowledge_jobs_queue_idx on public.ai_knowledge_ingestion_jobs (status, next_attempt_at, created_at);
 create index if not exists ai_knowledge_jobs_user_idx on public.ai_knowledge_ingestion_jobs (requested_by, created_at desc);
 
 alter table public.ai_knowledge_ingestion_jobs enable row level security;
 revoke all on table public.ai_knowledge_ingestion_jobs from public, anon, authenticated;
 grant select on table public.ai_knowledge_ingestion_jobs to authenticated;
+grant select, insert, update, delete on table public.ai_knowledge_ingestion_jobs to service_role;
 
 drop policy if exists "Owners read own AI ingestion jobs" on public.ai_knowledge_ingestion_jobs;
 create policy "Owners read own AI ingestion jobs" on public.ai_knowledge_ingestion_jobs

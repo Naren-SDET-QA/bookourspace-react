@@ -13,7 +13,7 @@ import {
   redactPii,
   ToolBudgetGuard,
 } from './guardrails.ts';
-import { buildRetrievalPlan, dedupeCandidates, filterEligibleCandidates, isWeakRetrieval, topRelevance } from './retrievalPlanner.ts';
+import { buildRetrievalPlan, dedupeCandidates, filterEligibleCandidates, hasEvidenceSupport, isWeakRetrieval, topRelevance } from './retrievalPlanner.ts';
 import { buildEvidenceFallbackAnswer, buildInsufficientEvidenceAnswer, evaluateAnswer } from './answerEvaluation.ts';
 import { recordAiObservation } from './observability.ts';
 import type { ConversationRepository } from './conversationRepository.ts';
@@ -327,9 +327,10 @@ export function registerMultiAgentSearchApi(app: express.Express, deps: MultiAge
         candidates = filterEligibleCandidates(candidates);
         candidateCount = candidates.length;
 
-        // No evidence: return an honest insufficient-evidence answer and do not
-        // ask the model to invent one.
-        if (candidates.length === 0 || topRelevance(candidates) === 0) {
+        // No or unsupported evidence: return an honest insufficient-evidence
+        // answer and do not ask the model to invent one.
+        if (candidates.length === 0 || topRelevance(candidates) === 0
+            || !hasEvidenceSupport(rawQuery, candidates, retrievalPlan.expansionTerms)) {
           outcome = 'insufficient_evidence';
           const answer = buildInsufficientEvidenceAnswer(language);
           const evaluation = evaluateAnswer({ answer, sources: [], intent: plan.intent, language, retrievalAttempts, maxRetrievalAttempts: retrievalAttempts });

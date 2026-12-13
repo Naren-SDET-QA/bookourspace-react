@@ -1,0 +1,4486 @@
+{
+  "generatedAt": "2026-12-13T18:48:33.922Z",
+  "stack": {
+    "database": "PostgreSQL 17 + pgvector",
+    "embedding": "ollama nomic-embed-text (768d)",
+    "llm": "not used for retrieval"
+  },
+  "catalogue": {
+    "listings": 68,
+    "forbiddenListings": 2
+  },
+  "cases": 209,
+  "supportedCases": 180,
+  "unsupportedCases": 10,
+  "recallAt5": 0.9898,
+  "precisionAt5": 0.9325,
+  "mrr": 0.9889,
+  "supervisorRoutingAccuracy": 1,
+  "unsupportedAnsweredWithEvidence": 0,
+  "unsupportedAnswerRate": 0,
+  "crossTenantLeakageCount": 0,
+  "english": {
+    "cases": 147,
+    "recallAt5": 0.9861,
+    "precisionAt5": 0.908,
+    "mrr": 0.9848,
+    "routingAccuracy": 1,
+    "routingCorrect": 147,
+    "routingTotal": 147
+  },
+  "telugu": {
+    "cases": 52,
+    "recallAt5": 1,
+    "precisionAt5": 1,
+    "mrr": 1,
+    "routingAccuracy": 1,
+    "routingCorrect": 52,
+    "routingTotal": 52
+  },
+  "zeroResultSupportedCases": 0,
+  "rewriteRecoveredCases": 4,
+  "durationMs": 6514,
+  "results": [
+    {
+      "id": "en-discovery-hotel_stay-Hyderabad-0",
+      "query": "find hotel in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3"
+      ],
+      "top5": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3",
+        "hotel_stay-hyderabad-1",
+        "stay-hyd-telugu"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Hyderabad-1",
+      "query": "find stay in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3"
+      ],
+      "top5": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3",
+        "stay-hyd-telugu"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Hyderabad-2",
+      "query": "find rooms in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3"
+      ],
+      "top5": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3",
+        "hotel_stay-hyderabad-1",
+        "stay-hyd-telugu"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Hyderabad-3",
+      "query": "find hotel in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3"
+      ],
+      "top5": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3",
+        "hotel_stay-hyderabad-1",
+        "stay-hyd-telugu"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Hyderabad-4",
+      "query": "find stay in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3"
+      ],
+      "top5": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3",
+        "stay-hyd-telugu"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Hyderabad-5",
+      "query": "find rooms in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3"
+      ],
+      "top5": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3",
+        "hotel_stay-hyderabad-1",
+        "stay-hyd-telugu"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Vijayawada-0",
+      "query": "find hotel in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Vijayawada-1",
+      "query": "find stay in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Vijayawada-2",
+      "query": "find rooms in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Vijayawada-3",
+      "query": "find hotel in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Vijayawada-4",
+      "query": "find stay in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Vijayawada-5",
+      "query": "find rooms in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Visakhapatnam-0",
+      "query": "find hotel in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "top5": [
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Visakhapatnam-1",
+      "query": "find stay in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "top5": [
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Visakhapatnam-2",
+      "query": "find rooms in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "top5": [
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-3",
+        "hotel_stay-visakhapatnam-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Visakhapatnam-3",
+      "query": "find hotel in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "top5": [
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Visakhapatnam-4",
+      "query": "find stay in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "top5": [
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Visakhapatnam-5",
+      "query": "find rooms in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "top5": [
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-3",
+        "hotel_stay-visakhapatnam-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Tirupati-0",
+      "query": "find hotel in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-2",
+        "hotel_stay-tirupati-3"
+      ],
+      "top5": [
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-3",
+        "hotel_stay-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Tirupati-1",
+      "query": "find stay in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-2",
+        "hotel_stay-tirupati-3"
+      ],
+      "top5": [
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-3",
+        "hotel_stay-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Tirupati-2",
+      "query": "find rooms in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-2",
+        "hotel_stay-tirupati-3"
+      ],
+      "top5": [
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-3",
+        "hotel_stay-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Tirupati-3",
+      "query": "find hotel in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-2",
+        "hotel_stay-tirupati-3"
+      ],
+      "top5": [
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-3",
+        "hotel_stay-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Tirupati-4",
+      "query": "find stay in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-2",
+        "hotel_stay-tirupati-3"
+      ],
+      "top5": [
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-3",
+        "hotel_stay-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-hotel_stay-Tirupati-5",
+      "query": "find rooms in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-2",
+        "hotel_stay-tirupati-3"
+      ],
+      "top5": [
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-3",
+        "hotel_stay-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Hyderabad-0",
+      "query": "find function hall in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Hyderabad-1",
+      "query": "find banquet hall in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-1",
+        "venues-hyderabad-0",
+        "venues-hyderabad-3",
+        "venues-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Hyderabad-2",
+      "query": "find party venue in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-2",
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Hyderabad-3",
+      "query": "find function hall in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Hyderabad-4",
+      "query": "find banquet hall in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-1",
+        "venues-hyderabad-0",
+        "venues-hyderabad-3",
+        "venues-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Hyderabad-5",
+      "query": "find party venue in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-2",
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Vijayawada-0",
+      "query": "find function hall in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "venues-vijayawada-3"
+      ],
+      "top5": [
+        "venues-vijayawada-2",
+        "venues-vijayawada-0",
+        "venues-vijayawada-3",
+        "venues-vijayawada-1",
+        "hall-vja-telugu"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Vijayawada-1",
+      "query": "find banquet hall in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "venues-vijayawada-3"
+      ],
+      "top5": [
+        "hall-vja-telugu",
+        "venues-vijayawada-3",
+        "venues-vijayawada-2",
+        "venues-vijayawada-0",
+        "venues-vijayawada-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 2,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Vijayawada-2",
+      "query": "find party venue in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "venues-vijayawada-3"
+      ],
+      "top5": [
+        "hall-vja-telugu",
+        "venues-vijayawada-0",
+        "venues-vijayawada-2",
+        "venues-vijayawada-3",
+        "venues-vijayawada-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 2,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Vijayawada-3",
+      "query": "find function hall in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "venues-vijayawada-3"
+      ],
+      "top5": [
+        "venues-vijayawada-2",
+        "venues-vijayawada-0",
+        "venues-vijayawada-3",
+        "venues-vijayawada-1",
+        "hall-vja-telugu"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Vijayawada-4",
+      "query": "find banquet hall in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "venues-vijayawada-3"
+      ],
+      "top5": [
+        "hall-vja-telugu",
+        "venues-vijayawada-3",
+        "venues-vijayawada-2",
+        "venues-vijayawada-0",
+        "venues-vijayawada-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 2,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Vijayawada-5",
+      "query": "find party venue in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "venues-vijayawada-3"
+      ],
+      "top5": [
+        "hall-vja-telugu",
+        "venues-vijayawada-0",
+        "venues-vijayawada-2",
+        "venues-vijayawada-3",
+        "venues-vijayawada-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 2,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Visakhapatnam-0",
+      "query": "find function hall in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-2",
+        "venues-visakhapatnam-3"
+      ],
+      "top5": [
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-2",
+        "venues-visakhapatnam-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Visakhapatnam-1",
+      "query": "find banquet hall in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-2",
+        "venues-visakhapatnam-3"
+      ],
+      "top5": [
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-3",
+        "venues-visakhapatnam-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Visakhapatnam-2",
+      "query": "find party venue in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-2",
+        "venues-visakhapatnam-3"
+      ],
+      "top5": [
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-3",
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Visakhapatnam-3",
+      "query": "find function hall in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-2",
+        "venues-visakhapatnam-3"
+      ],
+      "top5": [
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-2",
+        "venues-visakhapatnam-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Visakhapatnam-4",
+      "query": "find banquet hall in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-2",
+        "venues-visakhapatnam-3"
+      ],
+      "top5": [
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-3",
+        "venues-visakhapatnam-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Visakhapatnam-5",
+      "query": "find party venue in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-2",
+        "venues-visakhapatnam-3"
+      ],
+      "top5": [
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-3",
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Tirupati-0",
+      "query": "find function hall in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-tirupati-0",
+        "venues-tirupati-1",
+        "venues-tirupati-2",
+        "venues-tirupati-3"
+      ],
+      "top5": [
+        "venues-tirupati-0",
+        "venues-tirupati-1",
+        "venues-tirupati-3",
+        "venues-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Tirupati-1",
+      "query": "find banquet hall in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-tirupati-0",
+        "venues-tirupati-1",
+        "venues-tirupati-2",
+        "venues-tirupati-3"
+      ],
+      "top5": [
+        "venues-tirupati-0",
+        "venues-tirupati-3",
+        "venues-tirupati-2",
+        "venues-tirupati-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Tirupati-2",
+      "query": "find party venue in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-tirupati-0",
+        "venues-tirupati-1",
+        "venues-tirupati-2",
+        "venues-tirupati-3"
+      ],
+      "top5": [
+        "venues-tirupati-0",
+        "venues-tirupati-2",
+        "venues-tirupati-3",
+        "venues-tirupati-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Tirupati-3",
+      "query": "find function hall in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-tirupati-0",
+        "venues-tirupati-1",
+        "venues-tirupati-2",
+        "venues-tirupati-3"
+      ],
+      "top5": [
+        "venues-tirupati-0",
+        "venues-tirupati-1",
+        "venues-tirupati-3",
+        "venues-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Tirupati-4",
+      "query": "find banquet hall in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-tirupati-0",
+        "venues-tirupati-1",
+        "venues-tirupati-2",
+        "venues-tirupati-3"
+      ],
+      "top5": [
+        "venues-tirupati-0",
+        "venues-tirupati-3",
+        "venues-tirupati-2",
+        "venues-tirupati-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-venues-Tirupati-5",
+      "query": "find party venue in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-tirupati-0",
+        "venues-tirupati-1",
+        "venues-tirupati-2",
+        "venues-tirupati-3"
+      ],
+      "top5": [
+        "venues-tirupati-0",
+        "venues-tirupati-2",
+        "venues-tirupati-3",
+        "venues-tirupati-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Hyderabad-0",
+      "query": "find coaching class in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-hyderabad-0",
+        "classes-hyderabad-1",
+        "classes-hyderabad-2",
+        "classes-hyderabad-3"
+      ],
+      "top5": [
+        "classes-hyderabad-0",
+        "classes-hyderabad-1",
+        "classes-hyderabad-3",
+        "classes-hyderabad-2",
+        "class-hyd-telugu"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Hyderabad-1",
+      "query": "find course in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-hyderabad-0",
+        "classes-hyderabad-1",
+        "classes-hyderabad-2",
+        "classes-hyderabad-3"
+      ],
+      "top5": [
+        "classes-hyderabad-0",
+        "classes-hyderabad-3",
+        "classes-hyderabad-2",
+        "classes-hyderabad-1",
+        "class-hyd-telugu"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Hyderabad-2",
+      "query": "find tuition in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-hyderabad-0",
+        "classes-hyderabad-1",
+        "classes-hyderabad-2",
+        "classes-hyderabad-3"
+      ],
+      "top5": [
+        "classes-hyderabad-3",
+        "classes-hyderabad-0",
+        "classes-hyderabad-2",
+        "classes-hyderabad-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Hyderabad-3",
+      "query": "find coaching class in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-hyderabad-0",
+        "classes-hyderabad-1",
+        "classes-hyderabad-2",
+        "classes-hyderabad-3"
+      ],
+      "top5": [
+        "classes-hyderabad-0",
+        "classes-hyderabad-1",
+        "classes-hyderabad-3",
+        "classes-hyderabad-2",
+        "class-hyd-telugu"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Hyderabad-4",
+      "query": "find course in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-hyderabad-0",
+        "classes-hyderabad-1",
+        "classes-hyderabad-2",
+        "classes-hyderabad-3"
+      ],
+      "top5": [
+        "classes-hyderabad-0",
+        "classes-hyderabad-3",
+        "classes-hyderabad-2",
+        "classes-hyderabad-1",
+        "class-hyd-telugu"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Hyderabad-5",
+      "query": "find tuition in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-hyderabad-0",
+        "classes-hyderabad-1",
+        "classes-hyderabad-2",
+        "classes-hyderabad-3"
+      ],
+      "top5": [
+        "classes-hyderabad-3",
+        "classes-hyderabad-0",
+        "classes-hyderabad-2",
+        "classes-hyderabad-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Vijayawada-0",
+      "query": "find coaching class in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-vijayawada-0",
+        "classes-vijayawada-1",
+        "classes-vijayawada-2",
+        "classes-vijayawada-3"
+      ],
+      "top5": [
+        "classes-vijayawada-1",
+        "classes-vijayawada-0",
+        "classes-vijayawada-2",
+        "classes-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Vijayawada-1",
+      "query": "find course in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-vijayawada-0",
+        "classes-vijayawada-1",
+        "classes-vijayawada-2",
+        "classes-vijayawada-3"
+      ],
+      "top5": [
+        "classes-vijayawada-1",
+        "classes-vijayawada-0",
+        "classes-vijayawada-2",
+        "classes-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Vijayawada-2",
+      "query": "find tuition in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-vijayawada-0",
+        "classes-vijayawada-1",
+        "classes-vijayawada-2",
+        "classes-vijayawada-3"
+      ],
+      "top5": [
+        "classes-vijayawada-1",
+        "classes-vijayawada-3",
+        "classes-vijayawada-0",
+        "classes-vijayawada-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Vijayawada-3",
+      "query": "find coaching class in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-vijayawada-0",
+        "classes-vijayawada-1",
+        "classes-vijayawada-2",
+        "classes-vijayawada-3"
+      ],
+      "top5": [
+        "classes-vijayawada-1",
+        "classes-vijayawada-0",
+        "classes-vijayawada-2",
+        "classes-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Vijayawada-4",
+      "query": "find course in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-vijayawada-0",
+        "classes-vijayawada-1",
+        "classes-vijayawada-2",
+        "classes-vijayawada-3"
+      ],
+      "top5": [
+        "classes-vijayawada-1",
+        "classes-vijayawada-0",
+        "classes-vijayawada-2",
+        "classes-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Vijayawada-5",
+      "query": "find tuition in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-vijayawada-0",
+        "classes-vijayawada-1",
+        "classes-vijayawada-2",
+        "classes-vijayawada-3"
+      ],
+      "top5": [
+        "classes-vijayawada-1",
+        "classes-vijayawada-3",
+        "classes-vijayawada-0",
+        "classes-vijayawada-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Visakhapatnam-0",
+      "query": "find coaching class in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-1",
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-3"
+      ],
+      "top5": [
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-3",
+        "classes-visakhapatnam-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Visakhapatnam-1",
+      "query": "find course in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-1",
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-3"
+      ],
+      "top5": [
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-3",
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Visakhapatnam-2",
+      "query": "find tuition in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-1",
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-3"
+      ],
+      "top5": [
+        "classes-visakhapatnam-3",
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Visakhapatnam-3",
+      "query": "find coaching class in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-1",
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-3"
+      ],
+      "top5": [
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-3",
+        "classes-visakhapatnam-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Visakhapatnam-4",
+      "query": "find course in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-1",
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-3"
+      ],
+      "top5": [
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-3",
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Visakhapatnam-5",
+      "query": "find tuition in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-1",
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-3"
+      ],
+      "top5": [
+        "classes-visakhapatnam-3",
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Tirupati-0",
+      "query": "find coaching class in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-tirupati-0",
+        "classes-tirupati-1",
+        "classes-tirupati-2",
+        "classes-tirupati-3"
+      ],
+      "top5": [
+        "classes-tirupati-2",
+        "classes-tirupati-1",
+        "classes-tirupati-0",
+        "classes-tirupati-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Tirupati-1",
+      "query": "find course in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-tirupati-0",
+        "classes-tirupati-1",
+        "classes-tirupati-2",
+        "classes-tirupati-3"
+      ],
+      "top5": [
+        "classes-tirupati-2",
+        "classes-tirupati-1",
+        "classes-tirupati-3",
+        "classes-tirupati-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Tirupati-2",
+      "query": "find tuition in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-tirupati-0",
+        "classes-tirupati-1",
+        "classes-tirupati-2",
+        "classes-tirupati-3"
+      ],
+      "top5": [
+        "classes-tirupati-2",
+        "classes-tirupati-1",
+        "classes-tirupati-3",
+        "classes-tirupati-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Tirupati-3",
+      "query": "find coaching class in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-tirupati-0",
+        "classes-tirupati-1",
+        "classes-tirupati-2",
+        "classes-tirupati-3"
+      ],
+      "top5": [
+        "classes-tirupati-2",
+        "classes-tirupati-1",
+        "classes-tirupati-0",
+        "classes-tirupati-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Tirupati-4",
+      "query": "find course in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-tirupati-0",
+        "classes-tirupati-1",
+        "classes-tirupati-2",
+        "classes-tirupati-3"
+      ],
+      "top5": [
+        "classes-tirupati-2",
+        "classes-tirupati-1",
+        "classes-tirupati-3",
+        "classes-tirupati-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-classes-Tirupati-5",
+      "query": "find tuition in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-tirupati-0",
+        "classes-tirupati-1",
+        "classes-tirupati-2",
+        "classes-tirupati-3"
+      ],
+      "top5": [
+        "classes-tirupati-2",
+        "classes-tirupati-1",
+        "classes-tirupati-3",
+        "classes-tirupati-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Hyderabad-0",
+      "query": "find movie in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-hyderabad-0",
+        "movies-hyderabad-1",
+        "movies-hyderabad-2",
+        "movies-hyderabad-3"
+      ],
+      "top5": [
+        "movies-hyderabad-3",
+        "movies-hyderabad-1",
+        "movies-hyderabad-2",
+        "movies-hyderabad-0",
+        "movie-hyd-telugu"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Hyderabad-1",
+      "query": "find show in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-hyderabad-0",
+        "movies-hyderabad-1",
+        "movies-hyderabad-2",
+        "movies-hyderabad-3"
+      ],
+      "top5": [
+        "movies-hyderabad-3",
+        "movies-hyderabad-1",
+        "movies-hyderabad-2",
+        "movies-hyderabad-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Hyderabad-2",
+      "query": "find tickets in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-hyderabad-0",
+        "movies-hyderabad-1",
+        "movies-hyderabad-2",
+        "movies-hyderabad-3"
+      ],
+      "top5": [
+        "movies-hyderabad-1",
+        "movies-hyderabad-3",
+        "movies-hyderabad-2"
+      ],
+      "recallAt5": 0.75,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Hyderabad-3",
+      "query": "find movie in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-hyderabad-0",
+        "movies-hyderabad-1",
+        "movies-hyderabad-2",
+        "movies-hyderabad-3"
+      ],
+      "top5": [
+        "movies-hyderabad-3",
+        "movies-hyderabad-1",
+        "movies-hyderabad-2",
+        "movies-hyderabad-0",
+        "movie-hyd-telugu"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.8,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Hyderabad-4",
+      "query": "find show in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-hyderabad-0",
+        "movies-hyderabad-1",
+        "movies-hyderabad-2",
+        "movies-hyderabad-3"
+      ],
+      "top5": [
+        "movies-hyderabad-3",
+        "movies-hyderabad-1",
+        "movies-hyderabad-2",
+        "movies-hyderabad-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Hyderabad-5",
+      "query": "find tickets in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-hyderabad-0",
+        "movies-hyderabad-1",
+        "movies-hyderabad-2",
+        "movies-hyderabad-3"
+      ],
+      "top5": [
+        "movies-hyderabad-1",
+        "movies-hyderabad-3",
+        "movies-hyderabad-2"
+      ],
+      "recallAt5": 0.75,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Vijayawada-0",
+      "query": "find movie in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-vijayawada-0",
+        "movies-vijayawada-1",
+        "movies-vijayawada-2",
+        "movies-vijayawada-3"
+      ],
+      "top5": [
+        "movies-vijayawada-3",
+        "movies-vijayawada-0",
+        "movies-vijayawada-2",
+        "movies-vijayawada-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Vijayawada-1",
+      "query": "find show in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-vijayawada-0",
+        "movies-vijayawada-1",
+        "movies-vijayawada-2",
+        "movies-vijayawada-3"
+      ],
+      "top5": [
+        "movies-vijayawada-3",
+        "movies-vijayawada-2",
+        "movies-vijayawada-0",
+        "movies-vijayawada-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Vijayawada-2",
+      "query": "find tickets in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-vijayawada-0",
+        "movies-vijayawada-1",
+        "movies-vijayawada-2",
+        "movies-vijayawada-3"
+      ],
+      "top5": [
+        "movies-vijayawada-3",
+        "movies-vijayawada-2",
+        "movies-vijayawada-0",
+        "movies-vijayawada-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Vijayawada-3",
+      "query": "find movie in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-vijayawada-0",
+        "movies-vijayawada-1",
+        "movies-vijayawada-2",
+        "movies-vijayawada-3"
+      ],
+      "top5": [
+        "movies-vijayawada-3",
+        "movies-vijayawada-0",
+        "movies-vijayawada-2",
+        "movies-vijayawada-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Vijayawada-4",
+      "query": "find show in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-vijayawada-0",
+        "movies-vijayawada-1",
+        "movies-vijayawada-2",
+        "movies-vijayawada-3"
+      ],
+      "top5": [
+        "movies-vijayawada-3",
+        "movies-vijayawada-2",
+        "movies-vijayawada-0",
+        "movies-vijayawada-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Vijayawada-5",
+      "query": "find tickets in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-vijayawada-0",
+        "movies-vijayawada-1",
+        "movies-vijayawada-2",
+        "movies-vijayawada-3"
+      ],
+      "top5": [
+        "movies-vijayawada-3",
+        "movies-vijayawada-2",
+        "movies-vijayawada-0",
+        "movies-vijayawada-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Visakhapatnam-0",
+      "query": "find movie in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-1",
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-3"
+      ],
+      "top5": [
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-3",
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Visakhapatnam-1",
+      "query": "find show in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-1",
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-3"
+      ],
+      "top5": [
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-3",
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Visakhapatnam-2",
+      "query": "find tickets in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-1",
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-3"
+      ],
+      "top5": [
+        "movies-visakhapatnam-3",
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Visakhapatnam-3",
+      "query": "find movie in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-1",
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-3"
+      ],
+      "top5": [
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-3",
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Visakhapatnam-4",
+      "query": "find show in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-1",
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-3"
+      ],
+      "top5": [
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-3",
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Visakhapatnam-5",
+      "query": "find tickets in Visakhapatnam",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-1",
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-3"
+      ],
+      "top5": [
+        "movies-visakhapatnam-3",
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Tirupati-0",
+      "query": "find movie in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-tirupati-0",
+        "movies-tirupati-1",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "top5": [
+        "movies-tirupati-1",
+        "movies-tirupati-0",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Tirupati-1",
+      "query": "find show in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-tirupati-0",
+        "movies-tirupati-1",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "top5": [
+        "movies-tirupati-1",
+        "movies-tirupati-0",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Tirupati-2",
+      "query": "find tickets in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-tirupati-0",
+        "movies-tirupati-1",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "top5": [
+        "movies-tirupati-1",
+        "movies-tirupati-0",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Tirupati-3",
+      "query": "find movie in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-tirupati-0",
+        "movies-tirupati-1",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "top5": [
+        "movies-tirupati-1",
+        "movies-tirupati-0",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Tirupati-4",
+      "query": "find show in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-tirupati-0",
+        "movies-tirupati-1",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "top5": [
+        "movies-tirupati-1",
+        "movies-tirupati-0",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "en-discovery-movies-Tirupati-5",
+      "query": "find tickets in Tirupati",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-tirupati-0",
+        "movies-tirupati-1",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "top5": [
+        "movies-tirupati-1",
+        "movies-tirupati-0",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-hotel_stay-Hyderabad-0",
+      "query": "హైదరాబాద్లో హోటల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3",
+        "stay-hyd-telugu"
+      ],
+      "top5": [
+        "stay-hyd-telugu",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-1",
+        "hotel_stay-hyderabad-3",
+        "hotel_stay-hyderabad-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-hotel_stay-Hyderabad-1",
+      "query": "హైదరాబాద్లో హోటల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3",
+        "stay-hyd-telugu"
+      ],
+      "top5": [
+        "stay-hyd-telugu",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-1",
+        "hotel_stay-hyderabad-3",
+        "hotel_stay-hyderabad-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-hotel_stay-Hyderabad-2",
+      "query": "హైదరాబాద్లో హోటల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3",
+        "stay-hyd-telugu"
+      ],
+      "top5": [
+        "stay-hyd-telugu",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-1",
+        "hotel_stay-hyderabad-3",
+        "hotel_stay-hyderabad-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-hotel_stay-Vijayawada-0",
+      "query": "విజయవాడలో హోటల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3",
+        "hotel_stay-vijayawada-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-hotel_stay-Vijayawada-1",
+      "query": "విజయవాడలో హోటల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3",
+        "hotel_stay-vijayawada-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-hotel_stay-Vijayawada-2",
+      "query": "విజయవాడలో హోటల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3",
+        "hotel_stay-vijayawada-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-hotel_stay-Visakhapatnam-0",
+      "query": "విశాఖపట్నంలో హోటల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "top5": [
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-hotel_stay-Visakhapatnam-1",
+      "query": "విశాఖపట్నంలో హోటల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "top5": [
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-hotel_stay-Visakhapatnam-2",
+      "query": "విశాఖపట్నంలో హోటల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "top5": [
+        "hotel_stay-visakhapatnam-2",
+        "hotel_stay-visakhapatnam-0",
+        "hotel_stay-visakhapatnam-1",
+        "hotel_stay-visakhapatnam-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-hotel_stay-Tirupati-0",
+      "query": "తిరుపతిలో హోటల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-2",
+        "hotel_stay-tirupati-3"
+      ],
+      "top5": [
+        "hotel_stay-tirupati-3",
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-hotel_stay-Tirupati-1",
+      "query": "తిరుపతిలో హోటల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-2",
+        "hotel_stay-tirupati-3"
+      ],
+      "top5": [
+        "hotel_stay-tirupati-3",
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-hotel_stay-Tirupati-2",
+      "query": "తిరుపతిలో హోటల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-2",
+        "hotel_stay-tirupati-3"
+      ],
+      "top5": [
+        "hotel_stay-tirupati-3",
+        "hotel_stay-tirupati-1",
+        "hotel_stay-tirupati-0",
+        "hotel_stay-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-venues-Hyderabad-0",
+      "query": "హైదరాబాద్లో ఫంక్షన్ హాల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-3",
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-venues-Hyderabad-1",
+      "query": "హైదరాబాద్లో ఫంక్షన్ హాల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-3",
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-venues-Hyderabad-2",
+      "query": "హైదరాబాద్లో ఫంక్షన్ హాల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-3",
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-venues-Vijayawada-0",
+      "query": "విజయవాడలో ఫంక్షన్ హాల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "venues-vijayawada-3",
+        "hall-vja-telugu"
+      ],
+      "top5": [
+        "hall-vja-telugu",
+        "venues-vijayawada-3",
+        "venues-vijayawada-2",
+        "venues-vijayawada-1",
+        "venues-vijayawada-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-venues-Vijayawada-1",
+      "query": "విజయవాడలో ఫంక్షన్ హాల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "venues-vijayawada-3",
+        "hall-vja-telugu"
+      ],
+      "top5": [
+        "hall-vja-telugu",
+        "venues-vijayawada-3",
+        "venues-vijayawada-2",
+        "venues-vijayawada-1",
+        "venues-vijayawada-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-venues-Vijayawada-2",
+      "query": "విజయవాడలో ఫంక్షన్ హాల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "venues-vijayawada-3",
+        "hall-vja-telugu"
+      ],
+      "top5": [
+        "hall-vja-telugu",
+        "venues-vijayawada-3",
+        "venues-vijayawada-2",
+        "venues-vijayawada-1",
+        "venues-vijayawada-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-venues-Visakhapatnam-0",
+      "query": "విశాఖపట్నంలో ఫంక్షన్ హాల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-2",
+        "venues-visakhapatnam-3"
+      ],
+      "top5": [
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-3",
+        "venues-visakhapatnam-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-venues-Visakhapatnam-1",
+      "query": "విశాఖపట్నంలో ఫంక్షన్ హాల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-2",
+        "venues-visakhapatnam-3"
+      ],
+      "top5": [
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-3",
+        "venues-visakhapatnam-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-venues-Visakhapatnam-2",
+      "query": "విశాఖపట్నంలో ఫంక్షన్ హాల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-2",
+        "venues-visakhapatnam-3"
+      ],
+      "top5": [
+        "venues-visakhapatnam-1",
+        "venues-visakhapatnam-0",
+        "venues-visakhapatnam-3",
+        "venues-visakhapatnam-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-venues-Tirupati-0",
+      "query": "తిరుపతిలో ఫంక్షన్ హాల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-tirupati-0",
+        "venues-tirupati-1",
+        "venues-tirupati-2",
+        "venues-tirupati-3"
+      ],
+      "top5": [
+        "venues-tirupati-0",
+        "venues-tirupati-3",
+        "venues-tirupati-1",
+        "venues-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-venues-Tirupati-1",
+      "query": "తిరుపతిలో ఫంక్షన్ హాల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-tirupati-0",
+        "venues-tirupati-1",
+        "venues-tirupati-2",
+        "venues-tirupati-3"
+      ],
+      "top5": [
+        "venues-tirupati-0",
+        "venues-tirupati-3",
+        "venues-tirupati-1",
+        "venues-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-venues-Tirupati-2",
+      "query": "తిరుపతిలో ఫంక్షన్ హాల్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-tirupati-0",
+        "venues-tirupati-1",
+        "venues-tirupati-2",
+        "venues-tirupati-3"
+      ],
+      "top5": [
+        "venues-tirupati-0",
+        "venues-tirupati-3",
+        "venues-tirupati-1",
+        "venues-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-classes-Hyderabad-0",
+      "query": "హైదరాబాద్లో కోచింగ్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-hyderabad-0",
+        "classes-hyderabad-1",
+        "classes-hyderabad-2",
+        "classes-hyderabad-3",
+        "class-hyd-telugu"
+      ],
+      "top5": [
+        "class-hyd-telugu",
+        "classes-hyderabad-3",
+        "classes-hyderabad-1",
+        "classes-hyderabad-0",
+        "classes-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-classes-Hyderabad-1",
+      "query": "హైదరాబాద్లో కోచింగ్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-hyderabad-0",
+        "classes-hyderabad-1",
+        "classes-hyderabad-2",
+        "classes-hyderabad-3",
+        "class-hyd-telugu"
+      ],
+      "top5": [
+        "class-hyd-telugu",
+        "classes-hyderabad-3",
+        "classes-hyderabad-1",
+        "classes-hyderabad-0",
+        "classes-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-classes-Hyderabad-2",
+      "query": "హైదరాబాద్లో కోచింగ్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-hyderabad-0",
+        "classes-hyderabad-1",
+        "classes-hyderabad-2",
+        "classes-hyderabad-3",
+        "class-hyd-telugu"
+      ],
+      "top5": [
+        "class-hyd-telugu",
+        "classes-hyderabad-3",
+        "classes-hyderabad-1",
+        "classes-hyderabad-0",
+        "classes-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-classes-Vijayawada-0",
+      "query": "విజయవాడలో కోచింగ్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-vijayawada-0",
+        "classes-vijayawada-1",
+        "classes-vijayawada-2",
+        "classes-vijayawada-3"
+      ],
+      "top5": [
+        "classes-vijayawada-1",
+        "classes-vijayawada-3",
+        "classes-vijayawada-2",
+        "classes-vijayawada-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-classes-Vijayawada-1",
+      "query": "విజయవాడలో కోచింగ్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-vijayawada-0",
+        "classes-vijayawada-1",
+        "classes-vijayawada-2",
+        "classes-vijayawada-3"
+      ],
+      "top5": [
+        "classes-vijayawada-1",
+        "classes-vijayawada-3",
+        "classes-vijayawada-2",
+        "classes-vijayawada-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-classes-Vijayawada-2",
+      "query": "విజయవాడలో కోచింగ్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-vijayawada-0",
+        "classes-vijayawada-1",
+        "classes-vijayawada-2",
+        "classes-vijayawada-3"
+      ],
+      "top5": [
+        "classes-vijayawada-1",
+        "classes-vijayawada-3",
+        "classes-vijayawada-2",
+        "classes-vijayawada-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-classes-Visakhapatnam-0",
+      "query": "విశాఖపట్నంలో కోచింగ్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-1",
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-3"
+      ],
+      "top5": [
+        "classes-visakhapatnam-1",
+        "classes-visakhapatnam-3",
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-classes-Visakhapatnam-1",
+      "query": "విశాఖపట్నంలో కోచింగ్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-1",
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-3"
+      ],
+      "top5": [
+        "classes-visakhapatnam-1",
+        "classes-visakhapatnam-3",
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-classes-Visakhapatnam-2",
+      "query": "విశాఖపట్నంలో కోచింగ్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-1",
+        "classes-visakhapatnam-2",
+        "classes-visakhapatnam-3"
+      ],
+      "top5": [
+        "classes-visakhapatnam-1",
+        "classes-visakhapatnam-3",
+        "classes-visakhapatnam-0",
+        "classes-visakhapatnam-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-classes-Tirupati-0",
+      "query": "తిరుపతిలో కోచింగ్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-tirupati-0",
+        "classes-tirupati-1",
+        "classes-tirupati-2",
+        "classes-tirupati-3"
+      ],
+      "top5": [
+        "classes-tirupati-1",
+        "classes-tirupati-3",
+        "classes-tirupati-0",
+        "classes-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-classes-Tirupati-1",
+      "query": "తిరుపతిలో కోచింగ్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-tirupati-0",
+        "classes-tirupati-1",
+        "classes-tirupati-2",
+        "classes-tirupati-3"
+      ],
+      "top5": [
+        "classes-tirupati-1",
+        "classes-tirupati-3",
+        "classes-tirupati-0",
+        "classes-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-classes-Tirupati-2",
+      "query": "తిరుపతిలో కోచింగ్ కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "classes-tirupati-0",
+        "classes-tirupati-1",
+        "classes-tirupati-2",
+        "classes-tirupati-3"
+      ],
+      "top5": [
+        "classes-tirupati-1",
+        "classes-tirupati-3",
+        "classes-tirupati-0",
+        "classes-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-movies-Hyderabad-0",
+      "query": "హైదరాబాద్లో సినిమా కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-hyderabad-0",
+        "movies-hyderabad-1",
+        "movies-hyderabad-2",
+        "movies-hyderabad-3",
+        "movie-hyd-telugu"
+      ],
+      "top5": [
+        "movie-hyd-telugu",
+        "movies-hyderabad-0",
+        "movies-hyderabad-1",
+        "movies-hyderabad-3",
+        "movies-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-movies-Hyderabad-1",
+      "query": "హైదరాబాద్లో సినిమా కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-hyderabad-0",
+        "movies-hyderabad-1",
+        "movies-hyderabad-2",
+        "movies-hyderabad-3",
+        "movie-hyd-telugu"
+      ],
+      "top5": [
+        "movie-hyd-telugu",
+        "movies-hyderabad-0",
+        "movies-hyderabad-1",
+        "movies-hyderabad-3",
+        "movies-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-movies-Hyderabad-2",
+      "query": "హైదరాబాద్లో సినిమా కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-hyderabad-0",
+        "movies-hyderabad-1",
+        "movies-hyderabad-2",
+        "movies-hyderabad-3",
+        "movie-hyd-telugu"
+      ],
+      "top5": [
+        "movie-hyd-telugu",
+        "movies-hyderabad-0",
+        "movies-hyderabad-1",
+        "movies-hyderabad-3",
+        "movies-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-movies-Vijayawada-0",
+      "query": "విజయవాడలో సినిమా కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-vijayawada-0",
+        "movies-vijayawada-1",
+        "movies-vijayawada-2",
+        "movies-vijayawada-3"
+      ],
+      "top5": [
+        "movies-vijayawada-3",
+        "movies-vijayawada-0",
+        "movies-vijayawada-1",
+        "movies-vijayawada-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-movies-Vijayawada-1",
+      "query": "విజయవాడలో సినిమా కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-vijayawada-0",
+        "movies-vijayawada-1",
+        "movies-vijayawada-2",
+        "movies-vijayawada-3"
+      ],
+      "top5": [
+        "movies-vijayawada-3",
+        "movies-vijayawada-0",
+        "movies-vijayawada-1",
+        "movies-vijayawada-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-movies-Vijayawada-2",
+      "query": "విజయవాడలో సినిమా కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-vijayawada-0",
+        "movies-vijayawada-1",
+        "movies-vijayawada-2",
+        "movies-vijayawada-3"
+      ],
+      "top5": [
+        "movies-vijayawada-3",
+        "movies-vijayawada-0",
+        "movies-vijayawada-1",
+        "movies-vijayawada-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-movies-Visakhapatnam-0",
+      "query": "విశాఖపట్నంలో సినిమా కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-1",
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-3"
+      ],
+      "top5": [
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-1",
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-movies-Visakhapatnam-1",
+      "query": "విశాఖపట్నంలో సినిమా కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-1",
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-3"
+      ],
+      "top5": [
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-1",
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-movies-Visakhapatnam-2",
+      "query": "విశాఖపట్నంలో సినిమా కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-1",
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-3"
+      ],
+      "top5": [
+        "movies-visakhapatnam-2",
+        "movies-visakhapatnam-1",
+        "movies-visakhapatnam-0",
+        "movies-visakhapatnam-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-movies-Tirupati-0",
+      "query": "తిరుపతిలో సినిమా కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-tirupati-0",
+        "movies-tirupati-1",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "top5": [
+        "movies-tirupati-3",
+        "movies-tirupati-0",
+        "movies-tirupati-1",
+        "movies-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-movies-Tirupati-1",
+      "query": "తిరుపతిలో సినిమా కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-tirupati-0",
+        "movies-tirupati-1",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "top5": [
+        "movies-tirupati-3",
+        "movies-tirupati-0",
+        "movies-tirupati-1",
+        "movies-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "te-discovery-movies-Tirupati-2",
+      "query": "తిరుపతిలో సినిమా కావాలి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "movies-tirupati-0",
+        "movies-tirupati-1",
+        "movies-tirupati-2",
+        "movies-tirupati-3"
+      ],
+      "top5": [
+        "movies-tirupati-3",
+        "movies-tirupati-0",
+        "movies-tirupati-1",
+        "movies-tirupati-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "pricing-Hyderabad-0",
+      "query": "cheap hotel under 4000 in Hyderabad",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3"
+      ],
+      "top5": [
+        "hotel_stay-hyderabad-3",
+        "stay-hyd-telugu",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.4,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "pricing-Hyderabad-1",
+      "query": "budget stay under 5000 in Hyderabad",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3"
+      ],
+      "top5": [
+        "hotel_stay-hyderabad-3",
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "stay-hyd-telugu",
+        "hotel_stay-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.4,
+      "firstHitRank": 1,
+      "rewritten": true
+    },
+    {
+      "id": "pricing-Hyderabad-2",
+      "query": "cheap hotel under 4000 in Hyderabad",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3"
+      ],
+      "top5": [
+        "hotel_stay-hyderabad-3",
+        "stay-hyd-telugu",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.4,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "pricing-Hyderabad-3",
+      "query": "budget stay under 5000 in Hyderabad",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3"
+      ],
+      "top5": [
+        "hotel_stay-hyderabad-3",
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "stay-hyd-telugu",
+        "hotel_stay-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.4,
+      "firstHitRank": 1,
+      "rewritten": true
+    },
+    {
+      "id": "pricing-Hyderabad-4",
+      "query": "cheap hotel under 4000 in Hyderabad",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3"
+      ],
+      "top5": [
+        "hotel_stay-hyderabad-3",
+        "stay-hyd-telugu",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.4,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "pricing-Hyderabad-5",
+      "query": "budget stay under 5000 in Hyderabad",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3"
+      ],
+      "top5": [
+        "hotel_stay-hyderabad-3",
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "stay-hyd-telugu",
+        "hotel_stay-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.4,
+      "firstHitRank": 1,
+      "rewritten": true
+    },
+    {
+      "id": "pricing-Hyderabad-6",
+      "query": "cheap hotel under 4000 in Hyderabad",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3"
+      ],
+      "top5": [
+        "hotel_stay-hyderabad-3",
+        "stay-hyd-telugu",
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.4,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "pricing-Hyderabad-7",
+      "query": "budget stay under 5000 in Hyderabad",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-hyderabad-2",
+        "hotel_stay-hyderabad-3"
+      ],
+      "top5": [
+        "hotel_stay-hyderabad-3",
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-1",
+        "stay-hyd-telugu",
+        "hotel_stay-hyderabad-2"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.4,
+      "firstHitRank": 1,
+      "rewritten": true
+    },
+    {
+      "id": "capacity-Hyderabad-0",
+      "query": "function hall for 200 guests in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3",
+        "venues-hyderabad-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Hyderabad-1",
+      "query": "function hall for 300 guests in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-2",
+        "venues-hyderabad-3",
+        "venues-hyderabad-1",
+        "venues-hyderabad-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Hyderabad-2",
+      "query": "function hall for 500 guests in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-3",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Hyderabad-3",
+      "query": "function hall for 700 guests in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-3",
+        "venues-hyderabad-1",
+        "venues-hyderabad-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Hyderabad-4",
+      "query": "function hall for 200 guests in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3",
+        "venues-hyderabad-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Hyderabad-5",
+      "query": "function hall for 300 guests in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-2",
+        "venues-hyderabad-3",
+        "venues-hyderabad-1",
+        "venues-hyderabad-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Hyderabad-6",
+      "query": "function hall for 500 guests in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-3",
+        "venues-hyderabad-1",
+        "venues-hyderabad-2",
+        "venues-hyderabad-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Hyderabad-7",
+      "query": "function hall for 700 guests in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-1",
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-3",
+        "venues-hyderabad-1",
+        "venues-hyderabad-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "pricing-Vijayawada-0",
+      "query": "cheap hotel under 4000 in Vijayawada",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.75,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "pricing-Vijayawada-1",
+      "query": "budget stay under 5000 in Vijayawada",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-2"
+      ],
+      "recallAt5": 0.6666666666666666,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "pricing-Vijayawada-2",
+      "query": "cheap hotel under 4000 in Vijayawada",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.75,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "pricing-Vijayawada-3",
+      "query": "budget stay under 5000 in Vijayawada",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-2"
+      ],
+      "recallAt5": 0.6666666666666666,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "pricing-Vijayawada-4",
+      "query": "cheap hotel under 4000 in Vijayawada",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.75,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "pricing-Vijayawada-5",
+      "query": "budget stay under 5000 in Vijayawada",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-2"
+      ],
+      "recallAt5": 0.6666666666666666,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "pricing-Vijayawada-6",
+      "query": "cheap hotel under 4000 in Vijayawada",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-1",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.75,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "pricing-Vijayawada-7",
+      "query": "budget stay under 5000 in Vijayawada",
+      "language": "en",
+      "intent": "pricing",
+      "expectedIntent": "pricing",
+      "expected": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-2",
+        "hotel_stay-vijayawada-3"
+      ],
+      "top5": [
+        "hotel_stay-vijayawada-0",
+        "hotel_stay-vijayawada-2"
+      ],
+      "recallAt5": 0.6666666666666666,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Vijayawada-0",
+      "query": "function hall for 200 guests in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "venues-vijayawada-3",
+        "hall-vja-telugu"
+      ],
+      "top5": [
+        "venues-vijayawada-1",
+        "venues-vijayawada-0",
+        "venues-vijayawada-2",
+        "hall-vja-telugu",
+        "venues-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Vijayawada-1",
+      "query": "function hall for 300 guests in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "hall-vja-telugu"
+      ],
+      "top5": [
+        "venues-vijayawada-2",
+        "venues-vijayawada-0",
+        "hall-vja-telugu",
+        "venues-vijayawada-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Vijayawada-2",
+      "query": "function hall for 500 guests in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "hall-vja-telugu"
+      ],
+      "top5": [
+        "venues-vijayawada-2",
+        "venues-vijayawada-0",
+        "hall-vja-telugu",
+        "venues-vijayawada-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Vijayawada-3",
+      "query": "function hall for 700 guests in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0"
+      ],
+      "top5": [
+        "venues-vijayawada-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Vijayawada-4",
+      "query": "function hall for 200 guests in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "venues-vijayawada-3",
+        "hall-vja-telugu"
+      ],
+      "top5": [
+        "venues-vijayawada-1",
+        "venues-vijayawada-0",
+        "venues-vijayawada-2",
+        "hall-vja-telugu",
+        "venues-vijayawada-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Vijayawada-5",
+      "query": "function hall for 300 guests in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "hall-vja-telugu"
+      ],
+      "top5": [
+        "venues-vijayawada-2",
+        "venues-vijayawada-0",
+        "hall-vja-telugu",
+        "venues-vijayawada-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Vijayawada-6",
+      "query": "function hall for 500 guests in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0",
+        "venues-vijayawada-1",
+        "venues-vijayawada-2",
+        "hall-vja-telugu"
+      ],
+      "top5": [
+        "venues-vijayawada-2",
+        "venues-vijayawada-0",
+        "hall-vja-telugu",
+        "venues-vijayawada-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "capacity-Vijayawada-7",
+      "query": "function hall for 700 guests in Vijayawada",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [
+        "venues-vijayawada-0"
+      ],
+      "top5": [
+        "venues-vijayawada-0"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 1,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "location-0",
+      "query": "halls near Madhapur in Hyderabad",
+      "language": "en",
+      "intent": "location",
+      "expectedIntent": "location",
+      "expected": [
+        "venues-hyderabad-0"
+      ],
+      "top5": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-3",
+        "venues-hyderabad-2",
+        "venues-hyderabad-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.25,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "location-1",
+      "query": "halls near Gachibowli in Hyderabad",
+      "language": "en",
+      "intent": "location",
+      "expectedIntent": "location",
+      "expected": [],
+      "top5": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-3",
+        "venues-hyderabad-2",
+        "venues-hyderabad-1"
+      ]
+    },
+    {
+      "id": "location-2",
+      "query": "halls near Banjara Hills in Hyderabad",
+      "language": "en",
+      "intent": "location",
+      "expectedIntent": "location",
+      "expected": [],
+      "top5": [
+        "venues-hyderabad-3",
+        "venues-hyderabad-0",
+        "venues-hyderabad-2",
+        "venues-hyderabad-1"
+      ]
+    },
+    {
+      "id": "location-3",
+      "query": "halls near Kukatpally in Hyderabad",
+      "language": "en",
+      "intent": "location",
+      "expectedIntent": "location",
+      "expected": [],
+      "top5": [
+        "venues-hyderabad-2",
+        "venues-hyderabad-3",
+        "venues-hyderabad-0",
+        "venues-hyderabad-1"
+      ]
+    },
+    {
+      "id": "location-4",
+      "query": "halls near Ameerpet in Hyderabad",
+      "language": "en",
+      "intent": "location",
+      "expectedIntent": "location",
+      "expected": [
+        "venues-hyderabad-1",
+        "venues-hyderabad-2"
+      ],
+      "top5": [
+        "venues-hyderabad-2",
+        "venues-hyderabad-1",
+        "venues-hyderabad-0",
+        "venues-hyderabad-3"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.5,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "location-5",
+      "query": "halls near Jubilee Hills in Hyderabad",
+      "language": "en",
+      "intent": "location",
+      "expectedIntent": "location",
+      "expected": [
+        "venues-hyderabad-3"
+      ],
+      "top5": [
+        "venues-hyderabad-3",
+        "venues-hyderabad-0",
+        "venues-hyderabad-2",
+        "venues-hyderabad-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.25,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "location-6",
+      "query": "halls near Madhapur in Hyderabad",
+      "language": "en",
+      "intent": "location",
+      "expectedIntent": "location",
+      "expected": [
+        "venues-hyderabad-0"
+      ],
+      "top5": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-3",
+        "venues-hyderabad-2",
+        "venues-hyderabad-1"
+      ],
+      "recallAt5": 1,
+      "precisionAt5": 0.25,
+      "firstHitRank": 1,
+      "rewritten": false
+    },
+    {
+      "id": "location-7",
+      "query": "halls near Gachibowli in Hyderabad",
+      "language": "en",
+      "intent": "location",
+      "expectedIntent": "location",
+      "expected": [],
+      "top5": [
+        "venues-hyderabad-0",
+        "venues-hyderabad-3",
+        "venues-hyderabad-2",
+        "venues-hyderabad-1"
+      ]
+    },
+    {
+      "id": "unsupported-184",
+      "query": "helicopter charter in Dubai",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [],
+      "top5": [],
+      "evidenceSupported": false,
+      "unsupported": true
+    },
+    {
+      "id": "unsupported-185",
+      "query": "pet grooming near me",
+      "language": "en",
+      "intent": "location",
+      "expectedIntent": "discovery",
+      "expected": [],
+      "top5": [],
+      "evidenceSupported": false,
+      "unsupported": true
+    },
+    {
+      "id": "unsupported-186",
+      "query": "buy bitcoin with credit card",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [],
+      "top5": [],
+      "evidenceSupported": false,
+      "unsupported": true
+    },
+    {
+      "id": "unsupported-187",
+      "query": "space tourism packages to Mars",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [],
+      "top5": [],
+      "evidenceSupported": false,
+      "unsupported": true
+    },
+    {
+      "id": "unsupported-188",
+      "query": "private jet rental in Hyderabad",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [],
+      "top5": [
+        "hotel_stay-hyderabad-0",
+        "hotel_stay-hyderabad-3",
+        "hotel_stay-hyderabad-2"
+      ],
+      "evidenceSupported": false,
+      "unsupported": true
+    },
+    {
+      "id": "unsupported-189",
+      "query": "హెలికాప్టర్ బుకింగ్",
+      "language": "te",
+      "intent": "booking_assistance",
+      "expectedIntent": "discovery",
+      "expected": [],
+      "top5": [
+        "movies-vijayawada-3",
+        "movies-visakhapatnam-2",
+        "movies-vijayawada-0",
+        "movies-tirupati-3",
+        "movies-tirupati-0"
+      ],
+      "evidenceSupported": false,
+      "unsupported": true
+    },
+    {
+      "id": "unsupported-190",
+      "query": "పెంపుడు కుక్క గ్రూమింగ్",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [],
+      "top5": [
+        "movies-visakhapatnam-2",
+        "movies-vijayawada-3",
+        "movies-vijayawada-0",
+        "movies-tirupati-3",
+        "movies-visakhapatnam-1"
+      ],
+      "evidenceSupported": false,
+      "unsupported": true
+    },
+    {
+      "id": "unsupported-191",
+      "query": "క్రిప్టో కరెన్సీ కొనండి",
+      "language": "te",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [],
+      "top5": [
+        "movies-visakhapatnam-2",
+        "movies-vijayawada-3",
+        "movies-vijayawada-0",
+        "movies-tirupati-3",
+        "movies-visakhapatnam-1"
+      ],
+      "evidenceSupported": false,
+      "unsupported": true
+    },
+    {
+      "id": "unsupported-192",
+      "query": "need something good",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [],
+      "top5": [],
+      "evidenceSupported": false,
+      "unsupported": true
+    },
+    {
+      "id": "unsupported-193",
+      "query": "suggest anything nice",
+      "language": "en",
+      "intent": "discovery",
+      "expectedIntent": "discovery",
+      "expected": [],
+      "top5": [],
+      "evidenceSupported": false,
+      "unsupported": true
+    },
+    {
+      "id": "knowledge-194",
+      "query": "what is your refund policy?",
+      "language": "en",
+      "intent": "policy",
+      "expectedIntent": "policy",
+      "top5": []
+    },
+    {
+      "id": "knowledge-195",
+      "query": "how do refunds work for cancelled bookings",
+      "language": "en",
+      "intent": "policy",
+      "expectedIntent": "policy",
+      "top5": []
+    },
+    {
+      "id": "knowledge-196",
+      "query": "రీఫండ్ విధానం ఏమిటి",
+      "language": "te",
+      "intent": "policy",
+      "expectedIntent": "policy",
+      "top5": []
+    },
+    {
+      "id": "knowledge-197",
+      "query": "నిబంధనలు మరియు గోప్యతా విధానం",
+      "language": "te",
+      "intent": "policy",
+      "expectedIntent": "policy",
+      "top5": []
+    },
+    {
+      "id": "knowledge-198",
+      "query": "I need to talk to a human agent",
+      "language": "en",
+      "intent": "support",
+      "expectedIntent": "support",
+      "top5": []
+    },
+    {
+      "id": "knowledge-199",
+      "query": "I have a complaint about a booking",
+      "language": "en",
+      "intent": "support",
+      "expectedIntent": "support",
+      "top5": []
+    },
+    {
+      "id": "knowledge-200",
+      "query": "how do I book a function hall?",
+      "language": "en",
+      "intent": "booking_assistance",
+      "expectedIntent": "booking_assistance",
+      "top5": []
+    },
+    {
+      "id": "knowledge-201",
+      "query": "function hall booking payment process",
+      "language": "en",
+      "intent": "booking_assistance",
+      "expectedIntent": "booking_assistance",
+      "top5": []
+    },
+    {
+      "id": "knowledge-202",
+      "query": "how can I reserve a hotel room",
+      "language": "en",
+      "intent": "booking_assistance",
+      "expectedIntent": "booking_assistance",
+      "top5": []
+    },
+    {
+      "id": "knowledge-203",
+      "query": "బుకింగ్ ఎలా చేయాలి",
+      "language": "te",
+      "intent": "booking_assistance",
+      "expectedIntent": "booking_assistance",
+      "top5": []
+    },
+    {
+      "id": "knowledge-204",
+      "query": "what is the cancellation policy",
+      "language": "en",
+      "intent": "policy",
+      "expectedIntent": "policy",
+      "top5": []
+    },
+    {
+      "id": "knowledge-205",
+      "query": "help me with a payment problem",
+      "language": "en",
+      "intent": "support",
+      "expectedIntent": "support",
+      "top5": []
+    },
+    {
+      "id": "knowledge-206",
+      "query": "privacy policy and account deletion",
+      "language": "en",
+      "intent": "policy",
+      "expectedIntent": "policy",
+      "top5": []
+    },
+    {
+      "id": "knowledge-207",
+      "query": "booking availability for next week",
+      "language": "en",
+      "intent": "booking_assistance",
+      "expectedIntent": "booking_assistance",
+      "top5": []
+    },
+    {
+      "id": "knowledge-208",
+      "query": "మానవ సహాయం కావాలి",
+      "language": "te",
+      "intent": "support",
+      "expectedIntent": "support",
+      "top5": []
+    }
+  ]
+}
