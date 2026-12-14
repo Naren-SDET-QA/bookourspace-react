@@ -1,4 +1,12 @@
 import type { RagListing } from './multiAgentRag';
+import {
+  classCategories,
+  hotelStayCategories,
+  moviesCategories,
+  pg29Categories,
+  servicesCategories,
+  venue12Categories,
+} from '../../data/moduleCategories.ts';
 
 /**
  * Query planning for retrieval: normalise, expand Telugu/English marketplace
@@ -105,7 +113,6 @@ const TELUGU_TERMS: Record<string, string> = {
   సర్వీసింగ్: 'servicing',
   ఇన్స్టాలేషన్: 'installation',
   మెయింటెనెన్స్: 'maintenance',
-  పెయింటింగ్: 'painting',
   కేటరింగ్: 'catering',
   డెకరేషన్: 'decoration',
   ఫోటోగ్రఫీ: 'photography',
@@ -129,6 +136,38 @@ const TELUGU_TERMS: Record<string, string> = {
   నర్సింగ్: 'nursing',
   ఎగ్జామ్స్: 'exams',
   కోచింగ్: 'coaching',
+  విద్యా: 'academic education classes',
+  తరగతులు: 'classes courses',
+  సబ్జెక్ట్స్: 'subjects',
+  పరీక్షలు: 'exams tests',
+  పోటీ: 'competitive exams',
+  సాఫ్ట్‌వేర్: 'software technology',
+  ఐటీ: 'IT technology',
+  ప్రోగ్రామింగ్: 'programming development',
+  డిజైన్: 'design',
+  వివాహ: 'wedding marriage',
+  ఫంక్షన్: 'function event',
+  వేదికలు: 'venues',
+  మండపాలు: 'halls venues',
+  బాంక్వెట్: 'banquet hall',
+  కమ్యూనిటీ: 'community hall',
+  సమావేశ: 'meeting conference',
+  విద్యార్థుల: 'students',
+  ఉద్యోగుల: 'working professionals',
+  పురుషుల: 'men boys',
+  మహిళా: 'women girls',
+  హాస్టల్స్: 'hostels accommodation',
+  పీజీలు: 'pg accommodation',
+  నివాసం: 'accommodation stay',
+  అపార్ట్‌మెంట్స్: 'service apartments',
+  రిసార్ట్స్: 'resorts',
+  సినిమాలు: 'movies cinema',
+  థియేటర్లు: 'theatres cinema',
+  స్క్రీన్: 'screen cinema',
+  బ్లాక్‌బస్టర్స్: 'blockbuster movies',
+  శుభ్రపరచడం: 'cleaning',
+  పెయింటింగ్: 'painting',
+  ప్లంబింగ్: 'plumbing',
 };
 
 /** Telugu question filler words carry no retrieval signal. */
@@ -136,6 +175,15 @@ const TELUGU_FILLERS = new Set([
   'గురించి', 'చెప్పండి', 'కావాలి', 'కావాల', 'ఏమిటి', 'దయచేసి', 'మీరు',
   'కోసం', 'ఒక', 'మరియు', 'అన్ని', 'దగ్గర', 'ఉన్న', 'ఇవ్వండి', 'చూపించండి',
 ]);
+
+const CATALOGUE_TELUGU_TERMS: Record<string, string> = Object.fromEntries(
+  [classCategories, hotelStayCategories, moviesCategories, pg29Categories, servicesCategories, venue12Categories]
+    .flatMap((categories) => categories.flatMap((category) => [
+      [category.nameTe, category.name],
+      ...category.subcategories.map((subcategory) => [subcategory.te, subcategory.en]),
+    ]))
+    .filter(([telugu, english]) => typeof telugu === 'string' && typeof english === 'string' && telugu.trim() && english.trim()),
+);
 
 const SYNONYMS: Record<string, string[]> = {
   pg: ['hostel', 'paying guest'],
@@ -173,6 +221,13 @@ export function buildRetrievalPlan(input: {
   }
 
   for (const [telugu, english] of Object.entries(TELUGU_TERMS)) {
+    if (text.includes(telugu)) {
+      expansions.add(english);
+      text = text.split(telugu).join(` ${english} `);
+    }
+  }
+
+  for (const [telugu, english] of Object.entries(CATALOGUE_TELUGU_TERMS)) {
     if (text.includes(telugu)) {
       expansions.add(english);
       text = text.split(telugu).join(` ${english} `);
@@ -229,6 +284,21 @@ export function dedupeCandidates(candidates: RagListing[]): RagListing[] {
     }
   }
   return [...byId.values()];
+}
+
+/** Prefer exact authoritative catalogue expansions when semantic search returns
+ * nearby services from the same section. Never invents or broadens evidence. */
+export function preferExactExpansionMatches(candidates: RagListing[], expansionTerms: string[]): RagListing[] {
+  const strongTerms = expansionTerms
+    .map((term) => term.trim().toLowerCase())
+    .filter((term) => term.length >= 7 && term.split(/\s+/).length >= 2);
+  if (strongTerms.length === 0) return candidates;
+  const matches = candidates.filter((candidate) => {
+    const corpus = [candidate.title, candidate.titleTe, candidate.subcategory, candidate.description, candidate.descriptionTe]
+      .filter(Boolean).join(' ').toLowerCase();
+    return strongTerms.some((term) => corpus.includes(term));
+  });
+  return matches.length > 0 ? matches : candidates;
 }
 
 /** Metadata/status gate applied after retrieval, before agents see the data. */

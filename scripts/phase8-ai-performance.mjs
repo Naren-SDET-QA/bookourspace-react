@@ -93,7 +93,7 @@ async function main() {
     const poolStats = { total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount };
 
     const concurrencyResults = {};
-    for (const concurrency of [1, 5, 10]) {
+    for (const concurrency of [1, 5, 10, 25, 50]) {
       const count = 20;
       const results = [];
       const cpuStart = process.cpuUsage();

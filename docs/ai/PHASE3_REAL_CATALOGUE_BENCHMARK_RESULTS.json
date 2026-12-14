@@ -1,7 +1,12 @@
 {
-  "generatedAt": "2026-12-13T18:59:11.609Z",
+  "generatedAt": "2026-12-14T16:19:54.112Z",
   "source": "src/data/comprehensiveListings.ts (representative catalogue fixtures)",
   "stack": "PostgreSQL 17 + pgvector + ollama nomic-embed-text (768d)",
+  "thresholds": {
+    "english": 0.48,
+    "telugu": 0.3
+  },
+  "embeddingModel": "nomic-embed-text",
   "catalogue": {
     "listings": 181,
     "entityTypes": [
@@ -17,9 +22,9 @@
   "cases": 202,
   "supportedCases": 198,
   "unsupportedCases": 4,
-  "categoryRecallAt5": 0.67,
-  "categoryPrecisionAt5": 0.2984,
-  "categoryMrr": 0.7475,
+  "categoryRecallAt5": 0.7717,
+  "categoryPrecisionAt5": 0.4088,
+  "categoryMrr": 0.8602,
   "unsupportedAnsweredWithEvidence": 0,
   "unsupportedAnswerRate": 0,
   "english": {
@@ -34,15 +39,15 @@
   },
   "telugu": {
     "categoryCases": 100,
-    "recallAt5": 0.6,
-    "precisionAt5": 0.12,
-    "mrr": 0.5367,
+    "recallAt5": 0.8,
+    "precisionAt5": 0.3333,
+    "mrr": 0.7583,
     "routingAccuracy": 0.99,
     "exactTitleCount": 40,
-    "exactTitleHitAt5": 0.975,
-    "exactTitleMrr": 0.7967
+    "exactTitleHitAt5": 1,
+    "exactTitleMrr": 0.9104
   },
-  "durationMs": 10649,
+  "durationMs": 10650,
   "results": [
     {
       "id": "en-category-service-AC",
@@ -2257,14 +2262,10 @@
         "srv-cat-cat-6-1031"
       ],
       "top5": [
-        "srv-cat-srv-vehicle-1049",
-        "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-2-1022",
-        "srv-cat-cat-2-1019",
-        "srv-cat-srv-handyman-1055"
+        "srv-cat-cat-6-1031"
       ],
-      "recallAt5": 0,
-      "precisionAt5": 0
+      "recallAt5": 1,
+      "precisionAt5": 1
     },
     {
       "id": "te-category-service-Modular kitchen",
@@ -2277,11 +2278,11 @@
         "srv-cat-cat-6-1032"
       ],
       "top5": [
-        "srv-cat-cat-1-1016",
         "srv-cat-cat-6-1032",
+        "srv-cat-cat-1-1016",
         "srv-cat-cat-6-1029",
         "srv-cat-srv-salon-1037",
-        "srv-cat-cat-1-1015"
+        "srv-cat-srv-handyman-1055"
       ],
       "recallAt5": 1,
       "precisionAt5": 0.2
@@ -2297,11 +2298,11 @@
         "srv-cat-cat-6-1033"
       ],
       "top5": [
-        "srv-cat-srv-vehicle-1049",
+        "srv-cat-srv-salon-1037",
         "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-2-1022",
-        "srv-cat-cat-2-1019",
-        "srv-cat-cat-6-1029"
+        "srv-cat-srv-vehicle-1049",
+        "srv-cat-cat-6-1029",
+        "srv-cat-cat-5-1012"
       ],
       "recallAt5": 0,
       "precisionAt5": 0
@@ -2317,14 +2318,10 @@
         "srv-cat-srv-salon-1034"
       ],
       "top5": [
-        "srv-cat-srv-vehicle-1049",
-        "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-2-1022",
-        "srv-cat-cat-2-1019",
-        "srv-cat-srv-handyman-1055"
+        "srv-cat-srv-salon-1034"
       ],
-      "recallAt5": 0,
-      "precisionAt5": 0
+      "recallAt5": 1,
+      "precisionAt5": 1
     },
     {
       "id": "te-category-service-Women Salon at Home",
@@ -2337,14 +2334,10 @@
         "srv-cat-srv-salon-1035"
       ],
       "top5": [
-        "srv-cat-srv-vehicle-1049",
-        "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-2-1022",
-        "srv-cat-cat-2-1019",
-        "srv-cat-cat-6-1029"
+        "srv-cat-srv-salon-1035"
       ],
-      "recallAt5": 0,
-      "precisionAt5": 0
+      "recallAt5": 1,
+      "precisionAt5": 1
     },
     {
       "id": "te-category-service-Men Grooming & Haircut",
@@ -2357,14 +2350,10 @@
         "srv-cat-srv-salon-1036"
       ],
       "top5": [
-        "srv-cat-srv-vehicle-1049",
-        "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-2-1022",
-        "srv-cat-cat-2-1019",
-        "srv-cat-srv-handyman-1055"
+        "srv-cat-srv-salon-1036"
       ],
-      "recallAt5": 0,
-      "precisionAt5": 0
+      "recallAt5": 1,
+      "precisionAt5": 1
     },
     {
       "id": "te-category-service-Mehendi Artist",
@@ -2377,14 +2366,10 @@
         "srv-cat-srv-salon-1037"
       ],
       "top5": [
-        "srv-cat-srv-vehicle-1049",
-        "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-6-1029",
-        "srv-cat-cat-2-1022",
         "srv-cat-srv-salon-1037"
       ],
       "recallAt5": 1,
-      "precisionAt5": 0.2
+      "precisionAt5": 1
     },
     {
       "id": "te-category-service-Local House Shifting",
@@ -2417,14 +2402,10 @@
         "srv-cat-srv-packers-1039"
       ],
       "top5": [
-        "srv-cat-srv-vehicle-1049",
-        "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-2-1022",
-        "srv-cat-cat-2-1019",
-        "srv-cat-srv-handyman-1055"
+        "srv-cat-srv-packers-1039"
       ],
-      "recallAt5": 0,
-      "precisionAt5": 0
+      "recallAt5": 1,
+      "precisionAt5": 1
     },
     {
       "id": "te-category-service-Office Relocation",
@@ -2439,9 +2420,9 @@
       "top5": [
         "srv-cat-srv-vehicle-1049",
         "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-2-1022",
-        "srv-cat-cat-2-1019",
-        "srv-cat-cat-6-1029"
+        "srv-cat-srv-handyman-1058",
+        "srv-cat-cat-4-1001",
+        "srv-cat-cat-2-1022"
       ],
       "recallAt5": 0,
       "precisionAt5": 0
@@ -2457,14 +2438,10 @@
         "srv-cat-srv-packers-1041"
       ],
       "top5": [
-        "srv-cat-srv-vehicle-1049",
-        "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-6-1029",
-        "srv-cat-cat-2-1022",
-        "srv-cat-srv-salon-1037"
+        "srv-cat-srv-packers-1041"
       ],
-      "recallAt5": 0,
-      "precisionAt5": 0
+      "recallAt5": 1,
+      "precisionAt5": 1
     },
     {
       "id": "te-category-service-Cockroach & Ant Control",
@@ -2477,14 +2454,10 @@
         "srv-cat-srv-pest-1042"
       ],
       "top5": [
-        "srv-cat-srv-vehicle-1049",
-        "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-2-1022",
-        "srv-cat-cat-2-1019",
-        "srv-cat-cat-6-1029"
+        "srv-cat-srv-pest-1042"
       ],
-      "recallAt5": 0,
-      "precisionAt5": 0
+      "recallAt5": 1,
+      "precisionAt5": 1
     },
     {
       "id": "te-category-service-Termite Treatment",
@@ -2537,14 +2510,10 @@
         "srv-cat-srv-pest-1045"
       ],
       "top5": [
-        "srv-cat-srv-vehicle-1049",
-        "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-2-1022",
-        "srv-cat-cat-2-1019",
-        "srv-cat-cat-6-1029"
+        "srv-cat-srv-pest-1045"
       ],
-      "recallAt5": 0,
-      "precisionAt5": 0
+      "recallAt5": 1,
+      "precisionAt5": 1
     },
     {
       "id": "te-category-service-CCTV Camera Installation",
@@ -2577,11 +2546,11 @@
         "srv-cat-srv-cctv-1047"
       ],
       "top5": [
-        "srv-cat-cat-2-1023",
-        "srv-cat-cat-2-1021",
         "srv-cat-cat-5-1011",
-        "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-5-1010"
+        "srv-cat-cat-5-1010",
+        "srv-cat-cat-2-1023",
+        "srv-cat-cat-4-1004",
+        "srv-cat-srv-handyman-1055"
       ],
       "recallAt5": 0,
       "precisionAt5": 0
@@ -2597,14 +2566,10 @@
         "srv-cat-srv-cctv-1048"
       ],
       "top5": [
-        "srv-cat-srv-vehicle-1049",
-        "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-2-1022",
-        "srv-cat-cat-2-1019",
-        "srv-cat-srv-handyman-1055"
+        "srv-cat-srv-cctv-1048"
       ],
-      "recallAt5": 0,
-      "precisionAt5": 0
+      "recallAt5": 1,
+      "precisionAt5": 1
     },
     {
       "id": "te-category-service-Car & bike service",
@@ -2677,14 +2642,10 @@
         "srv-cat-srv-vehicle-1052"
       ],
       "top5": [
-        "srv-cat-srv-vehicle-1049",
-        "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-6-1029",
-        "srv-cat-cat-2-1022",
-        "srv-cat-srv-salon-1037"
+        "srv-cat-srv-vehicle-1052"
       ],
-      "recallAt5": 0,
-      "precisionAt5": 0
+      "recallAt5": 1,
+      "precisionAt5": 1
     },
     {
       "id": "te-category-service-Denting & painting",
@@ -2717,14 +2678,10 @@
         "srv-cat-srv-handyman-1054"
       ],
       "top5": [
-        "srv-cat-srv-vehicle-1049",
-        "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-2-1022",
-        "srv-cat-cat-6-1029",
-        "srv-cat-cat-2-1019"
+        "srv-cat-srv-handyman-1054"
       ],
-      "recallAt5": 0,
-      "precisionAt5": 0
+      "recallAt5": 1,
+      "precisionAt5": 1
     },
     {
       "id": "te-category-service-Grill & window repair",
@@ -2797,14 +2754,10 @@
         "srv-cat-srv-handyman-1058"
       ],
       "top5": [
-        "srv-cat-srv-vehicle-1049",
-        "srv-cat-srv-vehicle-1051",
-        "srv-cat-cat-2-1022",
-        "srv-cat-cat-6-1029",
-        "srv-cat-cat-2-1019"
+        "srv-cat-srv-handyman-1058"
       ],
-      "recallAt5": 0,
-      "precisionAt5": 0
+      "recallAt5": 1,
+      "precisionAt5": 1
     },
     {
       "id": "te-category-rental-College students PG",
@@ -2817,11 +2770,11 @@
         "pg-auto-pg-students-1059"
       ],
       "top5": [
-        "pg-auto-pg-dormitories-1109",
-        "pg-auto-pg-vacation-travel-1117",
         "pg-auto-pg-college-hostels-1069",
-        "pg-auto-pg-vacation-travel-1118",
-        "pg-auto-pg-boys-1063"
+        "pg-auto-pg-college-hostels-1070",
+        "pg-auto-pg-college-hostels-1068",
+        "pg-auto-pg-dormitories-1109",
+        "pg-auto-pg-religious-community-1100"
       ],
       "recallAt5": 0,
       "precisionAt5": 0
@@ -2837,11 +2790,11 @@
         "pg-auto-pg-students-1060"
       ],
       "top5": [
-        "pg-auto-pg-dormitories-1109",
-        "pg-auto-pg-boys-1063",
         "pg-auto-pg-college-hostels-1069",
-        "pg-auto-pg-dormitories-1107",
-        "pg-auto-pg-girls-1067"
+        "pg-auto-pg-college-hostels-1070",
+        "pg-auto-pg-college-hostels-1068",
+        "pg-auto-pg-dormitories-1109",
+        "pg-auto-pg-religious-community-1100"
       ],
       "recallAt5": 0,
       "precisionAt5": 0
@@ -3457,11 +3410,7 @@
         "srv-cat-cat-6-1031"
       ],
       "top5": [
-        "srv-cat-cat-6-1029",
-        "srv-cat-cat-6-1033",
-        "srv-cat-cat-6-1032",
-        "srv-cat-cat-6-1031",
-        "srv-cat-cat-6-1030"
+        "srv-cat-cat-6-1031"
       ],
       "recallAt5": null,
       "precisionAt5": null
@@ -3517,11 +3466,7 @@
         "srv-cat-srv-salon-1034"
       ],
       "top5": [
-        "srv-cat-srv-salon-1037",
-        "srv-cat-cat-6-1029",
-        "srv-cat-srv-handyman-1058",
-        "srv-cat-srv-salon-1035",
-        "srv-cat-srv-salon-1036"
+        "srv-cat-srv-salon-1034"
       ],
       "recallAt5": null,
       "precisionAt5": null
@@ -3537,11 +3482,7 @@
         "srv-cat-srv-salon-1035"
       ],
       "top5": [
-        "srv-cat-srv-salon-1037",
-        "srv-cat-srv-handyman-1058",
-        "srv-cat-cat-6-1029",
-        "srv-cat-srv-salon-1035",
-        "srv-cat-srv-salon-1036"
+        "srv-cat-srv-salon-1035"
       ],
       "recallAt5": null,
       "precisionAt5": null
@@ -3557,10 +3498,6 @@
         "srv-cat-srv-salon-1036"
       ],
       "top5": [
-        "srv-cat-srv-salon-1037",
-        "srv-cat-cat-6-1029",
-        "srv-cat-srv-handyman-1058",
-        "srv-cat-srv-salon-1035",
         "srv-cat-srv-salon-1036"
       ],
       "recallAt5": null,
@@ -3577,11 +3514,7 @@
         "srv-cat-srv-salon-1037"
       ],
       "top5": [
-        "srv-cat-cat-6-1029",
-        "srv-cat-srv-salon-1037",
-        "srv-cat-srv-handyman-1058",
-        "srv-cat-srv-salon-1035",
-        "srv-cat-srv-salon-1036"
+        "srv-cat-srv-salon-1037"
       ],
       "recallAt5": null,
       "precisionAt5": null
@@ -3617,11 +3550,7 @@
         "srv-cat-srv-packers-1039"
       ],
       "top5": [
-        "srv-cat-srv-packers-1041",
-        "srv-cat-srv-packers-1038",
-        "srv-cat-srv-packers-1040",
-        "srv-cat-srv-packers-1039",
-        "srv-cat-cat-5-1010"
+        "srv-cat-srv-packers-1039"
       ],
       "recallAt5": null,
       "precisionAt5": null
@@ -3641,7 +3570,7 @@
         "srv-cat-srv-packers-1038",
         "srv-cat-srv-packers-1040",
         "srv-cat-srv-packers-1039",
-        "srv-cat-cat-5-1010"
+        "srv-cat-cat-5-1011"
       ],
       "recallAt5": null,
       "precisionAt5": null

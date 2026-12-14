@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { classifyIntent, intentNeedsListingRetrieval, validatePlan } from '../src/server/ai/supervisor.ts';
 import { runMultiAgentSearch } from '../src/server/ai/multiAgentRag.ts';
-import { buildRetrievalPlan, dedupeCandidates, isWeakRetrieval } from '../src/server/ai/retrievalPlanner.ts';
+import { buildRetrievalPlan, dedupeCandidates, isWeakRetrieval, preferExactExpansionMatches } from '../src/server/ai/retrievalPlanner.ts';
 import { buildInsufficientEvidenceAnswer, evaluateAnswer } from '../src/server/ai/answerEvaluation.ts';
 import {
   ToolBudgetGuard, detectPromptInjection, redactPii, sanitizeRetrievedText, validateToolInput,
@@ -60,6 +60,12 @@ test('Telugu queries are expanded for retrieval and weak results are detected', 
   assert.equal(plan.language, 'te');
   assert.match(plan.rewrittenQuery, /Vijayawada/i);
   assert.match(plan.rewrittenQuery, /function hall|hall/i);
+  const catalogueCategory = buildRetrievalPlan({ query: 'హైదరాబాద్‌లో వివాహ & ఫంక్షన్ హాళ్ళు కావాలి', language: 'te' });
+  assert.match(catalogueCategory.rewrittenQuery, /Marriage|Functions/i);
+  assert.equal(preferExactExpansionMatches([
+    { id: 'exact', title: 'Verified AC Repair Specialist', subcategory: 'AC Repair', sectionType: 'service', published: true },
+    { id: 'nearby', title: 'Verified Plumbing Specialist', subcategory: 'Plumbing', sectionType: 'service', published: true },
+  ], ['AC Repair']).map((item) => item.id).join(','), 'exact');
   assert.equal(plan.changed, true);
   assert.equal(isWeakRetrieval([]), true);
   assert.equal(isWeakRetrieval([{ id: 'a', title: 'A', sectionType: 'venues', published: true, relevanceScore: 0.7 }]), true);

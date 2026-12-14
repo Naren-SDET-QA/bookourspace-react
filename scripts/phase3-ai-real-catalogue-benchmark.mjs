@@ -16,7 +16,7 @@ import { startDisposablePostgres } from '../tests/lib/disposable-postgres.mjs';
 import { createEmbeddingProvider } from '../src/server/ai/embeddingProvider.ts';
 import { searchPublishedRagListings, upsertListingEmbedding } from '../src/server/ai/ragRepository.ts';
 import { classifyIntent } from '../src/server/ai/supervisor.ts';
-import { buildRetrievalPlan, hasEvidenceSupport } from '../src/server/ai/retrievalPlanner.ts';
+import { buildRetrievalPlan, hasEvidenceSupport, preferExactExpansionMatches } from '../src/server/ai/retrievalPlanner.ts';
 
 const OUTPUT = process.env.BOS_BENCH_OUTPUT || 'docs/ai/PHASE3_REAL_CATALOGUE_BENCHMARK_RESULTS.json';
 const EMBED_MODEL = process.env.BOS_BENCH_EMBED_MODEL || 'nomic-embed-text';
@@ -205,7 +205,7 @@ async function main() {
         sectionType: item.filters.sectionType, city: item.filters.city,
       });
       const budget = Number(item.filters.maxBudget);
-      const filtered = rows.filter((row) => !budget || !row.price || row.price <= budget);
+      const filtered = preferExactExpansionMatches(rows, plan.expansionTerms).filter((row) => !budget || !row.price || row.price <= budget);
       const expected = new Set(item.expected);
       const top5 = filtered.slice(0, 5).map((row) => row.id);
       const hits = top5.filter((id) => expected.has(id)).length;

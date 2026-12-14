@@ -13,7 +13,7 @@ import {
   redactPii,
   ToolBudgetGuard,
 } from './guardrails.ts';
-import { buildRetrievalPlan, dedupeCandidates, filterEligibleCandidates, hasEvidenceSupport, isWeakRetrieval, topRelevance } from './retrievalPlanner.ts';
+import { buildRetrievalPlan, dedupeCandidates, filterEligibleCandidates, hasEvidenceSupport, isWeakRetrieval, preferExactExpansionMatches, topRelevance } from './retrievalPlanner.ts';
 import { buildEvidenceFallbackAnswer, buildInsufficientEvidenceAnswer, evaluateAnswer } from './answerEvaluation.ts';
 import { recordAiObservation } from './observability.ts';
 import type { ConversationRepository } from './conversationRepository.ts';
@@ -334,6 +334,7 @@ export function registerMultiAgentSearchApi(app: express.Express, deps: MultiAge
           candidates = dedupeCandidates([...candidates, ...more]);
         }
         candidates = filterEligibleCandidates(candidates);
+        candidates = preferExactExpansionMatches(candidates, retrievalPlan.expansionTerms);
         candidateCount = candidates.length;
 
         // No or unsupported evidence: return an honest insufficient-evidence
