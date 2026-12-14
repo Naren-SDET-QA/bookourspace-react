@@ -179,3 +179,124 @@ These are sustained-load projections, not 24/7 production traffic. They show why
 **Local scalability optimization: verified and effective. Production capacity: NOT CERTIFIED.**
 
 Zero-cost changes materially improved latency, throughput, payload size and error rate in a disposable environment. Production readiness still requires approved index application, a hosted load test within Supabase Pro quota/compute limits, and CDN/rate-limiter verification.
+
+---
+
+# Hosted Capacity Verification & Final Scalability Closure — 2026-12-14 (follow-up)
+
+**Scope:** read-only hosted Supabase verification, production CDN probes, migration lock/storage/approval review, controlled rate-limiter overhead, write-concurrency regression and progressive higher-concurrency local runs. No production writes, migrations, load tests, deployments, credential changes or pushes were performed.
+
+## A. Hosted Supabase capacity (read-only, owner keychain credentials)
+
+Management API \`GET /v1/projects/obkfgxjzlscungkhbyvq\` and read-only PostgreSQL transactions
+
+| Item | Verified value |
+|---|---|
+| Project / status / region | \`React\` / \`ACTIVE_HEALTHY\` / \`ap-south-1\` |
+| PostgreSQL | 17.11 (`postgres_engine 17`, GA) |
+| Compute | **Micro (default)** — selected compute add-ons list is empty; DB reports \`max_connections=60\`, \`shared_buffers=286,728 kB\` (~280 MB), \`max_worker_processes=6\`, \`effective_cache_size=491,528 kB\`, \`work_mem=2,184 kB\`, \`maintenance_work_mem=32 MB\` |
+| DB storage | **21 MB** used; \`public.listings\` **0 rows / 112 kB**; 8 profiles; 0 bookings |
+| Direct connection cap | **60** |
+| Supavisor | \`aws-0-ap-south-1.pooler.supabase.com:6543\`, **transaction mode**; API reports \`default_pool_size: null\`, \`max_client_conn: null\` (unset/default; effective pool size not exposed by API — dashboard confirmation required) |
+| Backups | 8 physical backups (latest 2026-12-14T02:38Z); WAL-G enabled; **PITR disabled** |
+| DB activity | 8 backends; 5,804,989 commits; 127,370 rollbacks; 2,127 blocks read; 7,364,704,817 blocks hit (~99.99997% hit); **temp_bytes 263.8 GB cumulative**; 0 deadlocks |
+| I/O counters | client backend reads 2,490; writes 0; hits 7,383,967,722; evictions 0 (pg_stat_io) |
+| Realtime publication | **12 tables** in \`supabase_realtime\`: bookings, listings, notifications, platform_config_versions, platform_module_flags, profiles, seat_locks, service_category_config_versions, service_category_configs, service_delivery_profiles, service_tracking_events, service_tracking_locations |
+| Dominant DB statements (pg_stat_statements) | WAL decode query: **2,741,572 calls / 18.9M ms**; publication-table queries: 48k–126k calls each; top temp-spilling query 102 calls / 62.8s; app listing SQL is absent from top callers because production has 0 listings |
+| 7-day usage counters (API) | REST 41, Auth 5, Storage 108, **Realtime 9,354** requests |
+| Egress / cached egress / MAU | **Not exposed by the accessible read-only APIs**; exact current usage/remaining quota requires the owner Supabase Dashboard/Billing export |
+
+**Exact remaining quota (verified vs unverified):**
+
+- Database storage: 21 MB used of 8 GB Pro allowance → **~7.98 GB remaining** (provider allowance; dashboard confirmation still required).
+- Egress/cached egress (250 GB + 250 GB Pro allowance) and 100,000 MAU: **unverified remaining**; usage endpoints exposed only request counts, not bytes/MAU. 7-day request counts are tiny (REST 41, auth 5, storage 108, realtime 9,354), so no quota pressure is currently evidenced.
+- CPU/RAM utilization: provider compute metrics are not exposed by the SQL/API endpoints used; compute is Micro per settings/add-ons. The cumulative 263.8 GB temp spill and 18.9M ms WAL/publication statement time are the strongest hosted pressure indicators.
+- **Actual bottleneck found:** the hosted Micro database's dominant work is Supabase Realtime/WAL publication overhead (12 published tables including high-churn \`seat_locks\`, \`bookings\` and tracking tables), not the application catalogue queries. Trimming Realtime publication to tables that actually need live subscriptions is a zero-cost, owner-approved optimization; it was **not** changed here.
+
+## B. CDN verification (production read-only)
+
+- Production \`https://bookourspace.com\` is behind **Cloudflare**; repeated \`GET /\` returned **cf-cache-status: HIT** (3/3), \`cache-control: public, max-age=0, must-revalidate\`, gzip.
+- \`/api/health\`, \`/health/live\`, \`/api/marketplace/listings?limit=1\`, \`/manifest.webmanifest\` and \`/assets/brand/bos-favicon-v2.png\` all return **404**; the deployed static root contains no current hashed assets. **The current build/API is not deployed**, so production listing cache HIT/MISS, CDN cache rules, and invalidation after listing updates cannot be verified without a deployment approval.
+- Local origin cache semantics verified:
+  - Public detail: \`Cache-Control: public, max-age=30, s-maxage=30, stale-while-revalidate=60\`, \`Vary: Accept-Encoding\`, ETag; conditional request returned **304 Not Modified**.
+  - Updating a listing row was visible on the **next origin request** (immediate origin invalidation); browser/CDN staleness is bounded by the 30s max-age / 60s SWR window. There is **no explicit CDN purge hook** (no CDN API/credentials); if tighter freshness is required, lower max-age or add owner-approved purge integration.
+  - Auth/notifications/availability/payment/booking endpoints returned \`Cache-Control: no-store\` (verified earlier).
+- A Cloudflare cache rule must cache only public catalogue/detail/category paths and bypass cookies/Authorization/auth/availability/payment/booking paths. This rule was not created or changed here.
+
+## C. Scalability migration review
+
+Review draft: [R-6-SCALABILITY-INDEXES-REVIEW-DRAFT.md](</Users/aa/Downloads/bookourspace-react/docs/release/approvals/R-6-SCALABILITY-INDEXES-REVIEW-DRAFT.md>). SHA-256 \`9f569f578b49586eccc52449780edddee78bfd2e070e9fdf8b419e8e99569c78\`.
+
+- Hosted preconditions: \`pg_trgm\` already installed; \`listings\` 0 rows / 112 kB; DB 21 MB; \`maintenance_work_mem\` 32 MB; backups current; PITR off.
+- Lock: plain \`CREATE INDEX\` in one transaction takes a **SHARE lock on \`listings\`** (reads continue; writes/DDL wait). At 0 rows/112 kB this is expected to be milliseconds; on a busy listing table a non-transactional \`CONCURRENTLY\` variant should be preferred.
+- Storage: disposable 20,028-row measurement — table 17 MB; five indexes **4.7 MB total** (keyset 808 kB, category 1,128 kB, subcategory 1,024 kB, title GIN 1,456 kB, subcategory GIN 328 kB); keyset \`REINDEX\` ~0.04 s. Current hosted storage delta is negligible; GIN indexes add write cost and can be dropped if search usage does not justify them.
+- Rollback SQL and approval requirements are in the draft. **Not applied; no migration/lock occurred on production.**
+
+## D. Rate limiting with limiter enabled + RPC overhead
+
+- Controlled 340-request run with limiter enabled: **300 allowed + 40 × HTTP 429**, every 429 had \`Retry-After\`; 100% checks passed.
+- Sequential 250-request latency with limiter **enabled** vs **disabled** (same local server/DB): avg **0.697 ms / p95 1.08 ms** vs avg **0.188 ms / p95 0.30 ms** → ~**0.51 ms/request local overhead**.
+- Direct PostgreSQL RPC benchmark: 1,000 \`private.consume_api_rate_limit\` calls in **91.5 ms** (~0.09 ms DB-side each); remote Supabase RTT adds further cost.
+- No safe optimization was made that weakens distributed abuse protection (in-memory caching/bucketing would weaken cross-instance correctness). The zero-cost optimization is to absorb anonymous public reads at the CDN so fewer requests reach the limiter RPC; keep the DB limiter for abuse protection. Production capacity measurements should account for this overhead (the capacity runs used the existing test-mode limiter-off switch).
+
+## E. Write concurrency and idempotency
+
+Targeted disposable/unit suite: **59 tests — 58 passed, 0 failed, 1 skipped** (payments/refunds/booking/webhook/rate-limit). Explicit concurrency assertions passed:
+
+- \`concurrent holds never double-book the last unit\` — PASS.
+- \`concurrent same-intent UTR retries remain pending and never settle\` — PASS.
+- \`a duplicate callback is idempotent and changes nothing\` — PASS.
+- \`an event id is required so duplicate callbacks can be de-duplicated\` — PASS.
+- \`a verify replay returns the stored settlement for the bound booking\` — PASS.
+- Webhook fail-closed without signing secret — PASS; forged/unsigned callbacks refused.
+- No double-booking, duplicate settlement or financial-state double transition was observed in these tests.
+
+**Not performed:** hosted write-concurrency/load testing (production has 0 bookings/listings; no approval for production writes) and local 1,000-VU write-mix load (only read-heavy capacity was benchmarked). Payment integrity remains covered by existing DB uniqueness/RPC guards and the tests above.
+
+## F. Higher-concurrency capacity results (local disposable, same k6 scenario)
+
+| VUs | p50 | p95 | p99 | Errors | Throughput | Data received | Verdict |
+|---:|---:|---:|---:|---:|---:|---:|---|
+| 1,000 | 6.1 ms | 105.0 ms | 170.5 ms | 0% | 947.3 req/s | 36 MB | **PASS (local)** |
+| 2,000 | 434.0 ms | 891.5 ms | 937.6 ms | 0.76% | 1,102.1 req/s | 44 MB | **CONDITIONAL (local)** — not error-free |
+| 5,000 | 993.0 ms | 2.47 s | 2.58 s | 6.36% | 1,591.2 req/s | 64 MB | **NOT CERTIFIED** |
+| 10,000 | 3.02 s | 3.69 s | 4.56 s | 74.14% | 1,358.4 req/s | 23 MB | **FAIL (local ceiling)** |
+
+CPU/memory/IO during the 2,000→10,000 VU runs (sampler 1s, local host; Node values include multiple test servers, not k6):
+
+| Metric | Peak |
+|---|---:|
+| PostgreSQL CPU | 318.9% |
+| PostgreSQL RSS | 810 MB |
+| Node/tsx processes CPU | 353% |
+| Node/tsx processes RSS | 5,580 MB |
+| Load average (1m) | 18.89 |
+| Free host memory | 19.2 GB |
+| PostgreSQL connections (incl. sampler) | 17 (pool 16 + sampler); active 9; idle-in-transaction 14 |
+| Waiting locks | 0 |
+| Buffer cache hit ratio | 100% |
+| pg_stat_io delta (client backend) | 62 reads; 0 writes |
+
+The local machine is CPU/memory saturated by 10,000 VUs; these results identify the **local** ceiling (~1,000 VUs clean; ~1,100–1,600 req/s at failure), not hosted capacity. No 100,000-user claim is made.
+
+## G. Separate capacity verdicts
+
+| Target | Verdict | Basis |
+|---|---|---|
+| **1,000 VUs** | **Local PASS** (0 errors, p95 105 ms); hosted **NOT CERTIFIED** | Local k6 final run; no approved hosted test/API deployment |
+| **2,000 VUs** | **CONDITIONAL / NOT CLEAN** (0.76% errors, p95 891 ms); hosted **NOT CERTIFIED** | Local progressive run |
+| **5,000 VUs** | **NOT CERTIFIED** (6.36% errors; local ceiling exceeded) | Local final run |
+| **10,000 VUs** | **FAIL locally** (74.14% errors) | Local progressive run |
+| **Hosted production** | **NOT CERTIFIED / UNTESTED** | API returns 404; DB has 0 listings/bookings; no approved production load test; compute Micro; Realtime WAL pressure identified |
+
+## H. Remaining owner approvals / actions
+
+1. **Hosted load-test approval** (non-production or approved production window) and a deployed API origin; current production domain is static-only with 404 API/assets.
+2. **R-6 approval** for \`20261216000600_scalability_indexes.sql\` after reviewing lock/rollback; apply in an approved window; verify post-apply plan/index sizes.
+3. **Cloudflare cache rules + purge mechanism** for public catalogue paths (bypass cookies/Authorization/auth/availability/payment/booking); confirm production HIT/MISS and invalidation TTL.
+4. **Supabase dashboard export** for actual egress, cached egress and MAU usage; confirm effective Supavisor pool size (API fields are null).
+5. **Realtime publication review** — trim \`supabase_realtime\` from 12 tables to the minimal set (WAL/publication statements dominate hosted DB time); owner decision required.
+6. **Hosted write-concurrency/payment load test** only after explicit approval and with disposable/test-mode provider configuration; never against production financial state.
+7. **Compute upgrade decision** only after hosted evidence; current Micro (60 direct connections, ~280 MB shared buffers, ~480 MB effective cache) should not be assumed sufficient for sustained 5,000+ concurrency.
+
+**Final closure verdict:** zero-cost local optimizations are verified and materially improve capacity; hosted quota identity/compute/storage and realtime bottleneck are verified read-only; hosted capacity, production CDN listing cache and write-load capacity remain **NOT CERTIFIED** pending owner approvals and a deployed API.

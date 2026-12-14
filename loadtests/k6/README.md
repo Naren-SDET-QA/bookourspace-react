@@ -15,3 +15,5 @@ Never point these tests at production or a shared database without explicit owne
    `BASE_URL=http://127.0.0.1:50199 REQUESTS=340 k6 run loadtests/k6/rate-limit.js`
 
 `browse.js` models 50% public listings, 22% categories, 19% listing detail, 6% health, 3% login-branding with a 1-second think time. `VUS` is the concurrent-user count; `DURATION` defaults to 15s. Results in `results/` are local benchmark evidence, not production capacity claims.
+
+`sample-db.mjs` also records PostgreSQL CPU/RSS, Node process CPU/RSS, load average, free memory and `pg_stat_io` counters (local host only). Progressive runs at 2,000 and 10,000 VUs are saved in `results/summary-2000.json` / `summary-10000.json` with `db-high.json`. Rate-limit overhead evidence: direct RPC ~0.09 ms/call; sequential endpoint overhead ~0.5 ms/request locally; enabled limiter still returns 429 with Retry-After.
