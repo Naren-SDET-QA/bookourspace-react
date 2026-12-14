@@ -670,16 +670,25 @@ export function subscribeToRlsChanges(onRefresh: () => void): () => void {
   // unmount the app when two components subscribe. Give every subscription its
   // own topic.
   rlsRealtimeChannelSequence += 1;
+  // Only tables published in supabase_realtime are subscribed. Previously this
+  // channel also listened to enquiries, reviews and user_module_configs (not
+  // published, so dead callbacks) and seat_locks (high-churn, not consumed by
+  // loadRlsData), causing needless subscriptions and event storms.
+  // Bursts are coalesced into one refresh instead of one full reload per row.
+  let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  const scheduleRefresh = () => {
+    if (refreshTimer) return;
+    refreshTimer = setTimeout(() => {
+      refreshTimer = null;
+      onRefresh();
+    }, 750);
+  };
   const channel = supabase
     .channel(`bos-rls-realtime-sync-${rlsRealtimeChannelSequence}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, () => onRefresh())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, () => onRefresh())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'enquiries' }, () => onRefresh())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'reviews' }, () => onRefresh())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'user_module_configs' }, () => onRefresh())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'seat_locks' }, () => onRefresh())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => onRefresh())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => onRefresh())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, scheduleRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, scheduleRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, scheduleRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, scheduleRefresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_config_versions' }, () => {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('bos-live-page-config-refresh'));
@@ -688,6 +697,10 @@ export function subscribeToRlsChanges(onRefresh: () => void): () => void {
     .subscribe();
 
   return () => {
+    if (refreshTimer) {
+      clearTimeout(refreshTimer);
+      refreshTimer = null;
+    }
     void supabase.removeChannel(channel);
   };
 }
@@ -759,6 +772,10 @@ export function getStoredGoogleAuthUser(): AuthoritativeGoogleUser | null {
   }
 }
 
+/**
+ * Authorization header uses the stored session token. Under the Supabase Auth
+ * cutover that token is the verified Supabase access token.
+ */
 export function buildAuthHeaders(extra?: Record<string, string>): Record<string, string> {
   const headers: Record<string, string> = {};
   let contentType = 'application/json';
@@ -779,9 +796,11 @@ export function buildAuthHeaders(extra?: Record<string, string>): Record<string,
 }
 
 /**
- * Initiates Google OAuth via Supabase (when configured) or via `/api/auth/google/authenticate`
- * and `/api/auth/google/url` popup flow. Enforces Google-only authentication, auto-registration
- * for new users, existing user sign-in, role-based routing, and account blocking checks.
+ * Supabase Auth cutover: validates the Supabase access token against the
+ * server-authoritative `/api/auth/me` (Edge gateway) and stores that verified
+ * Supabase token as the application bearer token. No legacy Express HMAC
+ * session is minted. Roles, account status and redirect target come from the
+ * server profile response, never from browser-supplied identity fields.
  */
 export async function authenticateWithGoogleServer(params: {
   accessToken?: string;
@@ -812,20 +831,23 @@ export async function authenticateWithGoogleServer(params: {
     };
   }
   try {
-    const resp = await fetch('/api/auth/google/authenticate', {
-      method: 'POST',
+    const accessToken = params.accessToken.trim();
+    const resp = await fetch('/api/auth/me', {
+      method: 'GET',
       headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${params.accessToken.trim()}`,
+        Authorization: `Bearer ${accessToken}`,
+        'Cache-Control': 'no-store',
       },
-      body: JSON.stringify({
-        supabaseProjectId: SUPABASE_PROJECT_ID,
-      }),
+      cache: 'no-store',
     });
     const data = await resp.json();
-    if (resp.ok && data.ok && data.user && data.sessionToken) {
-      setStoredAuthoritativeSession(data.sessionToken, data.user);
-    } else if (resp.status === 403 && data.error === 'ACCOUNT_BLOCKED') {
+    const blocked = resp.status === 403 && (data.error === 'ACCOUNT_BLOCKED' || data.error === 'AUTH_PROFILE_INACTIVE');
+    if (resp.ok && data.ok && data.user) {
+      // The Supabase access token is the application bearer token; the server
+      // derived user/role from the verified profile. Do not mint a legacy HMAC
+      // session token here.
+      setStoredAuthoritativeSession(accessToken, data.user);
+    } else if (blocked) {
       setStoredAuthoritativeSession(null, null);
     }
     return {
@@ -833,9 +855,9 @@ export async function authenticateWithGoogleServer(params: {
       httpStatus: resp.status,
       isNewUser: data.isNewUser,
       user: data.user,
-      sessionToken: data.sessionToken,
+      sessionToken: resp.ok && data.ok && data.user ? accessToken : undefined,
       redirectTarget: data.redirectTarget,
-      error: data.error,
+      error: blocked ? 'ACCOUNT_BLOCKED' : data.error,
       message: data.message,
     };
   } catch (err: any) {
@@ -962,18 +984,17 @@ export async function verifyPhoneOtp(
 
 /** Exchange a Supabase phone session for the application's own signed session. */
 export async function authenticateWithPhoneServer(accessToken: string): Promise<PhoneOtpVerifyResult> {
-  const response = await postPhoneJson('/api/auth/phone/authenticate', {}, accessToken);
-  if (response.status < 300 && response.data?.ok && response.data.sessionToken && response.data.user) {
-    setStoredAuthoritativeSession(response.data.sessionToken, response.data.user);
-  }
+  // Phone OTP is already verified by Supabase Auth; use the same Supabase
+  // access-token cutover as Google login instead of a server-minted HMAC token.
+  const result = await authenticateWithGoogleServer({ accessToken });
   return {
-    ok: response.status < 300 && Boolean(response.data?.ok),
-    httpStatus: response.status,
-    isNewUser: response.data?.isNewUser,
-    user: response.data?.user,
-    sessionToken: response.data?.sessionToken,
-    error: response.data?.error,
-    message: response.data?.message,
+    ok: result.ok,
+    httpStatus: result.httpStatus,
+    isNewUser: result.isNewUser,
+    user: result.user as unknown as AuthoritativeGoogleUser | undefined,
+    sessionToken: result.sessionToken,
+    error: result.error,
+    message: result.message,
   };
 }
 
@@ -1139,7 +1160,7 @@ export async function fetchCurrentAuthSession(recheck = 0): Promise<{
       headers: buildAuthHeaders(),
     });
     const data = await resp.json();
-    if (resp.status === 403 && data.error === 'ACCOUNT_BLOCKED') {
+    if (resp.status === 403 && (data.error === 'ACCOUNT_BLOCKED' || data.error === 'AUTH_PROFILE_INACTIVE')) {
       if (!verifiedResponseStillApplies(token, getStoredAuthoritativeSessionToken())) {
         // A blocked identity that is no longer signed in must not sign out the
         // replacement session.

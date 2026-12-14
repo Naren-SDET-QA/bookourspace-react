@@ -143,14 +143,32 @@ test('a Supabase sign-out revokes the authoritative session on the server', asyn
   assert.match(signedOut, /bos_authoritative_session_token/);
 });
 
-test('the client never treats a Supabase access token as an application session', async () => {
+test('Supabase Auth cutover validates Supabase access tokens through the server gateway and stores that token', async () => {
   const client = await readFile(new URL('../src/lib/supabaseClient.ts', import.meta.url), 'utf8');
   const authHeaders = client.slice(
     client.indexOf('export function buildAuthHeaders'),
     client.indexOf('export async function authenticateWithGoogleServer')
   );
   assert.match(authHeaders, /getStoredAuthoritativeSessionToken\(\)/);
-  assert.doesNotMatch(authHeaders, /access_token/);
+  assert.match(authHeaders, /Authorization = `Bearer \$\{token\}`/);
+  const bridge = client.slice(
+    client.indexOf('export async function authenticateWithGoogleServer'),
+    client.indexOf('export interface PhoneOtpRequestResult')
+  );
+  assert.match(bridge, /fetch\('\/api\/auth\/me'/);
+  assert.match(bridge, /Authorization: `Bearer \$\{accessToken\}`/);
+  assert.doesNotMatch(bridge, /\/api\/auth\/google\/authenticate/);
+  assert.doesNotMatch(bridge, /sessionToken: data\.sessionToken/);
+  assert.match(bridge, /setStoredAuthoritativeSession\(accessToken, data\.user\)/);
+  assert.match(bridge, /sessionToken: resp\.ok && data\.ok && data\.user \? accessToken : undefined/);
+  assert.match(bridge, /AUTH_PROFILE_INACTIVE/);
+
+  const phone = client.slice(
+    client.indexOf('export async function authenticateWithPhoneServer'),
+    client.indexOf('export interface GoogleOAuthConfigResult') > 0 ? client.indexOf('export interface GoogleOAuthConfigResult') : client.indexOf('export async function fetchGoogleOAuthConfig')
+  );
+  assert.match(phone, /authenticateWithGoogleServer\(\{ accessToken \}\)/);
+  assert.doesNotMatch(phone, /\/api\/auth\/phone\/authenticate/);
 });
 
 test('Supabase hydration and SIGNED_IN share one authoritative verification per access token', async () => {

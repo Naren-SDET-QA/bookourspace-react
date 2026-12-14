@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-14T17:46:18.868Z",
+  "generatedAt": "2026-12-14T17:55:11.687Z",
   "routeMapCount": 287,
-  "implementedCount": 58,
-  "implementedInMapCount": 58,
-  "locallyImplementedLocallyVerifiedCount": 58,
+  "implementedCount": 59,
+  "implementedInMapCount": 59,
+  "locallyImplementedLocallyVerifiedCount": 59,
   "hostedVerifiedCount": 0,
   "intentionallyDisabledCount": 6,
   "intentionallyDisabled": [
@@ -15,11 +15,11 @@
     "POST /api/seats/release"
   ],
   "intentionallyDisabledReason": "Movies V1 display-only product decision: movie payments and paid seat booking/holds are intentionally disabled; SQL permissions are not weakened.",
-  "unresolvedCount": 223,
+  "unresolvedCount": 222,
   "statusSummary": {
-    "locally-implemented-locally-verified": 58,
+    "locally-implemented-locally-verified": 59,
     "intentionally-disabled": 6,
-    "pending": 223,
+    "pending": 222,
     "hosted-verified": 0
   },
   "routeStatus": [
@@ -1644,7 +1644,7 @@
       "path": "/api/services/bookings/:id/actions",
       "source": "src/server/serviceBookingApi.ts",
       "classification": "Server-authoritative Edge Function/RPC required",
-      "status": "pending",
+      "status": "locally-implemented-locally-verified",
       "hostedVerified": false
     },
     {
@@ -2479,6 +2479,12 @@
     },
     {
       "method": "POST",
+      "path": "/api/services/bookings/:id/actions",
+      "source": "src/server/serviceBookingApi.ts",
+      "classification": "Server-authoritative Edge Function/RPC required"
+    },
+    {
+      "method": "POST",
       "path": "/api/services/payments/sandbox/webhook",
       "source": "src/server/serviceCommerceApi.ts",
       "classification": "Server-authoritative Edge Function/RPC required"
@@ -2672,7 +2678,7 @@
   ],
   "unresolvedByClassification": {
     "Supabase Edge Function/RPC or Pages-compatible implementation required": 68,
-    "Server-authoritative Edge Function/RPC required": 146,
+    "Server-authoritative Edge Function/RPC required": 145,
     "Cloudflare Pages/health-compatible": 5,
     "Supabase/RPC or authenticated Pages-compatible read": 4
   },
@@ -2687,10 +2693,10 @@
     "src/server/platformSettingsApi.ts": 11,
     "src/server/providerListingsApi.ts": 11,
     "src/server/classEnrollmentApi.ts": 10,
-    "src/server/serviceBookingApi.ts": 10,
     "src/server/stayApi.ts": 10,
     "src/server/advertisementApi.ts": 9,
     "src/server/pgAdminApi.ts": 9,
+    "src/server/serviceBookingApi.ts": 9,
     "src/server/loginBrandingApi.ts": 6,
     "src/server/pgPaymentsApi.ts": 5,
     "src/server/pgBookingsApi.ts": 5,
@@ -3671,12 +3677,6 @@
       "path": "/api/service-catalog",
       "source": "src/server/serviceCatalogRepository.ts",
       "classification": "Supabase/RPC or authenticated Pages-compatible read"
-    },
-    {
-      "method": "POST",
-      "path": "/api/services/bookings/:id/actions",
-      "source": "src/server/serviceBookingApi.ts",
-      "classification": "Server-authoritative Edge Function/RPC required"
     },
     {
       "method": "POST",

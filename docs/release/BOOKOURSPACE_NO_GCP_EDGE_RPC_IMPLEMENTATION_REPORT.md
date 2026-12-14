@@ -433,3 +433,68 @@ Security guarantees covered by tests: current-admin enforcement; cross-user inte
 - `tests/no-gcp-edge-gateway-contract.test.mjs` — 58-route count/RPC coverage
 - `scripts/generate-no-gcp-edge-coverage.mjs` (regenerated) + `docs/release/evidence/no-gcp/edge-rpc-coverage.json` — status/coverage update
 - `docs/release/BOOKOURSPACE_NO_GCP_EDGE_RPC_IMPLEMENTATION_REPORT.md`
+
+---
+
+# P0.4 — Atomic Service Booking Lifecycle RPC (2026-12-14, follow-up)
+
+**Status:** locally implemented and verified against disposable PostgreSQL 17.11; **owner approval required before any hosted migration**; **hosted verified: 0; production NO-GO.** No hosted migration/deploy/DNS/credentials/Pages cutover/commit/push. Existing 58 routes, owner changes and all six intentionally disabled movie routes preserved.
+
+## A. Migration and RPC design (local only)
+
+New migration: `supabase/migrations/20261214120000_service_booking_transition_rpc.sql` — header explicitly marks **OWNER APPROVAL REQUIRED**.
+
+- **Audit columns:** nullable `action` (constrained to `accept|reject|start|complete|reschedule|cancel`) and `reason` added to existing `service_booking_events`; existing event inserts remain compatible.
+- **Slot normalizer:** `public.service_booking_normalize_slot_key(text)` (immutable, fixed `search_path = ''`, revoked from public/anon/authenticated) reproduces canonical `HH:MM` keys.
+- **RPC:** `public.service_booking_transition_for_actor(p_booking_id uuid, p_action text, p_reason text, p_scheduled_date date, p_time_slot text) returns jsonb`
+  - `SECURITY DEFINER`, `set search_path = ''`, explicit schema qualification.
+  - Actor comes only from `auth.uid()`; active profile and role are re-derived from `public.profiles`; no client actor/role/status/payment fields.
+  - Locks booking `FOR UPDATE`; checks customer/provider/admin ownership; rejects cross-user and cross-provider access.
+  - State graph: `requested→accepted|rejected|cancelled`, `accepted→in_progress|cancelled`, `in_progress→completed|cancelled`; reschedule preserves status; completed cannot be cancelled; customer/provider cancellation limited to requested/accepted; admin may cancel non-completed.
+  - Prerequisites: admin-approval workflow; medicine/pharmacy licence; expired request restriction; OTP consumption when delivery confirmation + OTP enabled; delivery confirmation; prescription verification; required verified documents.
+  - Reschedule: future date, `HH:MM` normalization, max-advance validation, `service_listing_slots` availability, canonical/legacy slot conflict checks and unique-index handling.
+  - Idempotent replay: duplicate action already in target state (or identical reschedule) returns `idempotent: true` with no duplicate audit row.
+  - Cancellation/rejection never mutates payment status; returns `refundEligible` for verified payment intents; refund remains a separate admin operation.
+  - Audit row records actor id/role, action, from/to status, reason, note and timestamp; returned with `auditEventId`.
+  - Grants: `revoke all ... from public, anon`; `grant execute ... to authenticated` only. Helper is not exposed.
+- **Defense in depth:** existing booking transition, delivery, documents/medicine and tracking triggers remain active and constrain the same updates.
+
+## B. Gateway integration
+
+Added `POST /api/services/bookings/:id/actions` (route 59) calling the RPC with transaction-local JWT claims. Gateway validates only action/reason/reschedule inputs, ignores client-supplied actor/role/status/payment fields, maps RPC failures to safe HTTP codes and returns `{ok, booking, idempotent, action, fromStatus, toStatus, actorRole, refundEligible, auditEventId}`. Existing OTP, verify-OTP, confirm-delivery, payment-intent and refund routes were not changed.
+
+## C. Verification
+
+| Check | Result |
+|---|---|
+| Disposable PostgreSQL 17.11 service lifecycle integration (`node scripts/no-gcp-service-lifecycle-integration.mjs`) | **1/1 pass (6 steps)** |
+| Stock disposable PostgreSQL integration (`node scripts/no-gcp-edge-integration.mjs`) | **1/1 pass** (migration chain applies cleanly) |
+| Gateway Deno suite (`gateway.test.ts`) | **37/37 pass** |
+| Node/Pages/frontend/contract suites (incl. new RPC contract) | **39/39 pass** |
+| `deno check` gateway, shared boundary, four aligned functions | **PASS** |
+| `npm run lint`, `npm run build` | **PASS** |
+| Coverage | **59 locally implemented/locally verified; 6 intentionally disabled; 222 pending; 0 hosted verified** |
+
+Integration scenarios: authorization and cross-user/cross-provider denial; every permitted transition; invalid transitions; reschedule availability/conflicts; concurrent accept vs reject (exactly one winner, one audit row); concurrent reschedule to one slot; idempotent duplicate action/cancel; OTP expiry/wrong/correct, delivery confirmation, medicine licence/prescription and document prerequisites; expired booking; explicit transaction rollback; cancellation preserving `payment_status='settled'` and refund eligibility; admin refund composition with duplicate-refund rejection and processed refund event.
+
+**Rollback evidence:** an explicit `BEGIN … accept RPC … ROLLBACK` left booking `requested` with zero audit rows; rejected transitions/conflicting reschedules left state and audit unchanged; concurrent/duplicate losers did not append audit rows.
+
+## D. Owner approval required and remaining blockers
+
+1. **Owner approval of migration `20261214120000_service_booking_transition_rpc.sql`** (audit columns, helper, RPC logic, grants) before any hosted migration; recommend local/hosted-stage rehearsal and live verification plan.
+2. After approval, migrate the Express `ServiceBookingRepository.transition` path to the RPC so one authoritative transition boundary exists; currently it still uses multi-step SQL while the gateway route uses the reviewed RPC.
+3. Live provider verification remains outstanding for stays/services/venue; P0.3 legacy payment webhooks/UPI verification still require a ledger migration/RPC; non-movie paid atomic booking remains fail-closed pending payment-intent RPC.
+4. Remaining P0.4/P0.5 routes: service booking create/payment-claim/review/cancel variants beyond actions, venue blocks/settings/seasonal/admin categories/calendar, admin class/catalog/venue/module/policy/PG claim/dispute and builder/super-admin audit routes.
+5. **Next priority:** owner review + approval of this migration and transaction-boundary switchover; then P0.3 legacy ledger/RPC; then remaining P0.4/P0.5 read/admin routes. **Production remains NO-GO; hosted verified stays 0.**
+
+## E. Files changed this milestone (uncommitted)
+
+- `supabase/migrations/20261214120000_service_booking_transition_rpc.sql` (new, owner-approval-gated)
+- `supabase/functions/api-gateway/service-lifecycle.integration.test.ts` (new)
+- `scripts/no-gcp-service-lifecycle-integration.mjs` (new)
+- `tests/service-booking-transition-rpc-contract.test.mjs` (new)
+- `supabase/functions/api-gateway/handler.ts` (route, error map)
+- `supabase/functions/api-gateway/gateway.test.ts` (route tests, count 59)
+- `tests/no-gcp-edge-gateway-contract.test.mjs` (count/RPC markers)
+- `docs/release/evidence/no-gcp/edge-rpc-coverage.json` (regenerated)
+- `docs/release/BOOKOURSPACE_NO_GCP_EDGE_RPC_IMPLEMENTATION_REPORT.md`

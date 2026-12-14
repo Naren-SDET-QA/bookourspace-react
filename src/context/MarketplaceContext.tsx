@@ -469,10 +469,10 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   /**
-   * Ask the server to mint an authoritative application session for the
-   * current Supabase session. The server verifies the Supabase access token
-   * itself, so this is the only place a browser session can become a server
-   * session. Caller-supplied identity fields are never trusted.
+   * Validate the current Supabase access token against `/api/auth/me` (Edge
+   * gateway) and store that token as the application bearer token. The server
+   * verifies the Supabase token/profile, derives role/account status and never
+   * trusts caller-supplied identity fields. No legacy HMAC session is minted.
    */
   function mintAuthoritativeSessionFromSupabase(session: Session | null): Promise<AuthoritativeSessionSyncResult> {
     if (!session?.access_token || !session.user?.email) {
@@ -728,7 +728,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
             );
           } else if (mounted) {
             const message = syncRes.message || 'Google sign-in could not be verified. Please try again.';
-            if (syncRes.error === 'ACCOUNT_BLOCKED') {
+            if (syncRes.error === 'ACCOUNT_BLOCKED' || syncRes.error === 'AUTH_PROFILE_INACTIVE') {
               setIsAccountBlocked(true);
               setBlockedReason(message);
             }
@@ -848,7 +848,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
           setAuthUser(reminted.user);
           setUserRoleState(reminted.user.role);
           syncLocalProfileWithGoogleUser(reminted.user);
-        } else if (reminted.error === 'ACCOUNT_BLOCKED') {
+        } else if ((reminted.error === 'ACCOUNT_BLOCKED' || reminted.error === 'AUTH_PROFILE_INACTIVE')) {
           setIsAccountBlocked(true);
           setBlockedReason(reminted.message || 'Your account is blocked.');
           setAuthUser(null);

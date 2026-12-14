@@ -30,17 +30,42 @@ function resolveOrigin(value: unknown): URL | null {
   }
 }
 
+/**
+ * Optional Supabase Edge Function mount path, e.g. `/functions/v1/api-gateway`.
+ * Only a Supabase project origin may be used with this mode; the existing
+ * BOOKOURSPACE_API_ORIGIN fail-closed proxy remains unchanged when unset.
+ */
+function resolveEdgePath(value: unknown): string | null {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  return /^\/functions\/v1\/[a-z0-9][a-z0-9-]{1,60}$/.test(raw) ? raw : null;
+}
+
 export const onRequest = async (context: any): Promise<Response> => {
   const origin = resolveOrigin(context.env?.BOOKOURSPACE_API_ORIGIN);
   if (!origin) return json(503, { ok: false, error: 'API_ORIGIN_NOT_CONFIGURED' });
+  const edgePath = resolveEdgePath(context.env?.BOOKOURSPACE_EDGE_FUNCTION_PATH);
+  if (edgePath === null) return json(503, { ok: false, error: 'EDGE_FUNCTION_PATH_INVALID' });
+  if (edgePath && !origin.hostname.endsWith('.supabase.co')) {
+    return json(503, { ok: false, error: 'API_ORIGIN_NOT_APPROVED' });
+  }
+  const proxySecret = String(context.env?.BOOKOURSPACE_EDGE_PROXY_SECRET || '').trim();
+  if (edgePath && proxySecret.length < 16) {
+    return json(503, { ok: false, error: 'EDGE_PROXY_SECRET_NOT_CONFIGURED' });
+  }
 
   const requestUrl = new URL(context.request.url);
-  const target = new URL(requestUrl.pathname + requestUrl.search, origin);
+  const target = new URL((edgePath || '') + requestUrl.pathname + requestUrl.search, origin);
   const headers = new Headers();
   for (const name of ALLOWED_REQUEST_HEADERS) {
     const value = context.request.headers.get(name);
     if (value) headers.set(name, value);
   }
+  // Cloudflare supplies cf-connecting-ip; derive the rate-limit client key
+  // from it instead of trusting an incoming x-bos-client-ip header.
+  const clientIp = String(context.request.headers.get('cf-connecting-ip') || '').trim();
+  if (clientIp) headers.set('x-bos-client-ip', clientIp);
+  if (edgePath) headers.set('x-bos-edge-proxy-secret', proxySecret);
   headers.set('x-forwarded-host', requestUrl.host);
   headers.set('x-forwarded-proto', requestUrl.protocol.replace(':', ''));
 

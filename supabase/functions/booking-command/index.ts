@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { guardEdgeRequest } from '../_shared/edge-boundary.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL');
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
@@ -78,7 +79,11 @@ function buildRpcArgs(operation: string, args: Record<string, unknown>): Record<
   return null;
 }
 
+const executableOperations = new Set(['pg_create_booking']);
+
 Deno.serve(async (req) => {
+  const boundary = await guardEdgeRequest(req, Deno.env.toObject(), { route: '/functions/v1/booking-command', limit: 120, windowSeconds: 60 });
+  if (boundary.response) return boundary.response;
   if (!supabaseUrl || !anonKey || req.method !== 'POST') return json({ ok: false, error: 'NOT_AVAILABLE' }, 503);
   const bearer = req.headers.get('authorization') || '';
   if (!/^Bearer\s+\S+$/i.test(bearer)) return json({ ok: false, error: 'AUTH_REQUIRED' }, 401);
@@ -88,6 +93,11 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => null);
   if (!isRecord(body) || typeof body.operation !== 'string' || !operations.has(body.operation) || !isRecord(body.args)) {
     return json({ ok: false, error: 'COMMAND_INVALID' }, 400);
+  }
+  if (!executableOperations.has(body.operation)) {
+    // create_stay_checkout / pg_create_payment_intent / stay_hold_units are
+    // service-role-only after the security boundary audit; use api-gateway.
+    return json({ ok: false, error: 'OPERATION_REQUIRES_GATEWAY' }, 403);
   }
   const rpcArgs = buildRpcArgs(body.operation, body.args);
   if (!rpcArgs) return json({ ok: false, error: 'ARGUMENTS_INVALID' }, 400);
