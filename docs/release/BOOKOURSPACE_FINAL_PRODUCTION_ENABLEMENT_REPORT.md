@@ -208,6 +208,245 @@ Engineering work that can be performed safely in the repository is complete and 
 
 **Final verdict remains: NOT READY / NO-GO.**
 
+## Auth cutover and remaining-route prioritization — 2026-12-14
+
+Added the owner-review [Supabase Auth frontend migration plan](BOOKOURSPACE_SUPABASE_AUTH_FRONTEND_MIGRATION_PLAN.md) and a contract test. It preserves existing users and role/profile IDs, introduces no live flag or session mutation, and requires a compatibility period in which Supabase JWTs are preferred while the legacy session path remains available only until route coverage and revocation evidence are complete.
+
+The 274 unresolved routes are prioritized as follows:
+
+| Priority | Route families | Release condition |
+|---|---|---|
+| P0 | Auth/session, atomic booking, stays checkout/holds, payment intents, Razorpay/provider webhooks, admin/super-admin mutations | Edge/RPC equivalent, RLS negative tests, idempotency/replay tests, hosted sandbox evidence |
+| P1 | Provider inventory/listings, services/classes booking, marketplace listing reads, notifications, seats/movies booking | Server-authoritative mutation path and role-scoped tests; public reads may use authenticated Pages-compatible/RPC paths |
+| P2 | Builder/live-page configuration, catalog/search, analytics and auxiliary reads | Security-preserving RPC/Edge/read implementation after P0/P1 cutover |
+
+The existing gateway covers 12 routes, all in the P0/P1 boundary, but 275 routes remain unresolved. No additional route was migrated because the remaining Express handlers have provider, filesystem, session or transaction semantics that cannot be safely inferred from route names alone.
+
+### Runtime decision
+
+Supabase Edge Functions/RPC remain the preferred free-first runtime for migrated routes. The existing Express application is not Edge-compatible without further migration because it depends on Node/Express, `pg`, filesystem/build assets, Nodemailer and provider modules. Cloudflare Pages remains frontend/proxy only. No API origin is selected or invented.
+
+### New targeted evidence
+
+```text
+deno test --allow-env supabase/functions/api-gateway/gateway.test.ts
+16 passed, 0 failed
+
+node --test tests/supabase-auth-cutover-contract.test.mjs
+2 passed, 0 failed
+```
+
+Remaining owner decisions are unchanged: approve the Auth cutover, confirm the production project, approve R-6/recovery, deploy and verify the gateway, select a compatible API origin, and run hosted role/RLS/booking/payment/webhook tests.
+
+**Final verdict remains: NOT READY / NO-GO.**
+
+## Final blocker closure package — 2026-12-14
+
+### R-6 approval package
+
+The reviewer-only package is prepared under `docs/release/approvals/r6-promotion/` with six promoted target files, exact SHA-256 values, ordered dependencies, proposed manifest and validation evidence. The owner-only template `docs/release/approvals/R6-APPROVAL-RECORD-TEMPLATE.json` contains six per-file approval entries, all explicitly `PENDING_OWNER_APPROVAL`; the canonical approval record was not created and no approval was fabricated.
+
+Required sequence for the owner:
+
+1. Confirm the actual production target and reconcile any development-target notes.
+2. Inspect each promoted file and verify the recorded hash.
+3. Capture a fresh certifying preflight for the approved window.
+4. Capture a completed backup/PITR point and isolated restore result.
+5. Fill one approval entry per file with change reference, approver, timestamps and window.
+6. Add matching `APPROVED` register entries.
+7. Run the controlled single-file migration installer only after the gate passes; never use an unapproved raw push.
+8. Re-query the hosted ledger and run post-migration smoke/RLS checks.
+
+### Edge Function deployment package
+
+The existing `supabase/functions/api-gateway/` package is locally prepared and covers 13 prioritized routes using existing RPCs, including service payment-intent creation. It is not a claim that all 287 routes are migrated; coverage is **13/287 implemented, 274 unresolved**. The package includes gateway unit tests, contract tests, route coverage output and a disposable PostgreSQL integration harness. Hosted Edge Function inventory remains empty.
+
+Owner deployment sequence, after explicit approval:
+
+```bash
+supabase link --project-ref <OWNER_CONFIRMED_PRODUCTION_REF>
+supabase functions deploy api-gateway --no-verify-jwt
+supabase functions list
+curl -i https://<OWNER_CONFIRMED_PRODUCTION_REF>.supabase.co/functions/v1/api-gateway/api/health
+```
+
+The placeholder project ref must be replaced only after owner confirmation. Function secrets must be set through the approved secret manager; no secret values belong in this repository or Cloudflare Pages.
+
+### API runtime decision
+
+The existing Express server depends on Node/Express, `pg`, Nodemailer, filesystem/build assets and provider-specific server modules. It is not directly runnable as a Supabase Edge Function. Supabase Edge Functions/RPC are production-suitable for the already migrated authenticated command/webhook subset, but they cannot transparently host the remaining Express route inventory without additional reviewed migration work. Cloudflare Pages can serve the React frontend and proxy requests; it is not an Express runtime.
+
+Therefore no API origin was invented. The compatible free-first choices are:
+
+- **Supabase Edge Function/RPC gateway:** preferred for migrated routes; no additional hosting service, but requires route coverage and hosted deployment verification.
+- **Existing Express runtime on an owner-approved non-GCP host:** compatible with all current Node dependencies, but the provider, quota, cost and operational controls must be explicitly approved. No provider is assumed here.
+
+Until one of these is approved and live-verified, `BOOKOURSPACE_API_ORIGIN` remains unset.
+
+### New deployment-package evidence
+
+```text
+deno test --allow-env supabase/functions/api-gateway/gateway.test.ts
+17 passed, 0 failed
+
+node --test tests/no-gcp-edge-gateway-contract.test.mjs tests/cloudflare-pages-contract.test.mjs
+6 passed, 0 failed
+
+node scripts/generate-no-gcp-edge-coverage.mjs
+287 routes; 13 implemented; 274 unresolved
+```
+
+### Remaining blockers
+
+- Supabase identity remains **UNCONFIRMED for production** until the owner approves the observed project ref.
+- Six R-6 approvals, fresh backup/PITR and isolated restore evidence are absent.
+- Hosted Edge Functions are not deployed.
+- No production-compatible API origin has been approved or verified.
+- Public `/health/live` and `/api/health` currently return 404.
+- Cloudflare Pages deployment/DNS routing is not authorized or verified.
+- Sandbox identities/provider credentials and live booking/payment/webhook/admin/concurrency tests remain unavailable.
+
+**Final verdict remains: NOT READY / NO-GO.**
+
+## Final enablement evidence — 2026-12-14
+
+### Independently verified Supabase identity
+
+Read-only connected Supabase metadata returned exactly one project:
+
+```text
+name: React
+project/ref: obkfgxjzlscungkhbyvq
+organization: xmdplhsezwoxmoxkciow
+region: ap-south-1
+status: ACTIVE_HEALTHY
+PostgreSQL: 17.11.0.011
+URL: https://obkfgxjzlscungkhbyvq.supabase.co
+```
+
+This is the independently observed connected project, not an identifier inferred from local environment files. The owner must still confirm that this project is the intended production target before any R-6 or deployment action.
+
+Read-only hosted inventory also returned:
+
+```text
+latest hosted migration: 20261213090000 bind_stay_property_listing_ownership
+hosted Edge Functions: []
+```
+
+Therefore the locally prepared `booking-command` and `admin-command` functions are **not deployed**, and their hosted RPC availability is not certified.
+
+### Public health verification
+
+Read-only HTTPS checks against the current public hostname returned:
+
+```text
+GET https://bookourspace.com/health/live -> HTTP 404, server: cloudflare
+GET https://bookourspace.com/api/health -> HTTP 404, server: cloudflare
+```
+
+This confirms that the current public deployment has no verified API runtime behind those paths. Cloudflare Pages configuration is prepared, but Pages remains only the frontend/proxy boundary; `BOOKOURSPACE_API_ORIGIN` must point to an independently verified non-GCP API runtime before routing can be configured.
+
+### R-6 promotion and recovery package
+
+`node scripts/r6-promotion-proposal.mjs` produced a reviewer-only six-file proposal with hashes, dependency order, and a proposed 103-entry manifest. `node scripts/r6-migration-execution-preflight.mjs` returned structural **PASS** but execution **BLOCKED** because target confirmation, per-file approvals, pending-set promotion, and fresh recovery evidence are absent. The disposable PostgreSQL rehearsal passed 31 checks and the push-token transaction-wrapper validation passed; neither is production backup/PITR or hosted restore evidence.
+
+No approval records were fabricated. The six approval records must be created by the owner/reviewer only after the target, change reference, execution window, certifying preflight and `recovery VERIFIED` evidence are available.
+
+### Unresolved owner decisions
+
+1. Confirm whether `obkfgxjzlscungkhbyvq` is the production Supabase project.
+2. Approve the R-6 window and six per-file records after fresh backup/PITR and isolated restore evidence.
+3. Approve deployment of the local Edge Function package and verify hosted function inventory afterward.
+4. Select and authorize a real non-GCP API runtime compatible with the Express route inventory; Cloudflare Pages alone is insufficient.
+5. Authorize Cloudflare deployment/DNS routing and verify both health endpoints.
+6. Provide sandbox identities/provider credentials for booking, inventory, Razorpay webhook, admin, concurrency and idempotency tests.
+
+**Final verdict remains: NOT READY / NO-GO.**
+
+## Deployment-readiness validation — 2026-12-14
+
+No new backend surface was added in this round. Deployment preparation was validated locally only.
+
+### Supabase Edge Functions/RPC package
+
+The source package contains `booking-command`, `admin-command`, `register-device-token`, and `send-push-notification`. The command functions use caller JWTs and allowlisted RPC names; no service-role secret is required by the booking/admin façades. The existing database RPCs remain the authority for RLS, role checks, ownership, locking, idempotency and transactional state changes.
+
+The package is **not deployed**. No Supabase project was linked, no hosted function invocation was performed, and no hosted migration was run. A deployment still requires owner approval, the verified production project ref, Edge Function environment configuration, and disposable authenticated test accounts.
+
+### No-GCP API origin architecture
+
+The only approved repository path remains:
+
+```text
+Cloudflare Pages frontend -> Pages Function /api/* boundary
+                         -> owner-approved HTTPS BOOKOURSPACE_API_ORIGIN
+                         -> verified non-GCP API runtime or approved Supabase Edge Function gateway
+```
+
+The Pages Function is fail-closed when the origin is absent, rejects non-HTTPS origins, strips `set-cookie`, and does not contain backend credentials. Cloudflare Pages is not treated as the API backend. `BOOKOURSPACE_API_ORIGIN` remains unset because no origin has been independently verified. Therefore public `/api/health` cannot be certified.
+
+### R-6 and recovery evidence
+
+```text
+node scripts/r6-migration-execution-preflight.mjs
+structuralVerdict: PASS
+executionStatus: BLOCKED — OWNER ACTION REQUIRED
+```
+
+The preflight identified no structural failures. It confirmed six ordered proposal files, hashes, dependencies and rollback references, but remains blocked by target confirmation, absent per-file approval records, pending-set/manifest promotion, fresh recovery evidence and hosted preconditions.
+
+```text
+node scripts/r6-migration-rehearsal.mjs
+verdict: PASS
+PostgreSQL 17.11 (Homebrew), 31 checks, disposable local database
+
+node scripts/r6-push-wrapper-validate.mjs
+verdict: PASS
+hostedTouched: false
+```
+
+The push-token rehearsal proves the required single-transaction wrapper behavior locally; it is not production backup or restore evidence. `npm run migration:approval` correctly refused execution because no migration approval input was supplied.
+
+### Cloudflare Pages preparation
+
+`wrangler.toml`, `public/_redirects`, `public/_headers`, and the Pages Function are present and locally contract-tested. The Wrangler CLI was not available as a local executable, and no Cloudflare login or deployment was attempted. Owner action is required to authenticate, deploy the already-built `dist`, configure the approved origin secret, and verify HTTPS responses.
+
+### Sandbox E2E and rollback readiness
+
+Local command/RPC contract and failure-path tests remain green, but booking, payment, webhook, and admin tests against a live sandbox require an approved API origin, Supabase test identities, provider sandbox credentials, and explicit permission to perform test writes. No live payment, refund, webhook delivery, hosted concurrency test, or production rollback was executed.
+
+## Owner actions required
+
+1. Confirm the production Supabase project ref, region and migration window; create per-file R-6 approvals and fresh backup/PITR plus isolated restore evidence.
+2. Approve and deploy the Edge Functions/RPC package through Supabase’s controlled release process.
+3. Supply an approved non-GCP API origin and verify `/health/live` and `/api/health` before setting the Cloudflare Pages secret.
+4. Authenticate Cloudflare, deploy Pages, then provide public HTTPS health evidence.
+5. Supply disposable authenticated customer/provider/admin test accounts and sandbox payment/webhook credentials; authorize test writes.
+6. Run concurrency/idempotency/rollback rehearsal against the approved disposable or staging target and record results.
+
+**Final verdict remains: NOT READY / NO-GO.**
+
+## Production-critical command surfaces — local closure update — 2026-12-14
+
+Added `supabase/functions/admin-command/index.ts` as a separate authenticated façade for the existing authorization-gated admin RPCs:
+
+- `pg_admin_adjust_booking`
+- `pg_admin_approve_refund`
+- `platform_admin_save_module_settings`
+
+The function reconstructs allowlisted arguments, binds the verified caller ID for actor-based settings changes, forwards the caller JWT to Postgres, and maps authorization failures to `403`. It does not use a service-role key and cannot invoke arbitrary RPC names. Added `tests/admin-command-contract.test.mjs` for these boundaries.
+
+The Razorpay webhook path was not duplicated in Edge Functions: the repository already has signed webhook verification and server-only settlement RPCs. Creating a second unverified event parser would create a split-brain payment path. The existing webhook must be promoted and tested in the approved hosted runtime before payment readiness can be claimed.
+
+Local evidence:
+
+```text
+node --test tests/booking-command-contract.test.mjs tests/admin-command-contract.test.mjs tests/backend-runtime-contract.test.mjs tests/cloudflare-pages-contract.test.mjs
+9 passed, 0 failed
+```
+
+This does not prove Edge Function deployment, hosted RPC availability, live concurrency behavior, webhook delivery, or admin authorization against production data. Those remain NO-GO gates.
+
 ## No-GCP / Cloudflare Pages implementation update — 2026-12-14
 
 The repository now contains a no-GCP frontend deployment boundary:
