@@ -1,0 +1,6 @@
+name = "bookourspace-pages"
+compatibility_date = "2026-12-14"
+pages_build_output_dir = "dist"
+
+# Set with `wrangler pages secret put BOOKOURSPACE_API_ORIGIN` only after the
+# owner approves a compatible non-GCP API runtime. No secret is committed here.
