@@ -98,3 +98,68 @@ The production web build intentionally strips API/Supabase config, so a **local-
 - Physical iOS/Android devices, keyboard safe-area, notch/dynamic-island, low-end performance and Samsung Internet/Safari/Firefox/Edge.
 
 **Verdict: PARTIAL PASS (simulators) / NO-GO for production and physical-device readiness.** No production credentials, deploy, store submission, real transaction or push was performed.
+
+---
+
+# iOS Interaction Automation Closure — 2026-12-14 (follow-up)
+
+**Scope:** exclusively closing the iOS interaction-automation blocker, completing iOS journeys, and re-running Android/web regression after the fixes. Commit `0d60465` was preserved; new work is committed on top. No push/deploy/store upload/real transaction was performed.
+
+## Automation approach
+
+- `ios_webkit_debug_proxy` could not see simulator WebViews (`/json` returned `[]`), so a dedicated **XCUITest target `AppUITests`** was added to `ios/App/App.xcodeproj` (using the installed CocoaPods `xcodeproj` gem), with source `ios/App/AppUITests/BookOurSpaceUITests.swift` and shared scheme `AppUITests`.
+- XCUITest drives the actual WKWebView accessibility tree (buttons, switches, search fields, profile and confirmation dialogs) and produces assertions on real UI.
+- A **local-test iOS build** (disposable local API `http://127.0.0.1:50195`, local HMAC auth, no production Supabase/payment credentials) enabled real local username/password role login. Real Google OAuth and Razorpay checkout remain intentionally unconfigured in the isolated harness.
+
+## iOS XCUITest results — **6/6 passed** (270.7 s)
+
+| Test | Result | Coverage |
+|---|---|---|
+| `test01CustomerLoginSessionRestoreAndLogout` | PASS | Local sign-in modal, customer login, terminate/relaunch session restore, Profile → Sign Out confirm → entry screen |
+| `test02OwnerDashboardNavigation` | PASS | Provider login and Provider & Seller Hub rendering |
+| `test03AdminConsoleAndBranding` | PASS | Admin console, Login & Branding section render |
+| `test04SuperAdminConsole` | PASS | Super Admin login, Admin console and User Management nav |
+| `test05CustomerDiscoveryKeyboardOrientationAndProfile` | PASS | Stay discovery, search keyboard, landscape/portrait rotation, profile → Edit Personal Profile form |
+| `test06DeepLinkCallbackKeepsAppUsable` | PASS | Custom-scheme OAuth callback `com.bookourspace.app://auth/callback?code=invalid-qa` keeps app usable |
+
+Command: `xcodebuild test -project ios/App/App.xcodeproj -scheme AppUITests -destination 'id=57239641-4080-4090-B591-4281FFFE357F' CODE_SIGNING_ALLOWED=NO` → **TEST SUCCEEDED**.
+
+## Additional defect found and fixed during iOS automation
+
+**Logout left the app in guest mode with no sign-in entry.** After Sign Out, the app showed the guest marketplace header and hid the first-run entry overlay; there was no visible path back to login without clearing app data. Two-part fix:
+
+1. `handleOAuthLogout` sets `entryExperience` to `welcome` (entry/sign-in screen) instead of `ready`.
+2. Added `userInitiatedLogoutRef` so the `authUser` effect cannot race the logout event and set the workspace back to ready.
+
+Verified by:
+- **iOS XCUITest test01** (logout returns to entry; 6/6 suite green).
+- **Web Playwright** new test `signing out returns the user to the entry screen` (`e2e/local-dev-roles.spec.ts`) → PASS.
+- **Android emulator regression** with rebuilt local-test APK: `/api/health` 200, customer session, Profile → Sign Out → confirm; token cleared, `entry=null`, **“Sign in to BookOurSpace” / “Continue with Google” / “Explore Spaces as Guest”** visible (`android-logout-fixed.png`).
+
+## Android regression after fixes
+
+- Emulator `BOS_SIGNOFF_API36` (Android 16/API 36) rebooted; latest local-test APK installed.
+- Verified `/api/health` CORS fetch **200**, session creation, authenticated home, and the logout fix above. Prior Android journeys (header overlap, GPS copy, OAuth callback listener, keyboard, landscape, network loss/recovery) remain covered by the fixes and tests in `0d60465`.
+
+## Push, App/Universal Links, signing and release checks
+
+| Item | Result |
+|---|---|
+| Push notifications | **NOT IMPLEMENTED** — no `@capacitor/push-notifications`, FCM/APNs config, `POST_NOTIFICATIONS`, `aps-environment` or `google-services` configuration |
+| Apple App Site Association | `https://bookourspace.com/.well-known/apple-app-site-association` → **404** |
+| Android Asset Links | `https://bookourspace.com/.well-known/assetlinks.json` → **404** |
+| Android App Links (`autoVerify`) | Not configured — only custom scheme `com.bookourspace.app://auth/callback` |
+| iOS Universal Links (`Associated Domains`) | Not configured — only custom URL scheme; Safari’s “Open in BookOurSpace?” prompt is not proof of verified universal links |
+| Android signing | Release workflow/keystore expected via protected secrets; local `keystore.properties` absent; release readiness checker **15 passed / 0 blocked** |
+| iOS signing/store | Simulator builds only (`CODE_SIGNING_ALLOWED=NO`); no provisioning profile/App Store archive or TestFlight validation |
+| Razorpay checkout | Not executed in the isolated local build (no completed paid booking); custom-scheme payment/OAuth return handler is verified, checkout/refund/webhook remain blocked |
+
+## Remaining physical-device-only / blocked checks
+
+- Real Google OAuth/OTP on device, production session revocation, approved production API/Supabase.
+- Paid checkout/refund/webhook and settlement reconciliation in approved sandbox.
+- Push registration/delivery (implementation absent), universal/App Links (association files absent).
+- Camera capture/gallery upload, receipt download/share, iOS file-picker automation.
+- Physical iPhone/iPad/Android devices, iOS Safari/Firefox/Edge/Samsung Internet, store signing/Play internal track/TestFlight.
+
+**Updated verdict: iOS interaction-automation blocker CLOSED; simulator journeys PASS (iOS 6/6, Android regression PASS). Physical-device/store/production readiness remains NO-GO.**

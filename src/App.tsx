@@ -590,6 +590,9 @@ function MarketplaceAppContent() {
   }, []);
 
   const serverAuthReady = useRef(false);
+  // Set when the user explicitly signs out; prevents the auth-user effect from
+  // racing the logout event and restoring the workspace instead of the entry.
+  const userInitiatedLogoutRef = useRef(false);
   const [isMapExplorerOpen, setIsMapExplorerOpen] = useState<boolean>(false);
   const { favoriteIds, toggleFavorite, supabaseUser, authUser, authoritativeSessionChecked, isAccountBlocked, blockedReason, logoutGoogleSession, updateUserProfile } = useMarketplace();
   // The admin console is a protected route: only a signed-in admin identity may open it.
@@ -894,6 +897,7 @@ function MarketplaceAppContent() {
         sessionStorage.removeItem('bos_oauth_return_path_v1');
       } catch { /* ignore */ }
       try { localStorage.setItem('bos_entry_choice_v1', 'signed-in'); } catch { /* ignore storage failures */ }
+      userInitiatedLogoutRef.current = false;
       setEntryExperience('ready');
       landOnMarketplaceHub();
       setActiveBottomTab(returnTarget === 'profile' ? 'profile' : returnTarget === 'bookings' ? 'bookings' : returnTarget === 'favorites' ? 'favorites' : 'home');
@@ -911,7 +915,10 @@ function MarketplaceAppContent() {
     };
     const handleOAuthLogout = () => {
       try { localStorage.removeItem('bos_entry_choice_v1'); } catch { /* ignore storage failures */ }
-      setEntryExperience('ready');
+      // Signing out must return to the entry/sign-in experience; leaving the
+      // app in guest mode hid every sign-in entry point until app data was cleared.
+      userInitiatedLogoutRef.current = true;
+      setEntryExperience('welcome');
       landOnMarketplaceHub();
       setActiveBottomTab('home');
       setIsFooterProfileOpen(false);
@@ -933,7 +940,7 @@ function MarketplaceAppContent() {
   }, []);
 
   useEffect(() => {
-    if (!authUser) return;
+    if (!authUser || userInitiatedLogoutRef.current) return;
     serverAuthReady.current = true;
     setEntryExperience('ready');
     try { localStorage.setItem('bos_entry_choice_v1', 'signed-in'); } catch { /* ignore storage failures */ }

@@ -180,3 +180,28 @@ test.describe('PG and hostel administration', () => {
     expect(pageErrors).toEqual([]);
   });
 });
+
+
+test('signing out returns the user to the entry screen', async ({ page, request }) => {
+  const session = await request.post('/api/auth/local-dev/session', { data: { role: 'customer' } });
+  test.skip(session.status() !== 200, 'local-dev customer session is unavailable');
+  const body = await session.json();
+  await page.addInitScript((token: string) => {
+    localStorage.setItem('bos_session_token_v1', token);
+    localStorage.setItem('bos_entry_choice_v1', 'signed-in');
+  }, String(body.sessionToken));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#root > *')).toBeAttached({ timeout: 30_000 });
+  const profileTab = page.getByRole('button', { name: 'Profile', exact: true }).last();
+  await expect(profileTab).toBeVisible({ timeout: 20_000 });
+  await profileTab.click();
+  await expect(page.getByText('Edit Personal Profile')).toBeVisible({ timeout: 10_000 });
+  const signOut = page.getByRole('button', { name: 'Sign Out', exact: true }).first();
+  await signOut.scrollIntoViewIfNeeded();
+  await signOut.click();
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Sign out of BookOurSpace' });
+  await dialog.getByRole('button', { name: 'Sign Out', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Continue with Google', exact: true }).last()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Explore Spaces as Guest', exact: true }).last()).toBeVisible();
+});
