@@ -74,6 +74,37 @@ export interface PublicListingFilters {
   query?: string;
   minPrice?: number;
   maxPrice?: number;
+  /** 1..500; defaults to the historical maximum when omitted. */
+  limit?: number;
+  /** Opaque keyset cursor from a previous listPublicPage response. */
+  cursor?: string;
+}
+
+export interface PublicListingPage {
+  listings: ProviderListingRecord[];
+  nextCursor: string | null;
+}
+
+const LISTING_PAGE_MAX = 500;
+const LISTING_CURSOR_MAX = 512;
+
+function encodeListingCursor(listing: ProviderListingRecord): string {
+  return Buffer.from(JSON.stringify({ u: listing.updatedAt, i: listing.id }), 'utf8').toString('base64url');
+}
+
+function decodeListingCursor(cursor: string): { updatedAt: string; id: string } {
+  if (!cursor || cursor.length > LISTING_CURSOR_MAX) throw new Error('INVALID_LISTING_CURSOR');
+  try {
+    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+    const updatedAt = String(parsed?.u || '');
+    const id = String(parsed?.i || '');
+    if (!updatedAt || Number.isNaN(Date.parse(updatedAt)) || !id || id.length > 180) {
+      throw new Error('INVALID_LISTING_CURSOR');
+    }
+    return { updatedAt, id };
+  } catch {
+    throw new Error('INVALID_LISTING_CURSOR');
+  }
 }
 
 export interface ProviderListingInput {
@@ -430,7 +461,6 @@ export class ProviderListingRepository {
     try {
       await client.query('BEGIN');
       const dbRole = actor ? 'authenticated' : 'anon';
-      await client.query(`SET LOCAL ROLE ${dbRole}`);
       const claims = actor
         ? {
             sub: actor.supabaseUserId,
@@ -438,9 +468,15 @@ export class ProviderListingRepository {
             aal: 'aal1',
           }
         : { role: 'anon' };
-      await client.query("select set_config('request.jwt.claim.sub', $1, true)", [actor?.supabaseUserId || '']);
-      await client.query("select set_config('request.jwt.claim.role', $1, true)", [dbRole]);
-      await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
+      // One round trip sets the transaction-local role and JWT claims; RLS
+      // semantics are identical, but remote Supabase latency drops materially.
+      await client.query(
+        `select set_config('role', $1, true),
+                set_config('request.jwt.claim.sub', $2, true),
+                set_config('request.jwt.claim.role', $1, true),
+                set_config('request.jwt.claims', $3, true)`,
+        [dbRole, actor?.supabaseUserId || '', JSON.stringify(claims)],
+      );
       const result = await operation(client);
       await client.query('COMMIT');
       if (!actor && afterAnonCommit) {
@@ -889,8 +925,20 @@ export class ProviderListingRepository {
   }
 
   async listPublic(filters: PublicListingFilters = {}): Promise<ProviderListingRecord[]> {
+    return (await this.listPublicPage(filters)).listings;
+  }
+
+  /**
+   * Public browse page. Uses a stable (updated_at desc, id) keyset so deep pages
+   * never pay OFFSET cost and concurrent updates cannot duplicate/skip rows.
+   */
+  async listPublicPage(filters: PublicListingFilters = {}): Promise<PublicListingPage> {
     const clauses = [`l.status = 'active'`];
     const values: unknown[] = [];
+    const requestedLimit = Number(filters.limit);
+    const limit = Number.isFinite(requestedLimit) && requestedLimit >= 1
+      ? Math.min(LISTING_PAGE_MAX, Math.floor(requestedLimit))
+      : LISTING_PAGE_MAX;
     if (filters.categoryId) {
       values.push(filters.categoryId);
       clauses.push(`l.category_id = $${values.length}`);
@@ -911,6 +959,15 @@ export class ProviderListingRepository {
       values.push(filters.maxPrice);
       clauses.push(`l.price <= $${values.length}`);
     }
+    if (filters.cursor) {
+      const cursor = decodeListingCursor(filters.cursor);
+      values.push(cursor.updatedAt);
+      clauses.push(`l.updated_at <= $${values.length}::timestamptz`);
+      values.push(cursor.id);
+      clauses.push(`(l.updated_at < $${values.length - 1}::timestamptz or (l.updated_at = $${values.length - 1}::timestamptz and l.id > $${values.length}))`);
+    }
+    values.push(limit);
+    const limitParam = values.length;
     return this.transaction(
       null,
       async (client) => {
@@ -918,22 +975,29 @@ export class ProviderListingRepository {
           `select l.*, l.payload #>> '{provider,name}' as provider_name, null::text as provider_phone
              from public.listings l
             where ${clauses.join(' and ')}
-            order by l.updated_at desc, l.id
-            limit 500`,
+            order by l.updated_at desc, l.id asc
+            limit $${limitParam}`,
           values,
         );
-        return rows.map(toRecord);
+        const records = rows.map(toRecord);
+        return {
+          listings: records,
+          nextCursor: records.length === limit ? encodeListingCursor(records[records.length - 1]) : null,
+        };
       },
-      async (client, records) => {
+      async (client, page) => {
         const mediaByListingId = await loadApprovedPublicListingMedia(
           client,
-          records.map((record) => record.id),
+          page.listings.map((record) => record.id),
+          { manageTransaction: false },
         );
-        if (mediaByListingId.size === 0) return records;
-        return records.map((record) => ({
-          ...record,
-          payload: mergeReadyPublicListingMedia(record.payload, mediaByListingId.get(record.id) || []),
-        }));
+        if (mediaByListingId.size > 0) {
+          page.listings = page.listings.map((record) => ({
+            ...record,
+            payload: mergeReadyPublicListingMedia(record.payload, mediaByListingId.get(record.id) || []),
+          }));
+        }
+        return page;
       },
     );
   }
@@ -958,7 +1022,7 @@ export class ProviderListingRepository {
       },
       async (client, record) => {
         if (!record) return null;
-        const mediaByListingId = await loadApprovedPublicListingMedia(client, [record.id]);
+        const mediaByListingId = await loadApprovedPublicListingMedia(client, [record.id], { manageTransaction: false });
         const media = mediaByListingId.get(record.id);
         if (!media?.length) return record;
         return {

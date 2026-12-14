@@ -65,6 +65,7 @@ import { createDistributedApiRateLimitMiddleware } from './src/server/distribute
 import { decideLocalDevSession, hasForwardedHeaders, isLoopbackAddress } from './src/server/localDevSessionPolicy';
 import { apiRouteNotFound } from './src/server/apiRouteNotFound';
 import { apiNoStoreByDefault } from './src/server/apiCachePrivacy';
+import { apiCompression } from './src/server/apiCompression';
 import { logSafeError } from './src/server/safeLogging';
 import { resolveViteAllowedHosts } from './src/server/viteAllowedHosts';
 import crypto from 'crypto';
@@ -530,6 +531,7 @@ async function startServer() {
   // the canonical HTTPS origin before any route, body parsing or state change.
   app.use(createHttpsRedirectMiddleware());
   app.use(apiNoStoreByDefault);
+  app.use(apiCompression);
   // Baseline security headers on every response. Permissions-Policy allows the
   // camera (host QR scanner) and microphone (Web Speech) for this origin only;
   // HSTS is emitted only in production over TLS.
@@ -1904,6 +1906,8 @@ Task:
     users: AuthoritativeUserRecord[];
     notifications: AuthoritativeNotificationRecord[];
     notificationCampaigns: AuthoritativeNotificationCampaign[];
+    /** Idempotency keys for notification/campaign dispatch (key -> created ids). */
+    notificationIdempotency: Record<string, { notificationId: string; campaignId?: string; createdAt: string }>;
     providerListings: Record<string, AuthoritativeProviderListingRecord>;
     adminModules: Record<string, any>;
     revokedTokens: Record<string, number>;
@@ -1936,6 +1940,9 @@ Task:
             Array.isArray(parsed.notificationCampaigns) && parsed.notificationCampaigns.length > 0
               ? parsed.notificationCampaigns
               : [...INITIAL_SEED_CAMPAIGNS],
+          notificationIdempotency: parsed.notificationIdempotency && typeof parsed.notificationIdempotency === 'object'
+            ? parsed.notificationIdempotency
+            : {},
           providerListings: parsed.providerListings || {},
           adminModules: parsed.adminModules || {},
           revokedTokens: parsed.revokedTokens || {},
@@ -1957,6 +1964,7 @@ Task:
       users: [...INITIAL_SEED_USERS],
       notifications: [...INITIAL_SEED_NOTIFICATIONS],
       notificationCampaigns: [...INITIAL_SEED_CAMPAIGNS],
+      notificationIdempotency: {},
       providerListings: {},
       adminModules: {},
       revokedTokens: {},
@@ -5258,6 +5266,7 @@ Task:
       channel,
       scheduledFor,
       recordCampaign,
+      idempotencyKey,
     } = req.body || {};
 
     const cleanTitle = String(title || '').trim();
@@ -5290,6 +5299,33 @@ Task:
       return;
     }
 
+    const dispatchKey = String(idempotencyKey || req.headers['idempotency-key'] || '').trim();
+    if (dispatchKey && (dispatchKey.length < 8 || dispatchKey.length > 128)) {
+      res.status(400).json({ ok: false, error: 'INVALID_IDEMPOTENCY_KEY' });
+      return;
+    }
+    if (dispatchKey) {
+      const prior = store.notificationIdempotency?.[dispatchKey];
+      if (prior) {
+        const existingNotification = store.notifications.find((n) => n.id === prior.notificationId);
+        const existingCampaign = prior.campaignId
+          ? store.notificationCampaigns.find((c) => c.id === prior.campaignId) || null
+          : null;
+        if (existingNotification) {
+          res.setHeader('Idempotent-Replayed', 'true');
+          res.status(200).json({
+            ok: true,
+            idempotentReplay: true,
+            notification: existingNotification,
+            campaign: existingCampaign,
+            notifications: store.notifications,
+            campaigns: store.notificationCampaigns,
+          });
+          return;
+        }
+      }
+    }
+
     const createdNotif = appendAuthoritativeNotification(store, {
       title: cleanTitle,
       message: cleanMsg,
@@ -5320,6 +5356,21 @@ Task:
             : 298,
       };
       store.notificationCampaigns.unshift(createdCampaign);
+    }
+
+    if (dispatchKey) {
+      if (!store.notificationIdempotency) store.notificationIdempotency = {};
+      store.notificationIdempotency[dispatchKey] = {
+        notificationId: createdNotif.id,
+        ...(createdCampaign ? { campaignId: createdCampaign.id } : {}),
+        createdAt: new Date().toISOString(),
+      };
+      // Bound the map so repeated admin campaigns cannot grow storage forever.
+      const keys = Object.keys(store.notificationIdempotency);
+      if (keys.length > 5000) {
+        keys.sort((a, b) => String(store.notificationIdempotency[a].createdAt).localeCompare(String(store.notificationIdempotency[b].createdAt)));
+        for (const oldKey of keys.slice(0, keys.length - 5000)) delete store.notificationIdempotency[oldKey];
+      }
     }
 
     saveAuthoritativeStore(store);

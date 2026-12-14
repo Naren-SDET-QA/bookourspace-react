@@ -19,9 +19,12 @@ test('the native app id is identical across Capacitor, Android and iOS', () => {
   assert.match(android, new RegExp(`namespace = "${APP_ID}"`));
   assert.match(android, new RegExp(`applicationId "${APP_ID}"`));
 
-  const iosIds = [...ios.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/g)].map((m) => m[1].trim());
-  assert.ok(iosIds.length > 0, 'iOS project must declare PRODUCT_BUNDLE_IDENTIFIER');
-  for (const id of iosIds) assert.equal(id, APP_ID, `iOS bundle id ${id} must match Capacitor appId`);
+  const allIosIds = [...ios.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/g)].map((m) => m[1].trim());
+  // The XCUITest runner is a separate test bundle and must not reuse the app id.
+  const iosIds = allIosIds.filter((id) => !id.endsWith('.uitests'));
+  assert.ok(iosIds.length > 0, 'iOS project must declare PRODUCT_BUNDLE_IDENTIFIER for the app target');
+  for (const id of iosIds) assert.equal(id, APP_ID, `iOS app bundle id ${id} must match Capacitor appId`);
+  assert.ok(allIosIds.includes(`${APP_ID}.uitests`), 'UI test bundle id should be namespaced under the app id');
 });
 
 test('the web build directory is the one Capacitor syncs', () => {

@@ -228,7 +228,20 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
       query: text(query?.q ?? query?.query),
       minPrice: amount(query?.minPrice),
       maxPrice: amount(query?.maxPrice),
+      limit: (() => {
+        const parsed = Number(query?.limit);
+        return Number.isInteger(parsed) && parsed >= 1 && parsed <= 500 ? parsed : undefined;
+      })(),
+      cursor: text(query?.cursor),
     };
+  };
+
+  // Public catalogue responses are user-independent; allow short browser/CDN
+  // caching while reserving no-store for every authenticated, availability or
+  // payment endpoint.
+  const setPublicCache = (res: any, seconds = 30) => {
+    res.setHeader('Cache-Control', `public, max-age=${seconds}, s-maxage=${seconds}, stale-while-revalidate=60`);
+    res.setHeader('Vary', 'Accept-Encoding');
   };
 
   const publicListingView = (listing: any) => ({
@@ -281,7 +294,8 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
   app.get('/api/marketplace/listings', async (req, res) => {
     if (deps.providerListingRepository) {
       try {
-        const listings = (await deps.providerListingRepository.listPublic(readPublicListingFilters(req.query))).map((listing) => ({
+        const page = await deps.providerListingRepository.listPublicPage(readPublicListingFilters(req.query));
+        const listings = page.listings.map((listing) => ({
           id: listing.id,
           title: listing.title,
           categoryId: listing.categoryId,
@@ -297,9 +311,13 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
           updatedAt: listing.updatedAt,
           attributes: sanitize(listing.payload),
         }));
-        res.setHeader('Cache-Control', 'public, max-age=30');
-        res.json({ ok: true, listings, count: listings.length, source: 'postgresql', generatedAt: new Date().toISOString() });
-      } catch {
+        setPublicCache(res);
+        res.json({ ok: true, listings, count: listings.length, nextCursor: page.nextCursor, source: 'postgresql', generatedAt: new Date().toISOString() });
+      } catch (error) {
+        if (error instanceof Error && error.message === 'INVALID_LISTING_CURSOR') {
+          res.status(400).json({ ok: false, error: 'INVALID_LISTING_CURSOR' });
+          return;
+        }
         res.status(503).json({ ok: false, error: 'LISTING_REPOSITORY_UNAVAILABLE' });
       }
       return;
@@ -325,7 +343,7 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
         attributes: sanitize(listing.payload || {}),
       }));
 
-    res.setHeader('Cache-Control', 'public, max-age=30');
+    setPublicCache(res);
     res.json({
       ok: true,
       listings,
@@ -350,7 +368,7 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
           res.status(404).json({ ok: false, error: 'LISTING_NOT_FOUND' });
           return;
         }
-        res.setHeader('Cache-Control', 'public, max-age=30');
+        setPublicCache(res);
         res.json({ ok: true, listing: publicListingView(listing), source: 'postgresql' });
       } catch {
         res.status(503).json({ ok: false, error: 'LISTING_REPOSITORY_UNAVAILABLE' });
@@ -369,7 +387,7 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
       res.status(404).json({ ok: false, error: 'LISTING_NOT_FOUND' });
       return;
     }
-    res.setHeader('Cache-Control', 'public, max-age=30');
+    setPublicCache(res);
     res.json({ ok: true, listing: sanitize(listing), source: 'authoritative-store' });
   });
 
@@ -377,7 +395,7 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
     if (deps.providerListingRepository) {
       try {
         const categories = await deps.providerListingRepository.categoriesPublic();
-        res.setHeader('Cache-Control', 'public, max-age=30');
+        setPublicCache(res);
         res.json({ ok: true, categories, count: categories.length, source: 'postgresql' });
       } catch {
         res.status(503).json({ ok: false, error: 'LISTING_REPOSITORY_UNAVAILABLE' });
@@ -398,7 +416,7 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
     const categories = [...counts.values()]
       .sort((a, b) => a.id.localeCompare(b.id))
       .map((entry) => ({ id: entry.id, label: entry.id, count: entry.count, subcategories: [...entry.subcategories].sort() }));
-    res.setHeader('Cache-Control', 'public, max-age=30');
+    setPublicCache(res);
     res.json({ ok: true, categories, count: categories.length });
   });
 

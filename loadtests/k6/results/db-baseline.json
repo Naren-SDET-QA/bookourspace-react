@@ -1,0 +1,609 @@
+{
+  "samples": [
+    {
+      "t": 9,
+      "states": {
+        "idle": 1
+      },
+      "connections": 2,
+      "xactCommit": 1741,
+      "xactRollback": 0,
+      "cacheHitRatio": 0.9999,
+      "waitingLocks": 0
+    },
+    {
+      "t": 2017,
+      "states": {
+        "idle": 1
+      },
+      "connections": 2,
+      "xactCommit": 1745,
+      "xactRollback": 0,
+      "cacheHitRatio": 0.9999,
+      "waitingLocks": 0
+    },
+    {
+      "t": 4023,
+      "states": {
+        "active": 3,
+        "idle in transaction": 5
+      },
+      "connections": 9,
+      "xactCommit": 1766,
+      "xactRollback": 1,
+      "cacheHitRatio": 0.9999,
+      "waitingLocks": 0
+    },
+    {
+      "t": 6026,
+      "states": {
+        "idle": 5,
+        "idle in transaction": 3
+      },
+      "connections": 9,
+      "xactCommit": 2083,
+      "xactRollback": 4,
+      "cacheHitRatio": 0.9999,
+      "waitingLocks": 0
+    },
+    {
+      "t": 8029,
+      "states": {
+        "active": 1,
+        "idle in transaction": 7
+      },
+      "connections": 9,
+      "xactCommit": 2408,
+      "xactRollback": 4,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 10032,
+      "states": {
+        "idle": 5,
+        "idle in transaction": 3
+      },
+      "connections": 9,
+      "xactCommit": 2635,
+      "xactRollback": 4,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 12041,
+      "states": {
+        "idle": 8
+      },
+      "connections": 9,
+      "xactCommit": 2963,
+      "xactRollback": 4,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 14045,
+      "states": {
+        "idle": 8
+      },
+      "connections": 9,
+      "xactCommit": 3304,
+      "xactRollback": 4,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 16050,
+      "states": {
+        "idle": 8
+      },
+      "connections": 9,
+      "xactCommit": 3656,
+      "xactRollback": 4,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 18055,
+      "states": {
+        "idle": 8
+      },
+      "connections": 9,
+      "xactCommit": 3987,
+      "xactRollback": 4,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 20058,
+      "states": {
+        "idle": 8
+      },
+      "connections": 9,
+      "xactCommit": 4154,
+      "xactRollback": 4,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 22060,
+      "states": {
+        "active": 1,
+        "idle": 2,
+        "idle in transaction": 5
+      },
+      "connections": 9,
+      "xactCommit": 4840,
+      "xactRollback": 4,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 24062,
+      "states": {
+        "idle": 3,
+        "idle in transaction": 5
+      },
+      "connections": 9,
+      "xactCommit": 5890,
+      "xactRollback": 4,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 26067,
+      "states": {
+        "active": 8
+      },
+      "connections": 9,
+      "xactCommit": 7001,
+      "xactRollback": 4,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 28071,
+      "states": {
+        "active": 6,
+        "idle in transaction": 2
+      },
+      "connections": 9,
+      "xactCommit": 8177,
+      "xactRollback": 4,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 30074,
+      "states": {
+        "idle": 3,
+        "idle in transaction": 5
+      },
+      "connections": 9,
+      "xactCommit": 9360,
+      "xactRollback": 4,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 32083,
+      "states": {
+        "active": 6,
+        "idle": 3
+      },
+      "connections": 10,
+      "xactCommit": 10525,
+      "xactRollback": 4,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 34085,
+      "states": {
+        "idle": 4,
+        "idle in transaction": 4
+      },
+      "connections": 9,
+      "xactCommit": 11710,
+      "xactRollback": 4,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 36087,
+      "states": {
+        "idle": 8
+      },
+      "connections": 9,
+      "xactCommit": 12855,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 38089,
+      "states": {
+        "idle": 3,
+        "idle in transaction": 5
+      },
+      "connections": 9,
+      "xactCommit": 13041,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 40092,
+      "states": {
+        "idle in transaction": 8
+      },
+      "connections": 9,
+      "xactCommit": 14172,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 42094,
+      "states": {
+        "active": 7,
+        "idle": 1
+      },
+      "connections": 9,
+      "xactCommit": 15307,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 44097,
+      "states": {
+        "idle": 1,
+        "idle in transaction": 7
+      },
+      "connections": 9,
+      "xactCommit": 16472,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 46100,
+      "states": {
+        "active": 6,
+        "idle": 1,
+        "idle in transaction": 1
+      },
+      "connections": 9,
+      "xactCommit": 17648,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 48104,
+      "states": {
+        "active": 6,
+        "idle in transaction": 2
+      },
+      "connections": 9,
+      "xactCommit": 18705,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 50107,
+      "states": {
+        "active": 6,
+        "idle": 1,
+        "idle in transaction": 1
+      },
+      "connections": 9,
+      "xactCommit": 19783,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 52109,
+      "states": {
+        "active": 2,
+        "idle": 1,
+        "idle in transaction": 5
+      },
+      "connections": 9,
+      "xactCommit": 20885,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 54111,
+      "states": {
+        "active": 1,
+        "idle": 1,
+        "idle in transaction": 6
+      },
+      "connections": 9,
+      "xactCommit": 22140,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 56648,
+      "states": {
+        "idle": 8
+      },
+      "connections": 9,
+      "xactCommit": 22143,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 58653,
+      "states": {
+        "active": 8
+      },
+      "connections": 9,
+      "xactCommit": 22808,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 60655,
+      "states": {
+        "idle": 2,
+        "idle in transaction": 6
+      },
+      "connections": 9,
+      "xactCommit": 23691,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 62658,
+      "states": {
+        "idle": 3,
+        "idle in transaction": 5
+      },
+      "connections": 9,
+      "xactCommit": 24546,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 64662,
+      "states": {
+        "idle": 2,
+        "idle in transaction": 6
+      },
+      "connections": 9,
+      "xactCommit": 25436,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 66664,
+      "states": {
+        "active": 1,
+        "idle": 3,
+        "idle in transaction": 4
+      },
+      "connections": 9,
+      "xactCommit": 26152,
+      "xactRollback": 11,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 68668,
+      "states": {
+        "active": 4,
+        "idle": 1,
+        "idle in transaction": 3
+      },
+      "connections": 9,
+      "xactCommit": 27082,
+      "xactRollback": 21,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 70671,
+      "states": {
+        "idle": 5,
+        "idle in transaction": 3
+      },
+      "connections": 9,
+      "xactCommit": 27940,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 72673,
+      "states": {
+        "idle": 2,
+        "idle in transaction": 6
+      },
+      "connections": 9,
+      "xactCommit": 28857,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 74680,
+      "states": {
+        "idle": 8
+      },
+      "connections": 9,
+      "xactCommit": 29491,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 77982,
+      "states": {
+        "idle": 8
+      },
+      "connections": 9,
+      "xactCommit": 29494,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 79990,
+      "states": {
+        "idle": 8
+      },
+      "connections": 9,
+      "xactCommit": 29497,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 81999,
+      "states": {
+        "idle": 8
+      },
+      "connections": 9,
+      "xactCommit": 29500,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 84006,
+      "states": {
+        "idle": 8
+      },
+      "connections": 9,
+      "xactCommit": 29845,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 86015,
+      "states": {},
+      "connections": 1,
+      "xactCommit": 29848,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 88018,
+      "states": {},
+      "connections": 1,
+      "xactCommit": 29851,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 90020,
+      "states": {},
+      "connections": 1,
+      "xactCommit": 29854,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 92026,
+      "states": {},
+      "connections": 1,
+      "xactCommit": 29861,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 94031,
+      "states": {},
+      "connections": 1,
+      "xactCommit": 29864,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 96036,
+      "states": {},
+      "connections": 1,
+      "xactCommit": 29867,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 98040,
+      "states": {},
+      "connections": 1,
+      "xactCommit": 29870,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 100045,
+      "states": {},
+      "connections": 1,
+      "xactCommit": 29873,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 102049,
+      "states": {},
+      "connections": 1,
+      "xactCommit": 29876,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 104054,
+      "states": {},
+      "connections": 1,
+      "xactCommit": 29879,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 106056,
+      "states": {},
+      "connections": 1,
+      "xactCommit": 29882,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    },
+    {
+      "t": 108064,
+      "states": {},
+      "connections": 1,
+      "xactCommit": 29885,
+      "xactRollback": 40,
+      "cacheHitRatio": 1,
+      "waitingLocks": 0
+    }
+  ],
+  "peakConnections": 10,
+  "maxWaitingLocks": 0,
+  "minCacheHitRatio": 0.9999
+}

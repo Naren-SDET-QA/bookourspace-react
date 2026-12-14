@@ -101,12 +101,30 @@ export function getSharedPostgresPool(
   }
   closed = false;
   sharedConnectionString = normalised;
+  // Bounded, deployment-tunable pool settings. Supabase Pro direct/pooler
+  // limits vary, so defaults stay conservative and overrides are clamped.
+  const bounded = (raw: string | undefined, fallback: number, min: number, max: number) => {
+    const value = Number(raw);
+    return Number.isFinite(value) ? Math.min(max, Math.max(min, Math.floor(value))) : fallback;
+  };
+  const max = bounded(environment.BOS_PG_POOL_MAX, 8, 1, 40);
+  const connectionTimeoutMillis = bounded(environment.BOS_PG_CONNECT_TIMEOUT_MS, 3000, 500, 30000);
+  const idleTimeoutMillis = bounded(environment.BOS_PG_IDLE_TIMEOUT_MS, 10000, 1000, 120000);
+  const statementTimeout = bounded(environment.BOS_PG_STATEMENT_TIMEOUT_MS, 10000, 1000, 60000);
+  const queryTimeout = bounded(environment.BOS_PG_QUERY_TIMEOUT_MS, 12000, 1000, 65000);
+  const lockTimeout = bounded(environment.BOS_PG_LOCK_TIMEOUT_MS, 3000, 250, 15000);
+  const idleInTransactionTimeout = bounded(environment.BOS_PG_IDLE_IN_TRANSACTION_TIMEOUT_MS, 15000, 2000, 120000);
   sharedPool = new Pool({
     connectionString: normalised,
-    max: 8,
-    connectionTimeoutMillis: 3000,
-    idleTimeoutMillis: 10000,
+    max,
+    connectionTimeoutMillis,
+    idleTimeoutMillis,
     allowExitOnIdle: false,
+    application_name: 'bookourspace-api',
+    statement_timeout: statementTimeout,
+    query_timeout: queryTimeout,
+    lock_timeout: lockTimeout,
+    idle_in_transaction_session_timeout: idleInTransactionTimeout,
   });
   // A database restart/failover emits an error on idle clients. Without a
   // listener this becomes an unhandled EventEmitter error and can terminate
@@ -252,7 +270,7 @@ export async function closeSharedPostgresPool(): Promise<void> {
 export async function loadApprovedPublicListingMedia(
   client: PoolClient,
   listingIds: string[],
-  options: { requireStayApproved?: boolean } = {},
+  options: { requireStayApproved?: boolean; manageTransaction?: boolean } = {},
 ): Promise<Map<string, string[]>> {
   const uniqueIds = [...new Set(listingIds.map((id) => String(id || '').trim()).filter(Boolean))];
   const mediaByListingId = new Map<string, string[]>();
@@ -262,7 +280,8 @@ export async function loadApprovedPublicListingMedia(
     ? `and l.is_verified is true and l.verified_by is not null and l.payload->>'stayLifecycle' = 'approved'`
     : '';
 
-  await client.query('BEGIN READ ONLY');
+  const manageTransaction = options.manageTransaction !== false;
+  if (manageTransaction) await client.query('BEGIN READ ONLY');
   try {
     const { rows } = await client.query(
       `select asset.parent_id as listing_id,
@@ -284,7 +303,7 @@ export async function loadApprovedPublicListingMedia(
         group by asset.parent_id`,
       [uniqueIds],
     );
-    await client.query('COMMIT');
+    if (manageTransaction) await client.query('COMMIT');
     for (const row of rows) {
       if (row?.listing_id && Array.isArray(row.images)) {
         mediaByListingId.set(
@@ -294,10 +313,12 @@ export async function loadApprovedPublicListingMedia(
       }
     }
   } catch (error) {
-    try {
-      await client.query('ROLLBACK');
-    } catch {
-      // Preserve the original read failure.
+    if (manageTransaction) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        // Preserve the original read failure.
+      }
     }
     throw error;
   }
