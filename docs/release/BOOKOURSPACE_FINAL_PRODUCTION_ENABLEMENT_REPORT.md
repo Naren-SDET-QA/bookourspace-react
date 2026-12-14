@@ -238,3 +238,41 @@ PASS — production bundle built; existing >500 kB chunk warnings remain
 ```
 
 This does not constitute a Cloudflare deployment or live `/api` verification. The Pages secret `BOOKOURSPACE_API_ORIGIN`, an approved non-GCP API runtime, DNS cutover, Supabase Edge Function/RPC promotion and provider credentials remain owner-controlled.
+
+## Backend runtime boundary update — 2026-12-14
+
+The repository already contains server-authoritative Postgres functions for the core transactional paths, including `create_stay_checkout`, `pg_create_booking`, `stay_hold_units`, `pg_create_payment_intent`, and actor-aware cancellation/confirmation. The migration sources enforce authenticated users, role checks, ownership checks, row locking and idempotency at the database boundary. These functions were not changed or executed against a hosted database.
+
+Implemented locally:
+
+- Added `supabase/functions/booking-command/index.ts` as a narrow authenticated Edge Function façade for checkout, PG booking, payment-intent creation and inventory holds.
+- The façade accepts only four literal operations, validates and reconstructs the RPC argument object, forwards the caller JWT through the Supabase client, and never accepts an arbitrary RPC name or service-role credential.
+- Database authorization remains authoritative because the RPC executes with the caller JWT and `auth.uid()`; the function returns stable non-sensitive errors and does not expose database error text.
+- Added `tests/booking-command-contract.test.mjs` covering authentication, allowlisting, argument reconstruction, idempotency-key handling and the absence of service-role credentials.
+
+Evidence:
+
+```text
+node --test tests/booking-command-contract.test.mjs tests/cloudflare-pages-contract.test.mjs
+4 passed, 0 failed
+
+npm run lint
+PASS — TypeScript, ESLint and Supabase CLI guard
+
+npm run build
+PASS — production bundle built; existing >500 kB chunk warnings remain
+```
+
+This is source-level and local contract evidence only. The Edge Function is not deployed, the hosted RPC ledger was not changed, and no live booking or payment occurred. Admin operations, payment-provider webhooks and notification delivery still require separate server-side handlers and approved hosted integration evidence; the API route inventory is therefore not declared operational.
+
+### Current blocker closure
+
+| Gate | Local status | Production status | Required next action |
+|---|---|---|---|
+| Server-authoritative booking/inventory/payment command boundary | **Implemented and tested** | Unverified | Deploy the approved Edge Function/RPC package through the owner-approved process and run disposable authenticated tests |
+| `BOOKOURSPACE_API_ORIGIN` | **Fail-closed when unset** | **BLOCKED** | Supply and independently verify an approved non-GCP API origin; do not point Pages at a proxy or unverified service |
+| R-6 migration | **Package/preflight only** | **BLOCKED** | Confirm target/window, per-file approval, fresh backup/PITR and isolated restore evidence; then obtain explicit migration approval |
+| Cloudflare Pages/public `/api/health` | **Configuration only** | **BLOCKED** | Owner-authorized deployment and DNS/routing verification |
+| Live booking/payment E2E | **Not run** | **BLOCKED** | Approved sandbox credentials/test accounts and verified API origin |
+
+**Final verdict remains: NOT READY / NO-GO.**
