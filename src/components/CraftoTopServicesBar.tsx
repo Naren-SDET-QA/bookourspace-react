@@ -684,7 +684,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
             </div>
 
             {/* Right Actions: Language (md+) + Post Free + Theme Toggle + Notification Bell + Hamburger Menu */}
-            <div className="bos-header-actions flex shrink-0 flex-nowrap items-center gap-1 sm:gap-2">
+            <div className="bos-header-actions flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-1 overflow-x-auto overscroll-x-contain sm:gap-2">
               {compactChrome && (
                 <button
                   type="button"

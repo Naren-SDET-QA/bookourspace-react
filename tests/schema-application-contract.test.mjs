@@ -9,9 +9,13 @@ import { test } from 'node:test';
  * The server and its data helpers address PostgreSQL directly, so a renamed or
  * dropped relation only shows up as a runtime 500. This reads every
  * `from|into|update|join public.<name>` target in the runtime code and requires
- * the name to exist as a table or a function in the baseline schema or the
- * pinned migration chain. It is deliberately source-level: it needs no
- * database, so it runs in the unit suite and fails fast on drift.
+ * the name to exist as a table or a function in the baseline schema, the pinned
+ * migration chain, or a reviewed-but-unapplied pending migration under
+ * docs/ai/pending-migrations (optional features must exist in reviewed DDL even
+ * while their production application is blocked on owner approval).
+ *
+ * It is deliberately source-level: it needs no database, so it runs in the unit
+ * suite and fails fast on drift.
  */
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
@@ -46,9 +50,28 @@ function referencedRelations() {
   return [...names].sort();
 }
 
+function pendingSqlSources() {
+  const dir = path.join(repoRoot, 'docs/ai/pending-migrations');
+  if (!readdirSync(path.join(repoRoot, 'docs/ai'), { withFileTypes: true }).some((entry) => entry.isDirectory() && entry.name === 'pending-migrations')) {
+    return [];
+  }
+  return readdirSync(dir).filter((name) => name.endsWith('.sql')).sort().map((name) => path.join(dir, name));
+}
+
 function definedRelations() {
   const tables = new Set();
   const functions = new Set();
+  const pendingTables = new Set();
+  const pendingFunctions = new Set();
+  for (const file of pendingSqlSources()) {
+    const source = readFileSync(file, 'utf8');
+    for (const match of source.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z][a-z0-9_]*)/gi)) {
+      pendingTables.add(match[1].toLowerCase());
+    }
+    for (const match of source.matchAll(/create\s+(?:or\s+replace\s+)?function\s+public\.([a-z][a-z0-9_]*)/gi)) {
+      pendingFunctions.add(match[1].toLowerCase());
+    }
+  }
   for (const file of sqlSources()) {
     const source = readFileSync(file, 'utf8');
     for (const match of source.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z][a-z0-9_]*)/gi)) {
@@ -58,16 +81,17 @@ function definedRelations() {
       functions.add(match[1].toLowerCase());
     }
   }
-  return { tables, functions };
+  return { tables, functions, pendingTables, pendingFunctions };
 }
 
 test('every relation or set-returning function the server queries exists in the schema chain', () => {
-  const { tables, functions } = definedRelations();
+  const { tables, functions, pendingTables, pendingFunctions } = definedRelations();
   const missing = referencedRelations().filter((name) => !tables.has(name) && !functions.has(name));
+  const undefinedRelations = missing.filter((name) => !pendingTables.has(name) && !pendingFunctions.has(name));
   assert.deepEqual(
-    missing,
+    undefinedRelations,
     [],
-    `runtime code queries public.${missing.join(', public.')} but neither the baseline nor any migration defines it`,
+    `runtime code queries public.${undefinedRelations.join(', public.')} but neither the baseline, a migration, nor a reviewed pending migration defines it`,
   );
 });
 

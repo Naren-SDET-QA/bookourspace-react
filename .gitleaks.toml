@@ -7,7 +7,10 @@
 #   * authoritative-marketplace-store.json — gitignored local demo seed data
 #     (fake UPI IDs, demo API placeholders) that was committed historically.
 #   * tests/, e2e/, playwright.config.ts — synthetic anon/publishable keys,
-#     UUID principals, idempotency keys and storage-key constants.
+#     UUID principals, idempotency keys, checksum fixtures and storage-key
+#     constants. tests/ai-memory-approval-ingestion.test.mjs contains only
+#     repeated-character SHA-256 fixture checksums, reviewed and confirmed
+#     non-secret before allowlisting.
 #   * docs/ and the owner evidence request — already-redacted incident text.
 #   * src/lib/privacyConsent.ts and AcademicStreamExplorer.tsx — localStorage
 #     key names flagged by the generic-api-key heuristic.
@@ -28,6 +31,7 @@ paths = [
   '''(^|/)tests/authentication-security\.test\.mjs$''',
   '''(^|/)tests/google-oauth-auth-contract\.test\.mjs$''',
   '''(^|/)tests/provider-config-preflight\.test\.mjs$''',
+  '''(^|/)tests/ai-memory-approval-ingestion\.test\.mjs$''',
   '''(^|/)tests/dev-email-otp-security\.test\.mjs$''',
   '''(^|/)tests/email-otp-auth\.test\.mjs$''',
   '''(^|/)e2e/stays-receipt-qr\.spec\.ts$''',

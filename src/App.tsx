@@ -135,6 +135,7 @@ const ADMIN_CONSOLE_TABS: { id: SuperAdminSectionId; label: string }[] = [
   { id: 'payment_management', label: 'Payments' },
   { id: 'content_management', label: 'Content' },
   { id: 'theme_management', label: 'Theme' },
+  { id: 'login_branding', label: 'Login & Branding' },
   { id: 'ad_management', label: 'Ads' },
   { id: 'integrations', label: 'Integrations' },
   { id: 'audit_logs', label: 'Audit Logs' },
@@ -2535,15 +2536,17 @@ function MarketplaceAppContent() {
         <Suspense fallback={null}>
           <MobileOtpLogin
             onClose={() => setPhoneLoginOpen(false)}
-            onGoogleSignIn={() => { setPhoneLoginOpen(false); setIsAuthModalOpen(true); }}
-            onContinueAsGuest={() => {
-              setPhoneLoginOpen(false);
-              try { localStorage.setItem('bos_entry_choice_v1', 'guest'); } catch { /* ignore */ }
-              setEntryExperience('ready');
-            }}
-            onAuthenticated={() => {
+            onAuthenticated={(user) => {
               try { localStorage.setItem('bos_post_login_location_v1', '1'); } catch { /* ignore */ }
               setPhoneLoginOpen(false);
+              // The server-derived role decides the dashboard; never a client choice.
+              try {
+                if (user.role === 'admin') window.location.hash = 'admin';
+                else if (user.role === 'provider') window.location.hash = 'provider';
+                else if (/^#(admin|provider)/i.test(window.location.hash)) {
+                  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+                }
+              } catch { /* ignore */ }
               window.location.reload();
             }}
           />

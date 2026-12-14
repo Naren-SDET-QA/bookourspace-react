@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   createNativeAppCorsMiddleware,
@@ -72,4 +73,14 @@ test('non-API paths are never touched by the middleware', () => {
   const req = { path: '/assets/app.js', method: 'OPTIONS', get: () => 'https://bookourspace.com' };
   middleware(req, { vary() {}, setHeader() {}, status() { return this; }, end() {} }, () => { calls.next += 1; });
   assert.equal(calls.next, 1);
+});
+
+
+test('native CORS middleware is registered before the liveness/readiness routes', () => {
+  const source = readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
+  const corsAt = source.indexOf('createNativeAppCorsMiddleware(');
+  const liveAt = source.indexOf("app.get(['/health/live'");
+  const healthAt = source.indexOf("app.get(['/api/health'");
+  assert.ok(corsAt > 0 && liveAt > 0 && healthAt > 0, 'expected CORS and health registrations');
+  assert.ok(corsAt < liveAt && corsAt < healthAt, 'CORS must wrap /health/live and /api/health for native clients');
 });

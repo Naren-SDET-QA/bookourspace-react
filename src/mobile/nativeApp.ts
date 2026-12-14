@@ -14,7 +14,7 @@ function dispatchOAuthError() {
 
 export function setupNativeAppIntegration(): Promise<void> {
   const supabaseClient = supabase;
-  if (!Capacitor.isNativePlatform() || !supabaseClient) return Promise.resolve();
+  if (!Capacitor.isNativePlatform()) return Promise.resolve();
   if (setupPromise) return setupPromise;
 
   setupPromise = (async () => {
@@ -31,7 +31,7 @@ export function setupNativeAppIntegration(): Promise<void> {
       handledUrls.add(rawUrl);
 
       await Browser.close().catch(() => undefined);
-      if (callback.kind === 'error') {
+      if (callback.kind === 'error' || !supabaseClient) {
         dispatchOAuthError();
         return;
       }

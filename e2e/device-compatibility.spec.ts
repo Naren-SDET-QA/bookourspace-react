@@ -31,6 +31,8 @@ const MATRIX = [
   { name: '1366x768', width: 1366, height: 768 },
   { name: '1440x900', width: 1440, height: 900 },
   { name: '1920x1080', width: 1920, height: 1080 },
+  { name: '3840x2160', width: 3840, height: 2160 },
+  { name: '3840x2160', width: 3840, height: 2160 },
 ];
 
 const MODULES: Array<{ route: string; section: string; loading?: string }> = [
@@ -72,7 +74,7 @@ async function openModule(page: Page, module: (typeof MODULES)[number]) {
 }
 
 test.describe('device compatibility matrix', () => {
-  test('no module overflows horizontally from 320px to 1920px', async ({ page }) => {
+  test('no module overflows horizontally from 320px to 3840px', async ({ page }) => {
     test.setTimeout(240_000);
     await boot(page);
     for (const viewport of MATRIX) {
@@ -235,4 +237,28 @@ test.describe('device compatibility matrix', () => {
       }
     }
   });
+});
+
+test('brand row and header actions never overlap on phone widths', async ({ page }) => {
+  for (const width of [320, 360, 390, 412, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await boot(page);
+    const geometry = await page.evaluate(() => {
+      const row = document.querySelector('.bos-brand-actions-row');
+      const actions = document.querySelector('.bos-header-actions');
+      if (!row || !actions) return null;
+      const logo = row.firstElementChild as HTMLElement | null;
+      if (!logo) return null;
+      const a = logo.getBoundingClientRect();
+      const b = actions.getBoundingClientRect();
+      return {
+        overlap: Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)),
+        actionsScrollable: actions.scrollWidth > actions.clientWidth + 2,
+        pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(geometry, `header geometry at ${width}px`).not.toBeNull();
+    expect(geometry!.overlap, `header overlap at ${width}px`).toBeLessThanOrEqual(1);
+    expect(geometry!.pageOverflow, `page overflow at ${width}px`).toBeLessThanOrEqual(2);
+  }
 });

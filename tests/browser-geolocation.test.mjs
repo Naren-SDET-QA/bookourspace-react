@@ -102,6 +102,18 @@ test('a tap can start GPS immediately and the overlay consumes that same request
   assert.equal(geo.calls.length, 1);
 });
 
+test('native GPS denial copy points to device settings, not Chrome site permissions', () => {
+  const denied = gpsUserMessage('PERMISSION_DENIED', { native: true });
+  assert.match(denied, /BookOurSpace/);
+  assert.match(denied, /device settings/);
+  assert.doesNotMatch(denied, /this site in Chrome/);
+  const timeout = gpsUserMessage('TIMEOUT', { native: true });
+  assert.match(timeout, /device settings/);
+  assert.doesNotMatch(timeout, /in Chrome/);
+  const unsupported = gpsUserMessage('UNSUPPORTED', { native: true });
+  assert.match(unsupported, /device/);
+});
+
 test('GPS copy tells Chrome users how to retry instead of a dead "not available" line', () => {
   assert.match(gpsUserMessage('INSECURE_CONTEXT'), /127\.0\.0\.1/);
   assert.match(gpsUserMessage('PERMISSION_DENIED'), /Retry GPS/);

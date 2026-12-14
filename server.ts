@@ -77,6 +77,7 @@ import { ConversationRepository } from './src/server/ai/conversationRepository';
 import { EscalationRepository } from './src/server/ai/escalationRepository';
 import { KnowledgeIngestionRepository } from './src/server/ai/knowledgeIngestion';
 import { registerEnterpriseAiApi } from './src/server/ai/enterpriseApi';
+import { registerLoginBrandingApi, createSupabaseBrandingUploader } from './src/server/loginBrandingApi';
 import { createEmbeddingProvider } from './src/server/ai/embeddingProvider';
 import { KnowledgeIngestionWorker, createDefaultIngestionProcessor } from './src/server/ai/ingestionWorker';
 
@@ -585,6 +586,13 @@ async function startServer() {
       return original(...wrapped);
     };
   }
+  // Native CORS must cover liveness/readiness too: Android/iOS WebViews call
+  // /api/health through this middleware before any feature routes initialise.
+  app.use(createNativeAppCorsMiddleware(
+    parseNativeAppOrigins(process.env.BOS_NATIVE_APP_ORIGINS),
+    parseWebAppOrigins(process.env.BOS_WEB_APP_ORIGINS),
+  ));
+
   // Liveness is process-only: a transient PostgreSQL outage must not make Cloud
   // Run restart an otherwise healthy container. Canonical path: GET /health/live.
   app.get(['/health/live', '/api/live', '/api/health/live', '/live'], (_req, res) => {
@@ -616,10 +624,6 @@ async function startServer() {
   // deployment (static SPA, separate API host) must name its exact HTTPS origin
   // in BOS_WEB_APP_ORIGINS; the default is empty, so same-origin hosting is
   // unchanged and no browser origin is trusted implicitly.
-  app.use(createNativeAppCorsMiddleware(
-    parseNativeAppOrigins(process.env.BOS_NATIVE_APP_ORIGINS),
-    parseWebAppOrigins(process.env.BOS_WEB_APP_ORIGINS),
-  ));
   app.use(createDistributedApiRateLimitMiddleware({
     pool: pgRuntimePool || null,
     hmacSecret: SERVER_HMAC_SECRET,
@@ -770,6 +774,7 @@ async function startServer() {
         /^\/api\/(health|ready|live)$/.test(path) ||
         path === '/api/auth/google/url' ||
         path === '/api/live-page-config' ||
+        path === '/api/login-branding' ||
         /^\/api\/modules$/.test(path) ||
         /^\/api\/marketplace\/(listings|categories)(?:\/[^/]+)?$/.test(path) ||
         /^\/api\/locations\//.test(path) ||
@@ -2864,6 +2869,30 @@ Task:
     },
     providerListingRepository,
     env: process.env,
+  });
+
+  // Admin-editable login branding (published config is public and cache-safe).
+  const loginBrandingAdminCheck = async (claims: { userId?: string; role?: string }): Promise<boolean> => {
+    if (!pgRuntimePool || claims?.role !== 'admin' || !claims?.userId) return false;
+    if (!/^[0-9a-f-]{36}$/i.test(String(claims.userId))) return false;
+    const result = await pgRuntimePool.query(
+      'select role, account_status, is_super_admin from public.profiles where id = $1 limit 1',
+      [claims.userId],
+    );
+    const profile = result.rows[0];
+    return Boolean(profile && profile.account_status === 'active'
+      && (profile.role === 'admin' || profile.is_super_admin === true));
+  };
+  registerLoginBrandingApi(app, {
+    pool: (pgRuntimePool as any) || undefined,
+    projectUrl: SUPABASE_PROJECT_URL,
+    verifySession: (req) => verifySessionTokenFromRequest(req),
+    resolveAdmin: loginBrandingAdminCheck,
+    uploader: createSupabaseBrandingUploader({
+      projectUrl: SUPABASE_PROJECT_URL,
+      secretKey: process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+    }),
+    publicCacheTtlMs: Math.max(0, Math.min(Number(process.env.BOS_LOGIN_BRANDING_CACHE_MS || 30000), 300000)),
   });
 
   // Public Stay discovery search, availability calendar and reviews. Registered

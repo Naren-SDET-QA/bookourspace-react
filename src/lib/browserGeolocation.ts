@@ -55,18 +55,35 @@ export function mapGeolocationPositionError(error: { code?: number } | null | un
   return 'TIMEOUT';
 }
 
-export function gpsUserMessage(code: string | null | undefined): string {
+function isNativeAppShell(): boolean {
+  try {
+    return typeof window !== 'undefined' && Boolean((window as any).Capacitor?.isNativePlatform?.());
+  } catch {
+    return false;
+  }
+}
+
+export function gpsUserMessage(code: string | null | undefined, options: { native?: boolean } = {}): string {
+  const native = options.native ?? isNativeAppShell();
   if (code === 'PERMISSION_DENIED') {
-    return 'Location permission denied. Allow location for this site in Chrome, then tap Retry GPS.';
+    return native
+      ? 'Location permission denied. Allow location for BookOurSpace in device settings, then tap Retry GPS.'
+      : 'Location permission denied. Allow location for this site in Chrome, then tap Retry GPS.';
   }
   if (code === 'INSECURE_CONTEXT') {
-    return 'Chrome only shares GPS on HTTPS or localhost. Open http://127.0.0.1:3000, then tap Retry GPS.';
+    return native
+      ? 'Location needs a secure connection. Reopen BookOurSpace on a secure network, then tap Retry GPS.'
+      : 'Chrome only shares GPS on HTTPS or localhost. Open http://127.0.0.1:3000, then tap Retry GPS.';
   }
   if (code === 'UNSUPPORTED') {
-    return 'This browser has no GPS API. Type the address or pick a city.';
+    return native
+      ? 'This device has no GPS API. Type the address or pick a city.'
+      : 'This browser has no GPS API. Type the address or pick a city.';
   }
   if (code === 'POSITION_UNAVAILABLE' || code === 'TIMEOUT') {
-    return 'Could not read GPS yet. Allow location in Chrome, keep this screen open, then tap Retry GPS.';
+    return native
+      ? 'Could not read GPS yet. Allow location for BookOurSpace in device settings, keep this screen open, then tap Retry GPS.'
+      : 'Could not read GPS yet. Allow location in Chrome, keep this screen open, then tap Retry GPS.';
   }
   return '';
 }

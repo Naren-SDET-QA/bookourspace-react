@@ -284,7 +284,7 @@ export function HelperLiveTracking({ bookingId, taskLabel, address, onBack }: He
 
         <div className="mt-3 flex items-start gap-2 rounded-xl border border-violet-100 bg-violet-50/70 p-3 text-[10px] font-semibold leading-4 text-[#5b21b6]">
           <UserCheck className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>Keep this screen open for live GPS. Chrome shares location on HTTPS or localhost. If permission was denied, allow location for this site, then tap Retry GPS.</p>
+          <p>Keep this screen open for live GPS. Chrome shares location on HTTPS or localhost. If permission was denied, allow location for the site/app in your browser or device settings, then tap Retry GPS.</p>
         </div>
       </main>
     </div>

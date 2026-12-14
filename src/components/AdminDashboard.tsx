@@ -53,6 +53,7 @@ const SupremeAdminControlPanel = lazy(() => import('./SupremeAdminControlPanel')
 const PgAdminWorkspace = lazy(() => import('./PgAdminWorkspace').then((module) => ({ default: module.PgAdminWorkspace })));
 const AdminReportsAnalyticsSection = lazy(() => import('./AdminReportsAnalyticsSection').then((module) => ({ default: module.AdminReportsAnalyticsSection })));
 const AdminThemeManagementSection = lazy(() => import('./AdminThemeManagementSection').then((module) => ({ default: module.AdminThemeManagementSection })));
+const AdminLoginBrandingSection = lazy(() => import('./AdminLoginBrandingSection').then((module) => ({ default: module.AdminLoginBrandingSection })));
 const AdminIntegrationsSection = lazy(() => import('./AdminIntegrationsSection').then((module) => ({ default: module.AdminIntegrationsSection })));
 const AdminDataManagementSection = lazy(() => import('./AdminDataManagementSection').then((module) => ({ default: module.AdminDataManagementSection })));
 const AdminAnnouncementsSection = lazy(() => import('./AdminAnnouncementsSection').then((module) => ({ default: module.AdminAnnouncementsSection })));
@@ -152,6 +153,7 @@ export type SuperAdminSectionId =
   | 'analytics_performance'
   | 'reports_analytics'
   | 'theme_management'
+  | 'login_branding'
   | 'integrations'
   | 'data_management'
   | 'announcements_status'
@@ -1448,6 +1450,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       icon: Palette,
     },
     {
+      id: 'login_branding',
+      label: 'Login & Branding',
+      badge: 'Admin',
+      priority: true,
+      icon: Palette,
+    },
+    {
       id: 'integrations',
       label: 'Integrations',
       badge: '4 Synced',
@@ -1853,7 +1862,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               Super Admin Menu
             </span>
             <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-              14 Sections
+              {navItems.length} Sections
             </span>
           </div>
 
@@ -1871,7 +1880,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveSection(item.id)}
-                    className={`w-full px-3 py-2.5 rounded-2xl text-left text-xs font-extrabold flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                    className={`w-full min-h-11 px-3 py-2.5 rounded-2xl text-left text-xs font-extrabold flex items-center justify-between gap-2 transition-all cursor-pointer ${
                       isSelected
                         ? 'bg-[#4338CA] text-white shadow-sm'
                         : item.priority
@@ -5276,6 +5285,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               }
               onRequestConfirmation={requestSensitiveConfirmation}
               onLogAction={logAction}
+              onNotify={showAdminNotification}
+            />
+          )}
+
+          {/* =====================================================================
+              SECTION 8C-LOGIN: LOGIN SCREEN & BRANDING (Admin-managed remote config)
+             ===================================================================== */}
+          {activeSection === 'login_branding' && (
+            <AdminLoginBrandingSection
+              canManageBranding={
+                rolePerms.find((r) => r.role === 'admin')?.canManageTheme ?? true
+              }
               onNotify={showAdminNotification}
             />
           )}

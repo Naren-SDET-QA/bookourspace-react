@@ -9,8 +9,12 @@ import { expect, test } from '@playwright/test';
 
 const approved = String(process.env.BOS_PRODUCTION_E2E_APPROVED || '').replace(/\/$/, '');
 const origin = String(process.env.E2E_PRODUCTION_BASE_URL || '').replace(/\/$/, '');
+// Canonical production identity is obkfgxjzlscungkhbyvq (see
+// docs/ai/BOOKOURSPACE_ENVIRONMENT_TRUTH_REPORT.md and Phase 68 hosted
+// verification). It must not be treated as a development host, otherwise the
+// owner-approved production smoke can never run. Other historical project refs
+// remain refused.
 const developmentHosts = [
-  'obkfgxjzlscungkhbyvq.supabase.co',
   'ezrxykyocgbolpaebnqx.supabase.co',
   'sfoizxarbljhldmkgsma.supabase.co',
 ];
