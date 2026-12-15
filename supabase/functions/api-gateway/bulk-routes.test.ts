@@ -8,6 +8,7 @@ const HOLD_TOKEN = '33333333-3333-4333-8333-333333333333';
 const ROOM_TYPE_ID = '44444444-4444-4444-8444-444444444444';
 const DEAL_UUID = '66666666-6666-4666-8666-666666666666';
 const LISTING_UUID = '77777777-7777-4777-8777-777777777777';
+const BUSINESS_UUID = '88888888-8888-4888-8888-888888888888';
 const HMAC_SECRET = 'test-rate-limit-hmac-secret-0123456789abcdef';
 const SANDBOX_SECRET = 'sandbox-provider-secret-for-tests-0123456789';
 const PROXY_SECRET = 'edge-proxy-secret-for-tests-0123456789';
@@ -796,8 +797,18 @@ Deno.test('provider registration routes enforce Google identity, validation, adm
   const phone = await h.call('POST', '/api/provider/registrations', { ...tok, body: {} });
   assertEquals(phone.status, 403);
   assertEquals((await phone.json()).error, 'VERIFIED_GOOGLE_IDENTITY_REQUIRED');
+  const spoof = new Harness();
+  spoof.user = { ...spoof.user, app_metadata: { provider: 'phone' }, user_metadata: { provider: 'google', provider_id: 'spoofed' } };
+  const spoofRes = await spoof.call('POST', '/api/provider/registrations', { ...tok, body: {} });
+  assertEquals(spoofRes.status, 403);
+  assertEquals((await spoofRes.json()).error, 'VERIFIED_GOOGLE_IDENTITY_REQUIRED');
 
   const g = new Harness();
+  g.user = {
+    ...g.user,
+    app_metadata: { provider: 'google', provider_id: 'google-sub-verified' },
+    user_metadata: { provider_id: 'spoofed-provider-id', sub: 'spoofed-sub' },
+  };
   const badRequest = await g.call('POST', '/api/provider/registrations', { ...tok, body: { requestId: 'bad' } });
   assertEquals(badRequest.status, 400);
   assertEquals((await badRequest.json()).error, 'INVALID_REGISTRATION_REQUEST_ID');
@@ -818,7 +829,10 @@ Deno.test('provider registration routes enforce Google identity, validation, adm
     review_note: null, reviewed_by: null, reviewed_at: null, created_at: '2026-12-15T00:00:00Z', updated_at: '2026-12-15T00:00:00Z',
   };
   g.sqlHandler = async (sql) => {
-    if (sql.includes('private.provision_google_profile')) return [{ id: USER_ID, email: 'customer@example.test', full_name: 'Test User', role: 'customer', account_status: 'active', avatar_url: '' }];
+    if (sql.includes('private.provision_google_profile')) {
+      assertEquals(sql.includes('profile_id as id'), true);
+      return [{ id: USER_ID, email: 'customer@example.test', full_name: 'Test User', role: 'customer', account_status: 'active', avatar_url: '' }];
+    }
     if (sql.includes('insert into public.provider_registration_requests')) return [row];
     return [];
   };
@@ -829,6 +843,8 @@ Deno.test('provider registration routes enforce Google identity, validation, adm
   assertEquals(createdBody.registration.providerType, 'services');
   const insert = g.queries.find((q) => q.sql.includes('insert into public.provider_registration_requests'));
   assertEquals(insert?.role, 'authenticated');
+  const provision = g.queries.find((q) => q.sql.includes('private.provision_google_profile'));
+  assertEquals(provision?.params[2], 'google-sub-verified');
 
   const active = new Harness();
   active.sqlHandler = async (sql) => {
@@ -866,7 +882,7 @@ Deno.test('provider registration routes enforce Google identity, validation, adm
 
 Deno.test('provider listing routes enforce ownership, admin assignment, state rules and Movies display-only', async () => {
   const listingRow = {
-    id: LISTING_UUID, owner_id: USER_ID, title: 'My Room', category_id: 'pg-boys', subcategory: 'Single',
+    id: LISTING_UUID, owner_id: USER_ID, business_id: BUSINESS_UUID, title: 'My Room', category_id: 'pg-boys', subcategory: 'Single',
     entity_type: 'property', price: 5000, price_unit: 'month', status: 'pending_approval', is_verified: false,
     provider_availability_status: 'not_reported', created_at: '2026-12-15T00:00:00Z', updated_at: '2026-12-15T00:00:00Z',
     payload: { provider: { name: 'Test Provider' } }, provider_name: 'Test Provider', provider_phone: '+919876543210', public_media_images: [],
@@ -879,6 +895,12 @@ Deno.test('provider listing routes enforce ownership, admin assignment, state ru
   };
   const customerList = await h.call('GET', '/api/provider/listings', { ...tok, body: undefined });
   assertEquals(customerList.status, 200);
+  assertEquals((await h.call('GET', '/api/provider/listings?limit=101', tok)).status, 400);
+  assertEquals((await h.call('GET', '/api/provider/listings?cursor=bad', tok)).status, 400);
+  assertEquals((await h.call('GET', `/api/provider/listings?q=${'x'.repeat(121)}`, tok)).status, 400);
+  const listBody = await customerList.json();
+  assertEquals(listBody.listings[0].providerPhone, undefined);
+  assertEquals(listBody.listings[0].providerId, undefined);
   const customerH = new Harness();
   customerH.sqlHandler = async (sql) => sql.includes('from public.profiles') ? [customerH.profile()] : [];
   const forbiddenList = await customerH.call('GET', '/api/provider/listings', tok);
@@ -892,13 +914,28 @@ Deno.test('provider listing routes enforce ownership, admin assignment, state ru
 
   const admin = new Harness();
   admin.sqlHandler = async (sql) => {
+    if (sql.includes('is_current_user_super_admin')) return [{ is_super_admin: false }];
+    if (sql.includes('from public.profiles p') && sql.includes("role = 'provider'")) return [{ id: OTHER_ID, full_name: 'Other', email: 'other@example.test' }];
     if (sql.includes('from public.profiles')) return [admin.profile({ role: 'admin' })];
     if (sql.includes('from public.listings l') && sql.includes('public_media_images')) return [listingRow];
-    if (sql.includes('from public.profiles') && sql.includes("role = 'provider'")) return [{ id: OTHER_ID, full_name: 'Other', email: 'other@example.test' }];
     return [];
   };
   const owners = await admin.call('GET', '/api/admin/provider-listing-owners', tok);
   assertEquals(owners.status, 200);
+  assertEquals((await owners.json()).providers[0].id, OTHER_ID);
+  const ownersQuery = admin.queries.find((q) => q.sql.includes('from public.profiles p'));
+  assertEquals(ownersQuery?.sql.includes('live_edit_admin_can_edit'), true);
+  assertEquals(ownersQuery?.params[0], false);
+  const superOwners = new Harness();
+  superOwners.sqlHandler = async (sql) => {
+    if (sql.includes('is_current_user_super_admin')) return [{ is_super_admin: true }];
+    if (sql.includes('from public.profiles p')) return [{ id: OTHER_ID, full_name: 'Other', email: 'other@example.test' }];
+    if (sql.includes('from public.profiles')) return [superOwners.profile({ role: 'admin' })];
+    return [];
+  };
+  const superOwnersRes = await superOwners.call('GET', '/api/admin/provider-listing-owners', tok);
+  assertEquals(superOwnersRes.status, 200);
+  assertEquals(superOwners.queries.find((q) => q.sql.includes('from public.profiles p'))?.params[0], true);
 
   const createH = new Harness();
   createH.sqlHandler = async (sql) => {
@@ -932,12 +969,13 @@ Deno.test('provider listing routes enforce ownership, admin assignment, state ru
   const patchH = new Harness();
   patchH.sqlHandler = async (sql) => {
     if (sql.includes('from public.profiles')) return [patchH.profile({ role: 'provider' })];
+    if (sql.includes('from public.businesses b')) return [{ id: BUSINESS_UUID, module_type: 'pg_hostels', approval_status: 'approved', is_enabled: true, role: 'owner', module_enabled: true, module_approval_status: 'approved', member_modules: [] }];
     if (sql.includes('from public.listings where id = $1 for update')) return [listingRow];
     if (sql.includes('update public.listings')) return [listingRow];
     if (sql.includes('from public.listings l') && sql.includes('where l.id = $1')) return [listingRow];
     return [];
   };
-  const selfPublish = await patchH.call('PATCH', `/api/provider/listings/${LISTING_UUID}`, { ...tok, body: { title: 'My Room 2', status: 'active' } });
+  const selfPublish = await patchH.call('PATCH', `/api/provider/listings/${LISTING_UUID}`, { ...tok, headers: { 'x-business-id': BUSINESS_UUID }, body: { title: 'My Room 2', status: 'active' } });
   assertEquals(selfPublish.status, 403);
   assertEquals((await selfPublish.json()).error, 'FORBIDDEN_ADMIN_APPROVAL_REQUIRED');
 
@@ -967,9 +1005,178 @@ Deno.test('provider listing routes enforce ownership, admin assignment, state ru
   const reviewedBody = await reviewed.json();
   assertEquals(reviewedBody.listing.status, 'active');
   assertEquals('providerPhone' in reviewedBody.listing, false);
+  assertEquals('providerName' in reviewedBody.listing, false);
   assertEquals(superReview.queries.some((q) => q.sql.includes('bos.review_transition')), true);
   const archiveDenied = await patchOther.call('DELETE', `/api/provider/listings/${LISTING_UUID}`, tok);
   assertEquals(archiveDenied.status, 403);
+});
+
+Deno.test('provider listing reads enforce P0.18.5 projection, payload and media sanitization', async () => {
+  const dirtyRow = {
+    id: LISTING_UUID, owner_id: USER_ID, business_id: BUSINESS_UUID, title: 'My Room', category_id: 'pg-boys', subcategory: 'Single',
+    entity_type: 'property', price: 5000, price_unit: 'month', status: 'pending_approval', is_verified: false,
+    provider_availability_status: 'not_reported', created_at: '2026-12-15T00:00:00Z', updated_at: '2026-12-15T00:00:00Z',
+    payload: {
+      description: 'Safe description',
+      email: 'hidden@example.test', phone: '+91999', contactPhone: '+91888', whatsapp: '+91777',
+      paymentStatus: 'paid', bookingId: 'booking-1', credentials: 'secret',
+      nested: { phone: 'nested-phone', safe: 'kept' },
+      provider: { id: 'client-provider', name: 'Client Name', phone: '+91000' },
+      images: ['storage://bos-public-media/room.jpg', 'storage://bos-public-media/not-ready.jpg', 'https://evil.example/x.jpg'],
+    },
+    provider_name: 'Leaked Name', provider_phone: '+919876543210',
+    public_media_images: ['storage://bos-public-media/room.jpg'],
+  };
+  const provider = new Harness();
+  provider.sqlHandler = async (sql) => {
+    if (sql.includes('from public.profiles')) return [provider.profile({ role: 'provider' })];
+    if (sql.includes('from public.listings l') && sql.includes('public_media_images')) return [dirtyRow];
+    return [];
+  };
+  const res = await provider.call('GET', '/api/provider/listings', tok);
+  assertEquals(res.status, 200);
+  const listing = (await res.json()).listings[0];
+  assertEquals(listing.ownerUserId, undefined);
+  assertEquals(listing.providerId, undefined);
+  assertEquals(listing.providerName, undefined);
+  assertEquals(listing.providerPhone, undefined);
+  assertEquals(listing.payload.description, 'Safe description');
+  assertEquals('email' in listing.payload, false);
+  assertEquals('phone' in listing.payload, false);
+  assertEquals('contactPhone' in listing.payload, false);
+  assertEquals('whatsapp' in listing.payload, false);
+  assertEquals('paymentStatus' in listing.payload, false);
+  assertEquals('bookingId' in listing.payload, false);
+  assertEquals('credentials' in listing.payload, false);
+  assertEquals('phone' in listing.payload.nested, false);
+  assertEquals(listing.payload.nested.safe, 'kept');
+  assertEquals('provider' in listing.payload, false);
+  assertEquals(listing.payload.images, ['storage://bos-public-media/room.jpg']);
+  const listQuery = provider.queries.find((q) => q.sql.includes('from public.listings l') && q.sql.includes('public_media_images'));
+  assertEquals(listQuery?.sql.includes('public.profiles'), false);
+
+  const admin = new Harness();
+  admin.sqlHandler = async (sql) => {
+    if (sql.includes('from public.profiles')) return [admin.profile({ role: 'admin' })];
+    if (sql.includes('from public.listings l') && sql.includes('public_media_images')) return [dirtyRow];
+    return [];
+  };
+  const adminRes = await admin.call('GET', '/api/admin/provider/listings', tok);
+  assertEquals(adminRes.status, 200);
+  const adminListing = (await adminRes.json()).listings[0];
+  assertEquals(adminListing.ownerUserId, USER_ID);
+  assertEquals(adminListing.providerId, 'prov-11111111');
+  assertEquals(adminListing.providerName, undefined);
+  assertEquals(adminListing.providerPhone, undefined);
+  assertEquals('email' in adminListing.payload, false);
+  assertEquals(adminListing.payload.images, ['storage://bos-public-media/room.jpg']);
+});
+
+Deno.test('provider listing writes enforce approved business context and sanitized payloads', async () => {
+  const businessRow = {
+    id: BUSINESS_UUID, module_type: 'pg_hostels', approval_status: 'approved', is_enabled: true,
+    role: 'owner', module_enabled: true, module_approval_status: 'approved', member_modules: [],
+  };
+  const listingRow = {
+    id: LISTING_UUID, owner_id: USER_ID, business_id: BUSINESS_UUID, title: 'My Room', category_id: 'pg-boys', subcategory: 'Single',
+    entity_type: 'property', price: 5000, price_unit: 'month', status: 'pending_approval', is_verified: false,
+    provider_availability_status: 'not_reported', created_at: '2026-12-15T00:00:00Z', updated_at: '2026-12-15T00:00:00Z',
+    payload: {}, provider_name: 'Leaked', provider_phone: '+919876543210',
+    public_media_images: ['storage://bos-public-media/room.jpg'],
+  };
+  const body = {
+    id: LISTING_UUID, title: 'My Room', categoryId: 'pg-boys', subcategory: 'Single', price: 5000, priceUnit: 'month',
+    payload: {
+      description: 'Safe description', email: 'x@example.test', phone: '+91 99999 99999',
+      contactPhone: '+91 88888 88888', whatsapp: '+91 77777 77777',
+      nested: { phone: 'nested-phone', safe: 'kept' },
+      paymentStatus: 'paid', bookingId: 'booking-1', credentials: 'secret',
+      images: ['storage://bos-public-media/room.jpg', 'https://evil.example/x.jpg', 'storage://private-bucket/secret.jpg'],
+    },
+  };
+  const create = new Harness();
+  create.sqlHandler = async (sql) => {
+    if (sql.includes('from public.profiles')) return [create.profile({ role: 'provider', full_name: 'Test Provider' })];
+    if (sql.includes('from public.businesses b')) return [businessRow];
+    if (sql.includes('insert into public.listings')) return [listingRow];
+    if (sql.includes('from public.listings l') && sql.includes('where l.id = $1')) return [listingRow];
+    return [];
+  };
+  const created = await create.call('POST', '/api/provider/listings', { ...tok, headers: { 'x-business-id': BUSINESS_UUID }, body });
+  assertEquals(created.status, 201);
+  const insert = create.queries.find((q) => q.sql.includes('insert into public.listings'));
+  assertEquals(insert?.params[11], BUSINESS_UUID);
+  const stored = JSON.parse(String(insert?.params[9]));
+  assertEquals(stored.description, 'Safe description');
+  assertEquals('email' in stored, false);
+  assertEquals('phone' in stored, false);
+  assertEquals('contactPhone' in stored, false);
+  assertEquals('whatsapp' in stored, false);
+  assertEquals('phone' in stored.nested, false);
+  assertEquals(stored.nested.safe, 'kept');
+  assertEquals('paymentStatus' in stored, false);
+  assertEquals('bookingId' in stored, false);
+  assertEquals('credentials' in stored, false);
+  assertEquals(stored.images, ['storage://bos-public-media/room.jpg']);
+  const createdListing = (await created.json()).listing;
+  assertEquals(createdListing.ownerUserId, undefined);
+  assertEquals(createdListing.providerId, undefined);
+  assertEquals(createdListing.providerName, undefined);
+  assertEquals(createdListing.providerPhone, undefined);
+  assertEquals(createdListing.payload.images, ['storage://bos-public-media/room.jpg']);
+
+  const missing = new Harness();
+  missing.sqlHandler = async (sql) => {
+    if (sql.includes('from public.profiles')) return [missing.profile({ role: 'provider' })];
+    if (sql.includes('has_business')) return [{ has_business: true }];
+    return [];
+  };
+  const missingRes = await missing.call('POST', '/api/provider/listings', { ...tok, body });
+  assertEquals(missingRes.status, 403);
+  assertEquals((await missingRes.json()).error, 'BUSINESS_CONTEXT_REQUIRED');
+
+  const pending = new Harness();
+  pending.sqlHandler = async (sql) => {
+    if (sql.includes('from public.profiles')) return [pending.profile({ role: 'provider' })];
+    if (sql.includes('from public.businesses b')) return [{ ...businessRow, approval_status: 'pending' }];
+    return [];
+  };
+  const pendingRes = await pending.call('POST', '/api/provider/listings', { ...tok, headers: { 'x-business-id': BUSINESS_UUID }, body });
+  assertEquals(pendingRes.status, 403);
+  assertEquals((await pendingRes.json()).error, 'BUSINESS_ACCESS_DENIED');
+
+  const mismatch = new Harness();
+  mismatch.sqlHandler = async (sql) => {
+    if (sql.includes('from public.profiles')) return [mismatch.profile({ role: 'provider' })];
+    if (sql.includes('from public.businesses b')) return [businessRow];
+    if (sql.includes('from public.listings where id = $1 for update')) return [{ ...listingRow, business_id: null }];
+    return [];
+  };
+  const updateRes = await mismatch.call('PATCH', `/api/provider/listings/${LISTING_UUID}`, { ...tok, headers: { 'x-business-id': BUSINESS_UUID }, body: { title: 'Changed' } });
+  assertEquals(updateRes.status, 403);
+  assertEquals((await updateRes.json()).error, 'FORBIDDEN_BUSINESS_CONTEXT');
+  const deleteRes = await mismatch.call('DELETE', `/api/provider/listings/${LISTING_UUID}`, { ...tok, headers: { 'x-business-id': BUSINESS_UUID } });
+  assertEquals(deleteRes.status, 403);
+  assertEquals((await deleteRes.json()).error, 'FORBIDDEN_BUSINESS_CONTEXT');
+
+  const ok = new Harness();
+  ok.sqlHandler = async (sql) => {
+    if (sql.includes('from public.profiles')) return [ok.profile({ role: 'provider' })];
+    if (sql.includes('from public.businesses b')) return [businessRow];
+    if (sql.includes('from public.listings where id = $1 for update')) return [listingRow];
+    if (sql.includes('update public.listings')) return [{ id: LISTING_UUID }];
+    if (sql.includes('from public.listings l') && sql.includes('where l.id = $1')) return [listingRow];
+    return [];
+  };
+  const updated = await ok.call('PATCH', `/api/provider/listings/${LISTING_UUID}`, { ...tok, headers: { 'x-business-id': BUSINESS_UUID }, body: { title: 'Changed' } });
+  assertEquals(updated.status, 200);
+  const updatedListing = (await updated.json()).listing;
+  assertEquals(updatedListing.providerPhone, undefined);
+  assertEquals(updatedListing.providerName, undefined);
+  assertEquals(updatedListing.ownerUserId, undefined);
+  const archived = await ok.call('DELETE', `/api/provider/listings/${LISTING_UUID}`, { ...tok, headers: { 'x-business-id': BUSINESS_UUID } });
+  assertEquals(archived.status, 200);
+  assertEquals((await archived.json()).listing.providerPhone, undefined);
 });
 
 Deno.test('stay host inventory routes enforce host role, ownership and input validation', async () => {

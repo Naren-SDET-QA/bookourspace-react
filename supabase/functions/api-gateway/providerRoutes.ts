@@ -1,6 +1,6 @@
 import {
   type BulkRoute, type SqlClient, BulkHttpError, json, jsonBody, mapError,
-  authProviderOf, findEmbeddedDataUrl, UUID,
+  findEmbeddedDataUrl, UUID,
 } from './bulkShared.ts';
 
 const PROVIDER_MODULES = new Set(['pg_hostels', 'classes', 'venues', 'services', 'hotel_stay', 'movies']);
@@ -23,9 +23,12 @@ const PROVIDER_ERROR_STATUS: Record<string, number> = {
   FORBIDDEN_ADMIN_REQUIRED: 403, FORBIDDEN_PROVIDER_ROLE_REQUIRED: 403,
   VERIFIED_AUTH_ID_REQUIRED: 401, ACTIVE_PROFILE_REQUIRED: 403, SESSION_ROLE_MISMATCH: 403,
   LISTING_NOT_FOUND: 404, LISTING_ID_CONFLICT: 409, INVALID_LISTING_FIELDS: 400,
+  INVALID_LISTING_CURSOR: 400, INVALID_LISTING_FILTER: 400, INVALID_LISTING_LIMIT: 400,
   INVALID_LISTING_PRICE: 400, INVALID_LISTING_STATUS: 400, INVALID_PROVIDER_AVAILABILITY: 400,
   FORBIDDEN_NOT_LISTING_OWNER: 403, FORBIDDEN_OWNER_ASSIGNMENT: 403, INVALID_LISTING_OWNER: 400,
   FORBIDDEN_VERIFICATION_FIELD: 403, FORBIDDEN_BUSINESS_CONTEXT: 403,
+  BUSINESS_CONTEXT_REQUIRED: 403, BUSINESS_ACCESS_DENIED: 403, BUSINESS_MODULE_FORBIDDEN: 403,
+  BUSINESS_CONTEXT_UNAVAILABLE: 500, BUSINESS_DATABASE_UNAVAILABLE: 503,
   FORBIDDEN_ADMIN_APPROVAL_REQUIRED: 403, LISTING_REVIEW_STATE_CONFLICT: 409,
   LISTING_REVIEW_ENDPOINT_REQUIRED: 409, CONCURRENT_MODIFICATION: 409,
   MOVIES_MODULE_DISPLAY_ONLY: 409, ACTIVE_PROVIDER_REQUIRED: 400,
@@ -98,15 +101,39 @@ function rejectEmbeddedMedia(value: unknown): void {
   }
 }
 
+function isSafePublicMediaRef(value: unknown): value is string {
+  return typeof value === 'string'
+    && /^storage:\/\/bos-public-media\/[^?#\\\u0000-\u001f\u007f]+$/.test(value)
+    && !value.includes('..')
+    && !value.slice('storage://'.length).includes('//');
+}
+
+function sanitizeMediaRefs(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const entry of value) {
+    const ref = typeof entry === 'string' ? entry.trim() : '';
+    if (!isSafePublicMediaRef(ref) || seen.has(ref)) continue;
+    seen.add(ref);
+    result.push(ref);
+    if (result.length >= 20) break;
+  }
+  return result;
+}
+
 function cleanPayload(value: unknown): Record<string, unknown> {
-  const reserved = /^(id|title|categoryId|category_id|subcategory|entityType|entity_type|price|priceUnit|price_unit|status|isFeatured|is_featured|isVerified|is_verified|verified|verifiedAt|verifiedBy|verified_by|providerAvailabilityStatus|provider_availability_status|provider|providerId|providerName|providerPhone|providerRating|rating|reviewCount|reviews|verifiedCustomer|ownerId|owner_id|ownerUserId|userId|requestId|moderation|reviewedBy|reviewedAt)$/i;
+  const reserved = /^(id|title|categoryId|category_id|subcategory|entityType|entity_type|price|priceUnit|price_unit|status|isFeatured|is_featured|isVerified|is_verified|verified|verifiedAt|verifiedBy|verified_by|providerAvailabilityStatus|provider_availability_status|provider|providerId|provider_id|providerName|provider_name|providerPhone|provider_phone|providerEmail|provider_email|providerRating|rating|reviewCount|reviews|verifiedCustomer|ownerId|owner_id|ownerUserId|owner_user_id|userId|user_id|requestId|request_id|moderation|moderationStatus|reviewedBy|reviewed_by|reviewedAt|reviewed_at|email|emailAddress|email_address|phone|phoneNumber|phone_number|contact|contactPhone|contact_phone|contactEmail|contact_email|whatsapp|whatsappNumber|whatsapp_number|mobile|telephone|alternatePhone|alternate_phone|credentials|credential|credentialData|credentialNumber|password|secret|token|accessToken|refreshToken|oauthToken|payment|paymentId|payment_id|paymentStatus|payment_status|paymentIntent|payment_intent|razorpay|razorpayOrderId|razorpayPaymentId|payout|bank|bankAccount|bank_account|accountNumber|account_number|ifsc|upi|booking|bookingId|booking_id|bookings|tenantId|tenant_id|audit|auditEventId|internalId|internal_id)$/i;
   const visit = (item: unknown, depth: number): unknown => {
     if (depth > 8 || item === null || typeof item !== 'object') return item;
     if (Array.isArray(item)) return item.map((entry) => visit(entry, depth + 1));
     return Object.fromEntries(
       Object.entries(item as Record<string, unknown>)
         .filter(([key]) => !reserved.test(key))
-        .map(([key, entry]) => [key, visit(entry, depth + 1)]),
+        .map(([key, entry]) => [
+          key,
+          key.toLowerCase() === 'images' ? sanitizeMediaRefs(entry) : visit(entry, depth + 1),
+        ]),
     );
   };
   return visit(value, 0) as Record<string, unknown>;
@@ -115,7 +142,11 @@ function cleanPayload(value: unknown): Record<string, unknown> {
 function mergeReadyPublicListingMedia(payload: unknown, references: unknown): Record<string, unknown> {
   const cleaned = cleanPayload(payload);
   const existing = Array.isArray(cleaned.images)
-    ? cleaned.images.filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+    ? cleaned.images.filter((value): value is string => (
+      typeof value === 'string'
+      && /^storage:\/\/bos-public-media\/[^?#\\\u0000-\u001f\u007f]+$/.test(value)
+      && !value.includes('..') && !value.slice('storage://'.length).includes('//')
+    ))
     : [];
   const media = Array.isArray(references)
     ? references.filter((value): value is string => (
@@ -124,14 +155,13 @@ function mergeReadyPublicListingMedia(payload: unknown, references: unknown): Re
       && !value.includes('..') && !value.slice('storage://'.length).includes('//')
     ))
     : [];
-  if (!media.length) return cleaned;
-  cleaned.images = [...new Set([...existing, ...media])].slice(0, 20);
+  const readyExisting = existing.filter((ref) => media.includes(ref));
+  cleaned.images = [...new Set([...readyExisting, ...media])].slice(0, 20);
   return cleaned;
 }
 
 function toRecord(row: any) {
   const payload = asPayload(row.payload);
-  const provider = asPayload(payload.provider);
   const images = typeof row.public_media_images === 'string'
     ? (() => { try { return JSON.parse(row.public_media_images); } catch { return []; } })()
     : row.public_media_images;
@@ -143,10 +173,8 @@ function toRecord(row: any) {
     entityType: String(row.entity_type || 'listing'),
     price: Number(row.price || 0),
     priceUnit: String(row.price_unit || 'quote'),
-    providerId: safeText(provider.id, `prov-${String(row.owner_id || '').slice(0, 8).toLowerCase()}`),
+    providerId: `prov-${String(row.owner_id || '').slice(0, 8).toLowerCase()}`,
     ownerUserId: String(row.owner_id || ''),
-    providerName: safeText(row.provider_name, safeText(provider.name)),
-    providerPhone: String(row.provider_phone || ''),
     status: String(row.status || 'pending_approval'),
     isFeatured: payload.isFeatured === true,
     isVerified: row.is_verified === true,
@@ -156,6 +184,26 @@ function toRecord(row: any) {
     updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : String(row.updated_at || ''),
     payload: mergeReadyPublicListingMedia(payload, images),
   };
+}
+
+function projectListing(record: Record<string, any>, admin: boolean): Record<string, unknown> {
+  const base = {
+    id: record.id,
+    title: record.title,
+    categoryId: record.categoryId,
+    subcategory: record.subcategory,
+    entityType: record.entityType,
+    price: record.price,
+    priceUnit: record.priceUnit,
+    status: record.status,
+    isFeatured: record.isFeatured,
+    isVerified: record.isVerified,
+    providerAvailabilityStatus: record.providerAvailabilityStatus,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+    payload: record.payload,
+  };
+  return admin ? { ...base, ownerUserId: record.ownerUserId, providerId: record.providerId } : base;
 }
 
 function toRegistration(row: any) {
@@ -204,12 +252,52 @@ async function assertAdminAssignment(client: SqlClient, row: any, listingId: str
   if (rows[0]?.allowed !== true) throw new BulkHttpError(403, 'LISTING_ASSIGNMENT_REQUIRED');
 }
 
+async function resolveBusinessContext(ctx: any, client: SqlClient): Promise<{ id: string } | null> {
+  const raw = String(ctx.req?.headers?.get?.('x-business-id') || '').trim();
+  if (!UUID.test(raw)) {
+    const { rows } = await client.query<any>(
+      `select exists (
+                select 1 from public.business_members m
+                 where m.user_id = auth.uid() and m.status = 'active'
+              ) or exists (
+                select 1 from public.businesses b where b.owner_user_id = auth.uid()
+              ) as has_business`,
+    );
+    if (rows[0]?.has_business === true) throw new BulkHttpError(403, 'BUSINESS_CONTEXT_REQUIRED');
+    return null;
+  }
+  const { rows } = await client.query<any>(
+    `select b.id, b.module_type, b.approval_status, b.is_enabled,
+            m.role, a.enabled as module_enabled, a.approval_status as module_approval_status,
+            ma.allowed_modules as member_modules
+       from public.businesses b
+       join public.business_members m on m.business_id = b.id and m.user_id = auth.uid() and m.status = 'active'
+       join public.business_module_access a on a.business_id = b.id and a.module_type = b.module_type
+       left join public.business_member_access ma on ma.business_id = b.id and ma.user_id = m.user_id
+      where b.id = $1
+      limit 1`,
+    [raw],
+  );
+  const business = rows[0];
+  if (!business || business.approval_status !== 'approved' || business.is_enabled !== true ||
+      business.module_enabled !== true || business.module_approval_status !== 'approved') {
+    throw new BulkHttpError(403, 'BUSINESS_ACCESS_DENIED');
+  }
+  const allowed = business.member_modules;
+  if (Array.isArray(allowed) && allowed.length > 0 && business.role !== 'owner' &&
+      !allowed.includes(String(business.module_type))) {
+    throw new BulkHttpError(403, 'BUSINESS_MODULE_FORBIDDEN');
+  }
+  return { id: String(business.id) };
+}
+
 async function fetchRecordById(client: SqlClient, id: string) {
   const { rows } = await client.query<any>(
-    `select l.*, p.full_name as provider_name, p.phone as provider_phone,
+    `select l.id, l.title, l.category_id, l.subcategory, l.entity_type, l.price,
+            l.price_unit, l.status, l.payload, l.is_verified, l.owner_id,
+            l.provider_availability_status, l.created_at, l.updated_at,
             coalesce(media.images, '[]'::jsonb) as public_media_images
        from public.listings l
-       left join public.profiles p on p.id = l.owner_id
        left join lateral (
          select jsonb_agg(
                   'storage://' || asset.bucket_id || '/' || asset.object_path
@@ -230,22 +318,24 @@ async function fetchRecordById(client: SqlClient, id: string) {
   return rows[0] || null;
 }
 
-const PROFILE_SELECT = `select id, email, full_name, role, account_status, avatar_url
+const PROFILE_SELECT = `select profile_id as id, email, full_name, role, account_status, avatar_url
    from private.provision_google_profile($1, $2, $3)`;
 
 function googleActorOf(ctx: any): { ok: true; id: string; email: string; name: string; avatarUrl: string; googleSub: string } | { ok: false; response: Response } {
   if (!ctx.auth) return { ok: false, response: json(ctx, 401, { ok: false, error: 'UNAUTHORIZED_SESSION' }) };
-  if (authProviderOf(ctx.auth) !== 'google' || !UUID.test(String(ctx.auth.id || ''))) {
+  const provider = String(ctx.auth.app_metadata?.provider || '').toLowerCase();
+  if (provider !== 'google' || !UUID.test(String(ctx.auth.id || ''))) {
     return { ok: false, response: json(ctx, 403, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }) };
   }
   const email = String(ctx.auth.email || '').trim().toLowerCase();
   if (!EMAIL.test(email)) return { ok: false, response: json(ctx, 401, { ok: false, error: 'VERIFIED_GOOGLE_EMAIL_REQUIRED' }) };
   const meta = ctx.auth.user_metadata || {};
+  const trustedProviderId = String(ctx.auth.app_metadata?.provider_id || ctx.auth.app_metadata?.sub || ctx.auth.id).trim();
   return {
     ok: true, id: String(ctx.auth.id), email,
     name: String(meta.full_name || meta.name || '').trim().slice(0, 160),
     avatarUrl: String(meta.avatar_url || meta.picture || '').trim().slice(0, 600),
-    googleSub: String(meta.provider_id || meta.sub || ctx.auth.id).slice(0, 200),
+    googleSub: trustedProviderId.slice(0, 200),
   };
 }
 
@@ -379,14 +469,52 @@ async function adminRegistrationReview(ctx: any, params: Record<string, string>)
 
 async function listingsList(ctx: any, adminOnly: boolean): Promise<Response> {
   if (!ctx.auth) return json(ctx, 401, { ok: false, error: 'UNAUTHORIZED_SESSION' });
+  const rawLimit = ctx.url.searchParams.get('limit');
+  const limit = rawLimit == null || rawLimit === '' ? 100 : Number(rawLimit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) return json(ctx, 400, { ok: false, error: 'INVALID_LISTING_LIMIT' });
+  const categoryId = safeText(ctx.url.searchParams.get('categoryId'));
+  const subcategory = safeText(ctx.url.searchParams.get('subcategory'));
+  const query = safeText(ctx.url.searchParams.get('q'));
+  const cursor = safeText(ctx.url.searchParams.get('cursor'));
+  if (categoryId.length > 80 || subcategory.length > 80 || query.length > 120) {
+    return json(ctx, 400, { ok: false, error: 'INVALID_LISTING_FILTER' });
+  }
+  let cursorUpdated = '';
+  let cursorId = '';
+  if (cursor) {
+    if (cursor.length > 512) return json(ctx, 400, { ok: false, error: 'INVALID_LISTING_CURSOR' });
+    try {
+      const decoded = JSON.parse(atob(cursor.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(cursor.length / 4) * 4, '=')));
+      cursorUpdated = String(decoded?.u || '');
+      cursorId = String(decoded?.i || '');
+      if (!cursorUpdated || Number.isNaN(Date.parse(cursorUpdated)) || !cursorId || cursorId.length > 180) throw new Error('invalid');
+    } catch {
+      return json(ctx, 400, { ok: false, error: 'INVALID_LISTING_CURSOR' });
+    }
+  }
   try {
-    const listings = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client: SqlClient) => {
+    const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client: SqlClient) => {
       await activeProfile(client, adminOnly ? ['admin'] : ['provider', 'admin']);
+      const values: unknown[] = [];
+      const filters: string[] = [];
+      if (categoryId) { values.push(categoryId); filters.push(`l.category_id = $${values.length}`); }
+      if (subcategory) { values.push(subcategory); filters.push(`l.subcategory = $${values.length}`); }
+      if (query) { values.push(`%${query}%`); filters.push(`(l.title ilike $${values.length} or l.subcategory ilike $${values.length})`); }
+      if (cursorUpdated) {
+        values.push(cursorUpdated, cursorId);
+        filters.push(`(l.updated_at, l.id) < ($${values.length - 1}::timestamptz, $${values.length})`);
+      }
+      const scope = adminOnly
+        ? `public.live_edit_admin_can_edit(public.live_edit_listing_module(l.category_id, l.entity_type), l.category_id, l.id)`
+        : `(l.owner_id = auth.uid() or (l.business_id is not null and public.can_access_business_module(l.business_id, array['owner','manager','staff'])))`;
+      values.push(limit + 1);
       const { rows } = await client.query<any>(
-        `select l.*, p.full_name as provider_name, p.phone as provider_phone,
+        `select l.id, l.title, l.category_id, l.subcategory, l.entity_type, l.price,
+                l.price_unit, l.status, l.payload, l.is_verified,
+                l.provider_availability_status, l.created_at, l.updated_at,
+                l.owner_id,
                 coalesce(media.images, '[]'::jsonb) as public_media_images
            from public.listings l
-           left join public.profiles p on p.id = l.owner_id
            left join lateral (
              select jsonb_agg(
                       'storage://' || asset.bucket_id || '/' || asset.object_path
@@ -400,22 +528,21 @@ async function listingsList(ctx: any, adminOnly: boolean): Promise<Response> {
                 and asset.privacy = 'public'
                 and asset.processing_status = 'ready'
            ) media on true
-          where (
-              l.owner_id = auth.uid()
-              or (
-                ${adminOnly ? 'true' : 'public.is_admin()'}
-                and public.live_edit_admin_can_edit(
-                  public.live_edit_listing_module(l.category_id, l.entity_type),
-                  l.category_id,
-                  l.id
-                )
-              )
-            )
-          order by l.updated_at desc, l.id`,
+          where ${scope}${filters.length ? ` and ${filters.join(' and ')}` : ''}
+          order by l.updated_at desc, l.id
+          limit $${values.length}`,
+        values,
       );
-      return rows.map(toRecord);
+      const hasMore = rows.length > limit;
+      const page = rows.slice(0, limit);
+      const listings = page.map((row) => projectListing(toRecord(row), adminOnly));
+      const last = page[page.length - 1];
+      const nextCursor = hasMore && last
+        ? btoa(JSON.stringify({ u: new Date(last.updated_at).toISOString(), i: String(last.id) })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
+        : null;
+      return { listings, nextCursor };
     });
-    return json(ctx, 200, { ok: true, listings, source: 'postgres' });
+    return json(ctx, 200, { ok: true, ...result, source: 'postgres' });
   } catch (error) {
     return sendProviderError(ctx, error);
   }
@@ -426,10 +553,18 @@ async function adminListingOwners(ctx: any): Promise<Response> {
   try {
     const providers = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client: SqlClient) => {
       await activeProfile(client, ['admin']);
+      const superAdmin = await isSuperAdmin(client);
       const { rows } = await client.query<any>(
-        `select id, full_name, email from public.profiles
-          where role = 'provider' and account_status = 'active'
+        `select distinct p.id, p.full_name, p.email from public.profiles p
+          where p.role = 'provider' and p.account_status = 'active'
+            and ($1::boolean or exists (
+              select 1 from public.listings l
+               where l.owner_id = p.id
+                 and public.live_edit_admin_can_edit(
+                   public.live_edit_listing_module(l.category_id, l.entity_type), l.category_id, l.id)
+            ))
           order by full_name nulls last, id limit 500`,
+        [superAdmin],
       );
       return rows.map((row: any) => ({ id: String(row.id), fullName: String(row.full_name || ''), email: String(row.email || '') }));
     });
@@ -476,6 +611,7 @@ async function listingCreate(ctx: any): Promise<Response> {
       const profile = await activeProfile(client, ['provider', 'admin']);
       const actorRole = String(profile.role);
       const superAdmin = actorRole === 'admin' ? await isSuperAdmin(client) : false;
+      const businessContext = actorRole === 'provider' ? await resolveBusinessContext(ctx, client) : null;
       const fields = validateListingFields(input);
       const id = safeText(input.id, `lst-${crypto.randomUUID()}`);
       if (id.length > 160) throw new BulkHttpError(400, 'INVALID_LISTING_FIELDS');
@@ -526,11 +662,11 @@ async function listingCreate(ctx: any): Promise<Response> {
          on conflict do nothing
          returning *`,
         [id, ownerId, fields.title, fields.categoryId, fields.subcategory, fields.entityType, fields.price,
-          fields.priceUnit, 'pending_approval', JSON.stringify(payload), isVerified, null],
+          fields.priceUnit, 'pending_approval', JSON.stringify(payload), isVerified, businessContext?.id ?? null],
       );
       if (inserted.rows.length === 1) {
         const row = await fetchRecordById(client, id);
-        return { listing: toRecord(row), created: true };
+        return { listing: projectListing(toRecord(row), actorRole === 'admin'), created: true };
       }
       if (requestId) {
         const replay = await client.query<any>(
@@ -539,7 +675,7 @@ async function listingCreate(ctx: any): Promise<Response> {
         );
         if (replay.rows[0]) {
           const row = await fetchRecordById(client, replay.rows[0].id);
-          return { listing: toRecord(row), created: false, idempotent: true };
+          return { listing: projectListing(toRecord(row), actorRole === 'admin'), created: false, idempotent: true };
         }
       }
       const existing = await fetchRecordById(client, id);
@@ -547,7 +683,7 @@ async function listingCreate(ctx: any): Promise<Response> {
           existing.category_id === fields.categoryId && existing.subcategory === fields.subcategory &&
           existing.entity_type === fields.entityType && existing.price_unit === fields.priceUnit &&
           Number(existing.price) === fields.price) {
-        return { listing: toRecord(existing), created: false, idempotent: true };
+        return { listing: projectListing(toRecord(existing), actorRole === 'admin'), created: false, idempotent: true };
       }
       throw new BulkHttpError(409, 'LISTING_ID_CONFLICT');
     });
@@ -572,6 +708,12 @@ async function listingUpdate(ctx: any, params: Record<string, string>): Promise<
       if (!existing) return null;
       if (actorRole !== 'admin' && String(existing.owner_id) !== String(ctx.auth.id)) {
         throw new BulkHttpError(403, 'FORBIDDEN_NOT_LISTING_OWNER');
+      }
+      if (actorRole === 'provider') {
+        const businessContext = await resolveBusinessContext(ctx, client);
+        if (!businessContext || String(existing.business_id || '') !== businessContext.id) {
+          throw new BulkHttpError(403, 'FORBIDDEN_BUSINESS_CONTEXT');
+        }
       }
       const superAdmin = actorRole === 'admin' ? await isSuperAdmin(client) : false;
       const protectedRequested = updates.isVerified !== undefined || updates.providerAvailabilityStatus !== undefined ||
@@ -641,7 +783,7 @@ async function listingUpdate(ctx: any, params: Record<string, string>): Promise<
           nextStatus, JSON.stringify(payload), nextVerified, availability],
       );
       if (updated.rows.length !== 1) return null;
-      const listing = toRecord(await fetchRecordById(client, listingId));
+      const listing = projectListing(toRecord(await fetchRecordById(client, listingId)), actorRole === 'admin');
       const audit = await client.query<any>(
         `select id from public.live_edit_audit_events
           where listing_id = $1 and actor_user_id = auth.uid()
@@ -674,7 +816,7 @@ async function adminListingReview(ctx: any, params: Record<string, string>): Pro
       if (decision === 'active' && isMovieListing(String(existing.category_id || ''), String(existing.entity_type || ''))) {
         throw new BulkHttpError(409, 'MOVIES_MODULE_DISPLAY_ONLY');
       }
-      if (existing.status === decision) return { listing: toRecord(await fetchRecordById(client, listingId)), idempotent: true };
+      if (existing.status === decision) return { listing: projectListing(toRecord(await fetchRecordById(client, listingId)), true), idempotent: true };
       if (existing.status !== 'pending_approval') throw new BulkHttpError(409, 'LISTING_REVIEW_STATE_CONFLICT');
       await client.query("select set_config('bos.review_transition', 'on', true)");
       const updated = await client.query<any>(
@@ -682,11 +824,10 @@ async function adminListingReview(ctx: any, params: Record<string, string>): Pro
         [listingId, decision],
       );
       if (updated.rows.length !== 1) return null;
-      return { listing: toRecord(await fetchRecordById(client, listingId)), idempotent: false };
+      return { listing: projectListing(toRecord(await fetchRecordById(client, listingId)), true), idempotent: false };
     });
     if (!result) return json(ctx, 404, { ok: false, error: 'LISTING_NOT_FOUND' });
-    const { providerPhone: _providerPhone, ...reviewedListing } = result.listing;
-    return json(ctx, 200, { ok: true, listing: reviewedListing, idempotent: result.idempotent, source: 'postgres' });
+    return json(ctx, 200, { ok: true, listing: result.listing, idempotent: result.idempotent, source: 'postgres' });
   } catch (error) {
     return sendProviderError(ctx, error);
   }
@@ -704,17 +845,21 @@ async function listingDeactivate(ctx: any, params: Record<string, string>): Prom
       if (!row) return null;
       if (actorRole === 'provider') {
         if (String(row.owner_id) !== String(ctx.auth.id)) throw new BulkHttpError(403, 'FORBIDDEN_NOT_LISTING_OWNER');
+        const businessContext = await resolveBusinessContext(ctx, client);
+        if (!businessContext || String(row.business_id || '') !== businessContext.id) {
+          throw new BulkHttpError(403, 'FORBIDDEN_BUSINESS_CONTEXT');
+        }
       } else {
         const superAdmin = await isSuperAdmin(client);
         if (!superAdmin) await assertAdminAssignment(client, row, listingId);
       }
-      if (row.status === 'archived') return { listing: toRecord(await fetchRecordById(client, listingId)), alreadyArchived: true };
+      if (row.status === 'archived') return { listing: projectListing(toRecord(await fetchRecordById(client, listingId)), actorRole === 'admin'), alreadyArchived: true };
       const updated = await client.query<any>(
         `update public.listings set status = 'archived', updated_at = now() where id = $1 returning id`,
         [listingId],
       );
       if (updated.rows.length !== 1) return null;
-      return { listing: toRecord(await fetchRecordById(client, listingId)), alreadyArchived: false };
+      return { listing: projectListing(toRecord(await fetchRecordById(client, listingId)), actorRole === 'admin'), alreadyArchived: false };
     });
     if (!result) return json(ctx, 404, { ok: false, error: 'LISTING_NOT_FOUND' });
     return json(ctx, 200, {
