@@ -50,6 +50,8 @@ PENDING_FILES=(
   supabase/migrations/20261206130000_pg_partial_refund_settlement.sql
   supabase/migrations/20261206140000_bound_refund_and_claim_amounts.sql
   supabase/migrations/20261213090000_bind_stay_property_listing_ownership.sql
+  supabase/migrations/20261214120000_service_booking_transition_rpc.sql
+  supabase/migrations/20261214130000_legacy_payment_ledger_rpc.sql
 )
 PREFLIGHT_TARGET="${BOS_MIGRATION_PREFLIGHT_TARGET:-}"
 if [[ -n "$PREFLIGHT_TARGET" ]]; then

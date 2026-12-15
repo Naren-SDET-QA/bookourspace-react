@@ -23,6 +23,40 @@ function requireReason(body: any): string {
   return reason;
 }
 
+async function appendMoneyAttemptAudit(
+  client: SqlClient,
+  action: string,
+  outcome: 'succeeded' | 'rejected',
+  targetId: string | null,
+  reason: string,
+  detail: Record<string, unknown>,
+): Promise<void> {
+  await client.query(
+    `insert into public.super_admin_audit_events
+       (actor_user_id, action, outcome, target_id, reason, detail)
+     select auth.uid(), $1, $2, $3, $4, $5::jsonb
+      where public.is_current_user_super_admin()`,
+    [action, outcome, targetId, reason, JSON.stringify(detail)],
+  );
+}
+
+async function recordRejectedMoneyAttempt(
+  ctx: any,
+  action: string,
+  targetId: string | null,
+  reason: string,
+  detail: Record<string, unknown>,
+): Promise<void> {
+  await ctx.deps.withTransaction({ role: 'service_role', sub: ctx.auth.id }, async (client: SqlClient) => {
+    await appendMoneyAttemptAudit(client, action, 'rejected', targetId, reason, detail);
+  });
+}
+
+function moneyAttemptTarget(body: any): string | null {
+  const value = String(body?.refundId || body?.paymentId || body?.bookingId || '').trim();
+  return value && value.length <= 160 ? value : null;
+}
+
 function superError(ctx: any, error: unknown): Response {
   if (error instanceof BulkHttpError) return json(ctx, error.status, { ok: false, error: error.code });
   const raw = String((error as any)?.message || '');
@@ -52,7 +86,7 @@ async function overview(ctx: any): Promise<Response> {
           (select count(*)::int from public.listings) as listings_total,
           (select count(*)::int from public.listings where status = 'active') as listings_active,
           (select count(*)::int from public.listings where status = 'pending_approval') as listings_pending,
-          (select count(*)::int from public.listings where status = 'expired') as listings_archived,
+          (select count(*)::int from public.listings where status = 'archived') as listings_archived,
           (select count(*)::int from public.bookings) as bookings_total,
           (select count(*)::int from public.bookings where status = 'confirmed') as bookings_confirmed,
           (select count(*)::int from public.bookings where status = 'cancelled') as bookings_cancelled,
@@ -139,6 +173,7 @@ async function listingAction(ctx: any): Promise<Response> {
       await loadProfile(client, ['admin']);
       const { rows: saRows } = await client.query<any>('select public.is_current_user_super_admin() as ok');
       const superAdmin = saRows[0]?.ok === true;
+      if (superAdmin) await client.setRole('service_role', ctx.auth.id);
       const { rows } = await client.query<any>('select * from public.listings where id = $1 for update', [listingId]);
       const existing = rows[0];
       if (!existing) throw new BulkHttpError(404, 'LISTING_NOT_FOUND');
@@ -168,6 +203,20 @@ async function listingAction(ctx: any): Promise<Response> {
         [listingId, nextStatus, price],
       );
       if (!updated[0]) throw new BulkHttpError(404, 'LISTING_NOT_FOUND');
+      await client.query(
+        `insert into public.live_edit_audit_events
+          (actor_user_id, actor_role, module, category_id, listing_id, listing_title,
+           action, changed_fields, summary, before_state, after_state, source)
+         values (auth.uid(), 'super_admin',
+           public.live_edit_listing_module($1, $2), $1, $3, $4,
+           'listing.update', $5, $6, $7::jsonb, $8::jsonb, 'super_admin_gateway')`,
+        [String(existing.category_id || ''), String(existing.entity_type || ''), listingId,
+          String(existing.title || ''),
+          action === 'edit_pricing' ? ['price'] : ['status', ...(action === 'edit_pricing' ? ['price'] : [])],
+          `Super-admin listing action: ${action}.`,
+          JSON.stringify({ status: existing.status, price: Number(existing.price), reason }),
+          JSON.stringify({ status: nextStatus, price, reason })],
+      );
       return { id: listingId, status: nextStatus, price, title: existing.title, categoryId: existing.category_id, entityType: existing.entity_type };
     });
     return json(ctx, 200, {
@@ -183,9 +232,12 @@ async function paymentsAction(ctx: any): Promise<Response> {
   if (!ctx.auth) return json(ctx, 401, { ok: false, error: 'UNAUTHORIZED_SESSION' });
   const body = jsonBody<any>(ctx.raw?.text || '');
   try {
-    requireReason(body);
-    await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client: SqlClient) => {
-      await loadProfile(client, ['admin']);
+    const reason = requireReason(body);
+    const targetId = moneyAttemptTarget(body);
+    await recordRejectedMoneyAttempt(ctx, 'payment.action.attempted', targetId, reason, {
+      requestedAction: String(body?.action || '').trim(),
+      result: 'MANUAL_SETTLEMENT_REQUIRES_PROVIDER_EVIDENCE',
+      changed: false,
     });
     return json(ctx, 503, {
       ok: false,
@@ -197,13 +249,16 @@ async function paymentsAction(ctx: any): Promise<Response> {
   }
 }
 
-async function refundReconcile(ctx: any): Promise<Response> {
+async function refundReconcile(ctx: any, params: Record<string, string>): Promise<Response> {
   if (!ctx.auth) return json(ctx, 401, { ok: false, error: 'UNAUTHORIZED_SESSION' });
   const body = jsonBody<any>(ctx.raw?.text || '');
   try {
-    requireReason(body);
-    await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client: SqlClient) => {
-      await loadProfile(client, ['admin']);
+    const reason = requireReason(body);
+    const refundId = String(params.refundId || '').trim();
+    if (!refundId || refundId.length > 160) throw new BulkHttpError(400, 'INVALID_ID');
+    await recordRejectedMoneyAttempt(ctx, 'refund.reconcile_manual.attempted', refundId, reason, {
+      result: 'REFUND_PROVIDER_NOT_CONFIGURED',
+      changed: false,
     });
     return json(ctx, 503, {
       ok: false,

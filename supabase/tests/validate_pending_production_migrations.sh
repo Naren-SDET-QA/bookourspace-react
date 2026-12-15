@@ -17,12 +17,14 @@ BOOKING_MONEY_GUARD='supabase/migrations/20261206120000_guard_booking_money_colu
 PARTIAL_REFUND='supabase/migrations/20261206130000_pg_partial_refund_settlement.sql'
 AMOUNT_BOUNDS='supabase/migrations/20261206140000_bound_refund_and_claim_amounts.sql'
 STAY_BINDING='supabase/migrations/20261213090000_bind_stay_property_listing_ownership.sql'
+SERVICE_TRANSITION='supabase/migrations/20261214120000_service_booking_transition_rpc.sql'
+LEGACY_LEDGER='supabase/migrations/20261214130000_legacy_payment_ledger_rpc.sql'
 # All reviewed pending files. The first six carry explicit BEGIN/COMMIT blocks;
 # the 2026-12-05 and 2026-12-06 forward files are single idempotent statements.
 PENDING_FILES=("$SESSION" "$ADS" "$CATALOG" "$STAY_GATE" "$BUSINESS" "$ADS_VIEW" \
   "$GRANTS" "$REVOKE_PAYMENT_PATH" "$CONFORMANCE" "$BOOKING_MONEY_GUARD" "$PARTIAL_REFUND" "$AMOUNT_BOUNDS" \
-  "$STAY_BINDING")
-TRANSACTIONAL_FILES=("$SESSION" "$ADS" "$CATALOG" "$STAY_GATE" "$BUSINESS" "$ADS_VIEW" "$STAY_BINDING")
+  "$STAY_BINDING" "$SERVICE_TRANSITION" "$LEGACY_LEDGER")
+TRANSACTIONAL_FILES=("$SESSION" "$ADS" "$CATALOG" "$STAY_GATE" "$BUSINESS" "$ADS_VIEW" "$STAY_BINDING" "$LEGACY_LEDGER")
 for file in "${PENDING_FILES[@]}"; do
   [[ -f "$file" ]] || fail "missing $file"
 done
@@ -60,6 +62,8 @@ expect_sha "$BOOKING_MONEY_GUARD" '1ff90edf3d372a97b9fd6d08bdd719a375aab375bb0b5
 expect_sha "$PARTIAL_REFUND" '0346b860c9b6f72729dc6a11dc6442875a58ce407ae507a22af77d064f1476a7'
 expect_sha "$AMOUNT_BOUNDS" '79b6355e32187a6b69def84dbdf4778a7b7e5688e7459d2f5cf5eb850803c3db'
 expect_sha "$STAY_BINDING" 'cd9654abc4216a9040c9b423dc19f584c14510f3c16bc2468f6507cff77a72f0'
+expect_sha "$SERVICE_TRANSITION" 'be0f409403a07ef0b5e6cbb1b10cf7bd8eb44f47a997f9e50d78c40b93a359b1'
+expect_sha "$LEGACY_LEDGER" '029eb0839ca8cc13ed1c792256a84a0fe4051dc242441efd29a6cd2a288e07bb'
 
 for file in "${TRANSACTIONAL_FILES[@]}"; do
   grep -Eiq '^[[:space:]]*begin[[:space:]]*;[[:space:]]*$' "$file" || fail "missing begin: $file"

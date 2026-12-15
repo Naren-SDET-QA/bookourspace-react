@@ -1370,6 +1370,29 @@ Deno.test('super-admin operational routes require super admin, audit reasons and
   const archived = await sup.call('POST', '/api/super-admin/listings/action', { ...tok, body: { listingId: LISTING_UUID, action: 'archive', reason: 'Policy review' } });
   assertEquals(archived.status, 200);
   assertEquals((await archived.json()).listing.status, 'archived');
+  const listingAudit = sup.queries.find((q) => q.sql.includes('insert into public.live_edit_audit_events'));
+  assertEquals(listingAudit?.params.some((value) => String(value).includes('Policy review')), true);
+  assertEquals(listingAudit?.role, 'service_role');
+  assertEquals(sup.queries.some((q) => q.sql.includes('update public.listings set status')), true);
+
+  const notSuperMoney = new Harness();
+  notSuperMoney.sqlHandler = async (sql) => {
+    if (sql.includes('from public.profiles')) return [notSuperMoney.profile({ role: 'admin' })];
+    if (sql.includes('is_current_user_super_admin')) return [{ ok: false }];
+    return [];
+  };
+  const paymentsDenied = await notSuperMoney.call('POST', '/api/super-admin/payments/action', { ...tok, body: { action: 'approve', reason: 'Manual request' } });
+  assertEquals(paymentsDenied.status, 503);
+  assertEquals(notSuperMoney.queries.some((q) => q.sql.includes('insert into public.super_admin_audit_events')), true);
+  assertEquals(notSuperMoney.queries.some((q) => String(q.params[3] || '').includes('Manual request')), true);
+  const refundDenied = await notSuperMoney.call('POST', `/api/refunds/${DEAL_UUID}/reconcile-manual`, { ...tok, body: { reason: 'Manual request' } });
+  assertEquals(refundDenied.status, 503);
+  assertEquals(notSuperMoney.queries.filter((q) => q.sql.includes('insert into public.super_admin_audit_events')).length, 2);
+  assertEquals(notSuperMoney.queries.some((q) => q.sql.includes('delete from public.listings') || q.sql.includes('update public.bookings')), false);
+  const badRefundReason = await notSuperMoney.call('POST', `/api/refunds/${DEAL_UUID}/reconcile-manual`, { ...tok, body: { reason: 'x' } });
+  assertEquals(badRefundReason.status, 400);
+  assertEquals((await badRefundReason.json()).error, 'AUDIT_REASON_REQUIRED');
+  assertEquals(notSuperMoney.queries.filter((q) => q.sql.includes('insert into public.super_admin_audit_events')).length, 2);
   const movieArchive = await sup.call('POST', '/api/super-admin/listings/action', { ...tok, body: { listingId: LISTING_UUID, action: 'force_approve', reason: 'Policy review' } });
   assertEquals(movieArchive.status, 200);
   assertEquals(sup.queries.some((q) => q.sql.includes('bos.review_transition')), true);
