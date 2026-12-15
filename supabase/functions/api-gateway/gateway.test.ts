@@ -108,7 +108,7 @@ class Harness {
 const validToken = 'valid-token';
 
 Deno.test('implemented route map matches the prioritized server-authoritative set', () => {
-  assertEquals(IMPLEMENTED_ROUTES.length, 59);
+  assertEquals(IMPLEMENTED_ROUTES.length, 219);
   assertEquals(IMPLEMENTED_ROUTES.map(([m, p]) => `${m} ${p}`), [
     'GET /api/auth/me', 'POST /api/auth/logout', 'GET /api/auth/protected/:routeTarget',
     'GET /api/health/live', 'GET /api/live', 'GET /api/health', 'GET /api/ready',
@@ -119,7 +119,7 @@ Deno.test('implemented route map matches the prioritized server-authoritative se
     'GET /api/services/listings/:id/availability', 'GET /api/services/listings/:id/reviews',
     'POST /api/bookings/atomic', 'POST /api/stays/checkout', 'POST /api/stays/payments/razorpay/webhook',
     'POST /api/stays/bookings/:bookingId/cancel', 'POST /api/stays/payments/razorpay/verify',
-    'POST /api/payments/intents/:intentId/refund', 'POST /api/services/bookings/:id/refund',
+    'POST /api/payments/intents/:intentId/refund', 'GET /api/payments/intents/:intentId', 'POST /api/services/bookings/:id/refund',
     'POST /api/services/bookings/:id/actions',
     'POST /api/services/payments/sandbox/webhook', 'POST /api/venue-payments/sandbox/webhook',
     'POST /api/venue-bookings/:id/payment-intent', 'GET /api/admin/pg/bookings', 'GET /api/admin/pg/audit',
@@ -130,12 +130,103 @@ Deno.test('implemented route map matches the prioritized server-authoritative se
     'PATCH /api/provider/venue-bookings/:id/reschedule', 'POST /api/venue-bookings/:id/disputes',
     'POST /api/admin/venue-disputes/:id/resolve', 'POST /api/classes/enrollments/:id/cancel',
     'POST /api/pg/bookings', 'POST /api/venue-bookings',
-    'PUT /api/provider/pg/listings/:listingId/inventory', 'GET /api/stays/:listingId/availability',
+    'PUT /api/provider/pg/listings/:listingId/inventory', 'GET /api/stays/:listingId/availability', 'GET /api/stays/:listingId/room-types', 'GET /api/stays/search',
+    'GET /api/stays/:listingId/calendar', 'GET /api/stays/:listingId/reviews', 'GET /api/pg/payment-capabilities',
     'POST /api/stays/:listingId/holds', 'POST /api/stays/holds/:token/confirm', 'POST /api/stays/holds/:token/release',
     'POST /api/pg/bookings/:id/payment-intent', 'POST /api/services/bookings/:id/payment-intent',
     'POST /api/services/bookings/:id/confirm-delivery', 'POST /api/services/bookings/:id/otp',
     'POST /api/services/bookings/:id/verify-otp',
     'POST /api/pg/payments/razorpay/webhook', 'POST /api/pg/payments/provider-webhook',
+    'GET /api/services/bookings', 'GET /api/services/bookings/:id/tracking',
+    'POST /api/services/bookings/:id/tracking/location', 'GET /api/services/earnings',
+    'POST /api/services/bookings/:id/payment-claim', 'GET /api/services/payment-claims',
+    'POST /api/admin/services/payment-claims/:id/decision', 'POST /api/services/bookings/:id/review',
+    'GET /api/services/payment-intents/:id', 'PUT /api/services/provider/schedule',
+    'POST /api/services/provider/blackouts', 'GET /api/services/provider/credentials', 'POST /api/services/provider/credentials',
+    'GET /api/provider/registrations/me',
+    'GET /api/platform-settings/access',
+    'GET /api/service-catalog',
+    'GET /api/service-catalog/:id', 'GET /api/admin/service-catalog',
+    'GET /api/admin/service-catalog/audit', 'GET /api/admin/service-catalog/verifications',
+    'GET /api/admin/service-catalog/credentials',
+    'POST /api/admin/service-catalog/credentials/:id/decision',
+    'POST /api/admin/service-catalog/documents/:id/decision',
+    'GET /api/admin/service-catalog/:id', 'POST /api/admin/service-catalog/:id/draft',
+    'POST /api/admin/service-catalog/:id/publish', 'POST /api/admin/service-catalog/:id/rollback',
+    'POST /api/admin/service-catalog/:id/enabled', 'GET /api/venues/categories',
+    'GET /api/admin/venues/categories', 'PUT /api/admin/venues/categories/:id',
+    'GET /api/venues/:listingId/booking-settings', 'GET /api/venues/:listingId/calendar',
+    'POST /api/venues/:listingId/quote', 'PUT /api/provider/venues/:listingId/booking-settings',
+    'GET /api/provider/venues/:listingId/blocks', 'POST /api/provider/venues/:listingId/blocks',
+    'DELETE /api/provider/venues/:listingId/blocks/:blockId',
+    'PUT /api/provider/venues/:listingId/seasonal-rate', 'GET /api/venue-bookings',
+    'GET /api/venues/payment-capabilities', 'GET /api/classes/listings/:listingId/batches',
+    'POST /api/classes/enrollments', 'GET /api/classes/enrollments',
+    'GET /api/provider/classes/enrollments', 'GET /api/admin/classes/enrollments',
+    'PATCH /api/admin/classes/batches/:id/review', 'GET /api/provider/classes/batches',
+    'GET /api/admin/classes/batches',
+    'POST /api/provider/classes/listings/:listingId/batches',
+    'PATCH /api/provider/classes/batches/:id',
+    'GET /api/stays/:listingId/quote',
+    'GET /api/stays/bookings',
+    'GET /api/stays/wishlists',
+    'PUT /api/stays/wishlists/:listingId',
+    'DELETE /api/stays/wishlists/:listingId',
+    'GET /api/pg/listings/:listingId/inventory',
+    'GET /api/pg/bookings',
+    'POST /api/pg/bookings/:id/cancel',
+    'GET /api/pg/bookings/:id/payment',
+    'GET /api/pg/bookings/:id/audit',
+    'GET /api/payments/capabilities',
+    'POST /api/provider/pg/bookings/:id/:action',
+    'GET /api/provider/pg/listings/:listingId/blocks',
+    'POST /api/provider/pg/listings/:listingId/blocks',
+    'GET /api/stays/host/listings',
+    'GET /api/stays/host/listings/:listingId',
+    'POST /api/stays/host/listings/:listingId/submit',
+    'GET /api/stays/host/bookings',
+    'POST /api/stays/host/onboard',
+    'GET /api/stays/hosts/:hostId',
+    'PUT /api/stays/host/listings/:listingId/documents',
+    'GET /api/businesses', 'GET /api/businesses/:id', 'POST /api/businesses',
+    'PATCH /api/admin/businesses/:id/access', 'POST /api/businesses/:id/invitations',
+    'POST /api/business-invitations/accept', 'GET /api/businesses/:id/members',
+    'GET /api/businesses/:id/invitations', 'GET /api/admin/businesses',
+    'POST /api/businesses/:id/ownership-transfer', 'POST /api/business-ownership-transfers/accept',
+    'GET /api/admin/modules', 'PUT /api/admin/modules/:moduleKey', 'GET /api/admin/policies',
+    'PUT /api/admin/policies', 'POST /api/live-page-config/draft', 'POST /api/live-page-config/publish',
+    'POST /api/live-page-config/rollback', 'POST /api/live-page-config/section-styles',
+    'POST /api/live-page-config/visibility', 'PATCH /api/platform-settings/module-flags/:moduleKey',
+    'POST /api/pg/bookings/:id/disputes', 'GET /api/pg/bookings/:id/disputes',
+    'POST /api/admin/pg/disputes/:id/review', 'POST /api/admin/pg/disputes/:id/resolve',
+    'POST /api/provider/pg/bookings/:id/payment-claim', 'GET /api/pg/bookings/:id/claims',
+    'POST /api/admin/pg/claims/:id/decision', 'GET /api/pg/bookings/:id/invoice',
+    'GET /api/pg/bookings/:id/invoices', 'GET /api/stays/admin/listings',
+    'GET /api/stays/admin/listings/:listingId/audit', 'POST /api/stays/admin/listings/:listingId/review',
+    'POST /api/stays/holds', 'POST /api/stays/requests', 'GET /api/stays/bookings/:bookingId/qr',
+    'GET /api/stays/bookings/:bookingId/receipt', 'POST /api/stays/bookings/:bookingId/review',
+    'POST /api/locations/nearest', 'GET /api/mail/status', 'POST /api/payments/sandbox/psp-webhook',
+    'POST /api/account/close',
+    'GET /api/builder/registry', 'GET /api/builder/pages', 'GET /api/builder/pages/:key',
+    'GET /api/builder/pages/:key/versions', 'POST /api/builder/pages/:key/draft',
+    'POST /api/builder/pages/:key/publish', 'POST /api/builder/pages/:key/rollback',
+    'GET /api/builder/entities', 'GET /api/builder/entities/:key',
+    'POST /api/builder/entities/:key/draft', 'POST /api/builder/entities/:key/publish',
+    'POST /api/builder/entities/:key/rollback', 'GET /api/builder/entities/:key/records',
+    'POST /api/builder/entities/:key/records', 'POST /api/builder/entities/:key/records/:id/archive',
+    'GET /api/builder/reports/:metric', 'GET /api/builder/audit',
+    'POST /api/provider/registrations', 'GET /api/admin/provider-registrations',
+    'PATCH /api/admin/provider-registrations/:id/review', 'GET /api/provider/listings',
+    'GET /api/admin/provider/listings', 'GET /api/admin/provider-listing-owners',
+    'POST /api/provider/listings', 'PATCH /api/provider/listings/:id',
+    'PATCH /api/admin/provider/listings/:id/review', 'DELETE /api/provider/listings/:id',
+    'PUT /api/stays/host/properties', 'POST /api/stays/host/room-types',
+    'POST /api/stays/host/units', 'POST /api/stays/host/blocks',
+    'PUT /api/stays/host/media-order', 'POST /api/stays/host/bookings/scan',
+    'POST /api/stays/host/bookings/:bookingId/action',
+    'GET /api/super-admin/overview', 'POST /api/super-admin/users/action',
+    'POST /api/super-admin/listings/action', 'POST /api/super-admin/payments/action',
+    'POST /api/refunds/:refundId/reconcile-manual', 'POST /api/admin/users',
   ]);
 });
 
@@ -356,6 +447,309 @@ Deno.test('stay availability is a public read using anon RLS and stay_availabili
   assertEquals(invalid.status, 400);
 });
 
+Deno.test('stay calendar is a public bounded read through stay_night_calendar', async () => {
+  const h = new Harness();
+  h.sqlHandler = async (sql, params) => {
+    assert(sql.includes('public.stay_night_calendar'));
+    assertEquals(params, ['listing-1', '2026-12-20', '2026-12-22']);
+    return [{ night: '2026-12-20', free_units: 2, total_units: 3, min_price_paise: 500000 }];
+  };
+  const response = await h.call('GET', '/api/stays/listing-1/calendar?from=2026-12-20&to=2026-12-22');
+  assertEquals(response.status, 200);
+  assertEquals((await response.json()).calendar[0].freeUnits, 2);
+  assertEquals(h.txContexts[0].role, 'anon');
+  const invalid = await h.call('GET', '/api/stays/listing-1/calendar?from=2026-12-22&to=2026-12-20');
+  assertEquals(invalid.status, 400);
+});
+
+Deno.test('stay search validates bounded public filters and returns an allowlisted projection', async () => {
+  const h = new Harness();
+  h.sqlHandler = async (sql) => {
+    if (sql.includes('with eligible as')) return [{ listing_id: 'stay-1', name: 'P0 Stay', property_type: 'hotel', city: 'Hyderabad', area: 'Test', description: 'Public', amenities: ['wifi'], max_guests: 4, nightly_price: 800000, available_units: 2, total: 1 }];
+    return [];
+  };
+  const response = await h.call('GET', '/api/stays/search?destination=Hyderabad&checkIn=2027-01-10&checkOut=2027-01-12&guests=2&page=0&pageSize=10&sort=price_asc');
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(Object.keys(body.items[0]).sort(), ['amenities', 'area', 'availableUnits', 'city', 'description', 'listingId', 'maxGuests', 'name', 'priceFromPaise', 'propertyType']);
+  assertEquals(body.nights, 2);
+  assertEquals((await h.call('GET', '/api/stays/search?checkIn=2027-01-12&checkOut=2027-01-10')).status, 400);
+  assertEquals((await h.call('GET', '/api/stays/search?pageSize=49')).status, 400);
+  const failed = new Harness();
+  failed.sqlHandler = async (sql) => { if (sql.includes('with eligible as')) throw new Error('private SQL detail'); return []; };
+  assertEquals((await failed.call('GET', '/api/stays/search')).status, 500);
+});
+
+Deno.test('stay room types return the approved public allowlist under anon and auth RLS contexts', async () => {
+  const h = new Harness();
+  h.sqlHandler = async (sql, params) => {
+    if (sql.includes('from public.stay_room_types rt')) {
+      assertEquals(params, ['stay-1', false]);
+      return [{ id: ROOM_TYPE_ID, name: 'Deluxe', base_price_paise: 800000, max_adults: 2, max_children: 1, amenities: ['wifi'] }];
+    }
+    return [];
+  };
+  const response = await h.call('GET', '/api/stays/stay-1/room-types');
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(Object.keys(body.roomTypes[0]).sort(), ['amenities', 'base_price_paise', 'id', 'max_adults', 'max_children', 'name']);
+  const customer = new Harness();
+  customer.sqlHandler = h.sqlHandler;
+  const customerResponse = await customer.call('GET', '/api/stays/stay-1/room-types', { token: validToken });
+  assertEquals(customerResponse.status, 200);
+  assertEquals(customer.txContexts.at(-1), { role: 'authenticated', sub: USER_ID });
+  const failed = new Harness();
+  failed.sqlHandler = async (sql) => { if (sql.includes('from public.stay_room_types rt')) throw new Error('private database detail'); return []; };
+  const failedResponse = await failed.call('GET', '/api/stays/stay-1/room-types');
+  assertEquals(failedResponse.status, 500);
+  const invalid = await h.call('GET', '/api/stays/%20/room-types');
+  assertEquals(invalid.status, 400);
+});
+
+
+Deno.test('stay reviews are public and query only published rows', async () => {
+  const h = new Harness();
+  h.sqlHandler = async (sql, params) => {
+    assert(sql.includes('from public.reviews') && sql.includes('where listing_id = $1'));
+    assertEquals(params, ['listing-1']);
+    return [{ id: 'review-1', user_id: USER_ID, rating: 5, comment: 'Great stay', created_at: '2026-12-14T12:00:00Z' }];
+  };
+  const response = await h.call('GET', '/api/stays/listing-1/reviews');
+  assertEquals(response.status, 200);
+  assertEquals((await response.json()).reviews[0].rating, 5);
+  assertEquals(h.txContexts[0].role, 'anon');
+});
+
+Deno.test('stay quote uses stay_price_quote and stay_availability without client prices', async () => {
+  const h = new Harness();
+  h.sqlHandler = async (sql, params) => {
+    assert(sql.includes('public.stay_price_quote'));
+    assert(sql.includes('public.stay_availability'));
+    assertEquals(params, [ROOM_TYPE_ID, '2027-01-10', '2027-01-12', 1, 'stay-1', false]);
+    return [{
+      room_type_id: ROOM_TYPE_ID, name: 'Deluxe', base_price_paise: 800000, nights: 2, units: 1,
+      subtotal_paise: 1600000, cleaning_fee_paise: 0, service_fee_paise: 0, tax_percent: 0,
+      taxes_paise: 0, total_paise: 1600000, available_units: 2,
+    }];
+  };
+  const response = await h.call('GET', `/api/stays/stay-1/quote?roomTypeId=${ROOM_TYPE_ID}&checkIn=2027-01-10&checkOut=2027-01-12`);
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(body.totalPaise, 1600000);
+  assertEquals(body.serverComputed, true);
+  assertEquals(h.txContexts[0].role, 'anon');
+  assertEquals((await h.call('GET', '/api/stays/stay-1/quote?roomTypeId=bad&checkIn=2027-01-10&checkOut=2027-01-12')).status, 400);
+  const missing = new Harness();
+  missing.sqlHandler = async () => [];
+  assertEquals((await missing.call('GET', `/api/stays/stay-1/quote?roomTypeId=${ROOM_TYPE_ID}&checkIn=2027-01-10&checkOut=2027-01-12`)).status, 404);
+});
+
+Deno.test('stay bookings and wishlists stay inside auth.uid() RLS scope', async () => {
+  const h = new Harness();
+  h.sqlHandler = async (sql) => {
+    if (sql.includes('from public.profiles')) return [h.profile()];
+    if (sql.includes('from public.stay_allocations')) {
+      assert(sql.includes('a.guest_user_id = auth.uid()'));
+      return [{
+        booking_id: 'stay-booking-1', status: 'confirmed', total_paise: 1600000,
+        check_in: '2027-01-10', check_out: '2027-01-12', property_name: 'P0 Stay',
+        room_type: 'Deluxe', listing_id: 'stay-1', address: 'Hyderabad',
+        check_in_time: '14:00', check_out_time: '11:00', cancellation_policy: 'moderate',
+        cancellation_free_hours: 48, payment_status: 'unpaid', payment_mode: 'pay_later',
+        created_at: '2026-12-14T12:00:00Z', reviewed: false,
+      }];
+    }
+    if (sql.includes('from public.user_favorites')) {
+      assert(sql.includes("user_id = auth.uid()"));
+      return [{ listing_id: 'stay:stay-1' }];
+    }
+    return [];
+  };
+  const bookings = await h.call('GET', '/api/stays/bookings', { token: validToken });
+  assertEquals(bookings.status, 200);
+  assertEquals((await bookings.json()).bookings[0].bookingId, 'stay-booking-1');
+  assertEquals((await h.call('GET', '/api/stays/bookings')).status, 401);
+  const wishlists = await h.call('GET', '/api/stays/wishlists', { token: validToken });
+  assertEquals(wishlists.status, 200);
+  assertEquals((await wishlists.json()).listingIds, ['stay-1']);
+  const saved = await h.call('PUT', '/api/stays/wishlists/stay-1', { token: validToken });
+  assertEquals(saved.status, 200);
+  const removed = await h.call('DELETE', '/api/stays/wishlists/stay-1', { token: validToken });
+  assertEquals(removed.status, 200);
+});
+
+Deno.test('PG inventory, booking list, cancel, payment and owner actions use reviewed RPCs', async () => {
+  const h = new Harness();
+  h.sqlHandler = async (sql) => {
+    if (sql.includes('from public.profiles')) return [h.profile()];
+    if (sql.includes("module_key='pg'")) return [{ enabled: true, today: '2026-12-15', move_out: '2027-02-10' }];
+    if (sql.includes("p.property_type = 'pg_hostel'")) {
+      assert(sql.includes('public.stay_availability'));
+      assert(sql.includes('p.owner_user_id = l.owner_id'));
+      assert(sql.includes('public.public_provider_profile_projection'));
+      assert(sql.includes('l.is_verified is true'));
+      return [{ id: ROOM_TYPE_ID, name: 'Shared', max_adults: 1, monthly_rent_paise: 800000, security_deposit_paise: 800000, amenities: ['wifi'], available_beds: 2 }];
+    }
+    if (sql.includes("payload->>'source' = 'pg_booking'")) return [{
+      id: 'pg-booking-1', listing_id: 'pg-1', listing_title: 'PG One', user_id: USER_ID,
+      status: 'confirmed', payment_status: 'unpaid', payment_mode: 'upi', amount: 8000,
+      total_paise: 800000, check_in: '2027-01-10', check_out: '2027-02-10', units: 1,
+      cancelled_at: null, created_at: '2026-12-14T12:00:00Z', payload: { rentPaise: 800000, depositPaise: 0 },
+    }];
+    if (sql.includes('public.pg_cancel_booking')) return [{ result: { id: 'pg-booking-1', status: 'cancelled' } }];
+    if (sql.includes('public.pg_booking_payment_state')) return [{ result: { bookingId: 'pg-booking-1', status: 'unpaid' } }];
+    if (sql.includes('public.pg_owner_update_booking')) return [{ result: { id: 'pg-booking-1', status: 'checked_in' } }];
+    if (sql.includes('from public.stay_blocks')) return [];
+    return [];
+  };
+  const inventory = await h.call('GET', '/api/pg/listings/pg-1/inventory?moveIn=2027-01-10&months=1');
+  assertEquals(inventory.status, 200);
+  const inventoryBody = await inventory.json();
+  assertEquals(inventoryBody.roomTypes[0].availableBeds, 2);
+  assertEquals(inventoryBody.roomTypes[0].beds, []);
+  assertEquals((await h.call('GET', '/api/pg/listings/pg-1/inventory?moveIn=bad&months=1')).status, 400);
+  const list = await h.call('GET', '/api/pg/bookings', { token: validToken });
+  assertEquals(list.status, 200);
+  assertEquals((await list.json()).bookings[0].party, 'customer');
+  assertEquals((await h.call('GET', '/api/pg/bookings')).status, 401);
+  const cancelled = await h.call('POST', '/api/pg/bookings/pg-booking-1/cancel', { token: validToken });
+  assertEquals(cancelled.status, 200);
+  const payment = await h.call('GET', '/api/pg/bookings/pg-booking-1/payment', { token: validToken });
+  assertEquals(payment.status, 200);
+  const owner = new Harness();
+  owner.sqlHandler = async (sql) => {
+    if (sql.includes('from public.profiles')) return [owner.profile({ role: 'provider' })];
+    if (sql.includes('public.pg_owner_update_booking')) return [{ result: { id: 'pg-booking-1', status: 'checked_in' } }];
+    return [];
+  };
+  const checkedIn = await owner.call('POST', '/api/provider/pg/bookings/pg-booking-1/check_in', { token: validToken });
+  assertEquals(checkedIn.status, 200);
+  assertEquals((await owner.call('POST', '/api/provider/pg/bookings/pg-booking-1/explode', { token: validToken })).status, 404);
+});
+
+Deno.test('legacy payment capabilities stay fail-closed for live settlement', async () => {
+  const h = new Harness({ BOS_EDGE_RUNTIME_ENV: 'production', BOS_UPI_MERCHANT_VPA: 'merchant@upi', RAZORPAY_KEY_ID: 'rzp_live_x', RAZORPAY_KEY_SECRET: 'secret' });
+  const response = await h.call('GET', '/api/payments/capabilities');
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(body.payAfterService, true);
+  assertEquals(body.razorpay, false);
+  assertEquals(body.merchantVpa, null);
+  assertEquals(body.settlementVerification, 'unavailable');
+  assertEquals(h.txContexts.length, 0);
+});
+
+Deno.test('PG payment capabilities are read-only and fail closed for live settlement', async () => {
+  const h = new Harness({ BOS_EDGE_RUNTIME_ENV: 'production', BOS_UPI_MERCHANT_VPA: 'merchant@upi', RAZORPAY_KEY_ID: 'rzp_live_x', RAZORPAY_KEY_SECRET: 'secret' });
+  const response = await h.call('GET', '/api/pg/payment-capabilities');
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(body.upi, true);
+  assertEquals(body.razorpayConfigured, true);
+  assertEquals(body.razorpay, false);
+  assertEquals(h.txContexts.length, 0);
+  const wrongMethod = await h.call('POST', '/api/pg/payment-capabilities');
+  assertEquals(wrongMethod.status, 405);
+});
+
+Deno.test('stay host listings, bookings, onboard and submit stay inside owner RLS and reviewed RPCs', async () => {
+  const h = new Harness();
+  h.sqlHandler = async (sql, params) => {
+    if (sql.includes('from public.profiles')) return [h.profile({ role: 'provider' })];
+    if (sql.includes('from public.listings l') && sql.includes('l.owner_id = auth.uid()')) {
+      return [{ listing_id: 'stay-1', title: 'P0 Stay', status: 'active', payload: { stayLifecycle: 'approved' }, property_id: ROOM_TYPE_ID, name: 'P0 Stay', city: 'Hyderabad', area: 'Test Area', property_type: 'hotel', is_active: true }];
+    }
+    if (sql.includes('from public.listings') && sql.includes('owner_id = auth.uid()') && sql.includes('limit 1')) {
+      return [{ id: 'stay-1', title: 'P0 Stay', status: 'active', payload: { stayLifecycle: 'approved', demo: false } }];
+    }
+    if (sql.includes('from public.stay_properties')) return [{ id: ROOM_TYPE_ID, listing_id: 'stay-1', name: 'P0 Stay', city: 'Hyderabad' }];
+    if (sql.includes('from public.stay_room_types')) return [{ id: ROOM_TYPE_ID, name: 'Deluxe', units: [] }];
+    if (sql.includes('from public.stay_blocks')) return [];
+    if (sql.includes('from public.media_assets')) return [];
+    if (sql.includes('from public.bookings b')) {
+      assert(sql.includes('p.owner_user_id = auth.uid()'));
+      assert(sql.includes('b.provider_id = auth.uid()::text'));
+      return [{ booking_id: 'stay-booking-1', status: 'confirmed', payment_status: 'unpaid', listing_id: 'stay-1' }];
+    }
+    if (sql.includes('public.create_stay_owner_draft')) {
+      assertEquals(params.slice(0, 3), ['New Stay', 'New Stay', 'Pune']);
+      return [{ payload: { ok: true, listingId: 'stay-new', propertyId: ROOM_TYPE_ID, status: 'pending_approval', stayLifecycle: 'draft' } }];
+    }
+    if (sql.includes('public.submit_stay_listing_for_review')) {
+      assertEquals(params, ['stay-1']);
+      return [{ payload: { ok: true, listingId: 'stay-1', status: 'pending_approval', stayLifecycle: 'submitted' } }];
+    }
+    if (sql.includes('public.save_stay_listing_documents')) {
+      const payload = JSON.parse(String(params[1]));
+      assertEquals(payload.images, ['https://example.test/stay.jpg']);
+      assertEquals(payload.verificationDocuments[0].kind, 'gst_certificate');
+      assertEquals(payload.verificationDocuments[0].reference, 'storage://bos-public-media/gst.pdf');
+      assertEquals(payload.verificationDocuments.length, 1);
+      return [{ payload: { ok: true, listingId: 'stay-1', payload: { images: payload.images } } }];
+    }
+    return [];
+  };
+  assertEquals((await h.call('GET', '/api/stays/host/listings')).status, 401);
+  const listings = await h.call('GET', '/api/stays/host/listings', { token: validToken });
+  assertEquals(listings.status, 200);
+  assertEquals((await listings.json()).listings[0].listing_id, 'stay-1');
+  assertEquals(h.txContexts[0].role, 'authenticated');
+  const detail = await h.call('GET', '/api/stays/host/listings/stay-1', { token: validToken });
+  assertEquals(detail.status, 200);
+  assertEquals((await detail.json()).listing.id, 'stay-1');
+  const bookings = await h.call('GET', '/api/stays/host/bookings', { token: validToken });
+  assertEquals(bookings.status, 200);
+  assertEquals((await bookings.json()).bookings[0].booking_id, 'stay-booking-1');
+  const onboard = await h.call('POST', '/api/stays/host/onboard', { token: validToken, body: { name: 'New Stay', city: 'Pune' } });
+  assertEquals(onboard.status, 201);
+  assertEquals((await onboard.json()).listingId, 'stay-new');
+  assertEquals((await h.call('POST', '/api/stays/host/onboard', { token: validToken, body: { name: 'New Stay' } })).status, 400);
+  const submitted = await h.call('POST', '/api/stays/host/listings/stay-1/submit', { token: validToken });
+  assertEquals(submitted.status, 200);
+  assertEquals((await submitted.json()).stayLifecycle, 'submitted');
+  const documents = await h.call('PUT', '/api/stays/host/listings/stay-1/documents', {
+    token: validToken,
+    body: {
+      images: ['https://example.test/stay.jpg', 'data:image/png;base64,abc'],
+      documents: [
+        { kind: 'gst_certificate', reference: 'storage://bos-public-media/gst.pdf' },
+        { kind: 'signed', reference: 'https://signed.example/document?token=secret' },
+      ],
+    },
+  });
+  assertEquals(documents.status, 200);
+  const customer = new Harness();
+  customer.sqlHandler = async (sql) => {
+    if (sql.includes('from public.profiles')) return [customer.profile({ role: 'customer' })];
+    return [];
+  };
+  assertEquals((await customer.call('GET', '/api/stays/host/listings', { token: validToken })).status, 403);
+});
+
+Deno.test('public stay host profile is anonymous, verified-only and rejects invalid ids', async () => {
+  const h = new Harness();
+  h.sqlHandler = async (sql, params) => {
+    if (sql.includes('from public.public_provider_profile_projection pp')) {
+      assertEquals(params, [USER_ID]);
+      return [{ id: USER_ID, full_name: 'P0 Provider', avatar_url: '', city: 'Hyderabad', verified: true, host_languages: ['en'], active_stays: 1, rating: 4.5, review_count: 2 }];
+    }
+    if (sql.includes('from public.stay_properties sp') && sql.includes('join public.listings l')) {
+      return [{ listing_id: 'stay-1', name: 'P0 Stay', property_type: 'hotel', place_type: 'entire_home', city: 'Hyderabad', area: 'Test Area', base_price_paise: 800000, guest_favourite: true }];
+    }
+    return [];
+  };
+  const response = await h.call('GET', `/api/stays/hosts/${USER_ID}`);
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(body.host.id, USER_ID);
+  assertEquals(body.listings[0].listingId, 'stay-1');
+  assertEquals(h.txContexts[0].role, 'anon');
+  assertEquals((await h.call('GET', '/api/stays/hosts/not-a-uuid')).status, 400);
+  const missing = new Harness();
+  missing.sqlHandler = async () => [];
+  assertEquals((await missing.call('GET', `/api/stays/hosts/${USER_ID}`)).status, 404);
+});
+
 Deno.test('stay hold checks active account and listing ownership before service-role hold RPC', async () => {
   const h = new Harness();
   h.sqlHandler = async (sql) => {
@@ -489,6 +883,121 @@ Deno.test('service payment intent uses the reviewed RPC and customer transaction
   assertEquals(body.intent.intentId, 'svc-intent-1');
   assertEquals(h.txContexts[0], { role: 'authenticated', sub: USER_ID });
   assert(h.queries.some((query) => query.sql.includes('create_service_payment_intent')));
+});
+
+Deno.test('stay payment intent status is owner/admin scoped and response-allowlisted', async () => {
+  const h = new Harness();
+  h.sqlHandler = async (sql) => {
+    if (sql.includes('from public.profiles')) return [h.profile()];
+    if (sql.includes('from public.payment_intents')) return [{
+      id: 'intent-1', booking_id: 'booking-1', status: 'verified', payment_mode: 'razorpay',
+      amount_paise: 125000, currency: 'INR', provider: 'razorpay', provider_payment_id: 'pay-1',
+      verified_at: '2026-12-15T00:00:00Z', refund_paise: null, expires_at: '2026-12-16T00:00:00Z',
+      user_id: 'not-returned', raw_payload: 'not-returned',
+    }];
+    return [];
+  };
+  const response = await h.call('GET', '/api/payments/intents/intent-1', { token: validToken });
+  assertEquals(response.status, 200);
+  assertEquals(await response.json(), {
+    ok: true, intentId: 'intent-1', bookingId: 'booking-1', status: 'verified',
+    paymentMode: 'razorpay', amountPaise: 125000, currency: 'INR', provider: 'razorpay',
+    providerPaymentId: 'pay-1', verifiedAt: '2026-12-15T00:00:00Z', refundPaise: null,
+    expiresAt: '2026-12-16T00:00:00Z', paid: true,
+  });
+  assertEquals(h.txContexts[0], { role: 'authenticated', sub: USER_ID });
+  assertMatch(h.queries.find((q) => q.sql.includes('from public.payment_intents'))!.sql, /user_id = auth\.uid\(\)/);
+
+  const anonymous = await h.call('GET', '/api/payments/intents/intent-1');
+  assertEquals(anonymous.status, 401);
+  const missing = new Harness();
+  missing.sqlHandler = async (sql) => sql.includes('from public.profiles') ? [missing.profile()] : [];
+  const notFound = await missing.call('GET', '/api/payments/intents/other-user-intent', { token: validToken });
+  assertEquals(notFound.status, 404);
+});
+
+Deno.test('provider credential submission is owner-bound, validated and RLS-scoped', async () => {
+  const h = new Harness();
+  h.sqlHandler = async (sql) => {
+    if (sql.includes('from public.profiles')) return [h.profile({ role: 'provider', full_name: 'Provider One' })];
+    if (sql.includes('from public.service_category_configs')) return [{ id: 'pharmacy' }];
+    if (sql.includes('insert into public.service_provider_credentials')) return [{
+      id: BOOKING_UUID, provider_id: USER_ID, category_id: 'pharmacy', credential_type: 'pharmacy_license',
+      license_number: 'LIC-123', issuing_authority: 'State Board', expires_on: '2028-01-01',
+      document_reference: 'storage://bos-private-media/license.pdf', status: 'pending',
+      reviewed_by: null, reviewed_at: null, review_note: null, created_at: '2026-12-15T00:00:00Z',
+    }];
+    return [];
+  };
+  const response = await h.call('POST', '/api/services/provider/credentials', {
+    token: validToken,
+    body: {
+      credentialType: 'pharmacy_license', licenseNumber: 'LIC-123', categoryId: 'pharmacy',
+      issuingAuthority: 'State Board', expiresOn: '2028-01-01', documentReference: 'storage://bos-private-media/license.pdf',
+      role: 'admin', providerId: 'other-user',
+    },
+  });
+  assertEquals(response.status, 201);
+  const insert = h.queries.find((q) => q.sql.includes('insert into public.service_provider_credentials'))!;
+  assertEquals(insert.role, 'authenticated');
+  assertEquals(insert.sub, USER_ID);
+  assert(insert.sql.includes('auth.uid()') || insert.params.includes(USER_ID));
+
+  const customer = new Harness();
+  customer.sqlHandler = async (sql) => sql.includes('from public.profiles') ? [customer.profile({ role: 'customer' })] : [];
+  assertEquals((await customer.call('POST', '/api/services/provider/credentials', {
+    token: validToken, body: { credentialType: 'other', licenseNumber: 'LIC-123' },
+  })).status, 403);
+  assertEquals((await h.call('POST', '/api/services/provider/credentials', {
+    token: validToken, body: { credentialType: 'other', licenseNumber: 'x' },
+  })).status, 400);
+});
+
+Deno.test('provider registration me provisions only the verified Google subject and reads its own registration', async () => {
+  const h = new Harness();
+  h.user = { ...h.user!, app_metadata: { provider: 'google' }, user_metadata: { full_name: 'Google Provider', avatar_url: 'https://example.test/avatar.png' } };
+  h.sqlHandler = async (sql, params) => {
+    if (sql.includes('private.provision_google_profile')) {
+      assertEquals(params?.[0], 'Google Provider');
+      assertEquals(params?.[1], 'https://example.test/avatar.png');
+      return [{ id: USER_ID, email: 'provider@example.test', role: 'customer', account_status: 'active' }];
+    }
+    if (sql.includes('from public.provider_registration_requests')) return [{
+      id: BOOKING_UUID, request_id: BOOKING_UUID, user_id: USER_ID, provider_type: 'services',
+      business_name: 'Provider One', contact_phone: '+919000000000', city: 'Pune', area: 'Aundh',
+      provider_kind: 'individual', service_categories: ['srv-cleaning'], skills: ['cleaning'],
+      experience_years: 3, service_area: 'Pune', pricing_note: null, availability: { days: ['mon'] },
+      status: 'pending', review_note: null, reviewed_by: null, reviewed_at: null,
+      created_at: '2026-12-15T00:00:00Z', updated_at: '2026-12-15T00:00:00Z',
+    }];
+    return [];
+  };
+  const response = await h.call('GET', '/api/provider/registrations/me', { token: validToken });
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(body.profile.role, 'customer');
+  assertEquals(body.registration.userId, USER_ID);
+  assertEquals(body.registration.businessName, 'Provider One');
+  assert(!('email' in body.registration));
+
+  const phone = new Harness();
+  phone.user = { ...phone.user!, app_metadata: { provider: 'phone' } };
+  assertEquals((await phone.call('GET', '/api/provider/registrations/me', { token: validToken })).status, 403);
+});
+
+Deno.test('platform settings access exposes only the active super-admin capability', async () => {
+  const anon = new Harness();
+  assertEquals((await anon.call('GET', '/api/platform-settings/access')).status, 200);
+  assertEquals(await (await anon.call('GET', '/api/platform-settings/access')).json().then((body: any) => body.canManage), false);
+
+  const admin = new Harness();
+  admin.sqlHandler = async (sql) => sql.includes('is_super_admin')
+    ? [{ one: 1 }]
+    : [];
+  const response = await admin.call('GET', '/api/platform-settings/access', { token: validToken });
+  assertEquals(response.status, 200);
+  assertEquals((await response.json()).canManage, true);
+  assert(admin.queries.some((query) => query.sql.includes('auth.uid()')));
 });
 
 Deno.test('service delivery OTP routes preserve customer/provider role boundaries', async () => {

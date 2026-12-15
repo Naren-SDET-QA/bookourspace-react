@@ -2,6 +2,7 @@
 
 Generated locally on 2026-12-14T16:42:50.189Z.
 Unique Express API route registrations mapped: **287**.
+Per-route implementation status is authoritative in `docs/release/evidence/no-gcp/edge-rpc-coverage.json`: after the 2026-12-15 bulk route-closure wave it reports **219** locally implemented and locally verified, **62** pending, **6** Movies V1 intentionally disabled and **0** hosted verified. The classification column below is the original safe-target mapping, not current implementation status.
 
 This inventory is intentionally conservative. Express routes are not silently reimplemented in the browser. The Cloudflare Pages Function proxies `/api/*` only to an owner-approved HTTPS API origin; until that secret exists it returns a controlled 503.
 

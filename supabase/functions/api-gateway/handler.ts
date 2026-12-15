@@ -10,6 +10,8 @@
  * proxy, no new SQL migrations, and no GCP dependency.
  */
 
+import { BULK_ROUTES } from './bulkRoutes.ts';
+
 export interface AuthUser {
   id: string;
   email?: string;
@@ -44,6 +46,7 @@ export interface GatewayEnv {
   BOS_STAY_ALLOW_DEMO_BOOKING?: string;
   BOS_SERVICES_UPI_VPA?: string;
   BOS_SERVICES_UPI_NAME?: string;
+  BOS_SERVICE_TENANT_ID?: string;
   BOS_VENUE_PAYMENT_SANDBOX?: string;
   BOS_VENUE_PAYMENT_SANDBOX_SECRET?: string;
   BOS_UPI_SANDBOX?: string;
@@ -86,6 +89,7 @@ export const IMPLEMENTED_ROUTES = [
   ['POST', '/api/stays/bookings/:bookingId/cancel'],
   ['POST', '/api/stays/payments/razorpay/verify'],
   ['POST', '/api/payments/intents/:intentId/refund'],
+  ['GET', '/api/payments/intents/:intentId'],
   ['POST', '/api/services/bookings/:id/refund'],
   ['POST', '/api/services/bookings/:id/actions'],
   ['POST', '/api/services/payments/sandbox/webhook'],
@@ -110,6 +114,11 @@ export const IMPLEMENTED_ROUTES = [
   ['POST', '/api/venue-bookings'],
   ['PUT', '/api/provider/pg/listings/:listingId/inventory'],
   ['GET', '/api/stays/:listingId/availability'],
+  ['GET', '/api/stays/:listingId/room-types'],
+  ['GET', '/api/stays/search'],
+  ['GET', '/api/stays/:listingId/calendar'],
+  ['GET', '/api/stays/:listingId/reviews'],
+  ['GET', '/api/pg/payment-capabilities'],
   ['POST', '/api/stays/:listingId/holds'],
   ['POST', '/api/stays/holds/:token/confirm'],
   ['POST', '/api/stays/holds/:token/release'],
@@ -120,6 +129,160 @@ export const IMPLEMENTED_ROUTES = [
   ['POST', '/api/services/bookings/:id/verify-otp'],
   ['POST', '/api/pg/payments/razorpay/webhook'],
   ['POST', '/api/pg/payments/provider-webhook'],
+  ['GET', '/api/services/bookings'],
+  ['GET', '/api/services/bookings/:id/tracking'],
+  ['POST', '/api/services/bookings/:id/tracking/location'],
+  ['GET', '/api/services/earnings'],
+  ['POST', '/api/services/bookings/:id/payment-claim'],
+  ['GET', '/api/services/payment-claims'],
+  ['POST', '/api/admin/services/payment-claims/:id/decision'],
+  ['POST', '/api/services/bookings/:id/review'],
+  ['GET', '/api/services/payment-intents/:id'],
+  ['PUT', '/api/services/provider/schedule'],
+  ['POST', '/api/services/provider/blackouts'],
+  ['GET', '/api/services/provider/credentials'],
+  ['POST', '/api/services/provider/credentials'],
+  ['GET', '/api/provider/registrations/me'],
+  ['GET', '/api/platform-settings/access'],
+  ['GET', '/api/service-catalog'],
+  ['GET', '/api/service-catalog/:id'],
+  ['GET', '/api/admin/service-catalog'],
+  ['GET', '/api/admin/service-catalog/audit'],
+  ['GET', '/api/admin/service-catalog/verifications'],
+  ['GET', '/api/admin/service-catalog/credentials'],
+  ['POST', '/api/admin/service-catalog/credentials/:id/decision'],
+  ['POST', '/api/admin/service-catalog/documents/:id/decision'],
+  ['GET', '/api/admin/service-catalog/:id'],
+  ['POST', '/api/admin/service-catalog/:id/draft'],
+  ['POST', '/api/admin/service-catalog/:id/publish'],
+  ['POST', '/api/admin/service-catalog/:id/rollback'],
+  ['POST', '/api/admin/service-catalog/:id/enabled'],
+  ['GET', '/api/venues/categories'],
+  ['GET', '/api/admin/venues/categories'],
+  ['PUT', '/api/admin/venues/categories/:id'],
+  ['GET', '/api/venues/:listingId/booking-settings'],
+  ['GET', '/api/venues/:listingId/calendar'],
+  ['POST', '/api/venues/:listingId/quote'],
+  ['PUT', '/api/provider/venues/:listingId/booking-settings'],
+  ['GET', '/api/provider/venues/:listingId/blocks'],
+  ['POST', '/api/provider/venues/:listingId/blocks'],
+  ['DELETE', '/api/provider/venues/:listingId/blocks/:blockId'],
+  ['PUT', '/api/provider/venues/:listingId/seasonal-rate'],
+  ['GET', '/api/venue-bookings'],
+  ['GET', '/api/venues/payment-capabilities'],
+  ['GET', '/api/classes/listings/:listingId/batches'],
+  ['POST', '/api/classes/enrollments'],
+  ['GET', '/api/classes/enrollments'],
+  ['GET', '/api/provider/classes/enrollments'],
+  ['GET', '/api/admin/classes/enrollments'],
+  ['PATCH', '/api/admin/classes/batches/:id/review'],
+  ['GET', '/api/provider/classes/batches'],
+  ['GET', '/api/admin/classes/batches'],
+  ['POST', '/api/provider/classes/listings/:listingId/batches'],
+  ['PATCH', '/api/provider/classes/batches/:id'],
+  ['GET', '/api/stays/:listingId/quote'],
+  ['GET', '/api/stays/bookings'],
+  ['GET', '/api/stays/wishlists'],
+  ['PUT', '/api/stays/wishlists/:listingId'],
+  ['DELETE', '/api/stays/wishlists/:listingId'],
+  ['GET', '/api/pg/listings/:listingId/inventory'],
+  ['GET', '/api/pg/bookings'],
+  ['POST', '/api/pg/bookings/:id/cancel'],
+  ['GET', '/api/pg/bookings/:id/payment'],
+  ['GET', '/api/pg/bookings/:id/audit'],
+  ['GET', '/api/payments/capabilities'],
+  ['POST', '/api/provider/pg/bookings/:id/:action'],
+  ['GET', '/api/provider/pg/listings/:listingId/blocks'],
+  ['POST', '/api/provider/pg/listings/:listingId/blocks'],
+  ['GET', '/api/stays/host/listings'],
+  ['GET', '/api/stays/host/listings/:listingId'],
+  ['POST', '/api/stays/host/listings/:listingId/submit'],
+  ['GET', '/api/stays/host/bookings'],
+  ['POST', '/api/stays/host/onboard'],
+  ['GET', '/api/stays/hosts/:hostId'],
+  ['PUT', '/api/stays/host/listings/:listingId/documents'],
+  ['GET', '/api/businesses'],
+  ['GET', '/api/businesses/:id'],
+  ['POST', '/api/businesses'],
+  ['PATCH', '/api/admin/businesses/:id/access'],
+  ['POST', '/api/businesses/:id/invitations'],
+  ['POST', '/api/business-invitations/accept'],
+  ['GET', '/api/businesses/:id/members'],
+  ['GET', '/api/businesses/:id/invitations'],
+  ['GET', '/api/admin/businesses'],
+  ['POST', '/api/businesses/:id/ownership-transfer'],
+  ['POST', '/api/business-ownership-transfers/accept'],
+  ['GET', '/api/admin/modules'],
+  ['PUT', '/api/admin/modules/:moduleKey'],
+  ['GET', '/api/admin/policies'],
+  ['PUT', '/api/admin/policies'],
+  ['POST', '/api/live-page-config/draft'],
+  ['POST', '/api/live-page-config/publish'],
+  ['POST', '/api/live-page-config/rollback'],
+  ['POST', '/api/live-page-config/section-styles'],
+  ['POST', '/api/live-page-config/visibility'],
+  ['PATCH', '/api/platform-settings/module-flags/:moduleKey'],
+  ['POST', '/api/pg/bookings/:id/disputes'],
+  ['GET', '/api/pg/bookings/:id/disputes'],
+  ['POST', '/api/admin/pg/disputes/:id/review'],
+  ['POST', '/api/admin/pg/disputes/:id/resolve'],
+  ['POST', '/api/provider/pg/bookings/:id/payment-claim'],
+  ['GET', '/api/pg/bookings/:id/claims'],
+  ['POST', '/api/admin/pg/claims/:id/decision'],
+  ['GET', '/api/pg/bookings/:id/invoice'],
+  ['GET', '/api/pg/bookings/:id/invoices'],
+  ['GET', '/api/stays/admin/listings'],
+  ['GET', '/api/stays/admin/listings/:listingId/audit'],
+  ['POST', '/api/stays/admin/listings/:listingId/review'],
+  ['POST', '/api/stays/holds'],
+  ['POST', '/api/stays/requests'],
+  ['GET', '/api/stays/bookings/:bookingId/qr'],
+  ['GET', '/api/stays/bookings/:bookingId/receipt'],
+  ['POST', '/api/stays/bookings/:bookingId/review'],
+  ['POST', '/api/locations/nearest'],
+  ['GET', '/api/mail/status'],
+  ['POST', '/api/payments/sandbox/psp-webhook'],
+  ['POST', '/api/account/close'],
+  ['GET', '/api/builder/registry'],
+  ['GET', '/api/builder/pages'],
+  ['GET', '/api/builder/pages/:key'],
+  ['GET', '/api/builder/pages/:key/versions'],
+  ['POST', '/api/builder/pages/:key/draft'],
+  ['POST', '/api/builder/pages/:key/publish'],
+  ['POST', '/api/builder/pages/:key/rollback'],
+  ['GET', '/api/builder/entities'],
+  ['GET', '/api/builder/entities/:key'],
+  ['POST', '/api/builder/entities/:key/draft'],
+  ['POST', '/api/builder/entities/:key/publish'],
+  ['POST', '/api/builder/entities/:key/rollback'],
+  ['GET', '/api/builder/entities/:key/records'],
+  ['POST', '/api/builder/entities/:key/records'],
+  ['POST', '/api/builder/entities/:key/records/:id/archive'],
+  ['GET', '/api/builder/reports/:metric'],
+  ['GET', '/api/builder/audit'],
+  ['POST', '/api/provider/registrations'],
+  ['GET', '/api/admin/provider-registrations'],
+  ['PATCH', '/api/admin/provider-registrations/:id/review'],
+  ['GET', '/api/provider/listings'],
+  ['GET', '/api/admin/provider/listings'],
+  ['GET', '/api/admin/provider-listing-owners'],
+  ['POST', '/api/provider/listings'],
+  ['PATCH', '/api/provider/listings/:id'],
+  ['PATCH', '/api/admin/provider/listings/:id/review'],
+  ['DELETE', '/api/provider/listings/:id'],
+  ['PUT', '/api/stays/host/properties'],
+  ['POST', '/api/stays/host/room-types'],
+  ['POST', '/api/stays/host/units'],
+  ['POST', '/api/stays/host/blocks'],
+  ['PUT', '/api/stays/host/media-order'],
+  ['POST', '/api/stays/host/bookings/scan'],
+  ['POST', '/api/stays/host/bookings/:bookingId/action'],
+  ['GET', '/api/super-admin/overview'],
+  ['POST', '/api/super-admin/users/action'],
+  ['POST', '/api/super-admin/listings/action'],
+  ['POST', '/api/super-admin/payments/action'],
+  ['POST', '/api/refunds/:refundId/reconcile-manual'],
+  ['POST', '/api/admin/users'],
 ] as const;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -163,6 +326,63 @@ const SQL_ERRORS: Record<string, number> = {
   RAZORPAY_REFUND_FAILED: 502, RAZORPAY_UPI_QR_FAILED: 502, REFUND_PAYMENT_MISMATCH: 409,
   REFUND_AMOUNT_MISMATCH: 409, REFUND_CURRENCY_MISMATCH: 409, REFUND_NOT_ACCEPTED: 502,
   REFUND_EXCEEDS_PAYMENT: 400, COMPLETED_JOB_REFUND_REQUIRES_PROVIDER: 409, SERVICE_REFUND_FAILED: 500,
+  INVALID_IDEMPOTENCY_KEY: 400, LISTING_ID_REQUIRED: 400, INVALID_SERVICE_ADDRESS: 400,
+  INVALID_CUSTOMER_PHONE: 400, SERVICE_LISTING_NOT_AVAILABLE: 404, SERVICE_CATEGORY_NOT_FOUND: 404,
+  SERVICE_CATEGORY_DISABLED: 409, SERVICE_CATEGORY_LISTING_MISMATCH: 409,
+  SERVICE_DELIVERY_MODE_NOT_ALLOWED: 400, SERVICE_PROVIDER_NOT_AVAILABLE: 409,
+  SERVICE_INVALID_QUANTITY: 400, INVALID_PAYMENT_METHOD: 400, PAYMENT_EVIDENCE_REQUIRED: 400,
+  PAYMENT_REFERENCE_REQUIRED: 400, BOOKING_NOT_COMPLETED: 409, PAYMENT_DISABLED_FOR_SERVICE: 409,
+  PAYMENT_ALREADY_RECORDED: 409, PAYMENT_CLAIM_ALREADY_PENDING: 409, PAYMENT_CLAIM_NOT_FOUND: 404,
+  PAYMENT_CLAIM_ALREADY_REVIEWED: 409, FORBIDDEN_ADMIN_REQUIRED: 403, INVALID_RATING: 400,
+  REVIEW_REQUIRES_COMPLETED_BOOKING: 409, REVIEW_ALREADY_SUBMITTED: 409,
+  PROVIDER_SESSION_REQUIRED: 403, CUSTOMER_SESSION_REQUIRED: 403, INVALID_WORKING_DAYS: 400,
+  INVALID_OPENING_WINDOW: 400, INVALID_SLOT_DURATION: 400, INVALID_TRAVEL_RADIUS: 400,
+  INVALID_DATES: 400, TRACKING_UPDATE_TOO_FREQUENT: 429,
+  INVALID_BOOKING_SCOPE: 400, INVALID_VENUE_RESCHEDULE: 400, INVALID_VENUE_SETTINGS: 400,
+  INVALID_VENUE_ADDON: 400, INVALID_VENUE_TIME_ZONE: 400, INVALID_SEASONAL_RATE: 400,
+  INVALID_CALENDAR_RANGE: 400, INVALID_VENUE_QUOTE: 400, INVALID_VENUE_SLOT_DURATION: 400,
+  VENUE_INVENTORY_NOT_CONFIGURED: 409, VENUE_SLOT_BLOCKED: 409, VENUE_BOOKING_FORBIDDEN: 403,
+  PROVIDER_ROLE_REQUIRED: 403, VENUE_LISTING_NOT_OWNED: 403, LISTING_NOT_OWNED: 403,
+  VENUE_BOOKING_DISABLED: 409, VENUE_OUTSIDE_BOOKING_WINDOW: 400, VENUE_CAPACITY_EXCEEDED: 400,
+  VENUE_SLOT_NOT_OFFERED: 400, VENUE_NOT_AVAILABLE: 404, VENUE_BOOKING_NOT_DISPUTABLE: 409,
+  VENUE_DISPUTE_ALREADY_OPEN: 409, VENUE_DISPUTE_NOT_FOUND: 404, VENUE_DISPUTE_ALREADY_RESOLVED: 409,
+  VENUE_DISPUTE_FORBIDDEN: 403,
+  INVALID_VENUE_CATEGORY: 400,
+  INVALID_BATCH_TITLE: 400, INVALID_DELIVERY_MODE: 400, INVALID_FEE_UNIT: 400,
+  INVALID_BATCH_TIMING: 400, INVALID_BATCH_CAPACITY: 400, INVALID_WAITLIST_CAPACITY: 400,
+  INVALID_BATCH_FEE: 400, INVALID_START_DATE: 400, INVALID_END_DATE: 400, INVALID_DATE_RANGE: 400,
+  LISTING_NOT_FOUND: 404, FORBIDDEN_NOT_COURSE_OWNER: 403, COURSE_LISTING_REQUIRED: 409,
+  LISTING_NOT_OPEN_FOR_BATCHES: 409, INVALID_BATCH_STATUS: 400,
+  BATCH_NOT_FOUND_OR_IMMUTABLE: 404, FORBIDDEN_PROVIDER_ROLE_REQUIRED: 403,
+  INVALID_BATCH_STATUS_FILTER: 400, INVALID_BATCH_ID: 400, INVALID_REQUEST_ID: 400,
+  INVALID_REVIEW_DECISION: 400, CLASS_ENROLLMENT_REJECTED: 409,
+  PAYMENT_MODE_PRICE_MISMATCH: 400, FREE_BATCH_REQUIRES_FREE_PAYMENT_MODE: 400,
+  ENROLLMENT_REQUEST_CONFLICT: 409, DUPLICATE_ENROLLMENT: 409, BATCH_FULL: 409,
+  BATCH_NOT_AVAILABLE: 404, BATCH_NOT_FOUND: 404, BATCH_REVIEW_STATE_CONFLICT: 409,
+  COURSE_NOT_APPROVED: 409, ENROLLMENT_NOT_FOUND: 404, ENROLLMENT_NOT_OWNED_BY_SESSION: 403,
+  ONLINE_PAYMENT_PROVIDER_NOT_CONFIGURED: 503,
+  SERVICE_CATALOG_SUPER_ADMIN_REQUIRED: 403, SERVICE_CATALOG_ADMIN_REQUIRED: 403,
+  SERVICE_CATALOG_AUTH_REQUIRED: 401, SERVICE_CATALOG_NOT_FOUND: 404,
+  SERVICE_CATALOG_VERSION_NOT_FOUND: 404, SERVICE_CATALOG_VERSION_NOT_DRAFT: 409,
+  SERVICE_CATALOG_VERSION_CONFLICT: 409, SERVICE_CATALOG_VERSION_IMMUTABLE: 409,
+  SERVICE_CATALOG_TENANT_MISMATCH: 409, SERVICE_CATALOG_REASON_REQUIRED: 400,
+  SERVICE_CATALOG_REVIEW_NOTE_REQUIRED: 400, SERVICE_CATALOG_INVALID_REVIEW_STATUS: 400,
+  SERVICE_CATALOG_INVALID_KEY: 400, SERVICE_CATALOG_INVALID_TENANT: 400,
+  SERVICE_DOCUMENT_NOT_FOUND: 404, SERVICE_CREDENTIAL_NOT_FOUND: 404,
+  SERVICE_CATALOG_PROVIDER_REQUIRED: 403, SERVICE_CATALOG_ACCOUNT_INACTIVE: 403,
+  SERVICE_CATALOG_INVALID_CREDENTIAL_TYPE: 400, SERVICE_CATALOG_INVALID_LICENSE_NUMBER: 400,
+  SERVICE_CATALOG_INVALID_PROVIDER: 400, SERVICE_CATALOG_INVALID_EXPIRY: 400,
+  SERVICE_INVALID_DOCUMENT_REFERENCE: 400, SERVICE_CATALOG_CONFLICT: 409,
+  SERVICE_CATALOG_FORBIDDEN: 403, SERVICE_CATALOG_UNAVAILABLE: 503,
+  SERVICE_CATALOG_INVALID_VERSION: 400, SERVICE_CATALOG_INVALID_CONFIG: 400,
+  PG_BOOKING_NOT_CANCELLABLE: 409, PG_CANCELLATION_CLOSED: 409, PG_PAYMENT_PENDING: 409,
+  INVALID_LEASE_MONTHS: 400, INVALID_MOVE_IN_DATE: 400, INVALID_ROOM_TYPE: 400,
+  ROOM_TYPE_NOT_FOUND: 404, INVALID_PG_BLOCK: 400, OWNED_PG_BED_REQUIRED: 403,
+  PG_BED_ALREADY_RESERVED: 409, PG_BLOCK_OVERLAP: 409, INVALID_BLOCK_ID: 400,
+  ACTIVE_PROVIDER_REQUIRED: 403, PROPERTY_NAME_AND_CITY_REQUIRED: 400, INVALID_PROPERTY_OPTIONS: 400,
+  OWNED_STAY_LISTING_REQUIRED: 404, STAY_PROFILE_INCOMPLETE: 400, STAY_PHOTOS_REQUIRED: 400,
+  STAY_VERIFICATION_DOCS_REQUIRED: 400, STAY_NOT_SUBMITTABLE: 400, HOST_NOT_FOUND: 404,
+  INVALID_HOST_ID: 400,
 };
 
 export class HttpError extends Error {
@@ -350,6 +570,21 @@ function requireText(value: unknown, code: string, max = 160): string {
   return text;
 }
 
+async function requireStayHost(client: SqlClient): Promise<{ id: string; email: string | null; full_name: string | null; phone: string | null; role: string; account_status: string; avatar_url: string | null }> {
+  const profile = await loadProfile(client);
+  if (['provider', 'admin'].includes(String(profile.role))) return profile;
+  if (profile.role === 'customer') {
+    const owned = await client.query<any>(
+      `select 1 from public.listings
+        where owner_id = auth.uid()
+          and public.live_edit_listing_module(category_id, entity_type) = 'hotel_stay'
+        limit 1`,
+    );
+    if (owned.rows[0]) return profile;
+  }
+  throw new HttpError(403, 'ACTIVE_PROVIDER_REQUIRED');
+}
+
 async function loadProfile(client: SqlClient, roles?: string[]): Promise<{ id: string; email: string | null; full_name: string | null; phone: string | null; role: string; account_status: string; avatar_url: string | null }> {
   const { rows } = await client.query<any>(
     `select id, email, full_name, phone, role, account_status, avatar_url
@@ -500,6 +735,7 @@ const ROUTES: Array<{ method: string; pattern: RegExp; handler: Handler; names: 
   { method: 'POST', pattern: /^\/api\/stays\/bookings\/([^/]+)\/cancel\/?$/i, handler: stayCancel, names: ['bookingId'] },
   { method: 'POST', pattern: /^\/api\/stays\/payments\/razorpay\/verify\/?$/i, handler: stayRazorpayVerify, names: [] },
   { method: 'POST', pattern: /^\/api\/payments\/intents\/([^/]+)\/refund\/?$/i, handler: stayRefund, names: ['intentId'] },
+  { method: 'GET', pattern: /^\/api\/payments\/intents\/([^/]+)\/?$/i, handler: paymentIntentGet, names: ['intentId'] },
   { method: 'POST', pattern: /^\/api\/services\/bookings\/([^/]+)\/refund\/?$/i, handler: serviceRefund, names: ['id'] },
   { method: 'POST', pattern: /^\/api\/services\/bookings\/([^/]+)\/actions\/?$/i, handler: serviceBookingActions, names: ['id'] },
   { method: 'POST', pattern: /^\/api\/services\/payments\/sandbox\/webhook\/?$/i, handler: serviceSandboxWebhook, names: [] },
@@ -524,6 +760,32 @@ const ROUTES: Array<{ method: string; pattern: RegExp; handler: Handler; names: 
   { method: 'POST', pattern: /^\/api\/venue-bookings\/?$/i, handler: venueCreateBooking, names: [] },
   { method: 'PUT', pattern: /^\/api\/provider\/pg\/listings\/([^/]+)\/inventory\/?$/i, handler: pgUpsertInventory, names: ['listingId'] },
   { method: 'GET', pattern: /^\/api\/stays\/([^/]+)\/availability\/?$/i, handler: stayAvailability, names: ['listingId'] },
+  { method: 'GET', pattern: /^\/api\/stays\/([^/]+)\/room-types\/?$/i, handler: stayRoomTypes, names: ['listingId'] },
+  { method: 'GET', pattern: /^\/api\/stays\/host\/listings\/?$/i, handler: stayHostListings, names: [] },
+  { method: 'GET', pattern: /^\/api\/stays\/host\/listings\/([^/]+)\/?$/i, handler: stayHostListingDetail, names: ['listingId'] },
+  { method: 'POST', pattern: /^\/api\/stays\/host\/listings\/([^/]+)\/submit\/?$/i, handler: stayHostListingSubmit, names: ['listingId'] },
+  { method: 'PUT', pattern: /^\/api\/stays\/host\/listings\/([^/]+)\/documents\/?$/i, handler: stayHostListingDocuments, names: ['listingId'] },
+  { method: 'GET', pattern: /^\/api\/stays\/host\/bookings\/?$/i, handler: stayHostBookings, names: [] },
+  { method: 'POST', pattern: /^\/api\/stays\/host\/onboard\/?$/i, handler: stayHostOnboard, names: [] },
+  { method: 'GET', pattern: /^\/api\/stays\/hosts\/([^/]+)\/?$/i, handler: stayPublicHost, names: ['hostId'] },
+  { method: 'GET', pattern: /^\/api\/stays\/search\/?$/i, handler: staySearch, names: [] },
+  { method: 'GET', pattern: /^\/api\/stays\/bookings\/?$/i, handler: stayBookingsList, names: [] },
+  { method: 'GET', pattern: /^\/api\/stays\/wishlists\/?$/i, handler: stayWishlistsList, names: [] },
+  { method: 'PUT', pattern: /^\/api\/stays\/wishlists\/([^/]+)\/?$/i, handler: stayWishlistSave, names: ['listingId'] },
+  { method: 'DELETE', pattern: /^\/api\/stays\/wishlists\/([^/]+)\/?$/i, handler: stayWishlistDelete, names: ['listingId'] },
+  { method: 'GET', pattern: /^\/api\/stays\/([^/]+)\/quote\/?$/i, handler: stayQuote, names: ['listingId'] },
+  { method: 'GET', pattern: /^\/api\/stays\/([^/]+)\/calendar\/?$/i, handler: stayCalendar, names: ['listingId'] },
+  { method: 'GET', pattern: /^\/api\/stays\/([^/]+)\/reviews\/?$/i, handler: stayReviews, names: ['listingId'] },
+  { method: 'GET', pattern: /^\/api\/pg\/payment-capabilities\/?$/i, handler: pgPaymentCapabilities, names: [] },
+  { method: 'GET', pattern: /^\/api\/payments\/capabilities\/?$/i, handler: paymentCapabilities, names: [] },
+  { method: 'GET', pattern: /^\/api\/pg\/listings\/([^/]+)\/inventory\/?$/i, handler: pgListingInventory, names: ['listingId'] },
+  { method: 'GET', pattern: /^\/api\/pg\/bookings\/?$/i, handler: pgBookingsList, names: [] },
+  { method: 'POST', pattern: /^\/api\/pg\/bookings\/([^/]+)\/cancel\/?$/i, handler: pgCancelBooking, names: ['id'] },
+  { method: 'GET', pattern: /^\/api\/pg\/bookings\/([^/]+)\/payment\/?$/i, handler: pgBookingPayment, names: ['id'] },
+  { method: 'GET', pattern: /^\/api\/pg\/bookings\/([^/]+)\/audit\/?$/i, handler: pgAuditTrail, names: ['id'] },
+  { method: 'POST', pattern: /^\/api\/provider\/pg\/bookings\/([^/]+)\/(check_in|check_out)\/?$/i, handler: pgOwnerBookingAction, names: ['id', 'action'] },
+  { method: 'GET', pattern: /^\/api\/provider\/pg\/listings\/([^/]+)\/blocks\/?$/i, handler: pgProviderBlocksList, names: ['listingId'] },
+  { method: 'POST', pattern: /^\/api\/provider\/pg\/listings\/([^/]+)\/blocks\/?$/i, handler: pgProviderBlockAdd, names: ['listingId'] },
   { method: 'POST', pattern: /^\/api\/stays\/([^/]+)\/holds\/?$/i, handler: stayHold, names: ['listingId'] },
   { method: 'POST', pattern: /^\/api\/stays\/holds\/([^/]+)\/confirm\/?$/i, handler: stayConfirm, names: ['token'] },
   { method: 'POST', pattern: /^\/api\/stays\/holds\/([^/]+)\/release\/?$/i, handler: stayRelease, names: ['token'] },
@@ -534,6 +796,58 @@ const ROUTES: Array<{ method: string; pattern: RegExp; handler: Handler; names: 
   { method: 'POST', pattern: /^\/api\/services\/bookings\/([^/]+)\/verify-otp\/?$/i, handler: serviceVerifyOtp, names: ['id'] },
   { method: 'POST', pattern: /^\/api\/pg\/payments\/razorpay\/webhook\/?$/i, handler: pgRazorpayWebhook, names: [] },
   { method: 'POST', pattern: /^\/api\/pg\/payments\/provider-webhook\/?$/i, handler: pgProviderWebhook, names: [] },
+  { method: 'GET', pattern: /^\/api\/services\/bookings\/?$/i, handler: serviceBookingsList, names: [] },
+  { method: 'GET', pattern: /^\/api\/services\/bookings\/([^/]+)\/tracking\/?$/i, handler: serviceBookingTracking, names: ['id'] },
+  { method: 'POST', pattern: /^\/api\/services\/bookings\/([^/]+)\/tracking\/location\/?$/i, handler: serviceTrackingLocation, names: ['id'] },
+  { method: 'GET', pattern: /^\/api\/services\/earnings\/?$/i, handler: serviceEarnings, names: [] },
+  { method: 'POST', pattern: /^\/api\/services\/bookings\/([^/]+)\/payment-claim\/?$/i, handler: servicePaymentClaimCreate, names: ['id'] },
+  { method: 'GET', pattern: /^\/api\/services\/payment-claims\/?$/i, handler: servicePaymentClaimsList, names: [] },
+  { method: 'POST', pattern: /^\/api\/admin\/services\/payment-claims\/([^/]+)\/decision\/?$/i, handler: servicePaymentClaimDecision, names: ['id'] },
+  { method: 'POST', pattern: /^\/api\/services\/bookings\/([^/]+)\/review\/?$/i, handler: serviceBookingReviewCreate, names: ['id'] },
+  { method: 'GET', pattern: /^\/api\/services\/payment-intents\/([^/]+)\/?$/i, handler: servicePaymentIntentGet, names: ['id'] },
+  { method: 'PUT', pattern: /^\/api\/services\/provider\/schedule\/?$/i, handler: serviceProviderScheduleUpsert, names: [] },
+  { method: 'POST', pattern: /^\/api\/services\/provider\/blackouts\/?$/i, handler: serviceProviderBlackoutCreate, names: [] },
+  { method: 'GET', pattern: /^\/api\/services\/provider\/credentials\/?$/i, handler: serviceProviderCredentialsList, names: [] },
+  { method: 'POST', pattern: /^\/api\/services\/provider\/credentials\/?$/i, handler: serviceProviderCredentialSubmit, names: [] },
+  { method: 'GET', pattern: /^\/api\/provider\/registrations\/me\/?$/i, handler: providerRegistrationMe, names: [] },
+  { method: 'GET', pattern: /^\/api\/platform-settings\/access\/?$/i, handler: platformSettingsAccess, names: [] },
+  { method: 'GET', pattern: /^\/api\/service-catalog\/?$/i, handler: publicServiceCatalog, names: [] },
+  { method: 'GET', pattern: /^\/api\/service-catalog\/([^/]+)\/?$/i, handler: publicServiceCatalogDetail, names: ['id'] },
+  { method: 'GET', pattern: /^\/api\/admin\/service-catalog\/?$/i, handler: adminServiceCatalogList, names: [] },
+  { method: 'GET', pattern: /^\/api\/admin\/service-catalog\/audit\/?$/i, handler: adminServiceCatalogAudit, names: [] },
+  { method: 'GET', pattern: /^\/api\/admin\/service-catalog\/verifications\/?$/i, handler: adminServiceCatalogVerifications, names: [] },
+  { method: 'GET', pattern: /^\/api\/admin\/service-catalog\/credentials\/?$/i, handler: adminServiceCatalogCredentials, names: [] },
+  { method: 'POST', pattern: /^\/api\/admin\/service-catalog\/credentials\/([^/]+)\/decision\/?$/i, handler: adminServiceCatalogCredentialDecision, names: ['id'] },
+  { method: 'POST', pattern: /^\/api\/admin\/service-catalog\/documents\/([^/]+)\/decision\/?$/i, handler: adminServiceCatalogDocumentDecision, names: ['id'] },
+  { method: 'GET', pattern: /^\/api\/admin\/service-catalog\/([^/]+)\/?$/i, handler: adminServiceCatalogDetail, names: ['id'] },
+  { method: 'POST', pattern: /^\/api\/admin\/service-catalog\/([^/]+)\/draft\/?$/i, handler: adminServiceCatalogDraft, names: ['id'] },
+  { method: 'POST', pattern: /^\/api\/admin\/service-catalog\/([^/]+)\/publish\/?$/i, handler: adminServiceCatalogPublish, names: ['id'] },
+  { method: 'POST', pattern: /^\/api\/admin\/service-catalog\/([^/]+)\/rollback\/?$/i, handler: adminServiceCatalogRollback, names: ['id'] },
+  { method: 'POST', pattern: /^\/api\/admin\/service-catalog\/([^/]+)\/enabled\/?$/i, handler: adminServiceCatalogEnabled, names: ['id'] },
+  { method: 'GET', pattern: /^\/api\/venues\/categories\/?$/i, handler: venueCategoriesPublic, names: [] },
+  { method: 'GET', pattern: /^\/api\/admin\/venues\/categories\/?$/i, handler: venueCategoriesAdmin, names: [] },
+  { method: 'PUT', pattern: /^\/api\/admin\/venues\/categories\/([^/]+)\/?$/i, handler: venueCategorySave, names: ['id'] },
+  { method: 'GET', pattern: /^\/api\/venues\/([^/]+)\/booking-settings\/?$/i, handler: venueBookingSettingsGet, names: ['listingId'] },
+  { method: 'GET', pattern: /^\/api\/venues\/([^/]+)\/calendar\/?$/i, handler: venueCalendarPublic, names: ['listingId'] },
+  { method: 'POST', pattern: /^\/api\/venues\/([^/]+)\/quote\/?$/i, handler: venueQuote, names: ['listingId'] },
+  { method: 'PUT', pattern: /^\/api\/provider\/venues\/([^/]+)\/booking-settings\/?$/i, handler: venueProviderSettingsSave, names: ['listingId'] },
+  { method: 'GET', pattern: /^\/api\/provider\/venues\/([^/]+)\/blocks\/?$/i, handler: venueProviderBlocksList, names: ['listingId'] },
+  { method: 'POST', pattern: /^\/api\/provider\/venues\/([^/]+)\/blocks\/?$/i, handler: venueProviderBlockAdd, names: ['listingId'] },
+  { method: 'DELETE', pattern: /^\/api\/provider\/venues\/([^/]+)\/blocks\/([^/]+)\/?$/i, handler: venueProviderBlockDelete, names: ['listingId', 'blockId'] },
+  { method: 'PUT', pattern: /^\/api\/provider\/venues\/([^/]+)\/seasonal-rate\/?$/i, handler: venueProviderSeasonalRate, names: ['listingId'] },
+  { method: 'GET', pattern: /^\/api\/venue-bookings\/?$/i, handler: venueBookingsList, names: [] },
+  { method: 'GET', pattern: /^\/api\/venues\/payment-capabilities\/?$/i, handler: venuePaymentCapabilities, names: [] },
+  { method: 'GET', pattern: /^\/api\/classes\/listings\/([^/]+)\/batches\/?$/i, handler: classPublicBatches, names: ['listingId'] },
+  { method: 'POST', pattern: /^\/api\/classes\/enrollments\/?$/i, handler: classEnrollmentCreate, names: [] },
+  { method: 'GET', pattern: /^\/api\/classes\/enrollments\/?$/i, handler: classEnrollmentsList, names: [] },
+  { method: 'GET', pattern: /^\/api\/provider\/classes\/enrollments\/?$/i, handler: providerClassEnrollmentsList, names: [] },
+  { method: 'GET', pattern: /^\/api\/admin\/classes\/enrollments\/?$/i, handler: adminClassEnrollmentsList, names: [] },
+  { method: 'PATCH', pattern: /^\/api\/admin\/classes\/batches\/([^/]+)\/review\/?$/i, handler: adminClassBatchReview, names: ['id'] },
+  { method: 'GET', pattern: /^\/api\/provider\/classes\/batches\/?$/i, handler: classBatchesListProvider, names: [] },
+  { method: 'GET', pattern: /^\/api\/admin\/classes\/batches\/?$/i, handler: classBatchesListAdmin, names: [] },
+  { method: 'POST', pattern: /^\/api\/provider\/classes\/listings\/([^/]+)\/batches\/?$/i, handler: classBatchCreate, names: ['listingId'] },
+  { method: 'PATCH', pattern: /^\/api\/provider\/classes\/batches\/([^/]+)\/?$/i, handler: classBatchUpdate, names: ['id'] },
+  ...BULK_ROUTES,
 ];
 
 async function dispatch(ctx: RouteContext): Promise<Response> {
@@ -766,6 +1080,72 @@ async function stayAvailability(ctx: RouteContext, params: Record<string, string
   });
   return jsonResponse(200, { ok: true, listingId, checkIn, checkOut, roomTypes }, ctx.rateHeaders);
 }
+
+async function stayRoomTypes(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const listingId = String(params.listingId || '').trim();
+  if (!listingId) return jsonResponse(400, { ok: false, error: 'LISTING_ID_REQUIRED' }, ctx.rateHeaders);
+  const allowDemo = ctx.env.BOS_EDGE_RUNTIME_ENV !== 'production' && ctx.env.BOS_STAY_ALLOW_DEMO_BOOKING === '1';
+  const role = ctx.auth ? 'authenticated' : 'anon';
+  const roomTypes = await ctx.deps.withTransaction({ role, ...(ctx.auth ? { sub: ctx.auth.id } : {}) }, async (client) => {
+    const { rows } = await client.query<any>(
+      `select rt.id, rt.name, rt.base_price_paise, rt.max_adults, rt.max_children, rt.amenities
+         from public.stay_room_types rt
+         join public.stay_properties p on p.id = rt.property_id
+         join public.listings l on l.id = p.listing_id and p.owner_user_id = l.owner_id
+         join public.public_provider_profile_projection host on host.id = p.owner_user_id and host.verified is true
+        where p.listing_id = $1 and rt.is_active and p.is_active and l.status = 'active'
+          and l.is_verified is true and l.verified_by is not null
+          and (coalesce(l.payload->>'demo','false') <> 'true' or $2::boolean)
+          and l.payload->>'stayLifecycle' = 'approved'
+        order by rt.name`, [listingId, allowDemo]);
+    return rows;
+  });
+  return jsonResponse(200, { ok: true, listingId, roomTypes }, ctx.rateHeaders);
+}
+
+async function staySearch(ctx: RouteContext): Promise<Response> {
+  const p = ctx.url.searchParams;
+  const destination = String(p.get('destination') || '').trim().slice(0, 120);
+  const checkIn = String(p.get('checkIn') || '').trim();
+  const checkOut = String(p.get('checkOut') || '').trim();
+  const guestsRaw = String(p.get('guests') || '').trim();
+  const guests = guestsRaw ? Number(guestsRaw) : null;
+  const page = Number(p.get('page') || '0');
+  const pageSize = Number(p.get('pageSize') || '24');
+  const sort = String(p.get('sort') || 'recommended');
+  if ((checkIn || checkOut) && (!DATE.test(checkIn) || !DATE.test(checkOut) || checkOut <= checkIn)) return jsonResponse(400, { ok: false, error: 'INVALID_DATES' }, ctx.rateHeaders);
+  if (guests !== null && (!Number.isInteger(guests) || guests < 1 || guests > 16)) return jsonResponse(400, { ok: false, error: 'INVALID_GUESTS' }, ctx.rateHeaders);
+  if (!Number.isInteger(page) || page < 0 || page > 10000 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 48) return jsonResponse(400, { ok: false, error: 'INVALID_PAGINATION' }, ctx.rateHeaders);
+  if (!['recommended', 'price_asc', 'price_desc'].includes(sort)) return jsonResponse(400, { ok: false, error: 'INVALID_SORT' }, ctx.rateHeaders);
+  const nights = checkIn && checkOut ? Math.round((Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86400000) : null;
+  if (nights !== null && (nights < 1 || nights > 120)) return jsonResponse(400, { ok: false, error: 'INVALID_DATE_RANGE' }, ctx.rateHeaders);
+  const role = ctx.auth ? 'authenticated' : 'anon';
+  const result = await ctx.deps.withTransaction({ role, ...(ctx.auth ? { sub: ctx.auth.id } : {}) }, async (client) => {
+    const args: unknown[] = [destination ? `%${destination.toLowerCase()}%` : null, guests, checkIn || null, checkOut || null, pageSize, page * pageSize];
+    const order = sort === 'price_asc' ? 'nightly_price asc' : sort === 'price_desc' ? 'nightly_price desc' : 'name asc';
+    const { rows } = await client.query<any>(
+      `with eligible as (
+         select p.id, p.listing_id, p.name, p.property_type, p.city, p.area, p.description,
+                p.amenities, p.max_guests, p.base_price_paise, min(rt.base_price_paise) as nightly_price,
+                coalesce(sum(case when $3::date is not null then (select count(*) from public.stay_availability(rt.id,$3::date,$4::date)) else 0 end),0)::int as available_units
+           from public.stay_properties p
+           join public.listings l on l.id=p.listing_id and l.owner_id=p.owner_user_id
+           join public.public_provider_profile_projection host on host.id=p.owner_user_id and host.verified is true
+           join public.stay_room_types rt on rt.property_id=p.id and rt.is_active
+          where p.is_active and l.status='active' and l.is_verified is true and l.verified_by is not null
+            and l.payload->>'stayLifecycle'='approved' and coalesce(l.payload->>'demo','false') <> 'true'
+            and ($1::text is null or lower(p.city) like $1 or lower(coalesce(p.area,'')) like $1 or lower(p.name) like $1)
+            and ($2::int is null or greatest(p.max_guests, rt.max_adults + rt.max_children) >= $2)
+          group by p.id
+       ) select *, count(*) over()::int as total from eligible
+          where ($3::date is null or available_units > 0)
+          order by ${order} limit $5 offset $6`, args);
+    return rows;
+  });
+  const total = Number(result[0]?.total || 0);
+  return jsonResponse(200, { ok: true, source: 'postgresql', page, pageSize, total, hasMore: (page + 1) * pageSize < total, nights, destination, items: result.map((row: any) => ({ listingId: String(row.listing_id), name: String(row.name), propertyType: String(row.property_type), city: String(row.city), area: String(row.area || ''), description: String(row.description || ''), amenities: Array.isArray(row.amenities) ? row.amenities : [], maxGuests: Number(row.max_guests || 0), priceFromPaise: Number(row.nightly_price || 0), availableUnits: Number(row.available_units || 0) })) }, ctx.rateHeaders);
+}
+
 
 async function stayHold(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
   if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'AUTH_REQUIRED' }, ctx.rateHeaders);
@@ -1400,6 +1780,718 @@ async function serviceListingReviews(ctx: RouteContext, params: Record<string, s
     return rows.map((row) => ({ id: String(row.id), bookingId: String(row.booking_id), listingId: String(row.listing_id), rating: Number(row.rating), comment: row.comment ?? null, createdAt: iso(row.created_at) }));
   });
   return jsonResponse(200, { ok: true, reviews }, ctx.rateHeaders);
+}
+
+async function stayCalendar(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const from = String(ctx.url.searchParams.get('from') || '');
+  const to = String(ctx.url.searchParams.get('to') || '');
+  if (!DATE.test(from) || !DATE.test(to) || to <= from) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_CALENDAR_RANGE' }, ctx.rateHeaders);
+  }
+  const calendar = await ctx.deps.withTransaction({ role: 'anon' }, async (client) => {
+    const { rows } = await client.query<any>(
+      `select night, free_units, total_units, min_price_paise
+         from public.stay_night_calendar($1,$2::date,$3::date)`, [params.listingId, from, to],
+    );
+    return rows.map((row) => ({
+      night: String(row.night).slice(0, 10), freeUnits: Number(row.free_units || 0),
+      totalUnits: Number(row.total_units || 0), minPricePaise: row.min_price_paise == null ? null : Number(row.min_price_paise),
+    }));
+  });
+  return jsonResponse(200, { ok: true, listingId: params.listingId, from, to, calendar, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function stayReviews(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const reviews = await ctx.deps.withTransaction({ role: 'anon' }, async (client) => {
+    const { rows } = await client.query<any>(
+      `select id, user_id, rating, comment, created_at
+         from public.reviews
+        where listing_id = $1
+        order by created_at desc limit 100`, [params.listingId],
+    );
+    return rows.map((row) => ({ id: String(row.id), userId: String(row.user_id), rating: Number(row.rating), comment: row.comment ?? null, createdAt: iso(row.created_at) }));
+  });
+  return jsonResponse(200, { ok: true, listingId: params.listingId, reviews, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function pgPaymentCapabilities(ctx: RouteContext): Promise<Response> {
+  const vpa = String(ctx.env.BOS_UPI_MERCHANT_VPA || '').trim();
+  const sandbox = ctx.env.BOS_EDGE_RUNTIME_ENV !== 'production' && ctx.env.BOS_PAYMENT_SANDBOX === '1';
+  const razorpayConfigured = Boolean(String(ctx.env.RAZORPAY_KEY_ID || '').trim() && String(ctx.env.RAZORPAY_KEY_SECRET || '').trim());
+  const razorpayWebhook = String(ctx.env.RAZORPAY_WEBHOOK_SECRET || '').trim().length >= 16;
+  return jsonResponse(200, {
+    ok: true, database: true, upi: Boolean(vpa), payAfterService: true, sandbox,
+    settlementVerification: sandbox ? 'signed_provider_event' : 'unavailable',
+    razorpay: razorpayConfigured && (sandbox || razorpayWebhook), razorpayConfigured,
+  }, ctx.rateHeaders);
+}
+
+function stayFavoriteKey(listingId: string): string {
+  const id = String(listingId || '').trim();
+  if (!id || id.length > 120) return '';
+  return id.startsWith('stay:') ? id : `stay:${id}`;
+}
+
+function paymentCapabilitySnapshot(env: GatewayEnv): Record<string, unknown> {
+  const vpa = String(env.BOS_UPI_MERCHANT_VPA || '').trim();
+  const sandbox = env.BOS_EDGE_RUNTIME_ENV !== 'production' && env.BOS_PAYMENT_SANDBOX === '1';
+  const razorpayKeyId = String(env.RAZORPAY_KEY_ID || '').trim();
+  const razorpayConfigured = Boolean(razorpayKeyId && String(env.RAZORPAY_KEY_SECRET || '').trim());
+  const razorpayWebhook = String(env.RAZORPAY_WEBHOOK_SECRET || '').trim().length >= 16;
+  const razorpayReady = razorpayConfigured && (sandbox || razorpayWebhook);
+  const upiQrEnabled = sandbox ? vpa.includes('@') : (razorpayReady && env.BOS_UPI_QR_ENABLED === '1');
+  return {
+    ok: true,
+    database: true,
+    upi: upiQrEnabled,
+    upiQr: upiQrEnabled,
+    upiSandbox: sandbox,
+    upiViaCheckout: razorpayReady,
+    razorpay: razorpayReady,
+    razorpayConfigured,
+    razorpayKeyId: razorpayReady ? razorpayKeyId : null,
+    razorpayTestMode: razorpayReady && razorpayKeyId.startsWith('rzp_test_'),
+    payAfterService: true,
+    sandbox,
+    merchantVpa: sandbox ? (vpa || null) : null,
+    settlementVerification: razorpayReady
+      ? (sandbox ? 'signed_sandbox_or_razorpay' : razorpayWebhook ? 'razorpay_webhook' : 'razorpay_checkout_fetch')
+      : sandbox ? 'signed_sandbox_psp' : 'unavailable',
+  };
+}
+
+async function paymentCapabilities(ctx: RouteContext): Promise<Response> {
+  return jsonResponse(200, paymentCapabilitySnapshot(ctx.env), ctx.rateHeaders);
+}
+
+async function stayQuote(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const listingId = String(params.listingId || '').trim();
+  const roomTypeId = String(ctx.url.searchParams.get('roomTypeId') || '');
+  const checkIn = String(ctx.url.searchParams.get('checkIn') || '');
+  const checkOut = String(ctx.url.searchParams.get('checkOut') || '');
+  const units = Math.min(5, Math.max(1, Number(ctx.url.searchParams.get('units')) || 1));
+  if (!listingId) return jsonResponse(400, { ok: false, error: 'LISTING_ID_REQUIRED' }, ctx.rateHeaders);
+  if (!UUID.test(roomTypeId)) return jsonResponse(400, { ok: false, error: 'INVALID_ROOM_TYPE' }, ctx.rateHeaders);
+  if (!DATE.test(checkIn) || !DATE.test(checkOut) || checkOut <= checkIn) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_DATES' }, ctx.rateHeaders);
+  }
+  const allowDemo = ctx.env.BOS_EDGE_RUNTIME_ENV !== 'production' && ctx.env.BOS_STAY_ALLOW_DEMO_BOOKING === '1';
+  const role = ctx.auth ? 'authenticated' : 'anon';
+  const quote = await ctx.deps.withTransaction({ role, ...(ctx.auth ? { sub: ctx.auth.id } : {}) }, async (client) => {
+    const { rows } = await client.query<any>(
+      `select rt.id as room_type_id, rt.name, rt.base_price_paise,
+              q.nights, q.units, q.subtotal_paise, q.cleaning_fee_paise,
+              q.service_fee_paise, q.tax_percent, q.taxes_paise, q.total_paise,
+              (select count(*)::int from public.stay_availability(rt.id, $2::date, $3::date)) as available_units
+         from public.stay_room_types rt
+         join public.stay_properties p on p.id = rt.property_id
+         cross join lateral public.stay_price_quote(rt.id, $2::date, $3::date, $4::int) q
+         join public.listings l on l.id = p.listing_id
+         join public.public_provider_profile_projection host on host.id = p.owner_user_id and host.verified is true
+        where rt.id = $1 and p.listing_id = $5 and rt.is_active and p.is_active
+          and l.status = 'active' and l.is_verified is true and l.verified_by is not null
+          and (coalesce(l.payload->>'demo','false') <> 'true' or $6::boolean)
+          and l.payload->>'stayLifecycle' = 'approved'`,
+      [roomTypeId, checkIn, checkOut, units, listingId, allowDemo],
+    );
+    return rows[0] || null;
+  });
+  if (!quote) return jsonResponse(404, { ok: false, error: 'ROOM_TYPE_NOT_FOUND' }, ctx.rateHeaders);
+  return jsonResponse(200, {
+    ok: true, listingId, roomTypeId: quote.room_type_id, roomType: quote.name,
+    nights: Number(quote.nights), units, basePricePaise: Number(quote.base_price_paise),
+    subtotalPaise: Number(quote.subtotal_paise), cleaningFeePaise: Number(quote.cleaning_fee_paise || 0),
+    serviceFeePaise: Number(quote.service_fee_paise || 0), taxPercent: Number(quote.tax_percent || 0),
+    taxesPaise: Number(quote.taxes_paise || 0), totalPaise: Number(quote.total_paise),
+    totalWithTaxesPaise: Number(quote.total_paise), taxesSettledAtProperty: false,
+    availableUnits: Number(quote.available_units), checkIn, checkOut, serverComputed: true,
+  }, ctx.rateHeaders);
+}
+
+async function stayBookingsList(ctx: RouteContext): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'AUTH_REQUIRED' }, ctx.rateHeaders);
+  const razorpayKeyId = razorpayConfigured(ctx.env) ? String(ctx.env.RAZORPAY_KEY_ID || '').trim() : '';
+  const bookings = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client, ['customer', 'provider', 'admin']);
+    const { rows } = await client.query<any>(
+      `select a.booking_id, coalesce(b.status, a.status) as status, a.total_paise,
+              coalesce(b.check_in::text, lower(a.stay_dates)::text) as check_in,
+              coalesce(b.check_out::text, upper(a.stay_dates)::text) as check_out,
+              p.name as property_name, rt.name as room_type, p.listing_id, p.address,
+              p.check_in_time, p.check_out_time, p.cancellation_policy, p.cancellation_free_hours,
+              b.payment_status, b.payment_mode, b.created_at, b.request_expires_at, b.responded_at,
+              pi.id as payment_intent_id, pi.status as intent_status, pi.upi_uri,
+              pi.expires_at as intent_expires_at, pi.provider_order_id, pi.qr_image_url,
+              exists (
+                select 1 from public.reviews r
+                 where r.listing_id = p.listing_id and r.payload ->> 'bookingId' = a.booking_id
+              ) as reviewed
+         from public.stay_allocations a
+         join public.stay_units u on u.id = a.unit_id
+         join public.stay_room_types rt on rt.id = u.room_type_id
+         join public.stay_properties p on p.id = rt.property_id
+         left join public.bookings b on b.id = a.booking_id
+         left join lateral (
+           select id, status, upi_uri, expires_at, provider_order_id, qr_image_url
+             from public.payment_intents
+            where booking_id = a.booking_id
+            order by created_at desc limit 1
+         ) pi on true
+        where a.guest_user_id = auth.uid() and a.booking_id is not null
+        order by lower(a.stay_dates) desc
+        limit 100`,
+    );
+    return rows.map((row: any) => ({
+      bookingId: row.booking_id, status: row.status, totalPaise: Number(row.total_paise),
+      checkIn: String(row.check_in || '').slice(0, 10), checkOut: String(row.check_out || '').slice(0, 10),
+      propertyName: row.property_name, roomType: row.room_type, listingId: row.listing_id,
+      propertyAddress: row.address || '',
+      checkInTime: row.check_in_time ? String(row.check_in_time).slice(0, 5) : '',
+      checkOutTime: row.check_out_time ? String(row.check_out_time).slice(0, 5) : '',
+      cancellationPolicy: row.cancellation_policy || 'moderate',
+      cancellationFreeHours: Number(row.cancellation_free_hours || 0),
+      paymentStatus: row.payment_status || 'unknown', paymentMode: row.payment_mode || '',
+      createdAt: iso(row.created_at), reviewed: row.reviewed === true,
+      canReview: String(row.status) === 'completed' && row.reviewed !== true,
+      requestExpiresAt: iso(row.request_expires_at), respondedAt: iso(row.responded_at),
+      paymentIntentId: row.payment_intent_id || null, intentStatus: row.intent_status || null,
+      upiUri: row.upi_uri || null, qrImageUrl: row.qr_image_url || null,
+      razorpayOrderId: row.payment_mode === 'razorpay' ? (row.provider_order_id || null) : null,
+      razorpayKeyId: row.payment_mode === 'razorpay' && razorpayKeyId ? razorpayKeyId : null,
+      intentExpiresAt: iso(row.intent_expires_at),
+      canCancelRequest: ['pending_approval', 'approved'].includes(String(row.status)),
+      canSelfCheckIn: String(row.status) === 'confirmed',
+      canSelfCheckOut: String(row.status) === 'checked_in',
+      paymentDue: String(row.status) === 'approved' && ['created', 'pending'].includes(String(row.intent_status || '')),
+    }));
+  });
+  return jsonResponse(200, { ok: true, bookings }, ctx.rateHeaders);
+}
+
+async function stayWishlistsList(ctx: RouteContext): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'AUTH_REQUIRED' }, ctx.rateHeaders);
+  const listingIds = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client);
+    const { rows } = await client.query<any>(
+      `select listing_id from public.user_favorites
+        where user_id = auth.uid() and listing_id like 'stay:%'
+        order by created_at desc limit 80`,
+    );
+    return rows.map((row: any) => String(row.listing_id).slice('stay:'.length));
+  });
+  return jsonResponse(200, { ok: true, listingIds, source: 'user_favorites' }, ctx.rateHeaders);
+}
+
+async function stayWishlistSave(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'AUTH_REQUIRED' }, ctx.rateHeaders);
+  const key = stayFavoriteKey(params.listingId);
+  if (!key) return jsonResponse(400, { ok: false, error: 'INVALID_LISTING' }, ctx.rateHeaders);
+  await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client);
+    await client.query(
+      `insert into public.user_favorites (user_id, listing_id) values (auth.uid(), $1)
+       on conflict (user_id, listing_id) do nothing`,
+      [key],
+    );
+  });
+  return jsonResponse(200, { ok: true, listingId: key.slice('stay:'.length), saved: true }, ctx.rateHeaders);
+}
+
+async function stayWishlistDelete(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'AUTH_REQUIRED' }, ctx.rateHeaders);
+  const key = stayFavoriteKey(params.listingId);
+  if (!key) return jsonResponse(400, { ok: false, error: 'INVALID_LISTING' }, ctx.rateHeaders);
+  await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client);
+    await client.query(`delete from public.user_favorites where user_id = auth.uid() and listing_id = $1`, [key]);
+  });
+  return jsonResponse(200, { ok: true, listingId: String(params.listingId || ''), saved: false }, ctx.rateHeaders);
+}
+
+async function pgListingInventory(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const listingId = String(params.listingId || '').trim();
+  const moveIn = String(ctx.url.searchParams.get('moveIn') || '');
+  const months = Number(ctx.url.searchParams.get('months'));
+  if (!listingId) return jsonResponse(400, { ok: false, error: 'INVALID_LISTING_ID' }, ctx.rateHeaders);
+  if (!DATE.test(moveIn) || !Number.isInteger(months) || months < 1 || months > 12) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_LEASE_MONTHS' }, ctx.rateHeaders);
+  }
+  const role = ctx.auth ? 'authenticated' : 'anon';
+  const inventory = await ctx.deps.withTransaction({ role, ...(ctx.auth ? { sub: ctx.auth.id } : {}) }, async (client) => {
+    if (ctx.auth) await loadProfile(client, ['customer', 'provider', 'admin']);
+    const flag = await client.query<any>(
+      `select exists(select 1 from public.platform_module_flags where module_key='pg' and is_enabled and allow_online_booking) as enabled,
+              current_date::text as today, ($1::date + make_interval(months => $2))::date::text as move_out`,
+      [moveIn, months],
+    );
+    if (!flag.rows[0]?.enabled) throw new HttpError(409, 'PG_BOOKING_DISABLED');
+    if (moveIn < String(flag.rows[0]?.today).slice(0, 10)) throw new HttpError(400, 'INVALID_MOVE_IN_DATE');
+    const moveOut = String(flag.rows[0]?.move_out || '').slice(0, 10);
+    const types = await client.query<any>(
+      `select rt.id, rt.name, rt.max_adults, rt.monthly_rent_paise, rt.security_deposit_paise, rt.amenities,
+              (select count(*)::int from public.stay_availability(rt.id, $2::date, $3::date)) as available_beds
+         from public.stay_room_types rt
+         join public.stay_properties p on p.id = rt.property_id
+         join public.listings l on l.id = p.listing_id and p.owner_user_id = l.owner_id
+         join public.public_provider_profile_projection host on host.id = p.owner_user_id and host.verified is true
+        where p.listing_id = $1 and p.property_type = 'pg_hostel' and p.is_active and l.status = 'active'
+          and l.is_verified is true and l.verified_by is not null
+          and (l.category_id like 'pg-%' or l.category_id = 'cat-26') and rt.is_active
+        order by rt.name`,
+      [listingId, moveIn, moveOut],
+    );
+    return {
+      listingId, moveIn, moveOut,
+      roomTypes: types.rows.map((row: any) => ({
+        roomTypeId: row.id, name: row.name, occupancyPerBed: Number(row.max_adults),
+        monthlyRentPaise: Number(row.monthly_rent_paise || 0), securityDepositPaise: Number(row.security_deposit_paise || 0),
+        availableBeds: Number(row.available_beds || 0), amenities: row.amenities || [], beds: [],
+      })),
+    };
+  });
+  return jsonResponse(200, { ok: true, ...inventory, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function pgBookingsList(ctx: RouteContext): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  const bookings = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const profile = await loadProfile(client, ['customer', 'provider', 'admin']);
+    const { rows } = await client.query<any>(
+      `select b.id, b.listing_id, b.listing_title, b.user_id, b.status, b.payment_status, b.payment_mode,
+              b.amount, b.total_paise, b.check_in, b.check_out, b.units, b.cancelled_at, b.created_at, b.payload
+         from public.bookings b
+         left join public.listings l on l.id = b.listing_id
+        where b.payload->>'source' = 'pg_booking'
+          and (b.user_id = auth.uid() or l.owner_id = auth.uid() or public.is_admin())
+        order by b.created_at desc limit 100`,
+    );
+    return rows.map((row: any) => ({
+      bookingId: row.id, listingId: row.listing_id, listingTitle: row.listing_title, status: row.status,
+      paymentStatus: row.payment_status, paymentMode: row.payment_mode, moveIn: row.check_in,
+      moveOut: row.check_out, beds: Number(row.units), amount: Number(row.amount),
+      totalDuePaise: Number(row.total_paise), rentPaise: Number(row.payload?.rentPaise || 0),
+      depositPaise: Number(row.payload?.depositPaise || 0), cancelledAt: row.cancelled_at,
+      createdAt: row.created_at, party: row.user_id === profile.id ? 'customer' : 'owner',
+    }));
+  });
+  return jsonResponse(200, { ok: true, bookings, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function pgCancelBooking(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  if (authProvider(ctx.auth) !== 'google') return jsonResponse(403, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  const bookingId = String(params.id || '').trim();
+  if (!bookingId) return jsonResponse(400, { ok: false, error: 'INVALID_BOOKING_ID' }, ctx.rateHeaders);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client, ['customer', 'provider', 'admin']);
+    const { rows } = await client.query<any>('select public.pg_cancel_booking($1) as result', [bookingId]);
+    return normalizeJson<any>(rows[0]?.result) || {};
+  });
+  if (result && result.ok === false) return jsonResponse(409, { ok: false, ...result, source: 'postgres' }, ctx.rateHeaders);
+  return jsonResponse(200, { ok: true, booking: result, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function pgBookingPayment(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  const bookingId = String(params.id || '').trim();
+  if (!bookingId) return jsonResponse(400, { ok: false, error: 'INVALID_BOOKING_ID' }, ctx.rateHeaders);
+  const payment = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client, ['customer', 'provider', 'admin']);
+    const { rows } = await client.query<any>('select public.pg_booking_payment_state($1) as result', [bookingId]);
+    return normalizeJson<any>(rows[0]?.result) || {};
+  });
+  return jsonResponse(200, { ok: true, ...payment, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function pgOwnerBookingAction(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  const action = String(params.action || '').trim().toLowerCase();
+  if (action !== 'check_in' && action !== 'check_out') {
+    return jsonResponse(400, { ok: false, error: 'INVALID_BOOKING_ACTION' }, ctx.rateHeaders);
+  }
+  const bookingId = String(params.id || '').trim();
+  if (!bookingId) return jsonResponse(400, { ok: false, error: 'INVALID_BOOKING_ID' }, ctx.rateHeaders);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client, ['provider', 'admin']);
+    const { rows } = await client.query<any>('select public.pg_owner_update_booking($1,$2) as result', [bookingId, action]);
+    return normalizeJson<any>(rows[0]?.result) || {};
+  });
+  return jsonResponse(200, { ok: true, booking: result, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function pgProviderBlocksList(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  const listingId = String(params.listingId || '').trim();
+  if (!listingId) return jsonResponse(400, { ok: false, error: 'INVALID_LISTING_ID' }, ctx.rateHeaders);
+  const blocks = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client, ['provider', 'admin']);
+    const { rows } = await client.query<any>(
+      `select b.id, b.unit_id, u.label as unit_label, rt.name as room_name,
+              lower(b.stay_dates)::text as starts_on, upper(b.stay_dates)::text as ends_on,
+              b.reason, b.created_at
+         from public.stay_blocks b
+         join public.stay_units u on u.id = b.unit_id
+         join public.stay_room_types rt on rt.id = u.room_type_id
+         join public.stay_properties p on p.id = rt.property_id
+        where p.listing_id = $1 and (p.owner_user_id = auth.uid() or public.is_admin()) and b.is_active
+        order by lower(b.stay_dates), u.label`,
+      [listingId],
+    );
+    return rows;
+  });
+  return jsonResponse(200, { ok: true, blocks, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function pgProviderBlockAdd(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  const listingId = String(params.listingId || '').trim();
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const unitId = String(body.unitId || '');
+  const startsOn = String(body.startsOn || '').trim();
+  const endsOn = String(body.endsOn || '').trim();
+  const reason = String(body.reason || '').trim();
+  if (!listingId || !UUID.test(unitId) || !DATE.test(startsOn) || !DATE.test(endsOn) || endsOn <= startsOn || reason.length > 500) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_PG_BLOCK' }, ctx.rateHeaders);
+  }
+  try {
+    const block = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+      await loadProfile(client, ['provider', 'admin']);
+      const owned = await client.query<any>(
+        `select u.id from public.stay_units u
+           join public.stay_room_types rt on rt.id = u.room_type_id
+           join public.stay_properties p on p.id = rt.property_id
+          where p.listing_id = $1 and u.id = $2 and u.is_active
+            and (p.owner_user_id = auth.uid() or public.is_admin())
+          for update of u`,
+        [listingId, unitId],
+      );
+      if (!owned.rows[0]) throw new HttpError(403, 'OWNED_PG_BED_REQUIRED');
+      const occupied = await client.query<any>(
+        `select 1 from public.stay_allocations a
+          where a.unit_id = $1 and a.status in ('held','confirmed')
+            and a.stay_dates && daterange($2::date,$3::date,'[)') limit 1`,
+        [unitId, startsOn, endsOn],
+      );
+      if (occupied.rows[0]) throw new HttpError(409, 'PG_BED_ALREADY_RESERVED');
+      const created = await client.query<any>(
+        `insert into public.stay_blocks(unit_id, stay_dates, reason, created_by)
+         values ($1, daterange($2::date,$3::date,'[)'), nullif($4,''), auth.uid())
+         returning id, unit_id, lower(stay_dates)::text as starts_on, upper(stay_dates)::text as ends_on, reason, created_at`,
+        [unitId, startsOn, endsOn, reason],
+      );
+      return created.rows[0];
+    });
+    return jsonResponse(201, { ok: true, block, source: 'postgres' }, ctx.rateHeaders);
+  } catch (error) {
+    if (String((error as { code?: string }).code) === '23P01') {
+      return jsonResponse(409, { ok: false, error: 'PG_BLOCK_OVERLAP' }, ctx.rateHeaders);
+    }
+    if (error instanceof HttpError) return jsonResponse(error.status, { ok: false, error: error.code }, ctx.rateHeaders);
+    throw error;
+  }
+}
+
+function stayListingPayload(value: unknown): Record<string, unknown> {
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed as Record<string, unknown>;
+    } catch { /* fall through */ }
+    return {};
+  }
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value as Record<string, unknown>;
+  return {};
+}
+
+function jsonSafe(value: unknown): unknown {
+  if (value == null) return value;
+  if (typeof value === 'bigint') return value.toString();
+  if (value instanceof Date) return value.toISOString();
+  if (Array.isArray(value)) return value.map(jsonSafe);
+  if (typeof value === 'object') {
+    const proto = Object.getPrototypeOf(value);
+    if (proto === Object.prototype || proto === null) {
+      const out: Record<string, unknown> = {};
+      for (const [key, entry] of Object.entries(value as Record<string, unknown>)) out[key] = jsonSafe(entry);
+      return out;
+    }
+    if (typeof (value as { toJSON?: () => unknown }).toJSON === 'function') {
+      return jsonSafe((value as { toJSON: () => unknown }).toJSON());
+    }
+    return String(value);
+  }
+  return value;
+}
+
+async function stayHostListings(ctx: RouteContext): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'AUTH_REQUIRED' }, ctx.rateHeaders);
+  const listings = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await requireStayHost(client);
+    const { rows } = await client.query<any>(
+      `select l.id as listing_id, l.title, l.status, l.payload,
+              p.id as property_id, p.name, p.city, p.area, p.property_type, p.is_active
+         from public.listings l
+         left join public.stay_properties p on p.listing_id = l.id and p.owner_user_id = l.owner_id
+        where l.owner_id = auth.uid()
+          and public.live_edit_listing_module(l.category_id, l.entity_type) = 'hotel_stay'
+          and l.status in ('active', 'pending_approval', 'rejected', 'expired')
+        order by l.updated_at desc, l.id`,
+    );
+    return rows.map((row: any) => jsonSafe({
+      listing_id: row.listing_id,
+      title: row.title,
+      status: row.status,
+      payload: stayListingPayload(row.payload),
+      property_id: row.property_id,
+      name: row.name,
+      city: row.city,
+      area: row.area,
+      property_type: row.property_type,
+      is_active: row.is_active === true,
+    }));
+  });
+  return jsonResponse(200, { ok: true, listings }, ctx.rateHeaders);
+}
+
+async function stayHostListingDetail(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'AUTH_REQUIRED' }, ctx.rateHeaders);
+  const listingId = String(params.listingId || '').trim();
+  if (!listingId || listingId.length > 128) return jsonResponse(400, { ok: false, error: 'INVALID_LISTING_ID' }, ctx.rateHeaders);
+  const detail = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await requireStayHost(client);
+    const listingResult = await client.query<any>(
+      `select id, title, status, payload from public.listings
+        where id = $1 and owner_id = auth.uid()
+          and public.live_edit_listing_module(category_id, entity_type) = 'hotel_stay'
+          and status in ('active', 'pending_approval', 'rejected', 'expired')
+        limit 1`,
+      [listingId],
+    );
+    const listing = listingResult.rows[0];
+    if (!listing) throw new HttpError(404, 'OWNED_STAY_LISTING_REQUIRED');
+    const property = await client.query<any>(
+      'select * from public.stay_properties where listing_id = $1 and owner_user_id = auth.uid() limit 1',
+      [listingId],
+    );
+    const rooms = property.rows[0] ? await client.query<any>(
+      `select rt.*, coalesce(json_agg(json_build_object('id', u.id, 'label', u.label, 'floor', u.floor, 'isActive', u.is_active)
+          order by u.label) filter (where u.id is not null), '[]'::json) as units
+         from public.stay_room_types rt left join public.stay_units u on u.room_type_id = rt.id
+        where rt.property_id = $1 group by rt.id order by rt.created_at, rt.name`,
+      [property.rows[0].id],
+    ) : { rows: [] };
+    const blocks = property.rows[0] ? await client.query<any>(
+      `select b.id, b.unit_id, lower(b.stay_dates)::text as starts_on,
+              upper(b.stay_dates)::text as ends_on, b.reason
+         from public.stay_blocks b join public.stay_units u on u.id = b.unit_id
+         join public.stay_room_types rt on rt.id = u.room_type_id
+        where rt.property_id = $1 order by lower(b.stay_dates)`,
+      [property.rows[0].id],
+    ) : { rows: [] };
+    const media = await client.query<any>(
+      `select id, 'storage://' || bucket_id || '/' || object_path as reference, display_order, alt_text, caption
+         from public.media_assets where owner_id = auth.uid() and parent_type = 'provider_listing' and parent_id = $1
+          and module_key = 'stays' and bucket_id = 'bos-public-media' and privacy = 'public' and processing_status = 'ready'
+        order by display_order, created_at, id limit 20`,
+      [listingId],
+    );
+    const payload = stayListingPayload(listing.payload);
+    return jsonSafe({
+      listing: {
+        id: listing.id,
+        title: listing.title,
+        status: listing.status,
+        payload,
+        stayLifecycle: typeof payload.stayLifecycle === 'string' ? payload.stayLifecycle : 'draft',
+        demo: payload.demo === true,
+        review: payload.review || null,
+        verificationDocuments: Array.isArray(payload.verificationDocuments) ? payload.verificationDocuments : [],
+        gstin: typeof payload.gstin === 'string' ? payload.gstin : '',
+        legalName: typeof payload.legalName === 'string' ? payload.legalName : '',
+      },
+      property: property.rows[0] || null,
+      roomTypes: rooms.rows,
+      blocks: blocks.rows,
+      media: media.rows,
+    }) as Record<string, unknown>;
+  });
+  return jsonResponse(200, { ok: true, ...detail }, ctx.rateHeaders);
+}
+
+function persistableStayImage(value: unknown): string | null {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text || text.length > 600) return null;
+  if (text.startsWith('https://') || text.startsWith('/assets/') || text.startsWith('storage://bos-public-media/')) return text;
+  return null;
+}
+
+function persistableStayDocumentReference(value: unknown): string | null {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text || text.length > 600) return null;
+  if (text.startsWith('storage://bos-public-media/') || text.startsWith('/assets/')) return text;
+  return null;
+}
+
+async function stayHostListingDocuments(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'AUTH_REQUIRED' }, ctx.rateHeaders);
+  const listingId = String(params.listingId || '').trim();
+  if (!listingId || listingId.length > 128) return jsonResponse(400, { ok: false, error: 'INVALID_LISTING_ID' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const documents = Array.isArray(body.documents) ? body.documents.slice(0, 12).map((doc: any) => ({
+    kind: String(doc?.kind || '').trim().slice(0, 40),
+    reference: persistableStayDocumentReference(doc?.reference),
+    fileName: String(doc?.fileName || '').trim().slice(0, 160),
+  })).filter((doc: { kind: string; reference: string | null }) => doc.kind && doc.reference) : [];
+  const images = Array.isArray(body.images)
+    ? body.images.map(persistableStayImage).filter((item: string | null): item is string => Boolean(item)).slice(0, 16)
+    : [];
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await requireStayHost(client);
+    const { rows } = await client.query<any>(
+      'select public.save_stay_listing_documents($1, $2::jsonb) as payload',
+      [listingId, JSON.stringify({
+        verificationDocuments: documents,
+        images,
+        gstin: String(body.gstin || '').trim().slice(0, 15),
+        legalName: String(body.legalName || '').trim().slice(0, 160),
+        policies: String(body.policies || '').trim().slice(0, 4000),
+      })],
+    );
+    return normalizeJson<any>(rows[0]?.payload) || {};
+  });
+  return jsonResponse(200, { ok: true, listing: { id: listingId, payload: jsonSafe(result) } }, ctx.rateHeaders);
+}
+
+async function stayHostListingSubmit(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'AUTH_REQUIRED' }, ctx.rateHeaders);
+  const listingId = String(params.listingId || '').trim();
+  if (!listingId || listingId.length > 128) return jsonResponse(400, { ok: false, error: 'INVALID_LISTING_ID' }, ctx.rateHeaders);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await requireStayHost(client);
+    const { rows } = await client.query<any>('select public.submit_stay_listing_for_review($1) as payload', [listingId]);
+    return normalizeJson<any>(rows[0]?.payload) || {};
+  });
+  return jsonResponse(200, { ok: true, ...result }, ctx.rateHeaders);
+}
+
+async function stayHostBookings(ctx: RouteContext): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'AUTH_REQUIRED' }, ctx.rateHeaders);
+  const bookings = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await requireStayHost(client);
+    const { rows } = await client.query<any>(
+      `select b.id as booking_id, b.status, b.payment_status, b.payment_mode, b.total_paise,
+              b.check_in, b.check_out, b.created_at, b.customer_name, b.customer_phone,
+              p.listing_id, p.name as property_name, rt.name as room_type, u.label as unit_label
+         from public.bookings b
+         join public.stay_properties p on p.listing_id = b.listing_id
+         left join public.stay_allocations a on a.booking_id = b.id
+         left join public.stay_units u on u.id = a.unit_id
+         left join public.stay_room_types rt on rt.id = u.room_type_id
+        where p.owner_user_id = auth.uid()
+          and b.provider_id = auth.uid()::text
+        order by b.created_at desc
+        limit 250`,
+    );
+    return rows.map((row: any) => jsonSafe(row));
+  });
+  return jsonResponse(200, { ok: true, bookings }, ctx.rateHeaders);
+}
+
+async function stayHostOnboard(ctx: RouteContext): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'AUTH_REQUIRED' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const title = String(body.title || body.name || '').trim().slice(0, 160);
+  const name = String(body.name || body.title || '').trim().slice(0, 160);
+  const city = String(body.city || '').trim().slice(0, 120);
+  const propertyType = String(body.propertyType || 'hotel').trim().slice(0, 40) || 'hotel';
+  const area = String(body.area || '').trim().slice(0, 120) || null;
+  const address = String(body.address || '').trim().slice(0, 400) || null;
+  if (!title || !name || !city) {
+    return jsonResponse(400, { ok: false, error: 'PROPERTY_NAME_AND_CITY_REQUIRED' }, ctx.rateHeaders);
+  }
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client, ['customer', 'provider', 'admin']);
+    const { rows } = await client.query<any>(
+      'select public.create_stay_owner_draft($1,$2,$3,$4,$5,$6) as payload',
+      [title, name, city, propertyType, area, address],
+    );
+    return normalizeJson<any>(rows[0]?.payload) || {};
+  });
+  return jsonResponse(201, { ok: true, ...result }, ctx.rateHeaders);
+}
+
+async function stayPublicHost(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const hostId = String(params.hostId || '').trim().toLowerCase();
+  if (!UUID.test(hostId)) return jsonResponse(400, { ok: false, error: 'INVALID_HOST_ID' }, ctx.rateHeaders);
+  const payload = await ctx.deps.withTransaction({ role: 'anon' }, async (client) => {
+    const host = await client.query<any>(
+      `select pp.id, pp.full_name, pp.avatar_url, pp.city, pp.verified,
+              coalesce((
+                select array_agg(distinct lang)
+                  from public.stay_properties sp, unnest(sp.host_languages) lang
+                 where sp.owner_user_id = pp.id and sp.is_active
+              ), '{}'::text[]) as host_languages,
+              (select count(*)::int from public.stay_properties sp
+                where sp.owner_user_id = pp.id and sp.is_active) as active_stays,
+              (select round(avg(r.rating)::numeric, 2)::float
+                 from public.reviews r
+                 join public.stay_properties sp on sp.listing_id = r.listing_id
+                where sp.owner_user_id = pp.id) as rating,
+              (select count(*)::int
+                 from public.reviews r
+                 join public.stay_properties sp on sp.listing_id = r.listing_id
+                where sp.owner_user_id = pp.id) as review_count
+         from public.public_provider_profile_projection pp
+        where pp.id = $1 and pp.verified is true
+        limit 1`,
+      [hostId],
+    );
+    if (!host.rows[0]) return { missing: true as const };
+    const listings = await client.query<any>(
+      `select l.id as listing_id, sp.name, sp.property_type, sp.place_type, sp.city, sp.area,
+              sp.base_price_paise, sp.guest_favourite
+         from public.stay_properties sp
+         join public.listings l on l.id = sp.listing_id
+        where sp.owner_user_id = $1 and sp.is_active and l.status = 'active'
+          and l.is_verified is true and l.verified_by is not null
+          and l.payload->>'stayLifecycle' = 'approved'
+          and coalesce(l.payload->>'demo','false') <> 'true'
+          and exists (
+            select 1 from public.public_provider_profile_projection owner
+             where owner.id = sp.owner_user_id and owner.verified is true
+          )
+        order by sp.guest_favourite desc, sp.created_at desc
+        limit 12`,
+      [hostId],
+    );
+    return { missing: false as const, host: host.rows[0], listings: listings.rows };
+  });
+  if (payload.missing) return jsonResponse(404, { ok: false, error: 'HOST_NOT_FOUND' }, ctx.rateHeaders);
+  const row = payload.host;
+  return jsonResponse(200, {
+    ok: true,
+    host: {
+      id: String(row.id),
+      name: String(row.full_name || 'BookOurSpace host'),
+      avatarUrl: String(row.avatar_url || ''),
+      city: String(row.city || ''),
+      verified: row.verified === true,
+      languages: Array.isArray(row.host_languages) ? row.host_languages : [],
+      activeStays: Number(row.active_stays || 0),
+      rating: Number(row.rating || 0),
+      reviewCount: Number(row.review_count || 0),
+    },
+    listings: payload.listings.map((listing: any) => ({
+      listingId: String(listing.listing_id),
+      name: String(listing.name || 'Stay'),
+      propertyType: String(listing.property_type || 'hotel'),
+      placeType: String(listing.place_type || 'entire_home'),
+      city: String(listing.city || ''),
+      area: String(listing.area || ''),
+      basePricePaise: Number(listing.base_price_paise || 0),
+      guestFavourite: listing.guest_favourite === true,
+    })),
+  }, ctx.rateHeaders);
 }
 
 async function atomicBooking(ctx: RouteContext): Promise<Response> {
@@ -2203,6 +3295,1652 @@ async function serviceBookingActions(ctx: RouteContext, params: Record<string, s
       [params.id, action, reason || null, scheduledDate, timeSlot],
     );
     return normalizeJson<any>(rows[0]?.result) || {};
+  });
+  return jsonResponse(200, { ok: true, ...result, source: 'postgres' }, ctx.rateHeaders);
+}
+
+function isoOrNull(value: unknown): string | null {
+  if (value instanceof Date) return value.toISOString();
+  return typeof value === 'string' && value ? value : null;
+}
+
+function serviceTenant(ctx: RouteContext): string {
+  return String(ctx.env.BOS_SERVICE_TENANT_ID || 'default').trim() || 'default';
+}
+
+function mapServiceBooking(
+  row: any,
+  fieldValues: Record<string, unknown> = {},
+  documents: any[] = [],
+  delivery: any = null,
+): Record<string, unknown> {
+  return {
+    id: String(row.id),
+    bookingRef: String(row.booking_ref),
+    listingId: String(row.listing_id),
+    listingTitle: String(row.listing_title || ''),
+    customerId: String(row.customer_id),
+    providerId: String(row.provider_id),
+    categoryId: String(row.category_id || ''),
+    subcategory: String(row.subcategory || ''),
+    scheduledDate: row.scheduled_date instanceof Date
+      ? row.scheduled_date.toISOString().slice(0, 10)
+      : String(row.scheduled_date || '').slice(0, 10),
+    timeSlot: String(row.time_slot || ''),
+    serviceAddress: String(row.service_address || ''),
+    addressNotes: row.address_notes ?? null,
+    customerPhone: String(row.customer_phone || ''),
+    notes: row.notes ?? null,
+    status: row.status,
+    paymentMode: String(row.payment_mode),
+    paymentStatus: row.payment_status,
+    amount: Number(row.amount || 0),
+    currency: String(row.currency || 'INR'),
+    amountBasis: String(row.amount_basis || 'listing_price'),
+    categoryConfigId: row.category_config_id ? String(row.category_config_id) : null,
+    categoryConfigVersion: row.category_config_version === null || row.category_config_version === undefined
+      ? null : Number(row.category_config_version),
+    quantity: Number(row.quantity || 1),
+    recurrenceFrequency: row.recurrence_frequency || 'none',
+    recurrenceOccurrences: row.recurrence_occurrences === null || row.recurrence_occurrences === undefined
+      ? null : Number(row.recurrence_occurrences),
+    paymentEnabled: row.payment_enabled !== false,
+    assignmentMode: row.assignment_mode || 'customer_selects',
+    deliveryMode: row.delivery_mode || 'on_site',
+    fieldValues,
+    documents,
+    trackingEnabled: delivery ? delivery.tracking_enabled !== false : true,
+    liveMapEnabled: delivery ? delivery.live_map_enabled !== false : true,
+    otpEnabled: delivery ? delivery.otp_enabled !== false : true,
+    deliveryConfirmationEnabled: delivery ? delivery.delivery_confirmation_enabled === true : false,
+    deliveryConfirmedAt: delivery ? isoOrNull(delivery.delivery_confirmed_at) : null,
+    prescriptionStatus: delivery?.prescription_status || 'not_required',
+    cancellationReason: row.cancellation_reason ?? null,
+    acceptedAt: isoOrNull(row.accepted_at),
+    startedAt: isoOrNull(row.started_at),
+    completedAt: isoOrNull(row.completed_at),
+    cancelledAt: isoOrNull(row.cancelled_at),
+    createdAt: isoOrNull(row.created_at) || '',
+    updatedAt: isoOrNull(row.updated_at) || '',
+  };
+}
+
+async function hydrateServiceBookings(client: SqlClient, rows: any[]): Promise<Record<string, unknown>[]> {
+  if (!rows.length) return [];
+  const ids = rows.map((row) => String(row.id));
+  const [fieldResult, documentResult, deliveryResult] = await Promise.all([
+    client.query<any>('select booking_id, data from public.service_booking_field_values where booking_id = any($1::uuid[])', [ids]),
+    client.query<any>(
+      `select id, booking_id, document_key, document_reference, file_name, mime_type,
+              status, review_note, reviewed_at, created_at
+         from public.service_booking_documents where booking_id = any($1::uuid[])
+        order by created_at, id`, [ids],
+    ),
+    client.query<any>(
+      `select booking_id, tracking_enabled, live_map_enabled, otp_enabled,
+              delivery_confirmation_enabled, delivery_confirmed_at, prescription_status
+         from public.service_delivery_profiles where booking_id = any($1::uuid[])`, [ids],
+    ),
+  ]);
+  const fieldMap = new Map<string, Record<string, unknown>>();
+  for (const row of fieldResult.rows) fieldMap.set(String(row.booking_id), row.data || {});
+  const documentMap = new Map<string, any[]>();
+  for (const row of documentResult.rows) {
+    const list = documentMap.get(String(row.booking_id)) || [];
+    list.push({
+      id: String(row.id), documentKey: String(row.document_key),
+      reference: String(row.document_reference), fileName: row.file_name ?? null,
+      mimeType: row.mime_type ?? null, status: row.status, reviewNote: row.review_note ?? null,
+      reviewedAt: isoOrNull(row.reviewed_at), createdAt: isoOrNull(row.created_at) || '',
+    });
+    documentMap.set(String(row.booking_id), list);
+  }
+  const deliveryMap = new Map<string, any>();
+  for (const row of deliveryResult.rows) deliveryMap.set(String(row.booking_id), row);
+  return rows.map((row) => mapServiceBooking(
+    row,
+    fieldMap.get(String(row.id)) || {},
+    documentMap.get(String(row.id)) || [],
+    deliveryMap.get(String(row.id)) || null,
+  ));
+}
+
+async function hydrateServiceBookingById(client: SqlClient, bookingId: string): Promise<Record<string, unknown> | null> {
+  const { rows } = await client.query<any>(
+    `select b.*, l.title as listing_title
+       from public.service_bookings b join public.listings l on l.id = b.listing_id
+      where b.id = $1 limit 1`, [bookingId],
+  );
+  if (!rows[0]) return null;
+  const [booking] = await hydrateServiceBookings(client, rows);
+  return booking || null;
+}
+
+function mapServiceClaim(row: any): Record<string, unknown> {
+  return {
+    id: String(row.id), bookingId: String(row.booking_id), bookingRef: String(row.booking_ref || ''),
+    claimedBy: String(row.claimed_by), method: row.method, reference: row.reference ?? null,
+    evidenceNote: String(row.evidence_note || ''), amount: Number(row.amount || 0), status: row.status,
+    reviewedBy: row.reviewed_by ?? null, reviewedAt: isoOrNull(row.reviewed_at),
+    reviewNote: row.review_note ?? null, createdAt: isoOrNull(row.created_at) || '',
+  };
+}
+
+function mapServiceCredential(row: any): Record<string, unknown> {
+  return {
+    id: String(row.id), providerId: String(row.provider_id),
+    providerName: row.provider_name ? String(row.provider_name) : null,
+    categoryId: row.category_id ? String(row.category_id) : null,
+    credentialType: row.credential_type, licenseNumber: String(row.license_number || ''),
+    issuingAuthority: row.issuing_authority ?? null,
+    expiresOn: row.expires_on ? (row.expires_on instanceof Date ? row.expires_on.toISOString().slice(0, 10) : String(row.expires_on).slice(0, 10)) : null,
+    documentReference: row.document_reference ?? null, status: row.status,
+    reviewNote: row.review_note ?? null, reviewedAt: isoOrNull(row.reviewed_at),
+    createdAt: isoOrNull(row.created_at) || '',
+  };
+}
+
+function serviceGoogleDenied(ctx: RouteContext): Response | null {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'UNAUTHORIZED_SESSION' }, ctx.rateHeaders);
+  if (authProvider(ctx.auth) !== 'google') {
+    return jsonResponse(403, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  }
+  return null;
+}
+
+async function serviceBookingsList(ctx: RouteContext): Promise<Response> {
+  const denied = serviceGoogleDenied(ctx);
+  if (denied) return denied;
+  const bookings = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth!.id }, async (client) => {
+    const profile = await loadProfile(client);
+    const role = String(profile.role);
+    const scope = role === 'admin' ? 'true' : role === 'provider' ? 'b.provider_id = auth.uid()' : 'b.customer_id = auth.uid()';
+    const { rows } = await client.query<any>(
+      `select b.*, l.title as listing_title
+         from public.service_bookings b join public.listings l on l.id = b.listing_id
+        where ${scope}
+        order by case b.status when 'requested' then 0 when 'accepted' then 1 when 'in_progress' then 2 else 3 end,
+                 b.scheduled_date desc, b.created_at desc limit 500`,
+    );
+    return hydrateServiceBookings(client, rows);
+  });
+  return jsonResponse(200, { ok: true, bookings, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function serviceBookingTracking(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const denied = serviceGoogleDenied(ctx);
+  if (denied) return denied;
+  if (!UUID.test(params.id)) return jsonResponse(404, { ok: false, error: 'BOOKING_NOT_FOUND' }, ctx.rateHeaders);
+  const snapshot = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth!.id }, async (client) => {
+    await loadProfile(client);
+    const bookingResult = await client.query<any>(
+      `select b.id, b.booking_ref, b.status, b.customer_id, b.provider_id,
+              b.helper_assigned_at, b.tracking_started_at, b.tracking_stopped_at,
+              l.title as listing_title, category_version.config->>'name' as category_name
+         from public.service_bookings b
+         join public.listings l on l.id = b.listing_id
+         left join public.service_category_configs category on category.id = b.category_config_id
+         left join public.service_category_config_versions category_version on category_version.id = category.current_version_id
+        where b.id = $1 limit 1`, [params.id],
+    );
+    const booking = bookingResult.rows[0];
+    if (!booking) throw new HttpError(404, 'BOOKING_NOT_FOUND');
+    const profileResult = await client.query<any>(
+      `select service_kind, category_id, tracking_enabled, live_map_enabled, otp_enabled,
+              delivery_confirmation_enabled, delivery_confirmed_at, prescription_status, recurrence_rule
+         from public.service_delivery_profiles where booking_id = $1 limit 1`, [params.id],
+    );
+    const locationResult = await client.query<any>(
+      `select latitude, longitude, accuracy_meters, captured_at
+         from public.service_tracking_locations where booking_id = $1
+        order by captured_at desc limit 1`, [params.id],
+    );
+    const eventResult = await client.query<any>(
+      `select id, event_type, note, created_at from public.service_tracking_events
+        where booking_id = $1 order by created_at desc limit 20`, [params.id],
+    );
+    const profile = profileResult.rows[0] || {};
+    const location = locationResult.rows[0] || null;
+    return {
+      bookingId: String(booking.id), bookingRef: String(booking.booking_ref || ''),
+      title: String(booking.listing_title || 'Delivery booking'), status: String(booking.status),
+      customerId: String(booking.customer_id), providerId: String(booking.provider_id),
+      helperAssignedAt: isoOrNull(booking.helper_assigned_at),
+      trackingStartedAt: isoOrNull(booking.tracking_started_at),
+      trackingStoppedAt: isoOrNull(booking.tracking_stopped_at),
+      serviceKind: String(profile.service_kind || 'human_help'),
+      categoryId: profile.category_id ? String(profile.category_id) : null,
+      categoryName: booking.category_name ? String(booking.category_name) : null,
+      trackingEnabled: profile.tracking_enabled !== false,
+      liveMapEnabled: profile.live_map_enabled !== false,
+      otpEnabled: profile.otp_enabled !== false,
+      deliveryConfirmationEnabled: profile.delivery_confirmation_enabled === true,
+      deliveryConfirmedAt: isoOrNull(profile.delivery_confirmed_at),
+      prescriptionStatus: String(profile.prescription_status || 'not_required'),
+      recurrenceRule: String(profile.recurrence_rule || 'none'),
+      latestLocation: location ? {
+        latitude: Number(location.latitude), longitude: Number(location.longitude),
+        accuracyMeters: location.accuracy_meters === null ? null : Number(location.accuracy_meters),
+        capturedAt: isoOrNull(location.captured_at),
+      } : null,
+      events: eventResult.rows.map((row) => ({
+        id: Number(row.id), eventType: String(row.event_type || ''),
+        note: row.note ?? null, createdAt: isoOrNull(row.created_at),
+      })),
+    };
+  });
+  return jsonResponse(200, { ok: true, snapshot, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function serviceTrackingLocation(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const denied = serviceGoogleDenied(ctx);
+  if (denied) return denied;
+  if (!UUID.test(params.id)) return jsonResponse(404, { ok: false, error: 'BOOKING_NOT_FOUND' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const latitude = Number(body.latitude); const longitude = Number(body.longitude);
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90
+      || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_LOCATION_COORDINATES' }, ctx.rateHeaders);
+  }
+  const accuracy = body.accuracyMeters === null || body.accuracyMeters === undefined ? null : Number(body.accuracyMeters);
+  if (accuracy !== null && (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 5000)) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_LOCATION_ACCURACY' }, ctx.rateHeaders);
+  }
+  const capturedAt = new Date(String(body.capturedAt || ''));
+  if (Number.isNaN(capturedAt.getTime())) return jsonResponse(400, { ok: false, error: 'INVALID_LOCATION_TIME' }, ctx.rateHeaders);
+  try {
+    const point = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth!.id }, async (client) => {
+      await loadProfile(client, ['provider']);
+      const result = await client.query<any>(
+        `insert into public.service_tracking_locations
+           (booking_id, actor_id, actor_role, latitude, longitude, accuracy_meters, captured_at, source)
+         values ($1, auth.uid(), 'helper', $2, $3, $4, $5, 'device_gps')
+         returning id, latitude, longitude, accuracy_meters, captured_at`,
+        [params.id, latitude, longitude, accuracy, capturedAt.toISOString()],
+      );
+      const row = result.rows[0];
+      return {
+        id: Number(row.id), latitude: Number(row.latitude), longitude: Number(row.longitude),
+        accuracyMeters: row.accuracy_meters === null ? null : Number(row.accuracy_meters),
+        capturedAt: isoOrNull(row.captured_at),
+      };
+    });
+    return jsonResponse(201, { ok: true, point, source: 'postgres' }, ctx.rateHeaders);
+  } catch (error) {
+    const raw = String((error as { message?: string })?.message || '');
+    if (raw.includes('TRACKING_UPDATE_TOO_FREQUENT')) return jsonResponse(429, { ok: false, error: 'TRACKING_UPDATE_TOO_FREQUENT' }, ctx.rateHeaders);
+    if (raw.includes('row-level security') || raw.includes('42501')) return jsonResponse(409, { ok: false, error: 'TRACKING_NOT_ACTIVE' }, ctx.rateHeaders);
+    throw error;
+  }
+}
+
+async function serviceEarnings(ctx: RouteContext): Promise<Response> {
+  const denied = serviceGoogleDenied(ctx);
+  if (denied) return denied;
+  const earnings = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth!.id }, async (client) => {
+    await loadProfile(client, ['provider']);
+    const { rows } = await client.query<any>(
+      `select count(*)::int as completed_jobs,
+              coalesce(sum(amount), 0) as gross_amount,
+              coalesce(sum(amount) filter (where payment_status = 'settled'), 0) as settled_amount,
+              coalesce(sum(amount) filter (where payment_status in ('due', 'declared')), 0) as outstanding_amount
+         from public.service_bookings where provider_id = auth.uid() and status = 'completed'`,
+    );
+    const row = rows[0] || {};
+    return {
+      completedJobs: Number(row.completed_jobs || 0), grossAmount: Number(row.gross_amount || 0),
+      settledAmount: Number(row.settled_amount || 0), outstandingAmount: Number(row.outstanding_amount || 0),
+    };
+  });
+  return jsonResponse(200, { ok: true, earnings, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function servicePaymentClaimCreate(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const denied = serviceGoogleDenied(ctx);
+  if (denied) return denied;
+  if (!UUID.test(params.id)) return jsonResponse(404, { ok: false, error: 'BOOKING_NOT_FOUND' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const method = String(body.method || '').trim();
+  if (!['cash', 'upi', 'razorpay'].includes(method)) return jsonResponse(400, { ok: false, error: 'INVALID_PAYMENT_METHOD' }, ctx.rateHeaders);
+  const evidenceNote = String(body.evidenceNote || '').trim();
+  if (evidenceNote.length < 5 || evidenceNote.length > 1000) return jsonResponse(400, { ok: false, error: 'PAYMENT_EVIDENCE_REQUIRED' }, ctx.rateHeaders);
+  const reference = String(body.reference || '').trim();
+  if (method !== 'cash' && reference.length < 3) return jsonResponse(400, { ok: false, error: 'PAYMENT_REFERENCE_REQUIRED' }, ctx.rateHeaders);
+  try {
+    const claim = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth!.id }, async (client) => {
+      const profile = await loadProfile(client, ['provider']);
+      const { rows } = await client.query<any>('select * from public.service_bookings where id = $1 for update', [params.id]);
+      const booking = rows[0];
+      if (!booking) throw new HttpError(404, 'BOOKING_NOT_FOUND');
+      if (booking.provider_id !== ctx.auth!.id) throw new HttpError(403, 'BOOKING_FORBIDDEN');
+      if (booking.status !== 'completed') throw new HttpError(409, 'BOOKING_NOT_COMPLETED');
+      if (booking.payment_enabled === false) throw new HttpError(409, 'PAYMENT_DISABLED_FOR_SERVICE');
+      if (!['due', 'failed'].includes(String(booking.payment_status))) throw new HttpError(409, 'PAYMENT_ALREADY_RECORDED');
+      try {
+        const inserted = await client.query<any>(
+          `insert into public.service_payment_claims
+             (booking_id, claimed_by, method, reference, evidence_note, amount, status)
+           values ($1, auth.uid(), $2, NULLIF($3, ''), $4, $5, 'pending') returning *`,
+          [params.id, method, reference, evidenceNote, Number(booking.amount || 0)],
+        );
+        await client.query(`update public.service_bookings set payment_status = 'declared' where id = $1`, [params.id]);
+        await client.query(
+          `insert into public.service_booking_events
+             (booking_id, actor_id, actor_role, from_status, to_status, note)
+           values ($1, auth.uid(), $2, $3, $4, $5)`,
+          [params.id, String(profile.role), String(booking.status), String(booking.status), `Payment claim recorded (${method})`],
+        );
+        return mapServiceClaim({ ...inserted.rows[0], booking_ref: booking.booking_ref });
+      } catch (error) {
+        if ((error as { code?: string }).code === '23505') throw new HttpError(409, 'PAYMENT_CLAIM_ALREADY_PENDING');
+        throw error;
+      }
+    });
+    return jsonResponse(201, { ok: true, claim, source: 'postgres' }, ctx.rateHeaders);
+  } catch (error) {
+    if (error instanceof HttpError) return jsonResponse(error.status, { ok: false, error: error.code }, ctx.rateHeaders);
+    throw error;
+  }
+}
+
+async function servicePaymentClaimsList(ctx: RouteContext): Promise<Response> {
+  const denied = serviceGoogleDenied(ctx);
+  if (denied) return denied;
+  const claims = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth!.id }, async (client) => {
+    const profile = await loadProfile(client);
+    if (!['provider', 'admin'].includes(String(profile.role))) throw new HttpError(403, 'FORBIDDEN_ROLE');
+    const scope = String(profile.role) === 'admin' ? 'true' : 'c.claimed_by = auth.uid()';
+    const { rows } = await client.query<any>(
+      `select c.*, b.booking_ref from public.service_payment_claims c
+         join public.service_bookings b on b.id = c.booking_id
+        where ${scope}
+        order by case c.status when 'pending' then 0 else 1 end, c.created_at desc limit 500`,
+    );
+    return rows.map(mapServiceClaim);
+  });
+  return jsonResponse(200, { ok: true, claims, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function servicePaymentClaimDecision(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const denied = serviceGoogleDenied(ctx);
+  if (denied) return denied;
+  if (!UUID.test(params.id)) return jsonResponse(404, { ok: false, error: 'PAYMENT_CLAIM_NOT_FOUND' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const decision = String(body.decision || '');
+  if (!['approved', 'rejected'].includes(decision)) return jsonResponse(400, { ok: false, error: 'INVALID_CLAIM_DECISION' }, ctx.rateHeaders);
+  const note = String(body.reviewNote || '').trim();
+  if (note.length < 5) return jsonResponse(400, { ok: false, error: 'AUDIT_REASON_REQUIRED' }, ctx.rateHeaders);
+  try {
+    const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth!.id }, async (client) => {
+      const profile = await loadProfile(client, ['admin']);
+      const claimResult = await client.query<any>('select * from public.service_payment_claims where id = $1 for update', [params.id]);
+      const claim = claimResult.rows[0];
+      if (!claim) throw new HttpError(404, 'PAYMENT_CLAIM_NOT_FOUND');
+      if (claim.status !== 'pending') throw new HttpError(409, 'PAYMENT_CLAIM_ALREADY_REVIEWED');
+      const bookingResult = await client.query<any>('select * from public.service_bookings where id = $1 for update', [claim.booking_id]);
+      const booking = bookingResult.rows[0];
+      if (!booking) throw new HttpError(404, 'BOOKING_NOT_FOUND');
+      await client.query(
+        `update public.service_payment_claims
+            set status = $2, reviewed_by = auth.uid(), reviewed_at = now(), review_note = $3
+          where id = $1`, [params.id, decision, note.slice(0, 1000)],
+      );
+      await client.query(
+        `update public.service_bookings set payment_status = $2 where id = $1`,
+        [claim.booking_id, decision === 'approved' ? 'settled' : 'due'],
+      );
+      await client.query(
+        `insert into public.service_booking_events
+           (booking_id, actor_id, actor_role, from_status, to_status, note)
+         values ($1, auth.uid(), $2, $3, $4, $5)`,
+        [claim.booking_id, String(profile.role), String(booking.status), String(booking.status),
+          decision === 'approved' ? `Payment settlement approved: ${note}` : `Payment claim rejected: ${note}`],
+      );
+      const rowResult = await client.query<any>(
+        `select c.*, b.booking_ref from public.service_payment_claims c
+           join public.service_bookings b on b.id = c.booking_id where c.id = $1`, [params.id],
+      );
+      const hydratedBooking = await hydrateServiceBookingById(client, String(claim.booking_id));
+      return { claim: mapServiceClaim(rowResult.rows[0]), booking: hydratedBooking };
+    });
+    return jsonResponse(200, { ok: true, ...result, source: 'postgres' }, ctx.rateHeaders);
+  } catch (error) {
+    if (error instanceof HttpError) return jsonResponse(error.status, { ok: false, error: error.code }, ctx.rateHeaders);
+    throw error;
+  }
+}
+
+async function serviceBookingReviewCreate(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const denied = serviceGoogleDenied(ctx);
+  if (denied) return denied;
+  if (!UUID.test(params.id)) return jsonResponse(404, { ok: false, error: 'BOOKING_NOT_FOUND' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const rating = Number(body.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return jsonResponse(400, { ok: false, error: 'INVALID_RATING' }, ctx.rateHeaders);
+  const comment = String(body.comment || '').trim().slice(0, 2000);
+  try {
+    const review = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth!.id }, async (client) => {
+      await loadProfile(client, ['customer']);
+      const { rows } = await client.query<any>('select * from public.service_bookings where id = $1 for update', [params.id]);
+      const booking = rows[0];
+      if (!booking) throw new HttpError(404, 'BOOKING_NOT_FOUND');
+      if (booking.customer_id !== ctx.auth!.id) throw new HttpError(403, 'BOOKING_FORBIDDEN');
+      if (booking.status !== 'completed') throw new HttpError(409, 'REVIEW_REQUIRES_COMPLETED_BOOKING');
+      try {
+        const inserted = await client.query<any>(
+          `insert into public.service_reviews
+             (booking_id, listing_id, customer_id, provider_id, rating, comment)
+           values ($1, $2, auth.uid(), $3, $4, NULLIF($5, '')) returning *`,
+          [params.id, booking.listing_id, booking.provider_id, rating, comment],
+        );
+        const row = inserted.rows[0];
+        return {
+          id: String(row.id), bookingId: String(row.booking_id), listingId: String(row.listing_id),
+          rating: Number(row.rating), comment: row.comment ?? null, createdAt: isoOrNull(row.created_at) || '',
+        };
+      } catch (error) {
+        if ((error as { code?: string }).code === '23505') throw new HttpError(409, 'REVIEW_ALREADY_SUBMITTED');
+        throw error;
+      }
+    });
+    return jsonResponse(201, { ok: true, review, source: 'postgres' }, ctx.rateHeaders);
+  } catch (error) {
+    if (error instanceof HttpError) return jsonResponse(error.status, { ok: false, error: error.code }, ctx.rateHeaders);
+    throw error;
+  }
+}
+
+async function servicePaymentIntentGet(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const denied = serviceGoogleDenied(ctx);
+  if (denied) return denied;
+  const intent = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth!.id }, async (client) => {
+    await loadProfile(client);
+    const { rows } = await client.query<any>(
+      `select id, booking_id, amount, status, provider_payment_id, verified_at,
+              refund_amount, expires_at
+         from public.service_payment_intents where id = $1`, [params.id],
+    );
+    return rows[0] || null;
+  });
+  if (!intent) return jsonResponse(404, { ok: false, error: 'PAYMENT_INTENT_NOT_FOUND' }, ctx.rateHeaders);
+  return jsonResponse(200, {
+    ok: true, intentId: intent.id, bookingId: intent.booking_id, amount: Number(intent.amount),
+    status: intent.status, providerPaymentId: intent.provider_payment_id,
+    verifiedAt: intent.verified_at, refundAmount: intent.refund_amount === null ? null : Number(intent.refund_amount),
+    expiresAt: intent.expires_at, paid: intent.status === 'verified' || intent.status === 'refunded',
+  }, ctx.rateHeaders);
+}
+
+async function paymentIntentGet(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'AUTH_REQUIRED' }, ctx.rateHeaders);
+  const intentId = String(params.intentId || '').trim();
+  if (!intentId || intentId.length > 200) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_PAYMENT_INTENT_ID' }, ctx.rateHeaders);
+  }
+  const intent = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client);
+    const { rows } = await client.query<any>(
+      `select id, booking_id, status, payment_mode, amount_paise, currency,
+              provider, provider_payment_id, verified_at, refund_paise, expires_at
+         from public.payment_intents
+        where id = $1 and (user_id = auth.uid() or public.is_admin())`,
+      [intentId],
+    );
+    return rows[0] || null;
+  });
+  if (!intent) return jsonResponse(404, { ok: false, error: 'PAYMENT_INTENT_NOT_FOUND' }, ctx.rateHeaders);
+  return jsonResponse(200, {
+    ok: true,
+    intentId: String(intent.id),
+    bookingId: String(intent.booking_id),
+    status: String(intent.status),
+    paymentMode: String(intent.payment_mode),
+    amountPaise: Number(intent.amount_paise),
+    currency: String(intent.currency),
+    provider: String(intent.provider),
+    providerPaymentId: intent.provider_payment_id ?? null,
+    verifiedAt: intent.verified_at ?? null,
+    refundPaise: intent.refund_paise === null ? null : Number(intent.refund_paise),
+    expiresAt: intent.expires_at ?? null,
+    paid: ['verified', 'refunded'].includes(String(intent.status)),
+  }, ctx.rateHeaders);
+}
+
+async function serviceProviderScheduleUpsert(ctx: RouteContext): Promise<Response> {
+  const denied = serviceGoogleDenied(ctx);
+  if (denied) return denied;
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const days = Array.isArray(body.workingDays) ? body.workingDays.map((value: unknown) => Number(value)) : [1, 2, 3, 4, 5, 6];
+  if (!days.length || days.some((day: number) => !Number.isInteger(day) || day < 0 || day > 6)) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_WORKING_DAYS' }, ctx.rateHeaders);
+  }
+  const dayStart = String(body.dayStart || '09:00'); const dayEnd = String(body.dayEnd || '19:00');
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(dayStart) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(dayEnd) || dayEnd <= dayStart) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_OPENING_WINDOW' }, ctx.rateHeaders);
+  }
+  const slotMinutes = Number(body.slotMinutes || 60);
+  if (!Number.isInteger(slotMinutes) || slotMinutes < 30 || slotMinutes > 480) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_SLOT_DURATION' }, ctx.rateHeaders);
+  }
+  const areas = Array.isArray(body.serviceAreas)
+    ? body.serviceAreas.map((area: unknown) => String(area).trim()).filter(Boolean).slice(0, 20) : [];
+  const radius = body.travelRadiusKm === null || body.travelRadiusKm === undefined ? null : Number(body.travelRadiusKm);
+  if (radius !== null && (!Number.isInteger(radius) || radius < 0 || radius > 100)) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_TRAVEL_RADIUS' }, ctx.rateHeaders);
+  }
+  const schedule = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth!.id }, async (client) => {
+    await loadProfile(client, ['provider']);
+    const { rows } = await client.query<any>(
+      `insert into public.service_provider_schedules
+         (provider_id, working_days, day_start, day_end, slot_minutes, service_areas, travel_radius_km, updated_at)
+       values (auth.uid(), $1::smallint[], $2::time, $3::time, $4, $5::text[], $6, now())
+       on conflict (provider_id) do update
+         set working_days = excluded.working_days, day_start = excluded.day_start,
+             day_end = excluded.day_end, slot_minutes = excluded.slot_minutes,
+             service_areas = excluded.service_areas, travel_radius_km = excluded.travel_radius_km,
+             updated_at = now()
+       returning provider_id, working_days, to_char(day_start,'HH24:MI') as day_start,
+                 to_char(day_end,'HH24:MI') as day_end, slot_minutes, service_areas, travel_radius_km`,
+      [days, dayStart, dayEnd, slotMinutes, areas, radius],
+    );
+    return rows[0];
+  });
+  return jsonResponse(200, { ok: true, schedule }, ctx.rateHeaders);
+}
+
+async function serviceProviderBlackoutCreate(ctx: RouteContext): Promise<Response> {
+  const denied = serviceGoogleDenied(ctx);
+  if (denied) return denied;
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const date = String(body.date || '');
+  if (!DATE.test(date)) return jsonResponse(400, { ok: false, error: 'INVALID_DATES' }, ctx.rateHeaders);
+  await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth!.id }, async (client) => {
+    await loadProfile(client, ['provider']);
+    await client.query(
+      `insert into public.service_provider_blackouts (provider_id, blackout_date, reason)
+       values (auth.uid(), $1::date, NULLIF($2, ''))
+       on conflict (provider_id, blackout_date) do nothing`,
+      [date, String(body.reason || '').slice(0, 200)],
+    );
+  });
+  return jsonResponse(201, { ok: true, date }, ctx.rateHeaders);
+}
+
+async function serviceProviderCredentialsList(ctx: RouteContext): Promise<Response> {
+  const denied = serviceGoogleDenied(ctx);
+  if (denied) return denied;
+  const credentials = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth!.id }, async (client) => {
+    const profile = await loadProfile(client, ['provider']);
+    const { rows } = await client.query<any>(
+      `select credential.*, profile.full_name as provider_name
+         from public.service_provider_credentials credential
+         left join public.profiles profile on profile.id = credential.provider_id
+        where credential.tenant_id = $1 and credential.provider_id = $2
+        order by credential.created_at desc`, [serviceTenant(ctx), profile.id],
+    );
+    return rows.map(mapServiceCredential);
+  });
+  return jsonResponse(200, { ok: true, credentials }, ctx.rateHeaders);
+}
+
+async function serviceProviderCredentialSubmit(ctx: RouteContext): Promise<Response> {
+  const denied = serviceGoogleDenied(ctx);
+  if (denied) return denied;
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
+  const credentialType = text(body.credentialType);
+  if (!['pharmacy_license', 'professional_license', 'other'].includes(credentialType)) {
+    return jsonResponse(400, { ok: false, error: 'SERVICE_CATALOG_INVALID_CREDENTIAL_TYPE' }, ctx.rateHeaders);
+  }
+  const licenseNumber = text(body.licenseNumber);
+  if (licenseNumber.length < 3 || licenseNumber.length > 120) {
+    return jsonResponse(400, { ok: false, error: 'SERVICE_CATALOG_INVALID_LICENSE_NUMBER' }, ctx.rateHeaders);
+  }
+  const categoryId = text(body.categoryId) || null;
+  if (categoryId && !/^[a-z][a-z0-9_]{1,40}$/.test(categoryId)) {
+    return jsonResponse(400, { ok: false, error: 'SERVICE_CATALOG_INVALID_KEY' }, ctx.rateHeaders);
+  }
+  const documentReference = text(body.documentReference) || null;
+  if (documentReference && !/^(storage:\/\/|https:\/\/)[^\s]+$/i.test(documentReference)) {
+    return jsonResponse(400, { ok: false, error: 'SERVICE_INVALID_DOCUMENT_REFERENCE' }, ctx.rateHeaders);
+  }
+  const expiresOn = text(body.expiresOn) || null;
+  if (expiresOn && !/^\d{4}-\d{2}-\d{2}$/.test(expiresOn)) {
+    return jsonResponse(400, { ok: false, error: 'SERVICE_CATALOG_INVALID_EXPIRY' }, ctx.rateHeaders);
+  }
+  const credential = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth!.id }, async (client) => {
+    const profile = await loadProfile(client, ['provider']);
+    if (categoryId) {
+      const category = await client.query<any>(
+        'select 1 from public.service_category_configs where tenant_id = $1 and id = $2 limit 1',
+        [serviceTenant(ctx), categoryId],
+      );
+      if (!category.rows[0]) throw new HttpError(404, 'SERVICE_CATALOG_NOT_FOUND');
+    }
+    const { rows } = await client.query<any>(
+      `insert into public.service_provider_credentials
+         (tenant_id, provider_id, category_id, credential_type, license_number,
+          issuing_authority, expires_on, document_reference, status)
+       values ($1,$2,$3,$4,$5,NULLIF($6,''),$7::date,$8,'pending')
+       on conflict (provider_id, credential_type, coalesce(category_id, '')) do update
+         set license_number = excluded.license_number,
+             issuing_authority = excluded.issuing_authority,
+             expires_on = excluded.expires_on,
+             document_reference = excluded.document_reference,
+             status = 'pending', reviewed_by = null, reviewed_at = null,
+             review_note = null, updated_at = now()
+       returning *`,
+      [serviceTenant(ctx), profile.id, categoryId, credentialType, licenseNumber,
+        text(body.issuingAuthority).slice(0, 160), expiresOn, documentReference],
+    );
+    return mapServiceCredential({ ...rows[0], provider_name: profile.full_name || null });
+  });
+  return jsonResponse(201, { ok: true, credential }, ctx.rateHeaders);
+}
+
+function mapProviderRegistration(row: any): Record<string, unknown> {
+  return {
+    id: String(row.id), requestId: String(row.request_id), userId: String(row.user_id),
+    providerType: String(row.provider_type), businessName: String(row.business_name || ''),
+    contactPhone: String(row.contact_phone || ''), city: String(row.city || ''), area: String(row.area || ''),
+    providerKind: row.provider_kind === 'business' ? 'business' : 'individual',
+    serviceCategories: Array.isArray(row.service_categories) ? row.service_categories.map(String) : [],
+    skills: Array.isArray(row.skills) ? row.skills.map(String) : [],
+    experienceYears: row.experience_years == null ? null : Number(row.experience_years),
+    serviceArea: row.service_area == null ? null : String(row.service_area),
+    pricingNote: row.pricing_note == null ? null : String(row.pricing_note),
+    availability: normalizeJson<any>(row.availability) || {}, status: String(row.status),
+    reviewNote: row.review_note == null ? null : String(row.review_note),
+    reviewedBy: row.reviewed_by == null ? null : String(row.reviewed_by),
+    reviewedAt: isoOrNull(row.reviewed_at), createdAt: isoOrNull(row.created_at) || '',
+    updatedAt: isoOrNull(row.updated_at) || '',
+  };
+}
+
+async function providerRegistrationMe(ctx: RouteContext): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'UNAUTHORIZED_SESSION' }, ctx.rateHeaders);
+  if (authProvider(ctx.auth) !== 'google') return jsonResponse(403, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const userMetadata = ctx.auth!.user_metadata || {};
+    const provisioned = await client.query<any>(
+      `select profile_id as id, email, full_name, role, account_status, avatar_url
+         from private.provision_google_profile($1,$2,$3)`,
+      [String(userMetadata.full_name || '').trim().slice(0, 120), String(userMetadata.avatar_url || '').trim().slice(0, 2048), String(ctx.auth!.app_metadata?.provider_id || '').trim().slice(0, 255) || null],
+    );
+    const profile = provisioned.rows[0];
+    if (!profile || profile.account_status !== 'active') throw new HttpError(403, 'PROFILE_IDENTITY_CONFLICT_OR_INACTIVE');
+    const { rows } = await client.query<any>(
+      `select id, request_id, user_id, provider_type, business_name, contact_phone, city, area,
+              provider_kind, service_categories, skills, experience_years, service_area,
+              pricing_note, availability, status, review_note, reviewed_by, reviewed_at,
+              created_at, updated_at
+         from public.provider_registration_requests
+        where user_id = auth.uid() order by created_at desc limit 1`,
+    );
+    return { profile: { role: String(profile.role), accountStatus: String(profile.account_status) }, registration: rows[0] ? mapProviderRegistration(rows[0]) : null };
+  });
+  return jsonResponse(200, { ok: true, ...result, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function platformSettingsAccess(ctx: RouteContext): Promise<Response> {
+  let canManage = false;
+  if (ctx.auth) {
+    canManage = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+      const { rows } = await client.query<any>(
+        `select 1 from public.profiles
+          where id = auth.uid() and role = 'admin' and is_super_admin is true and account_status = 'active'
+          limit 1`,
+      );
+      return Boolean(rows[0]);
+    });
+  }
+  return jsonResponse(200, { ok: true, canManage }, { ...ctx.rateHeaders, 'cache-control': 'no-store' });
+}
+
+function mapCatalogVersion(row: any): Record<string, unknown> {
+  return {
+    versionId: String(row.id), versionNumber: Number(row.version_number), status: row.status,
+    config: normalizeJson<any>(row.config) || {}, summary: String(row.summary || ''),
+    createdAt: isoOrNull(row.created_at) || '', publishedAt: isoOrNull(row.published_at),
+    publishedBy: row.published_by ? String(row.published_by) : null,
+    sourceVersionId: row.source_version_id ? String(row.source_version_id) : null,
+  };
+}
+
+function mapCatalogVersionResult(result: any): Record<string, unknown> {
+  return {
+    versionId: String(result.versionId), versionNumber: Number(result.versionNumber),
+    status: result.status, config: normalizeJson<any>(result.config) || {},
+    summary: String(result.summary || ''), createdAt: isoOrNull(result.createdAt) || '',
+    publishedAt: isoOrNull(result.publishedAt),
+    publishedBy: result.publishedBy ? String(result.publishedBy) : null,
+    sourceVersionId: result.sourceVersionId ? String(result.sourceVersionId) : null,
+  };
+}
+
+async function catalogActor(ctx: RouteContext, client: SqlClient): Promise<{ id: string; role: string; displayName: string }> {
+  const { rows } = await client.query<any>(
+    `select id, role, account_status, full_name, email
+       from public.profiles where id = auth.uid() limit 1`,
+  );
+  const profile = rows[0];
+  if (!profile) throw new HttpError(403, 'SERVICE_CATALOG_ADMIN_REQUIRED');
+  if (profile.account_status !== 'active') throw new HttpError(403, 'SERVICE_CATALOG_ACCOUNT_INACTIVE');
+  await client.setRole('service_role', ctx.auth!.id);
+  const { rows: roleRows } = await client.query<any>(
+    'select public.service_catalog_actor_role(auth.uid()) as role',
+  );
+  await client.setRole('authenticated', ctx.auth!.id);
+  const role = roleRows[0]?.role ? String(roleRows[0].role) : null;
+  if (!role || !['admin', 'super_admin'].includes(role)) throw new HttpError(403, 'SERVICE_CATALOG_ADMIN_REQUIRED');
+  return {
+    id: String(profile.id), role,
+    displayName: String(profile.full_name || profile.email || 'Administrator'),
+  };
+}
+
+async function catalogAdminDetailForRow(client: SqlClient, row: any): Promise<Record<string, unknown>> {
+  const { rows: versions } = await client.query<any>(
+    `select * from public.service_category_config_versions
+      where category_id = $1 and tenant_id = $2 order by version_number desc limit 50`,
+    [String(row.id), String(row.tenant_id)],
+  );
+  const mapped = versions.map(mapCatalogVersion);
+  const published = mapped.find((version: any) => version.status === 'published') || null;
+  const draft = mapped.find((version: any) => version.status === 'draft') || null;
+  return {
+    id: String(row.id), tenantId: String(row.tenant_id), enabled: Boolean(row.enabled),
+    currentVersionNumber: published ? Number((published as any).versionNumber) : null,
+    published, draft, versions: mapped, updatedAt: isoOrNull(row.updated_at) || '',
+  };
+}
+
+async function publicServiceCatalog(ctx: RouteContext): Promise<Response> {
+  const tenant = serviceTenant(ctx);
+  const categories = await ctx.deps.withTransaction({ role: 'anon' }, async (client) => {
+    const { rows } = await client.query<any>(
+      `select category.id, category.tenant_id, category.enabled, version.version_number, version.config
+         from public.service_category_configs category
+         join public.service_category_config_versions version on version.id = category.current_version_id
+        where category.tenant_id = $1 and category.enabled = true and version.status = 'published'
+        order by category.id`, [tenant],
+    );
+    return rows.map((row) => ({
+      id: String(row.id), tenantId: String(row.tenant_id), enabled: Boolean(row.enabled),
+      versionNumber: Number(row.version_number), config: normalizeJson<any>(row.config) || {},
+    }));
+  });
+  return jsonResponse(200, { ok: true, categories }, ctx.rateHeaders);
+}
+
+async function publicServiceCatalogDetail(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!/^[a-z][a-z0-9_]{1,40}$/.test(params.id)) {
+    return jsonResponse(404, { ok: false, error: 'SERVICE_CATALOG_NOT_FOUND' }, ctx.rateHeaders);
+  }
+  const tenant = serviceTenant(ctx);
+  const category = await ctx.deps.withTransaction({ role: 'anon' }, async (client) => {
+    const { rows } = await client.query<any>(
+      `select category.id, category.tenant_id, category.enabled, version.version_number, version.config
+         from public.service_category_configs category
+         join public.service_category_config_versions version on version.id = category.current_version_id
+        where category.tenant_id = $1 and category.id = $2
+          and category.enabled = true and version.status = 'published' limit 1`,
+      [tenant, params.id],
+    );
+    const row = rows[0];
+    return row ? {
+      id: String(row.id), tenantId: String(row.tenant_id), enabled: Boolean(row.enabled),
+      versionNumber: Number(row.version_number), config: normalizeJson<any>(row.config) || {},
+    } : null;
+  });
+  if (!category) return jsonResponse(404, { ok: false, error: 'SERVICE_CATALOG_NOT_FOUND' }, ctx.rateHeaders);
+  return jsonResponse(200, { ok: true, category }, ctx.rateHeaders);
+}
+
+async function adminServiceCatalogList(ctx: RouteContext): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'SERVICE_CATALOG_AUTH_REQUIRED' }, ctx.rateHeaders);
+  const tenant = serviceTenant(ctx);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const actor = await catalogActor(ctx, client);
+    const { rows } = await client.query<any>(
+      'select id, tenant_id, enabled, current_version_id, updated_at from public.service_category_configs where tenant_id = $1 order by id',
+      [tenant],
+    );
+    const categories = [];
+    for (const row of rows) categories.push(await catalogAdminDetailForRow(client, row));
+    return { actor, categories };
+  });
+  return jsonResponse(200, { ok: true, actor: result.actor, tenantId: tenant, categories: result.categories }, ctx.rateHeaders);
+}
+
+async function adminServiceCatalogDetail(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'SERVICE_CATALOG_AUTH_REQUIRED' }, ctx.rateHeaders);
+  if (!/^[a-z][a-z0-9_]{1,40}$/.test(params.id)) return jsonResponse(400, { ok: false, error: 'SERVICE_CATALOG_INVALID_KEY' }, ctx.rateHeaders);
+  const tenant = serviceTenant(ctx);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const actor = await catalogActor(ctx, client);
+    const { rows } = await client.query<any>(
+      'select id, tenant_id, enabled, current_version_id, updated_at from public.service_category_configs where tenant_id = $1 and id = $2 limit 1',
+      [tenant, params.id],
+    );
+    if (!rows[0]) throw new HttpError(404, 'SERVICE_CATALOG_NOT_FOUND');
+    return { actor, category: await catalogAdminDetailForRow(client, rows[0]) };
+  });
+  return jsonResponse(200, { ok: true, ...result }, ctx.rateHeaders);
+}
+
+async function adminServiceCatalogAudit(ctx: RouteContext): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'SERVICE_CATALOG_AUTH_REQUIRED' }, ctx.rateHeaders);
+  const tenant = serviceTenant(ctx);
+  const limit = Math.min(Math.max(Number(ctx.url.searchParams.get('limit')) || 100, 1), 500);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const actor = await catalogActor(ctx, client);
+    const { rows } = await client.query<any>(
+      `select * from public.service_category_config_audit
+        where tenant_id = $1 order by created_at desc, id desc limit $2`, [tenant, limit],
+    );
+    const audit = rows.map((row) => ({
+      id: Number(row.id), tenantId: String(row.tenant_id), categoryId: String(row.category_id),
+      versionNumber: row.version_number === null ? null : Number(row.version_number),
+      actorId: row.actor_id ? String(row.actor_id) : null, actorRole: String(row.actor_role),
+      action: String(row.action), summary: String(row.summary),
+      detail: normalizeJson<any>(row.detail) || {}, createdAt: isoOrNull(row.created_at) || '',
+    }));
+    return { actor, audit };
+  });
+  return jsonResponse(200, { ok: true, ...result }, ctx.rateHeaders);
+}
+
+async function adminServiceCatalogVerifications(ctx: RouteContext): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'SERVICE_CATALOG_AUTH_REQUIRED' }, ctx.rateHeaders);
+  const tenant = serviceTenant(ctx);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const actor = await catalogActor(ctx, client);
+    const { rows: documents } = await client.query<any>(
+      `select document.id, document.booking_id, document.document_key, document.document_reference,
+              document.file_name, document.mime_type, document.status, document.created_at,
+              booking.booking_ref, booking.customer_id, booking.provider_id, booking.category_config_id,
+              listing.title as listing_title
+         from public.service_booking_documents document
+         join public.service_bookings booking on booking.id = document.booking_id
+         join public.listings listing on listing.id = booking.listing_id
+         left join public.service_category_configs category on category.id = booking.category_config_id
+        where document.status = 'pending'
+          and (booking.category_config_id is null or category.tenant_id = $1)
+        order by document.created_at, document.id limit 200`, [tenant],
+    );
+    const { rows: credentials } = await client.query<any>(
+      `select credential.*, profile.full_name as provider_name
+         from public.service_provider_credentials credential
+         left join public.profiles profile on profile.id = credential.provider_id
+        where credential.tenant_id = $1 and credential.status = 'pending'
+        order by credential.created_at, credential.id limit 200`, [tenant],
+    );
+    return {
+      actor,
+      documents: documents.map((row) => ({
+        id: String(row.id), bookingId: String(row.booking_id), bookingRef: String(row.booking_ref || ''),
+        listingTitle: String(row.listing_title || ''),
+        categoryConfigId: row.category_config_id ? String(row.category_config_id) : null,
+        documentKey: String(row.document_key), reference: String(row.document_reference),
+        fileName: row.file_name ?? null, mimeType: row.mime_type ?? null, status: row.status,
+        createdAt: isoOrNull(row.created_at) || '', customerId: String(row.customer_id),
+        providerId: String(row.provider_id),
+      })),
+      credentials: credentials.map(mapServiceCredential),
+    };
+  });
+  return jsonResponse(200, { ok: true, ...result }, ctx.rateHeaders);
+}
+
+async function adminServiceCatalogCredentials(ctx: RouteContext): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'SERVICE_CATALOG_AUTH_REQUIRED' }, ctx.rateHeaders);
+  const providerId = String(ctx.url.searchParams.get('providerId') || '').trim();
+  if (!UUID.test(providerId)) return jsonResponse(400, { ok: false, error: 'SERVICE_CATALOG_INVALID_PROVIDER' }, ctx.rateHeaders);
+  const tenant = serviceTenant(ctx);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const actor = await catalogActor(ctx, client);
+    const { rows } = await client.query<any>(
+      `select credential.*, profile.full_name as provider_name
+         from public.service_provider_credentials credential
+         left join public.profiles profile on profile.id = credential.provider_id
+        where credential.tenant_id = $1 and credential.provider_id = $2
+        order by credential.created_at desc`, [tenant, providerId],
+    );
+    return { actor, credentials: rows.map(mapServiceCredential) };
+  });
+  return jsonResponse(200, { ok: true, ...result }, ctx.rateHeaders);
+}
+
+async function adminServiceCatalogCredentialDecision(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'SERVICE_CATALOG_AUTH_REQUIRED' }, ctx.rateHeaders);
+  if (!UUID.test(params.id)) return jsonResponse(404, { ok: false, error: 'SERVICE_CREDENTIAL_NOT_FOUND' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const status = String(body.status || '');
+  if (!['verified', 'rejected'].includes(status)) return jsonResponse(400, { ok: false, error: 'SERVICE_CATALOG_INVALID_REVIEW_STATUS' }, ctx.rateHeaders);
+  const tenant = serviceTenant(ctx);
+  const credential = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const actor = await catalogActor(ctx, client);
+    await client.setRole('service_role', ctx.auth!.id);
+    const { rows } = await client.query<any>(
+      'select public.service_catalog_review_credential($1,$2,$3,$4,$5) as result',
+      [actor.id, tenant, params.id, status, String(body.note || '')],
+    );
+    const result = normalizeJson<any>(rows[0]?.result) || {};
+    await client.setRole('authenticated', ctx.auth!.id);
+    const detail = await client.query<any>(
+      `select credential.*, profile.full_name as provider_name
+         from public.service_provider_credentials credential
+         left join public.profiles profile on profile.id = credential.provider_id
+        where credential.id = $1`, [result.credentialId],
+    );
+    return mapServiceCredential(detail.rows[0]);
+  });
+  return jsonResponse(200, { ok: true, credential }, ctx.rateHeaders);
+}
+
+async function adminServiceCatalogDocumentDecision(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'SERVICE_CATALOG_AUTH_REQUIRED' }, ctx.rateHeaders);
+  if (!UUID.test(params.id)) return jsonResponse(404, { ok: false, error: 'SERVICE_DOCUMENT_NOT_FOUND' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const status = String(body.status || '');
+  if (!['verified', 'rejected'].includes(status)) return jsonResponse(400, { ok: false, error: 'SERVICE_CATALOG_INVALID_REVIEW_STATUS' }, ctx.rateHeaders);
+  const tenant = serviceTenant(ctx);
+  const document = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const actor = await catalogActor(ctx, client);
+    await client.setRole('service_role', ctx.auth!.id);
+    const { rows } = await client.query<any>(
+      'select public.service_catalog_review_document($1,$2,$3,$4,$5) as result',
+      [actor.id, tenant, params.id, status, String(body.note || '')],
+    );
+    const result = normalizeJson<any>(rows[0]?.result) || {};
+    return {
+      documentId: String(result.documentId), bookingId: String(result.bookingId),
+      documentKey: String(result.documentKey), status: String(result.status),
+      reviewNote: result.reviewNote ?? null, reviewedAt: isoOrNull(result.reviewedAt),
+    };
+  });
+  return jsonResponse(200, { ok: true, document }, ctx.rateHeaders);
+}
+
+async function adminServiceCatalogDraft(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'SERVICE_CATALOG_AUTH_REQUIRED' }, ctx.rateHeaders);
+  if (!/^[a-z][a-z0-9_]{1,40}$/.test(params.id)) return jsonResponse(400, { ok: false, error: 'SERVICE_CATALOG_INVALID_KEY' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  if (!body.config || typeof body.config !== 'object' || Array.isArray(body.config)) {
+    return jsonResponse(400, { ok: false, error: 'SERVICE_CATALOG_INVALID_CONFIG' }, ctx.rateHeaders);
+  }
+  const expected = body.expectedVersion === null || body.expectedVersion === undefined ? null : Number(body.expectedVersion);
+  if (expected !== null && (!Number.isSafeInteger(expected) || expected < 0)) {
+    return jsonResponse(400, { ok: false, error: 'SERVICE_CATALOG_INVALID_VERSION' }, ctx.rateHeaders);
+  }
+  const tenant = serviceTenant(ctx);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const actor = await catalogActor(ctx, client);
+    await client.setRole('service_role', ctx.auth!.id);
+    const { rows } = await client.query<any>(
+      'select public.service_catalog_save_draft($1,$2,$3,$4::jsonb,$5,$6) as result',
+      [actor.id, tenant, params.id, JSON.stringify(body.config), String(body.summary || 'Saved service category draft'), expected],
+    );
+    return { actor, version: mapCatalogVersionResult(normalizeJson<any>(rows[0]?.result) || {}) };
+  });
+  return jsonResponse(200, { ok: true, ...result }, ctx.rateHeaders);
+}
+
+async function adminServiceCatalogPublish(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'SERVICE_CATALOG_AUTH_REQUIRED' }, ctx.rateHeaders);
+  if (!/^[a-z][a-z0-9_]{1,40}$/.test(params.id)) return jsonResponse(400, { ok: false, error: 'SERVICE_CATALOG_INVALID_KEY' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const versionId = String(body.versionId || '');
+  if (!UUID.test(versionId)) return jsonResponse(404, { ok: false, error: 'SERVICE_CATALOG_VERSION_NOT_FOUND' }, ctx.rateHeaders);
+  const tenant = serviceTenant(ctx);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const actor = await catalogActor(ctx, client);
+    await client.setRole('service_role', ctx.auth!.id);
+    const { rows } = await client.query<any>(
+      'select public.service_catalog_publish($1,$2,$3,$4) as result',
+      [actor.id, tenant, params.id, versionId],
+    );
+    return { actor, version: mapCatalogVersionResult(normalizeJson<any>(rows[0]?.result) || {}) };
+  });
+  return jsonResponse(200, { ok: true, ...result }, ctx.rateHeaders);
+}
+
+async function adminServiceCatalogRollback(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'SERVICE_CATALOG_AUTH_REQUIRED' }, ctx.rateHeaders);
+  if (!/^[a-z][a-z0-9_]{1,40}$/.test(params.id)) return jsonResponse(400, { ok: false, error: 'SERVICE_CATALOG_INVALID_KEY' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const targetVersionId = String(body.targetVersionId || '');
+  if (!UUID.test(targetVersionId)) return jsonResponse(404, { ok: false, error: 'SERVICE_CATALOG_VERSION_NOT_FOUND' }, ctx.rateHeaders);
+  const tenant = serviceTenant(ctx);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const actor = await catalogActor(ctx, client);
+    await client.setRole('service_role', ctx.auth!.id);
+    const { rows } = await client.query<any>(
+      'select public.service_catalog_rollback($1,$2,$3,$4) as result',
+      [actor.id, tenant, params.id, targetVersionId],
+    );
+    return { actor, version: mapCatalogVersionResult(normalizeJson<any>(rows[0]?.result) || {}) };
+  });
+  return jsonResponse(200, { ok: true, ...result }, ctx.rateHeaders);
+}
+
+async function adminServiceCatalogEnabled(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'SERVICE_CATALOG_AUTH_REQUIRED' }, ctx.rateHeaders);
+  if (!/^[a-z][a-z0-9_]{1,40}$/.test(params.id)) return jsonResponse(400, { ok: false, error: 'SERVICE_CATALOG_INVALID_KEY' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const tenant = serviceTenant(ctx);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const actor = await catalogActor(ctx, client);
+    await client.setRole('service_role', ctx.auth!.id);
+    const { rows } = await client.query<any>(
+      'select public.service_catalog_set_enabled($1,$2,$3,$4,$5) as result',
+      [actor.id, tenant, params.id, Boolean(body.enabled), String(body.reason || '')],
+    );
+    const payload = normalizeJson<any>(rows[0]?.result) || {};
+    return {
+      actor, categoryId: String(payload.categoryId), enabled: Boolean(payload.enabled),
+    };
+  });
+  return jsonResponse(200, { ok: true, ...result }, ctx.rateHeaders);
+}
+
+function mapVenueCategory(row: any): Record<string, unknown> {
+  return {
+    id: row.category_id, label: row.label, emoji: row.emoji,
+    subcategories: row.subcategories || [], active: row.active,
+    sortOrder: row.sort_order, updatedAt: isoOrNull(row.updated_at),
+  };
+}
+
+function mapVenueSettings(row: any): Record<string, unknown> {
+  return {
+    listingId: row.listing_id, timeZone: row.time_zone, bookingEnabled: row.booking_enabled,
+    requiresOwnerApproval: row.requires_owner_approval, capacity: row.capacity,
+    hourlyRatePaise: Number(row.hourly_rate_paise), halfDayRatePaise: Number(row.half_day_rate_paise),
+    fullDayRatePaise: Number(row.full_day_rate_paise), perGuestRatePaise: Number(row.per_guest_rate_paise),
+    includedGuests: row.included_guests, depositPaise: Number(row.deposit_paise),
+    taxPercent: Number(row.tax_percent), setupBufferMinutes: row.setup_buffer_minutes,
+    cleanupBufferMinutes: row.cleanup_buffer_minutes, advanceBookingDays: row.advance_booking_days,
+    minimumAdvanceMinutes: row.minimum_advance_minutes, addonRates: row.addon_rates,
+    cancellationPolicy: row.cancellation_policy,
+  };
+}
+
+function venuePublicTransactionRole(ctx: RouteContext): { role: 'authenticated'; sub?: string } {
+  // Venue public policies call venue_is_active_admin(), whose EXECUTE grant is
+  // authenticated/service_role only. An authenticated role with no auth.uid()
+  // still gets RLS-scoped public rows (no identity, no admin match).
+  return ctx.auth ? { role: 'authenticated', sub: ctx.auth.id } : { role: 'authenticated' };
+}
+
+async function venueCategoryList(ctx: RouteContext, includeInactive: boolean): Promise<Response> {
+  if (includeInactive) {
+    if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+    const categories = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+      await loadProfile(client, ['admin']);
+      const { rows } = await client.query<any>(
+        `select category_id,label,emoji,subcategories,active,sort_order,updated_at
+           from public.venue_categories order by sort_order,label`,
+      );
+      return rows.map(mapVenueCategory);
+    });
+    return jsonResponse(200, { ok: true, categories, source: 'postgres' }, ctx.rateHeaders);
+  }
+  const categories = await ctx.deps.withTransaction({ role: 'anon' }, async (client) => {
+    const { rows } = await client.query<any>(
+      `select category_id,label,emoji,subcategories,active,sort_order,updated_at
+         from public.venue_categories where active is true order by sort_order,label`,
+    );
+    return rows.map(mapVenueCategory);
+  });
+  return jsonResponse(200, { ok: true, categories, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function venueCategoriesPublic(ctx: RouteContext): Promise<Response> {
+  return venueCategoryList(ctx, false);
+}
+
+async function venueCategoriesAdmin(ctx: RouteContext): Promise<Response> {
+  return venueCategoryList(ctx, true);
+}
+
+async function venueCategorySave(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const label = String(body.label || '').trim();
+  const emoji = String(body.emoji || '🏛️').trim();
+  const subcategories = Array.isArray(body.subcategories) ? body.subcategories.map((value: unknown) => String(value).trim()) : [];
+  const sortOrder = Number(body.sortOrder ?? 100);
+  const active = body.active !== false;
+  if (!/^venue-[a-z0-9-]{2,60}$/.test(params.id) || label.length < 2 || label.length > 100
+      || emoji.length > 16 || subcategories.length > 100
+      || !Number.isInteger(sortOrder) || sortOrder < 0
+      || subcategories.some((value: string) => value.length < 2 || value.length > 100)) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_VENUE_CATEGORY' }, ctx.rateHeaders);
+  }
+  const category = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client, ['admin']);
+    const { rows } = await client.query<any>(
+      'select public.venue_admin_save_category($1,$2,$3,$4::text[],$5,$6) as category',
+      [params.id, label, emoji, subcategories, active, sortOrder],
+    );
+    return mapVenueCategory(normalizeJson<any>(rows[0]?.category) || {});
+  });
+  return jsonResponse(200, { ok: true, category, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function venueBookingSettingsGet(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const settings = await ctx.deps.withTransaction(venuePublicTransactionRole(ctx), async (client) => {
+    if (ctx.auth) await loadProfile(client);
+    const { rows } = await client.query<any>(
+      'select * from public.venue_booking_settings where listing_id = $1 limit 1', [params.listingId],
+    );
+    if (!rows[0]) throw new HttpError(404, 'VENUE_INVENTORY_NOT_CONFIGURED');
+    return mapVenueSettings(rows[0]);
+  });
+  return jsonResponse(200, { ok: true, settings, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function venueCalendarPublic(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const from = String(ctx.url.searchParams.get('from') || '');
+  const to = String(ctx.url.searchParams.get('to') || '');
+  if (!Number.isFinite(Date.parse(from)) || !Number.isFinite(Date.parse(to))
+      || Date.parse(to) <= Date.parse(from)
+      || Date.parse(to) - Date.parse(from) > 120 * 24 * 60 * 60 * 1000) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_CALENDAR_RANGE' }, ctx.rateHeaders);
+  }
+  const busy = await ctx.deps.withTransaction(venuePublicTransactionRole(ctx), async (client) => {
+    if (ctx.auth) await loadProfile(client);
+    const { rows } = await client.query<any>(
+      `select lower(busy_period) as starts_at, upper(busy_period) as ends_at, busy_type
+         from public.venue_public_calendar($1,$2::timestamptz,$3::timestamptz)`,
+      [params.listingId, from, to],
+    );
+    return rows.map((row) => ({ startsAt: row.starts_at, endsAt: row.ends_at, kind: row.busy_type }));
+  });
+  return jsonResponse(200, { ok: true, busy, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function venueQuote(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const startsAt = String(body.startsAt || '');
+  const endsAt = String(body.endsAt || '');
+  const guests = Number(body.guests);
+  const slotType = String(body.slotType || '');
+  if (!Number.isFinite(Date.parse(startsAt)) || !Number.isFinite(Date.parse(endsAt))
+      || Date.parse(endsAt) <= Date.parse(startsAt)
+      || !['hourly', 'half_day', 'full_day', 'multi_day'].includes(slotType)
+      || !Number.isInteger(guests) || guests < 1 || guests > 100000) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_VENUE_QUOTE' }, ctx.rateHeaders);
+  }
+  const quote = await ctx.deps.withTransaction(venuePublicTransactionRole(ctx), async (client) => {
+    if (ctx.auth) await loadProfile(client);
+    const { rows } = await client.query<any>(
+      'select public.venue_quote($1,$2::timestamptz,$3::timestamptz,$4,$5,$6::text[]) as quote',
+      [params.listingId, startsAt, endsAt, slotType, guests, Array.isArray(body.addons) ? body.addons.map(String) : []],
+    );
+    return normalizeJson<any>(rows[0]?.quote) || {};
+  });
+  return jsonResponse(200, { ok: true, quote, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function venueProviderSettingsSave(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const n = (key: string, fallback = 0) => Number(body[key] ?? fallback);
+  const paise = (key: string) => Math.round(n(key) * 100);
+  const addons = body.addons && typeof body.addons === 'object' && !Array.isArray(body.addons) ? body.addons : {};
+  if (!Number.isInteger(n('capacity')) || n('capacity') < 1 || n('capacity') > 100000
+      || ![n('hourlyRate'), n('halfDayRate'), n('fullDayRate'), n('perGuestRate'), n('deposit')]
+        .every((value) => Number.isFinite(value) && value >= 0)
+      || n('taxPercent') < 0 || n('taxPercent') > 100) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_VENUE_SETTINGS' }, ctx.rateHeaders);
+  }
+  const cleanAddons: Record<string, { label: string; pricePaise: number }> = {};
+  for (const [key, value] of Object.entries(addons as Record<string, unknown>)) {
+    const item = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+    const label = String(item.label || '').trim();
+    const amount = Number(item.priceRupees);
+    if (!/^[a-z0-9_-]{1,40}$/i.test(key) || !label || label.length > 80
+        || !Number.isFinite(amount) || amount < 0 || amount > 10000000) {
+      return jsonResponse(400, { ok: false, error: 'INVALID_VENUE_ADDON' }, ctx.rateHeaders);
+    }
+    cleanAddons[key] = { label, pricePaise: Math.round(amount * 100) };
+  }
+  const timeZone = String(body.timeZone || 'Asia/Kolkata');
+  const settings = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client, ['provider', 'admin']);
+    const zone = await client.query<any>('select 1 from pg_timezone_names where name = $1', [timeZone]);
+    if (!zone.rows[0]) throw new HttpError(400, 'INVALID_VENUE_TIME_ZONE');
+    const { rows } = await client.query<any>(
+      'select public.venue_owner_save_settings($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16::jsonb,$17) as settings',
+      [params.listingId, n('capacity'), paise('hourlyRate'), paise('halfDayRate'), paise('fullDayRate'),
+        paise('perGuestRate'), n('includedGuests'), paise('deposit'), n('taxPercent'),
+        n('setupBufferMinutes'), n('cleanupBufferMinutes'), n('advanceBookingDays', 365),
+        n('minimumAdvanceMinutes', 120), body.requiresOwnerApproval !== false,
+        JSON.stringify(cleanAddons),
+        JSON.stringify(body.cancellationPolicy && typeof body.cancellationPolicy === 'object' ? body.cancellationPolicy : {}),
+        body.bookingEnabled === true],
+    );
+    const timezoneUpdate = await client.query<any>(
+      'update public.venue_booking_settings set time_zone = $2, updated_at = now() where listing_id = $1 returning listing_id',
+      [params.listingId, timeZone],
+    );
+    if (!timezoneUpdate.rows[0]) throw new HttpError(409, 'VENUE_INVENTORY_NOT_CONFIGURED');
+    return normalizeJson<any>(rows[0]?.settings) || {};
+  });
+  return jsonResponse(200, { ok: true, settings, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function venueProviderBlocksList(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  const blocks = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client, ['provider', 'admin']);
+    const { rows } = await client.query<any>(
+      `select id, lower(blocked_period) as starts_at, upper(blocked_period) as ends_at, reason, created_at
+         from public.venue_blocks where listing_id = $1
+        order by lower(blocked_period) limit 500`, [params.listingId],
+    );
+    return rows.map((row) => ({
+      id: row.id, startsAt: row.starts_at, endsAt: row.ends_at,
+      reason: row.reason, createdAt: row.created_at,
+    }));
+  });
+  return jsonResponse(200, { ok: true, blocks, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function venueProviderBlockAdd(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const block = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client, ['provider', 'admin']);
+    const { rows } = await client.query<any>(
+      'select public.venue_owner_add_block($1,$2::timestamptz,$3::timestamptz,$4) as block',
+      [params.listingId, String(body.startsAt || ''), String(body.endsAt || ''), String(body.reason || '')],
+    );
+    return normalizeJson<any>(rows[0]?.block) || {};
+  });
+  return jsonResponse(201, { ok: true, block, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function venueProviderBlockDelete(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  if (!UUID.test(params.blockId)) return jsonResponse(400, { ok: false, error: 'INVALID_VENUE_BOOKING' }, ctx.rateHeaders);
+  const deleted = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client, ['provider', 'admin']);
+    const result = await client.query<any>(
+      'delete from public.venue_blocks where listing_id = $1 and id = $2 returning id',
+      [params.listingId, params.blockId],
+    );
+    return result.rows.length === 1;
+  });
+  return deleted
+    ? jsonResponse(200, { ok: true, source: 'postgres' }, ctx.rateHeaders)
+    : jsonResponse(404, { ok: false, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function venueProviderSeasonalRate(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const id = body.id ? String(body.id) : null;
+  const deleting = body.delete === true;
+  const start = String(body.startDate || ''); const end = String(body.endDate || '');
+  const rate = Number(body.rateRupees);
+  if (!deleting && (!DATE.test(start) || !DATE.test(end) || end <= start || !Number.isFinite(rate) || rate < 0)) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_SEASONAL_RATE' }, ctx.rateHeaders);
+  }
+  const seasonal = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client, ['provider', 'admin']);
+    const { rows } = await client.query<any>(
+      'select public.venue_owner_manage_seasonal_rate($1,$2,$3::daterange,$4,$5,$6) as result',
+      [params.listingId, id, deleting ? null : `[${start},${end})`, String(body.slotType || ''),
+        Math.round(rate * 100), deleting],
+    );
+    return normalizeJson<any>(rows[0]?.result) || {};
+  });
+  return jsonResponse(200, { ok: true, rate: seasonal, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function venueBookingsList(ctx: RouteContext): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'VERIFIED_GOOGLE_IDENTITY_REQUIRED' }, ctx.rateHeaders);
+  const scope = String(ctx.url.searchParams.get('scope') || 'mine');
+  if (!['mine', 'owner', 'admin'].includes(scope)) return jsonResponse(400, { ok: false, error: 'INVALID_BOOKING_SCOPE' }, ctx.rateHeaders);
+  const bookings = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const profile = await loadProfile(client);
+    if (scope === 'owner' && !['provider', 'admin'].includes(String(profile.role))) throw new HttpError(403, 'PROVIDER_ROLE_REQUIRED');
+    if (scope === 'admin' && String(profile.role) !== 'admin') throw new HttpError(403, 'ADMIN_REQUIRED');
+    const { rows } = await client.query<any>(
+      `select b.*, l.title as listing_title, s.time_zone as venue_time_zone,
+              (select coalesce(jsonb_agg(jsonb_build_object('actorRole',e.actor_role,'action',e.action,'reason',e.reason,'details',e.details,'createdAt',e.created_at) order by e.created_at desc),'[]'::jsonb)
+                 from public.venue_booking_events e where e.booking_id = b.id) as audit_events,
+              (select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'reason',d.reason,'status',d.status,'openedByRole',d.opener_role,'resolution',d.resolution,'resolvedAt',d.resolved_at,'createdAt',d.created_at) order by d.created_at desc),'[]'::jsonb)
+                 from public.venue_booking_disputes d where d.booking_id = b.id) as disputes
+         from public.venue_bookings b
+         join public.listings l on l.id = b.listing_id
+         join public.venue_booking_settings s on s.listing_id = b.listing_id
+        where ($1='mine' and b.customer_user_id = auth.uid())
+           or ($1='owner' and b.owner_user_id = auth.uid())
+           or ($1='admin' and public.is_admin())
+        order by b.starts_at desc limit 200`, [scope],
+    );
+    return rows.map((row) => ({
+      id: row.id, bookingRef: row.booking_ref, listingId: row.listing_id, listingTitle: row.listing_title,
+      startsAt: row.starts_at, endsAt: row.ends_at, slotType: row.slot_type, guests: row.guest_count,
+      status: row.status, paymentMode: row.payment_mode, paymentStatus: row.payment_status,
+      totalPaise: Number(row.total_paise), depositPaise: Number(row.deposit_paise),
+      refundPaise: Number(row.refund_paise), priceBreakdown: row.price_breakdown,
+      reason: row.cancellation_reason, customerUserId: row.customer_user_id,
+      ownerUserId: row.owner_user_id, createdAt: row.created_at, timeZone: row.venue_time_zone,
+      auditEvents: row.audit_events, disputes: row.disputes,
+    }));
+  });
+  return jsonResponse(200, { ok: true, bookings, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function venuePaymentCapabilities(ctx: RouteContext): Promise<Response> {
+  const sandboxOnline = ctx.env.BOS_EDGE_RUNTIME_ENV === 'test'
+    && ctx.env.BOS_VENUE_PAYMENT_SANDBOX === '1'
+    && String(ctx.env.BOS_VENUE_PAYMENT_SANDBOX_SECRET || '').length >= 16;
+  return jsonResponse(200, {
+    ok: true, payAtVenue: true, sandboxOnline, razorpaySandbox: sandboxOnline,
+    upiSandbox: sandboxOnline, razorpayConfigured: false, upiConfigured: false,
+    verifiedProviders: [], source: 'server_configuration',
+  }, ctx.rateHeaders);
+}
+
+function mapClassBatch(row: any): Record<string, unknown> {
+  return {
+    id: String(row.id), listingId: String(row.listing_id), title: String(row.title || ''),
+    deliveryMode: String(row.delivery_mode), feeUnit: String(row.fee_unit),
+    onlineFee: Number(row.online_fee ?? 0), offlineFee: Number(row.offline_fee ?? 0),
+    capacity: Number(row.capacity ?? 0), waitlistCapacity: Number(row.waitlist_capacity ?? 0),
+    confirmedCount: Number(row.confirmed_count ?? 0), waitlistCount: Number(row.waitlist_count ?? 0),
+    seatsLeft: Number(row.seats_left ?? 0), waitlistLeft: Number(row.waitlist_left ?? 0),
+    startDate: row.start_date ? (row.start_date instanceof Date ? row.start_date.toISOString().slice(0, 10) : String(row.start_date).slice(0, 10)) : null,
+    endDate: row.end_date ? (row.end_date instanceof Date ? row.end_date.toISOString().slice(0, 10) : String(row.end_date).slice(0, 10)) : null,
+    daysOfWeek: String(row.days_of_week || ''), startTime: String(row.start_time || '').slice(0, 5),
+    endTime: String(row.end_time || '').slice(0, 5), timezone: String(row.timezone || 'Asia/Kolkata'),
+    durationLabel: String(row.duration_label || ''), area: String(row.area || ''),
+    facultyName: String(row.faculty_name || ''), facultyExperience: String(row.faculty_experience || ''),
+    holidays: Array.isArray(row.holidays) ? row.holidays : [],
+    exams: Array.isArray(row.exams) ? row.exams : [],
+    status: String(row.status), reviewNote: row.review_note == null ? null : String(row.review_note),
+    createdAt: isoOrNull(row.created_at) || '', updatedAt: isoOrNull(row.updated_at) || '',
+  };
+}
+
+function mapClassEnrollment(row: any): Record<string, unknown> {
+  return {
+    id: String(row.id), batchId: String(row.batch_id), listingId: String(row.listing_id),
+    studentId: String(row.student_id), deliveryMode: String(row.delivery_mode),
+    feeUnit: String(row.fee_unit), feeAmount: Number(row.fee_amount ?? 0),
+    paymentMode: String(row.payment_mode), paymentStatus: String(row.payment_status),
+    paymentReference: row.payment_reference == null ? null : String(row.payment_reference),
+    status: String(row.status), seatSequence: row.seat_sequence == null ? null : Number(row.seat_sequence),
+    waitlistPosition: row.waitlist_position == null ? null : Number(row.waitlist_position),
+    cancelledAt: isoOrNull(row.cancelled_at), cancelReason: row.cancel_reason == null ? null : String(row.cancel_reason),
+    refundPercent: Number(row.refund_percent ?? 0), refundAmount: Number(row.refund_amount ?? 0),
+    refundPolicy: row.refund_policy == null ? null : String(row.refund_policy),
+    createdAt: isoOrNull(row.created_at) || '',
+    ...(row.course_title == null ? {} : { courseTitle: String(row.course_title) }),
+    ...(row.batch_title == null ? {} : { batchTitle: String(row.batch_title) }),
+    startDate: row.start_date ? String(row.start_date).slice(0, 10) : null,
+    startTime: row.start_time ? String(row.start_time).slice(0, 5) : null,
+    endTime: row.end_time ? String(row.end_time).slice(0, 5) : null,
+    ...(row.student_name == null ? {} : { studentName: String(row.student_name) }),
+    ...(row.student_phone == null ? {} : { studentPhone: String(row.student_phone) }),
+  };
+}
+
+async function classPublicBatches(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!params.listingId || params.listingId.length > 160) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_LISTING_ID' }, ctx.rateHeaders);
+  }
+  const batches = await ctx.deps.withTransaction({ role: 'anon' }, async (client) => {
+    const { rows } = await client.query<any>(
+      `select b.*, a.confirmed_count, a.waitlist_count, a.seats_left, a.waitlist_left
+         from public.class_batches b
+         cross join lateral public.class_batch_availability(b.id) a
+        where b.listing_id = $1 and b.status = 'active'
+        order by b.start_date nulls last, b.start_time, b.id`, [params.listingId],
+    );
+    return rows.map(mapClassBatch);
+  });
+  return jsonResponse(200, { ok: true, batches, count: batches.length, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function classEnrollmentCreate(ctx: RouteContext): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'UNAUTHORIZED_SESSION' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const batchId = String(body.batchId || '').trim();
+  const deliveryMode = String(body.deliveryMode || '').trim().toLowerCase();
+  const paymentMode = String(body.paymentMode || '').trim().toLowerCase();
+  const requestId = String(body.requestId || '').trim();
+  if (!UUID.test(batchId)) return jsonResponse(400, { ok: false, error: 'INVALID_BATCH_ID' }, ctx.rateHeaders);
+  if (!UUID.test(requestId)) return jsonResponse(400, { ok: false, error: 'INVALID_REQUEST_ID' }, ctx.rateHeaders);
+  if (!['online', 'offline'].includes(deliveryMode)) return jsonResponse(400, { ok: false, error: 'INVALID_DELIVERY_MODE' }, ctx.rateHeaders);
+  if (!['online', 'pay_at_institute', 'free'].includes(paymentMode)) return jsonResponse(400, { ok: false, error: 'INVALID_PAYMENT_MODE' }, ctx.rateHeaders);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client, ['customer']);
+    const { rows } = await client.query<any>(
+      'select public.class_enroll($1,$2,$3,$4) as result', [batchId, deliveryMode, paymentMode, requestId],
+    );
+    const payload = normalizeJson<any>(rows[0]?.result) || {};
+    return {
+      enrollment: mapClassEnrollment(payload.enrollment || {}),
+      availability: payload.availability || null,
+      idempotent: payload.idempotent === true,
+    };
+  });
+  const paymentStatus = String((result.enrollment as any).paymentStatus || '');
+  return jsonResponse(result.idempotent ? 200 : 201, {
+    ok: true, ...result, source: 'postgres',
+    paymentNotice: paymentStatus === 'obligation_recorded'
+      ? 'Pay at the institute. This confirms a seat and records an obligation; no money was captured online.'
+      : paymentStatus === 'not_required'
+        ? 'This batch is free. No payment is due.'
+        : null,
+  }, ctx.rateHeaders);
+}
+
+async function classEnrollmentsListFor(ctx: RouteContext, roles: string[], unauthorizedCode: string): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: unauthorizedCode }, ctx.rateHeaders);
+  const enrollments = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const profile = await loadProfile(client, roles);
+    const scoped = String(profile.role) === 'admin'
+      ? 'true'
+      : `(e.student_id = auth.uid() or exists (
+           select 1 from public.listings l where l.id = e.listing_id and l.owner_id = auth.uid()
+         ))`;
+    const { rows } = await client.query<any>(
+      `select e.*, b.title as batch_title, b.start_date, b.start_time, b.end_time,
+              l.title as course_title,
+              case when e.student_id <> auth.uid() then p.full_name end as student_name,
+              case when e.student_id <> auth.uid() then p.phone end as student_phone
+         from public.class_enrollments e
+         join public.class_batches b on b.id = e.batch_id
+         join public.listings l on l.id = e.listing_id
+         left join public.profiles p on p.id = e.student_id
+        where ${scoped}
+        order by e.created_at desc limit 300`,
+    );
+    return rows.map(mapClassEnrollment);
+  });
+  return jsonResponse(200, { ok: true, enrollments, count: enrollments.length, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function classEnrollmentsList(ctx: RouteContext): Promise<Response> {
+  return classEnrollmentsListFor(ctx, ['customer', 'provider', 'admin'], 'UNAUTHORIZED_SESSION');
+}
+
+async function providerClassEnrollmentsList(ctx: RouteContext): Promise<Response> {
+  return classEnrollmentsListFor(ctx, ['provider', 'admin'], 'UNAUTHORIZED_SESSION');
+}
+
+async function adminClassEnrollmentsList(ctx: RouteContext): Promise<Response> {
+  return classEnrollmentsListFor(ctx, ['admin'], 'UNAUTHORIZED_SESSION');
+}
+
+async function classBatchesListFor(ctx: RouteContext, roles: string[]): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'UNAUTHORIZED_SESSION' }, ctx.rateHeaders);
+  const status = String(ctx.url.searchParams.get('status') || '');
+  if (status && !['pending_approval', 'active', 'paused', 'rejected', 'archived'].includes(status)) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_BATCH_STATUS_FILTER' }, ctx.rateHeaders);
+  }
+  const batches = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    const profile = await loadProfile(client, roles);
+    const clauses: string[] = [];
+    const values: unknown[] = [];
+    if (String(profile.role) !== 'admin') {
+      clauses.push(`exists (select 1 from public.listings l where l.id = b.listing_id and l.owner_id = auth.uid())`);
+    }
+    if (status) {
+      values.push(status);
+      clauses.push(`b.status = $${values.length}`);
+    }
+    const { rows } = await client.query<any>(
+      `select b.*, a.confirmed_count, a.waitlist_count, a.seats_left, a.waitlist_left,
+              l.title as course_title
+         from public.class_batches b
+         join public.listings l on l.id = b.listing_id
+         cross join lateral public.class_batch_availability(b.id) a
+        where ${clauses.length ? clauses.join(' and ') : 'true'}
+        order by case b.status when 'pending_approval' then 0 else 1 end,
+                 b.created_at desc, b.id limit 300`, values,
+    );
+    return rows.map((row) => ({ ...mapClassBatch(row), courseTitle: String(row.course_title || '') }));
+  });
+  return jsonResponse(200, { ok: true, batches, source: 'postgres' }, ctx.rateHeaders);
+}
+
+async function classBatchesListProvider(ctx: RouteContext): Promise<Response> {
+  return classBatchesListFor(ctx, ['provider', 'admin']);
+}
+
+async function classBatchesListAdmin(ctx: RouteContext): Promise<Response> {
+  return classBatchesListFor(ctx, ['admin']);
+}
+
+async function classBatchCreate(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'UNAUTHORIZED_SESSION' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const text = (value: unknown, fallback = '') => typeof value === 'string' ? value.trim() : fallback;
+  const title = text(body.title);
+  const deliveryMode = text(body.deliveryMode).toLowerCase();
+  const feeUnit = text(body.feeUnit, 'course').toLowerCase();
+  const startTime = text(body.startTime); const endTime = text(body.endTime);
+  const startDate = text(body.startDate) || null; const endDate = text(body.endDate) || null;
+  const capacity = Number(body.capacity);
+  const waitlistCapacity = Number(body.waitlistCapacity);
+  const onlineFee = Number(body.onlineFee ?? 0); const offlineFee = Number(body.offlineFee ?? 0);
+  if (title.length < 2 || title.length > 120) return jsonResponse(400, { ok: false, error: 'INVALID_BATCH_TITLE' }, ctx.rateHeaders);
+  if (!['online', 'offline', 'hybrid', 'recorded'].includes(deliveryMode)) return jsonResponse(400, { ok: false, error: 'INVALID_DELIVERY_MODE' }, ctx.rateHeaders);
+  if (!['hour', 'session', 'month', 'subject', 'batch', 'course', 'installment'].includes(feeUnit)) return jsonResponse(400, { ok: false, error: 'INVALID_FEE_UNIT' }, ctx.rateHeaders);
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime) || endTime <= startTime) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_BATCH_TIMING' }, ctx.rateHeaders);
+  }
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > 100000) return jsonResponse(400, { ok: false, error: 'INVALID_BATCH_CAPACITY' }, ctx.rateHeaders);
+  if (!Number.isInteger(waitlistCapacity) || waitlistCapacity < 0 || waitlistCapacity > 100000) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_WAITLIST_CAPACITY' }, ctx.rateHeaders);
+  }
+  for (const fee of [onlineFee, offlineFee]) {
+    if (!Number.isFinite(fee) || fee < 0 || fee > 1_000_000_000) return jsonResponse(400, { ok: false, error: 'INVALID_BATCH_FEE' }, ctx.rateHeaders);
+  }
+  if (startDate && !DATE.test(startDate)) return jsonResponse(400, { ok: false, error: 'INVALID_START_DATE' }, ctx.rateHeaders);
+  if (endDate && !DATE.test(endDate)) return jsonResponse(400, { ok: false, error: 'INVALID_END_DATE' }, ctx.rateHeaders);
+  if (startDate && endDate && endDate < startDate) return jsonResponse(400, { ok: false, error: 'INVALID_DATE_RANGE' }, ctx.rateHeaders);
+  const holidays = Array.isArray(body.holidays) ? body.holidays.slice(0, 60) : [];
+  const exams = Array.isArray(body.exams) ? body.exams.slice(0, 60) : [];
+  try {
+    const batch = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+      const profile = await loadProfile(client, ['provider', 'admin']);
+      const listing = await client.query<any>('select id, owner_id, entity_type, status from public.listings where id = $1 limit 1', [params.listingId]);
+      const row = listing.rows[0];
+      if (!row) throw new HttpError(404, 'LISTING_NOT_FOUND');
+      if (String(profile.role) !== 'admin' && String(row.owner_id) !== ctx.auth!.id) {
+        throw new HttpError(403, 'FORBIDDEN_NOT_COURSE_OWNER');
+      }
+      if (String(profile.role) !== 'admin' && row.entity_type !== 'course') throw new HttpError(409, 'COURSE_LISTING_REQUIRED');
+      if (!['active', 'pending_approval'].includes(String(row.status))) throw new HttpError(409, 'LISTING_NOT_OPEN_FOR_BATCHES');
+      const inserted = await client.query<any>(
+        `insert into public.class_batches (
+           listing_id, title, delivery_mode, fee_unit, online_fee, offline_fee,
+           capacity, waitlist_capacity, start_date, end_date, days_of_week,
+           start_time, end_time, timezone, duration_label, area,
+           faculty_name, faculty_experience, holidays, exams, status
+         ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19::jsonb,$20::jsonb,'pending_approval')
+         returning id`,
+        [params.listingId, title, deliveryMode, feeUnit, onlineFee, offlineFee, capacity, waitlistCapacity,
+          startDate, endDate, text(body.daysOfWeek).slice(0, 120), startTime, endTime,
+          /^[A-Za-z_/+-]{3,64}$/.test(text(body.timezone)) ? text(body.timezone) : 'Asia/Kolkata',
+          text(body.durationLabel).slice(0, 120), text(body.area).slice(0, 120),
+          text(body.facultyName).slice(0, 120), text(body.facultyExperience).slice(0, 160),
+          JSON.stringify(holidays), JSON.stringify(exams)],
+      );
+      const availability = await client.query<any>(
+        `select b.*, a.confirmed_count, a.waitlist_count, a.seats_left, a.waitlist_left
+           from public.class_batches b cross join lateral public.class_batch_availability(b.id) a
+          where b.id = $1`, [inserted.rows[0].id],
+      );
+      return mapClassBatch(availability.rows[0]);
+    });
+    return jsonResponse(201, {
+      ok: true, batch, source: 'postgres', reviewState: 'pending_approval',
+      message: 'Batch submitted. It becomes publicly bookable only after an admin approves it.',
+    }, ctx.rateHeaders);
+  } catch (error) {
+    if (error instanceof HttpError) return jsonResponse(error.status, { ok: false, error: error.code }, ctx.rateHeaders);
+    throw error;
+  }
+}
+
+async function classBatchUpdate(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'UNAUTHORIZED_SESSION' }, ctx.rateHeaders);
+  if (!UUID.test(params.id)) return jsonResponse(404, { ok: false, error: 'BATCH_NOT_FOUND_OR_IMMUTABLE' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const status = String(body.status || '');
+  if (!['paused', 'archived', 'pending_approval'].includes(status)) {
+    return jsonResponse(400, { ok: false, error: 'INVALID_BATCH_STATUS' }, ctx.rateHeaders);
+  }
+  try {
+    const batch = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+      await loadProfile(client, ['provider', 'admin']);
+      const updated = await client.query<any>(
+        `update public.class_batches set status = $2, updated_at = now()
+          where id = $1 and status in ('pending_approval', 'active', 'paused') returning id`,
+        [params.id, status],
+      );
+      if (updated.rows.length !== 1) throw new HttpError(404, 'BATCH_NOT_FOUND_OR_IMMUTABLE');
+      const { rows } = await client.query<any>(
+        `select b.*, a.confirmed_count, a.waitlist_count, a.seats_left, a.waitlist_left
+           from public.class_batches b cross join lateral public.class_batch_availability(b.id) a
+          where b.id = $1`, [params.id],
+      );
+      return mapClassBatch(rows[0]);
+    });
+    return jsonResponse(200, { ok: true, batch, source: 'postgres' }, ctx.rateHeaders);
+  } catch (error) {
+    if (error instanceof HttpError) return jsonResponse(error.status, { ok: false, error: error.code }, ctx.rateHeaders);
+    throw error;
+  }
+}
+
+async function adminClassBatchReview(ctx: RouteContext, params: Record<string, string>): Promise<Response> {
+  if (!ctx.auth) return jsonResponse(401, { ok: false, error: 'UNAUTHORIZED_SESSION' }, ctx.rateHeaders);
+  if (!UUID.test(params.id)) return jsonResponse(400, { ok: false, error: 'INVALID_BATCH_ID' }, ctx.rateHeaders);
+  const body = jsonBody<any>(ctx.raw?.text || '');
+  const decision = String(body.decision || '');
+  if (!['active', 'rejected'].includes(decision)) return jsonResponse(400, { ok: false, error: 'INVALID_REVIEW_DECISION' }, ctx.rateHeaders);
+  const reason = String(body.reason || '').trim();
+  if (reason.length < 5) return jsonResponse(400, { ok: false, error: 'AUDIT_REASON_REQUIRED' }, ctx.rateHeaders);
+  const result = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client) => {
+    await loadProfile(client, ['admin']);
+    const { rows } = await client.query<any>(
+      'select public.class_review_batch($1,$2,$3) as result', [params.id, decision, reason.slice(0, 1000)],
+    );
+    const payload = normalizeJson<any>(rows[0]?.result) || {};
+    return { batch: mapClassBatch(payload.batch || {}), idempotent: payload.idempotent === true };
   });
   return jsonResponse(200, { ok: true, ...result, source: 'postgres' }, ctx.rateHeaders);
 }
