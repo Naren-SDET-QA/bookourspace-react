@@ -1,10 +1,10 @@
 # BookOurSpace autonomous execution tracker
 
-Updated: 2026-12-16 (P0.19 final local route verification; exclusive statuses; hosted still 0)  
+Updated: 2026-12-16 (P0.20 production release gate closure; P0.19 HEAD `70aac2e`; hosted still 0)  
 Repository: `/Users/aa/Downloads/bookourspace-react`  
 Branch: `feat/universal-gps-tracking`  
-HEAD: `28531b3f9440320a9c46af8d5f3bde2532a24c71` (dirty worktree preserved; no commit or push)  
-Owner dirty/untracked files: **preserved** (no reset, stash, clean, commit, or push)
+HEAD: `70aac2ec21c81de3b2b44d84dddd0ac7d6ec31b2` (P0.20 local verification commit pending; owner dirty/untracked files preserved; no push)  
+Owner dirty/untracked files: **preserved** (no reset, stash, clean, or push)
 
 ## Production verdict
 
@@ -18,13 +18,13 @@ These are the remaining release blockers and the exact action that closes each o
 
 | Workstream | Current status | Required closure action | Maps to | Owner |
 |---|---|---|---|---|
-| **Hosted database security** | **Blocked** | Owner-authorized **read-only** Supabase verification of RLS, grants, roles, RPCs and Storage on `obkfgxjzlscungkhbyvq` | EXT-DB / P5-QA-HOSTED | Production owner (Thodeti Narendra Babu) + DBA |
-| **LOGIN incident remediation** | **Blocked** | Verify temporary LOGIN-role (`cli_login_postgres`) status, privileges, cleanup, credential rotation and session revocation | A3 / A29 / EXT-SEC-29 / P5-SEC-A29 / R-4 | Security owner / `supabase_admin` |
-| **Backup / PITR / restore** | **Blocked** | Verify backups; enable/verify PITR **only if a new A9 record is signed** (R-5 currently **ACCEPT_DAILY_RPO**, PITR not approved); complete isolated restore rehearsal | EXT-DR-01 / P5-REC-* / R-2 / R-3 / R-5 / A9 | Supabase owner + DBA |
-| **Razorpay** | **Pending** | Sandbox payment, webhook, refund, idempotency and reconciliation tests; **then** approve live activation | A5 / EXT-PAY-01 / P5-PAY-A5 | Payment owner |
-| **External providers** | **Pending** | Verify OAuth, Maps, email, SMS and Firebase/APNs delivery | A4 / A6 / A7 / A8 / EXT-AUTH-01 | Provider owners |
-| **Android / iOS** | **Release blocked** | Signing, release builds, physical-device tests and store compliance | A10 / A11 / A25 / A26 / EXT-NATIVE-01 / P5-QA-NATIVE | Mobile / release owner |
-| **Deployment / operations** | **Awaiting approval** | Production deployment authorization, monitoring, smoke tests and rollback approval | A28 / EXT-EDGE-01 / EXT-PAGES-01 / EXT-DNS-01 / P5-DEV-* / P5-QA-HOSTED | Production owner |
+| **Hosted database security** | **BLOCKED EXTERNALLY** | Owner-authorized **read-only** Supabase verification of RLS, grants, roles, RPCs and Storage on `obkfgxjzlscungkhbyvq` | EXT-DB / P5-QA-HOSTED | Production owner (Thodeti Narendra Babu) + DBA |
+| **LOGIN incident remediation** | **BLOCKED EXTERNALLY** (OPEN) | Live catalog of `cli_login_postgres` plus R-4 field 8; then cleanup, credential rotation and session revocation | A3 / A29 / EXT-SEC-29 / P5-SEC-A29 / R-4 | Security owner / `supabase_admin` |
+| **Backup / PITR / restore** | **BLOCKED EXTERNALLY** (R-2/R-5 decisions CLOSED) | Fresh `*.gpg` + WAL-G `COMPLETED` ≤ 24 h + R-3 path C; PITR only if a new A9 is signed (R-5 **ACCEPT_DAILY_RPO**) | EXT-DR-01 / P5-REC-* / R-2 / R-3 / R-5 / A9 | Supabase owner + DBA |
+| **Razorpay** | **PREPARED** locally / **BLOCKED EXTERNALLY** for dashboard + live | Sandbox dashboard capture, webhook secret, refund, reconciliation owner; live stays off without a second A5 line | A5 / EXT-PAY-01 / P5-PAY-A5 | Payment owner |
+| **External providers** | **PREPARED** fail-closed / **BLOCKED EXTERNALLY** for Resend domain | Verify OAuth, Maps, email, SMS and Firebase/APNs delivery | A4 / A6 / A7 / A8 / EXT-AUTH-01 | Provider owners |
+| **Android / iOS** | **PREPARED** signed AAB / **BLOCKED EXTERNALLY** store+device | Production `VITE_NATIVE_API_ORIGIN`, physical-device smoke, Play internal, iOS team | A10 / A11 / A25 / A26 / EXT-NATIVE-01 / P5-QA-NATIVE | Mobile / release owner |
+| **Deployment / operations** | **PREPARED** packages / **BLOCKED EXTERNALLY** to execute | A28 window, Edge deploy, Pages secrets, hosted smoke, named rollback | A28 / EXT-EDGE-01 / EXT-PAGES-01 / EXT-DNS-01 / P5-DEV-* / P5-QA-HOSTED | Production owner |
 
 ### Execution priority
 
@@ -36,13 +36,13 @@ These are the remaining release blockers and the exact action that closes each o
 
 ### Immediate action (gate 0) — read-only Supabase evidence channel
 
-**Status: BLOCKED.** This session cannot open the channel.
+**Status: BLOCKED EXTERNALLY.** P0.20 re-probed the channel; it is still unauthenticated. Independent local work continued.
 
-| Check | Result (2026-12-15) |
+| Check | Result (2026-12-16T04:27:42Z) |
 |---|---|
-| `https://mcp.supabase.com/mcp` | HTTP **401** (server up; no token) |
-| Connected MCP tools named `supabase` | **None** (`auth_required` / failed server) |
-| Grok `~/.grok/config.toml` `mcp_servers.supabase` | URL includes `project_ref=obkfgxjzlscungkhbyvq` and extra features; **`read_only=true` is absent** |
+| `https://mcp.supabase.com/mcp?project_ref=obkfgxjzlscungkhbyvq&read_only=true&features=docs%2Cdatabase` | HTTP **401** body `{"message":"No access token provided"}` |
+| Connected MCP tools named `supabase` | **None** (`auth required` / failed server) |
+| Grok `~/.grok/config.toml` `mcp_servers.supabase` | URL includes `project_ref=obkfgxjzlscungkhbyvq` and extra features; **`read_only=true` is absent**. **Not edited.** |
 | Writes this session | **None** |
 
 **Owner must authorize and connect this exact read-only channel** (copy as the approval line):
@@ -82,7 +82,7 @@ Phase 5 detailed rows (A30–A33, GPG, Edge secrets, etc.) remain below and are 
 
 | Surface | Status |
 |---|---|
-| Overall production readiness | **NO-GO** (local Edge map closed; hosted=0; mandatory gates unverified) |
+| Overall production readiness | **NO-GO** (P0.20 local packages PREPARED; hosted-verified remains **0**) |
 | Exclusive route statuses | **IMPLEMENTED 0 · LOCALLY VERIFIED 281 · DEPLOYMENT READY 0 · HOSTED VERIFIED 0** (never combined) |
 | Edge route map | **281 / 287** locally verified; **0** pending; **6** Movies V1 disabled; **0** hosted verified |
 | Required routes excluding disabled | **281 / 281 (100% local map; exclusive LOCALLY VERIFIED)** |
@@ -134,6 +134,64 @@ Coverage: `node scripts/generate-no-gcp-edge-coverage.mjs` → `docs/release/evi
 - Reviewed hosted apply package stays **15**. Expanding it to 19 requires owner approval.
 - LOGIN incident, backup/PITR, Razorpay live, native signing, Edge deploy, Pages, DNS.
 - Playwright Firefox/WebKit and wrangler remain absent.
+
+Production **GO is not declared**.
+
+## Services creation RPC gate — 2026-12-16
+
+Migration under review: `supabase/migrations/20261216100000_service_booking_creation_rpc.sql`
+SHA-256: `056a0f18a8d15093e6e532de9cbbbfa4ae60ce3378219da9f42b42f77f3755c4`
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Migration | **LOCALLY VALIDATED / HOSTED NOT APPLIED** | SQL reviewed for fixed `search_path`, `SECURITY DEFINER`, `auth.uid()` actor binding, active customer authorization, idempotency conflict rejection, unique-slot enforcement and restricted EXECUTE grants. `npm run lint` passed; transition RPC contract tests passed. Hosted ledger read shows latest `20261213090000`; hosted `pg_proc` has no `create_service_booking_for_actor`. |
+| RLS and grants | **HOSTED BLOCKED** | Hosted `service_bookings` policies were read-only inspected. New RPC grants cannot be verified because the function is absent. No hosted negative/positive role tests were run. |
+| Edge runtime | **HOSTED BLOCKED** | Source route now calls `public.create_service_booking_for_actor`; no hosted function exists yet, so no real Edge invocation can succeed against this migration. |
+| End-to-end booking | **BLOCKED** | No production-safe test account/listing, verified recovery point, or migration approval was available. Local `npm run test:services` stopped at `FAILED: initdb`; direct `services-route` test has an ESM module-resolution failure for `src/lib/marketplaceRoute`. No production data or payment was touched. |
+
+Hosted target identity was read-only confirmed as project `obkfgxjzlscungkhbyvq` (`React`, `ap-south-1`, PostgreSQL 17.11, `ACTIVE_HEALTHY`). Existing recovery evidence records a stale backup inventory and unverified restore; no fresh recoverable backup was established. The migration was not applied, and no deployment, payment activation, credential change, commit or push was performed.
+
+## P0.20 production release gate closure — 2026-12-16
+
+P0.19 local route verification stays closed (`70aac2e`). This wave **did not** repeat P0.19 suites or add routes. P0.20 forbids commits, pushes, hosted writes, migrations, role changes, deployments, DNS, credential rotation, and live payments. Owner dirty trees (android/ios and related) were preserved.
+
+**Production GO is not declared.** Hosted-verified remains **0**. Local Chromium and checksum pins are not hosted evidence.
+
+### Gate classification
+
+| # | Gate | Classification | Exact evidence |
+|---|---|---|---|
+| 0 | Authenticated read-only Supabase | **BLOCKED EXTERNALLY** | `curl` 2026-12-16T04:27:42Z → HTTP **401** `{"message":"No access token provided"}` on `https://mcp.supabase.com/mcp?project_ref=obkfgxjzlscungkhbyvq&read_only=true&features=docs%2Cdatabase`. MCP server `supabase`: `auth required`. `~/.grok/config.toml` was **not** edited. Independent work continued. |
+| 1 | Backup, WAL-G, GPG, disposable restore | **PREPARED** locally / **BLOCKED EXTERNALLY** for the window | R-2 path C **CLOSED as decision** (`docs/release/approvals/R-2-RECOVERY-STRATEGY-DECISION-RECORD.md` SHA-256 `bb30836d049ce440354a79a924253481e3edb7e4892ce980e755158de15a7be7`). R-5 **CLOSED as decision**: `ACCEPT_DAILY_RPO` through **2027-03-06**; PITR **not** enabled. Skip-backup remains forbidden in `install_mumbai_migrations.sh`. Newest hosted-named GPG on disk: `~/BookOurSpace_Backups/react/obkfgxjzlscungkhbyvq-20261201T044631Z/backup.dump.gpg` (mtime 2026-12-01). WAL-G inventory file `docs/release/evidence/hosted-readonly/20261205T123752Z/walg-backup-inventory.txt` newest `COMPLETED` **2026-12-05T02:38:54.272Z** — **stale vs ≤24 h**. No live Management API list this session. Local throwaway `logical_restore_rehearsal.sh` PASS on Docker `postgres:17` (not R-3 path C). `bos_recovery_readonly` preflight fail-closed without matching ref/passfile. |
+| 2 | `cli_login_postgres` | **BLOCKED EXTERNALLY** / **OPEN** | No live catalog. R-4 field **8 is blank** (`docs/release/approvals/R-4-CLI-LOGIN-SUPPORT-CASE-RECORD.md`). Last hosted row (2026-12-05 `before-state-for-approval.txt`): `rolcanlogin=false`, `rolvaliduntil=2026-12-05 06:07:49Z`, **member of `postgres`** (`set_option` true, grantor `supabase_admin`). Phase 68/69: password NULL; `REVOKE`/`DROP` SQLSTATE 42501. Incident cannot CLOSE while membership remains and field 8 is empty. |
+| 3 | A30–A33 packages | SHA pins **CLOSED**; packages **PREPARED**; apply **BLOCKED EXTERNALLY** | Working-tree SHA-256 2026-12-16: A30 `20261214120000` `be0f409403a07ef0b5e6cbb1b10cf7bd8eb44f47a997f9e50d78c40b93a359b1` (PENDING_FILES #14; file `COMMIT` without `BEGIN` — wrap `--single-transaction`). A31 `20261214130000` `029eb0839ca8cc13ed1c792256a84a0fe4051dc242441efd29a6cd2a288e07bb` (PENDING_FILES #15). A32 **no SQL** (backfill decision). A33 **no SQL** (`BOS_LEGACY_PAYMENT_LEDGER=postgres`). Reviewed hosted package remains **15**. Local-only SHA pins (`20261215100000`/`123000`/`123100`/`124000`) stay **out** of that package. `docs/release/approvals/R-6-migration-approvals.json` **ABSENT**. |
+| 4 | Edge deploy + Cloudflare Pages | **PREPARED** / **BLOCKED EXTERNALLY** | Source present: `supabase/functions/api-gateway`, `functions/api/[[path]].ts`, `wrangler.toml` `name = "bookourspace-pages"`. `which wrangler` **not found**. `~/.cloudflared/cert.pem` **ABSENT**. Hosted Edge Functions remain **0**. No `functions deploy`, no Pages `secret put`, no DNS. |
+| 5 | Razorpay sandbox / webhook / refund / recon | **PREPARED** contracts / **BLOCKED EXTERNALLY** dashboard+live | `.env.local`: `RAZORPAY_KEY_ID` / `VITE_RAZORPAY_KEY_ID` SET prefix **`rzp_test_`**; `RAZORPAY_WEBHOOK_SECRET` **UNSET**; `BOS_PAYMENT_SANDBOX` **UNSET**; no `rzp_live_`. A5 unsigned; **second live-activation line unsigned**. Live settlement **disabled**. Local HMAC/refund/idempotency contracts historically 71/71 this calendar day; **no** `api.razorpay.com` calls. Reconciliation owner **unnamed**. |
+| 6 | Resend domain + receipts | **PREPARED** fail-closed / **BLOCKED EXTERNALLY** delivery | `RESEND_API_KEY` **UNSET**; `BOS_TRANSACTIONAL_EMAIL_FROM` **UNSET**. No domain DNS/verify artifact. Booking RPCs do not send PDF receipts. Missing key → `MAIL_UNAVAILABLE`. |
+| 7 | Android / iOS | **PREPARED** upload-key AAB / **BLOCKED EXTERNALLY** bake+device+store | Local `app-release.aab` signed, `versionName` 1.0.10, cert SHA-256 `D1:49:DC:EC:…:64:80`. `VITE_NATIVE_API_ORIGIN` **UNSET** (validator exit 2). `adb devices -l` empty. `security find-identity -v -p codesigning` → **0 valid identities**. A11 **BLOCKED EXTERNALLY**. A25 environment **PREPARED** (needs origin + independent second reviewer). A26 Play internal **not run**. |
+| 8 | Chromium customer / provider / admin / MarketplaceHero | **CLOSED** locally / **BLOCKED EXTERNALLY** hosted | Re-verified P0.21: Chromium `e2e/p020-release-gate.spec.ts` **4 passed / 0 failed** on `BOS_PLAYWRIGHT_PORT=47625` (2026-12-16). Unit `tests/marketplace-hero.test.mjs` + `tests/dev-with-stays-db-docker-fallback.test.mjs` **5 passed / 0 failed**. Guest bento hub: `data-testid=marketplace-hero`, heading “Find a space that fits your day.”, Explore listings → `#pg`. Customer and provider denied Super Admin console. Admin opens Enterprise Super Admin Console. Firefox/WebKit binaries **absent**. Hosted Pages origin **unset**. |
+| 9 | Hosted smoke, monitoring, rollback | **PREPARED** / **BLOCKED EXTERNALLY** to execute | Smoke list (not run): `$PAGES_ORIGIN/api/health/live` 200; `/api/health` 200 or abort on `DATABASE_UNAVAILABLE`; `/api/auth/me` 401; direct Edge `/api/auth/me` 403 `DIRECT_INVOCATION_FORBIDDEN`; Movies V1 404 `API_ROUTE_NOT_FOUND`; unsigned Razorpay webhook 401 or 503 `RAZORPAY_WEBHOOK_NOT_CONFIGURED`. Monitoring: Edge/Pages request logs + `x-request-id`; no paid APM added. Rollback: Pages `/api/*` 503 `API_ORIGIN_NOT_CONFIGURED` by unsetting origin secret; Edge previous git revision redeploy; **never** reverse SQL plus physical restore together. A28 unnamed. |
+
+### Missing approvals (do not invent)
+
+- Gate 0: `APPROVE READ-ONLY SUPABASE EVIDENCE CHANNEL` (exact block above).
+- P5-REC-GPG + P5-REC-WALG for **this** apply window (new `*.gpg`; WAL-G `COMPLETED` ≤ 24 h). R-3 path C rehearsal approval.
+- R-4 field 8 + A29 (`supabase_admin`) before membership revoke/DROP.
+- Checksum-tied A30 then A31 signatures (scope strings name file + SHA). A32 decision. A33 cutover. `R-6-migration-approvals.json` still absent.
+- EXT-EDGE-01, EXT-PAGES-01, CLI-guard waiver, A28 window + named rollback owner. EXT-DNS-01 separate.
+- A5 sandbox then **second** live-activation line. Named Finance reconciliation owner.
+- A6 Resend domain. A11 iOS team. A25 second GitHub reviewer + `VITE_NATIVE_API_ORIGIN`. A26 Play testers.
+
+### Local defects included in the P0.20 verification commit (no push)
+
+- `scripts/dev-with-stays-db.sh`: Docker `pgvector/pgvector:pg17` fallback when host `initdb` **or** `pg_ctl` hits SHMMNI/`shmget`.
+- `SuperAppBentoHomeHub.tsx`: `MarketplaceHero` renders above `sharedHeader`; `MarketplaceHero.tsx` has `data-testid="marketplace-hero"`.
+- `e2e/p020-release-gate.spec.ts`: seeds `bos_home_screen_style_v2=bento_landing_hub` (product default remains `classic_marketplace`).
+- `tests/marketplace-hero.test.mjs` placement assertion; `tests/dev-with-stays-db-docker-fallback.test.mjs` source contract.
+
+### Still not production
+
+Exclusive statuses unchanged: **IMPLEMENTED 0 · LOCALLY VERIFIED 281 · DEPLOYMENT READY 0 · HOSTED VERIFIED 0**. Movies V1 stay disabled (6). Reviewed apply package stays **15**.
 
 Production **GO is not declared**.
 
@@ -597,7 +655,7 @@ A32 JSON ledger backfill and A33 payment cutover remain **BLOCKED**. No hosted S
 
 **Immediate:** production owner signs `APPROVE READ-ONLY SUPABASE EVIDENCE CHANNEL` (exact block in **Production closure action tracker**, gate 0) and completes MCP OAuth for `obkfgxjzlscungkhbyvq` with `read_only=true`.
 
-Until that exists: **stop**. Do not simulate hosted RLS, LOGIN cleanup, PITR enablement, live Razorpay, store upload, or DNS. Provider and device owners may prepare gates 3–5 in parallel. Deployment (gate 5) waits for 1–4.
+P0.20 local packages are **PREPARED**. Hosted gates remain **BLOCKED EXTERNALLY**. Until the evidence channel exists: do not simulate hosted RLS, LOGIN cleanup, PITR enablement, live Razorpay, store upload, or DNS. Deployment waits for recovery + LOGIN + A30–A33 signatures.
 
 Owner/operator sequence after signed approvals exist (do not start without them):
 

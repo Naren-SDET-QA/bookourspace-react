@@ -24,3 +24,12 @@ test('Bento hub mounts the live-data hero without changing module navigation', (
   assert.match(hub, /onSelectCategoryAndAdvance/);
 });
 
+test('hero is addressable and sits above sharedHeader', () => {
+  assert.match(hero, /data-testid="marketplace-hero"/);
+  const heroIdx = hub.indexOf('<MarketplaceHero');
+  const headerIdx = hub.indexOf('{sharedHeader');
+  assert.ok(heroIdx >= 0, 'hub must render MarketplaceHero');
+  assert.ok(headerIdx >= 0, 'hub must keep sharedHeader');
+  assert.ok(heroIdx < headerIdx, 'hero must render above sharedHeader');
+});
+

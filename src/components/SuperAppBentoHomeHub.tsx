@@ -324,6 +324,17 @@ export const SuperAppBentoHomeHub: React.FC<SuperAppBentoHomeHubProps> = ({
 
   return (
     <div className="min-h-[calc(100dvh-56px)] w-full max-w-full overflow-visible bg-white dark:bg-[#0A0C20] text-slate-900 dark:text-white transition-colors duration-200 flex flex-col box-border select-none">
+      <div className="shrink-0 w-full max-w-md sm:max-w-3xl mx-auto px-3 sm:px-5 pt-2">
+        <MarketplaceHero
+          currentLang={currentLang}
+          selectedLocationLabel={selectedLocationLabel}
+          listingCount={listingCount}
+          verifiedListingCount={verifiedListingCount}
+          heroImage={heroImage}
+          onOpenLocationSelector={onOpenLocationSelector ? () => onOpenLocationSelector() : undefined}
+          onExplore={() => onSelectCategoryAndAdvance('pg_hostels', 'all')}
+        />
+      </div>
       {/* 1. CLEAN MOBILE-FITTED TOP HEADER BAR (NO DUPLICATE TOP SEARCH ICON — SEARCH IS IN BOTTOM NAV) */}
       {sharedHeader ?? (
       <header className="relative z-30 shrink-0 w-full bg-white/95 dark:bg-[#0A0C20]/95 backdrop-blur-md border-b border-slate-100 dark:border-slate-800/80 px-3 sm:px-5 py-1.5 box-border">
@@ -588,16 +599,6 @@ export const SuperAppBentoHomeHub: React.FC<SuperAppBentoHomeHubProps> = ({
 
       {/* MAIN MOBILE-LOCKED SUPER-APP BODY (FITS 100% WITHIN VIEWPORT WITH ZERO VERTICAL OR HORIZONTAL SCROLL) */}
       <div className="max-w-md sm:max-w-3xl mx-auto w-full flex-1 min-h-0 px-3 sm:px-5 py-1.5 sm:py-2.5 flex flex-col justify-between gap-1.5 sm:gap-2.5 overflow-visible box-border">
-
-        <MarketplaceHero
-          currentLang={currentLang}
-          selectedLocationLabel={selectedLocationLabel}
-          listingCount={listingCount}
-          verifiedListingCount={verifiedListingCount}
-          heroImage={heroImage}
-          onOpenLocationSelector={onOpenLocationSelector ? () => onOpenLocationSelector() : undefined}
-          onExplore={() => onSelectCategoryAndAdvance('pg_hostels', 'all')}
-        />
 
         {/* 2. Legacy animated spotlight remains disabled; the live-data hero above
             replaces its fabricated price and promotional copy safely. */}

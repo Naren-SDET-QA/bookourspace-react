@@ -21,14 +21,61 @@ for bin in initdb pg_ctl psql; do
 done
 
 mkdir -p "$ROOT/.local"
+DOCKER_NAME=""
+cleanup_stays_docker() {
+  if [ -n "$DOCKER_NAME" ]; then
+    docker rm -f "$DOCKER_NAME" >/dev/null 2>&1 || true
+  fi
+}
+
+start_stays_docker() {
+  command -v docker >/dev/null 2>&1 || { echo "[stays-dev] host SHMMNI exhausted and docker is required." >&2; exit 1; }
+  DOCKER_NAME="bos-stays-dev-$$-${DB_PORT}"
+  echo "[stays-dev] host PostgreSQL exhausted SHMMNI; using disposable Docker pgvector/pgvector:pg17 on 127.0.0.1:${DB_PORT}"
+  docker run -d --name "$DOCKER_NAME" \
+    -e POSTGRES_HOST_AUTH_METHOD=trust \
+    -e POSTGRES_USER=postgres \
+    -p "127.0.0.1:${DB_PORT}:5432" \
+    pgvector/pgvector:pg17 \
+    -c wal_level=logical >/dev/null
+  trap cleanup_stays_docker EXIT
+  ready=0
+  for _ in $(seq 1 120); do
+    if psql -h 127.0.0.1 -p "$DB_PORT" -U postgres -d postgres -Atqc 'select 1' >/dev/null 2>&1; then
+      ready=1
+      break
+    fi
+    sleep 0.25
+  done
+  [ "$ready" = "1" ] || { echo "[stays-dev] Docker PostgreSQL did not accept connections." >&2; exit 1; }
+}
+
 if [ ! -f "$DATA_DIR/PG_VERSION" ]; then
   echo "[stays-dev] creating local cluster at $DATA_DIR"
-  initdb -D "$DATA_DIR" -U postgres --auth=trust >/tmp/bos-stays-dev-initdb.log 2>&1
+  if ! initdb -D "$DATA_DIR" -U postgres --auth=trust >/tmp/bos-stays-dev-initdb.log 2>&1; then
+    if ! grep -Eqi 'shmget|shared memory' /tmp/bos-stays-dev-initdb.log; then
+      cat /tmp/bos-stays-dev-initdb.log >&2
+      exit 1
+    fi
+    start_stays_docker
+  fi
 fi
 
-if ! pg_ctl -D "$DATA_DIR" status >/dev/null 2>&1; then
-  echo "[stays-dev] starting PostgreSQL on 127.0.0.1:${DB_PORT}"
-  pg_ctl -D "$DATA_DIR" -o "-p ${DB_PORT} -k /tmp -c listen_addresses=127.0.0.1" -l "$ROOT/.local/stays-db.log" -w start >/dev/null
+if [ -z "$DOCKER_NAME" ]; then
+  if ! pg_ctl -D "$DATA_DIR" status >/dev/null 2>&1; then
+    echo "[stays-dev] starting PostgreSQL on 127.0.0.1:${DB_PORT}"
+    PGCTL_LOG="${DATA_DIR}/postmaster-start.log"
+    mkdir -p "$DATA_DIR"
+    if ! pg_ctl -D "$DATA_DIR" -o "-p ${DB_PORT} -k /tmp -c listen_addresses=127.0.0.1" -l "$PGCTL_LOG" -w start >/tmp/bos-stays-dev-pgctl.log 2>&1; then
+      if grep -Eqi 'shmget|shared memory|No space left on device' "$PGCTL_LOG" /tmp/bos-stays-dev-pgctl.log 2>/dev/null; then
+        start_stays_docker
+      else
+        cat /tmp/bos-stays-dev-pgctl.log >&2
+        [ -f "$PGCTL_LOG" ] && tail -n 40 "$PGCTL_LOG" >&2
+        exit 1
+      fi
+    fi
+  fi
 fi
 
 PSQL=(psql -h 127.0.0.1 -p "$DB_PORT" -U postgres -v ON_ERROR_STOP=1)

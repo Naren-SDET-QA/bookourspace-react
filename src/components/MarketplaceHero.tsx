@@ -56,6 +56,7 @@ export const MarketplaceHero: React.FC<MarketplaceHeroProps> = ({
 
   return (
     <section
+      data-testid="marketplace-hero"
       aria-labelledby="bookourspace-marketplace-hero-title"
       className="relative isolate overflow-hidden rounded-[24px] border border-emerald-200/80 bg-[#F0F8EE] px-4 py-5 shadow-[0_12px_32px_-20px_rgba(15,118,110,0.35)] dark:border-emerald-900/70 dark:bg-[#10231F] sm:px-7 sm:py-7"
     >
