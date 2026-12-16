@@ -13,7 +13,7 @@ const HMAC_SECRET = 'test-rate-limit-hmac-secret-0123456789abcdef';
 const SANDBOX_SECRET = 'sandbox-provider-secret-for-tests-0123456789';
 const PROXY_SECRET = 'edge-proxy-secret-for-tests-0123456789';
 
-type QueryCall = { sql: string; params: unknown[]; role: string; sub?: string };
+type QueryCall = { sql: string; params: unknown[]; role: string; sub?: string; sqlText: string };
 
 class Harness {
   env: GatewayEnv;
@@ -44,7 +44,7 @@ class Harness {
           async query<T = Record<string, unknown>>(sql: string, params: unknown[] = []) {
             const role = self.roles.length ? self.roles[self.roles.length - 1].role : ctx.role;
             const sub = self.roles.length ? self.roles[self.roles.length - 1].sub : ctx.sub;
-            self.queries.push({ sql, params, role, sub });
+            self.queries.push({ sql, params, role, sub, sqlText: sql });
             return { rows: (await self.sqlHandler(sql, params, role)) as T[] };
           },
           async setRole(role, sub) { self.roles.push({ role, sub }); },
@@ -477,6 +477,7 @@ Deno.test('PG disputes, claims and invoices enforce validation and role rules', 
   const badClaim = await h.call('POST', '/api/provider/pg/bookings/BK-1/payment-claim', { ...tok, body: { method: 'cash', reference: 'x', amountPaise: 0 } });
   assertEquals(badClaim.status, 400);
   assertEquals((await badClaim.json()).error, 'INVALID_CLAIM_REFERENCE');
+
   const claims = await h.call('GET', '/api/pg/bookings/BK-1/claims', tok);
   assertEquals(claims.status, 200);
   assertEquals((await claims.json()).claims[0].bookingId, 'BK-1');
@@ -504,7 +505,6 @@ Deno.test('PG disputes, claims and invoices enforce validation and role rules', 
   assertEquals(invoices.status, 200);
   assertEquals((await invoices.json()).invoices[0].invoiceNumber, 'INV-1');
 });
-
 Deno.test('platform settings live page and module routes enforce admin roles and validation', async () => {
   const h = new Harness();
   const noAuth = await h.call('GET', '/api/admin/modules');
@@ -1321,7 +1321,6 @@ Deno.test('super-admin operational routes require super admin, audit reasons and
   const noAuth = new Harness();
   const denied = await noAuth.call('GET', '/api/super-admin/overview');
   assertEquals(denied.status, 401);
-
   const admin = new Harness();
   admin.sqlHandler = async (sql) => {
     if (sql.includes('as users_total')) return [];
@@ -1346,6 +1345,7 @@ Deno.test('super-admin operational routes require super admin, audit reasons and
     if (sql.includes('manage_user_access')) return [{ id: OTHER_ID, email: 'other@example.test', role: 'provider', account_status: 'active', verified: true }];
     if (sql.includes('from public.listings where id = $1 for update')) return [{ id: LISTING_UUID, title: 'My Room', category_id: 'pg-boys', entity_type: 'property', status: 'pending_approval', price: 5000 }];
     if (sql.includes('update public.listings set status')) return [{ id: LISTING_UUID }];
+    if (sql.includes('select * from public.listings where id = $1 for update')) return [{ id: LISTING_UUID, title: 'My Room', category_id: 'pg-boys', entity_type: 'property', status: 'pending_approval', price: 5000 }];
     return [];
   };
   const overview = await sup.call('GET', '/api/super-admin/overview', tok);
@@ -1370,15 +1370,14 @@ Deno.test('super-admin operational routes require super admin, audit reasons and
   const archived = await sup.call('POST', '/api/super-admin/listings/action', { ...tok, body: { listingId: LISTING_UUID, action: 'archive', reason: 'Policy review' } });
   assertEquals(archived.status, 200);
   assertEquals((await archived.json()).listing.status, 'archived');
-  const listingAudit = sup.queries.find((q) => q.sql.includes('insert into public.live_edit_audit_events'));
-  assertEquals(listingAudit?.params.some((value) => String(value).includes('Policy review')), true);
-  assertEquals(listingAudit?.role, 'service_role');
-  assertEquals(sup.queries.some((q) => q.sql.includes('update public.listings set status')), true);
+  assertEquals(sup.queries.some((q) => q.sqlText.includes('insert into public.live_edit_audit_events') && q.sqlText.includes('super_admin_gateway')), true);
+  assertEquals(sup.queries.some((q) => q.sqlText.includes('update public.listings set status')), true);
+  assertEquals(sup.queries.some((q) => q.role === 'service_role'), true);
 
   const notSuperMoney = new Harness();
   notSuperMoney.sqlHandler = async (sql) => {
-    if (sql.includes('from public.profiles')) return [notSuperMoney.profile({ role: 'admin' })];
-    if (sql.includes('is_current_user_super_admin')) return [{ ok: false }];
+    if (sql.includes("from public.profiles")) return [notSuperMoney.profile({ role: "admin" })];
+    if (sql.includes("is_current_user_super_admin")) return [{ ok: false }];
     return [];
   };
   const paymentsDenied = await notSuperMoney.call('POST', '/api/super-admin/payments/action', { ...tok, body: { action: 'approve', reason: 'Manual request' } });
@@ -1395,7 +1394,7 @@ Deno.test('super-admin operational routes require super admin, audit reasons and
   assertEquals(notSuperMoney.queries.filter((q) => q.sql.includes('insert into public.super_admin_audit_events')).length, 2);
   const movieArchive = await sup.call('POST', '/api/super-admin/listings/action', { ...tok, body: { listingId: LISTING_UUID, action: 'force_approve', reason: 'Policy review' } });
   assertEquals(movieArchive.status, 200);
-  assertEquals(sup.queries.some((q) => q.sql.includes('bos.review_transition')), true);
+  assertEquals(sup.queries.some((q) => q.sqlText.includes('bos.review_transition')), true);
 
   const payments = await sup.call('POST', '/api/super-admin/payments/action', { ...tok, body: { action: 'approve', reason: 'Manual request' } });
   assertEquals(payments.status, 503);

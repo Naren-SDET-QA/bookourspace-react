@@ -37,6 +37,7 @@ BARRIER="$TMP_ROOT/concurrency-barrier"
 export BOS_LOCAL_VALIDATION_BARRIER="$BARRIER"
 DB=bos_dev
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+DOCKER_NAME=''
 mkdir -p "$OUT"
 
 fail() { echo "FAILED: $*" >&2; exit 1; }
@@ -47,6 +48,9 @@ cleanup() {
   if [ "${BOS_KEEP_LOCAL_VALIDATION:-0}" = "1" ]; then
     echo "    preserved isolated test files at $TMP_ROOT"
     return
+  fi
+  if [ -n "$DOCKER_NAME" ]; then
+    docker rm -f "$DOCKER_NAME" >/dev/null 2>&1 || true
   fi
   if [ -f "$PGDATA/PG_VERSION" ]; then
     pg_ctl -D "$PGDATA" -m fast -w stop >/dev/null 2>&1 || true
@@ -71,11 +75,25 @@ PY
 trap cleanup EXIT
 
 echo "=== 1. throwaway cluster ==="
-initdb -D "$PGDATA" -U postgres --auth=trust > "$OUT/initdb.log" 2>&1 \
-  || fail "initdb (see $OUT/initdb.log)"
-pg_ctl -D "$PGDATA" -o "-p $PGPORT -k /tmp -c listen_addresses=127.0.0.1 -c wal_level=logical" \
-       -l "$OUT/postgres.log" start >/dev/null 2>&1 || true
-for _ in $(seq 1 30); do
+if ! initdb -D "$PGDATA" -U postgres --auth=trust > "$OUT/initdb.log" 2>&1; then
+  if ! grep -Eqi 'shmget|shared memory' "$OUT/initdb.log"; then
+    fail "initdb (see $OUT/initdb.log)"
+  fi
+  command -v docker >/dev/null 2>&1 || fail "host SHMMNI is exhausted and docker is required for local validation"
+  DOCKER_NAME="bos-local-val-$$-${PGPORT}"
+  echo "    host initdb exhausted SHMMNI; using disposable Docker pgvector/pgvector:pg17 on 127.0.0.1:${PGPORT}"
+  docker run -d --name "$DOCKER_NAME" \
+    -e POSTGRES_HOST_AUTH_METHOD=trust \
+    -e POSTGRES_USER=postgres \
+    -p "127.0.0.1:${PGPORT}:5432" \
+    pgvector/pgvector:pg17 \
+    -c wal_level=logical >/dev/null \
+    || fail "docker postgres 17 (see docker ps)"
+else
+  pg_ctl -D "$PGDATA" -o "-p $PGPORT -k /tmp -c listen_addresses=127.0.0.1 -c wal_level=logical" \
+         -l "$OUT/postgres.log" start >/dev/null 2>&1 || true
+fi
+for _ in $(seq 1 120); do
   pq -tAc "select 1" >/dev/null 2>&1 && break
   sleep 0.5
 done
@@ -644,6 +662,11 @@ sed -E 's/^psql:[^ ]* NOTICE:  //;s/^NOTICE:  //' "$OUT/media-finalization.out" 
 MEDIA_FINALIZATION_PASS=$(grep -c "NOTICE:  PASS" "$OUT/media-finalization.out" || true)
 MEDIA_FINALIZATION_FAIL=$(grep -c "NOTICE:  FAIL" "$OUT/media-finalization.out" || true)
 echo "    PASS=$MEDIA_FINALIZATION_PASS FAIL=$MEDIA_FINALIZATION_FAIL"
+
+echo "=== 5i2. Provider A/B five-module isolation ==="
+pq -d "$DB" -v ON_ERROR_STOP=1 -f "$REPO_ROOT/supabase/tests/provider_ab_module_isolation_test.sql" > "$OUT/provider-ab-isolation.out" 2>&1 \
+  || fail "provider A/B module isolation SQL tests (see $OUT/provider-ab-isolation.out)"
+sed -E 's/^psql:[^ ]* NOTICE:  //;s/^NOTICE:  //' "$OUT/provider-ab-isolation.out" | grep -E "^(PASS|FAIL)" | sed 's/^/    /'
 
 echo "=== 5j. server-authorized account closure and financial retention ==="
 pq -d "$DB" -v ON_ERROR_STOP=1 -f "$REPO_ROOT/supabase/tests/account_closure_test.sql" > "$OUT/account-closure.out" 2>&1 \

@@ -9,6 +9,7 @@ import { builderRoutes } from './builderRoutes.ts';
 import { providerRoutes } from './providerRoutes.ts';
 import { stayHostRoutes } from './stayHostRoutes.ts';
 import { superAdminRoutes } from './superAdminRoutes.ts';
+import { remainingRoutes } from './remainingRoutes.ts';
 
 /** Bulk route-closure programme: route handlers registered with the Edge gateway. */
 export const BULK_ROUTES: BulkRoute[] = [
@@ -22,6 +23,7 @@ export const BULK_ROUTES: BulkRoute[] = [
   ...providerRoutes,
   ...stayHostRoutes,
   ...superAdminRoutes,
+  ...remainingRoutes,
 ];
 
 /* Inventory entries are declared inline in handler.ts IMPLEMENTED_ROUTES. */

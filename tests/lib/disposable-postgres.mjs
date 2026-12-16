@@ -182,6 +182,7 @@ export async function startDisposablePostgres({
   const pgPort = await freePort();
   const url = `postgres://postgres@127.0.0.1:${pgPort}/${database}?sslmode=disable`;
   let stopped = false;
+  let dockerName = null;
 
   const psql = (args, options = {}) =>
     run('psql', ['-h', '127.0.0.1', '-p', String(pgPort), '-U', 'postgres', ...args], options);
@@ -189,6 +190,10 @@ export async function startDisposablePostgres({
   function stop() {
     if (stopped) return;
     stopped = true;
+    if (dockerName) {
+      spawnSync('docker', ['rm', '-f', dockerName], { encoding: 'utf8', env: SHELL_ENV });
+      dockerName = null;
+    }
     if (fs.existsSync(path.join(pgData, 'PG_VERSION'))) {
       spawnSync('pg_ctl', ['-D', pgData, '-m', 'immediate', '-w', 'stop'], {
         encoding: 'utf8',
@@ -214,13 +219,28 @@ export async function startDisposablePostgres({
 
   try {
     log(`[db] disposable cluster in ${tmpRoot}`);
-    run('initdb', ['-D', pgData, '-U', 'postgres', '--auth=trust']);
-    run('pg_ctl', [
-      '-D', pgData,
-      '-o', `-p ${pgPort} -k /tmp -c listen_addresses=127.0.0.1`,
-      '-l', path.join(logDir, 'postgres.log'),
-      'start',
-    ]);
+    try {
+      run('initdb', ['-D', pgData, '-U', 'postgres', '--auth=trust']);
+      run('pg_ctl', [
+        '-D', pgData,
+        '-o', `-p ${pgPort} -k /tmp -c listen_addresses=127.0.0.1`,
+        '-l', path.join(logDir, 'postgres.log'),
+        'start',
+      ]);
+    } catch (error) {
+      const detail = String(error.message || error);
+      if (!/shmget|shared memory/i.test(detail)) throw error;
+      dockerName = `bos-unit-${process.pid}-${pgPort}`;
+      log(`[db] host initdb exhausted SHMMNI; using disposable Docker pgvector/pgvector:pg17 on 127.0.0.1:${pgPort}`);
+      run('docker', [
+        'run', '-d', '--name', dockerName,
+        '-e', 'POSTGRES_HOST_AUTH_METHOD=trust',
+        '-e', 'POSTGRES_USER=postgres',
+        '-p', `127.0.0.1:${pgPort}:5432`,
+        'pgvector/pgvector:pg17',
+        '-c', 'wal_level=logical',
+      ]);
+    }
     await waitForCluster(pgPort);
 
     psql(['-d', 'postgres', '-tAc', `create database ${database}`]);

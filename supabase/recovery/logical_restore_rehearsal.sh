@@ -53,9 +53,13 @@ TMP="$(mktemp -d "${TMPDIR:-/tmp}/bos-restore-rehearsal.XXXXXX")"
 printf '%s\n' "$OWNERSHIP_MARKER" > "$TMP/.bos-pg-owned"
 PGDATA="$TMP/pgdata"
 LOGDIR="$TMP/output"
+DOCKER_NAME=''
 mkdir -p "$LOGDIR"
 
 cleanup() {
+  if [ -n "$DOCKER_NAME" ]; then
+    docker rm -f "$DOCKER_NAME" >/dev/null 2>&1 || true
+  fi
   if [ -d "$PGDATA" ] && [ -f "$PGDATA/PG_VERSION" ]; then
     pg_ctl -D "$PGDATA" -m immediate -w stop >/dev/null 2>&1 || true
   fi
@@ -70,8 +74,34 @@ case "$PORT" in
   55440|55442) fail 'refusing a restore port reserved for the shared development/fixture database.' ;;
 esac
 
-initdb -D "$PGDATA" -U postgres --auth=trust >/dev/null
-pg_ctl -D "$PGDATA" -o "-p $PORT -k /tmp -c listen_addresses=127.0.0.1" -l "$LOGDIR/postgres.log" -w start >/dev/null
+wait_for_loopback_postgres() {
+  local deadline=$((SECONDS + 60))
+  while (( SECONDS < deadline )); do
+    if psql -h 127.0.0.1 -p "$PORT" -U postgres -d postgres -Atqc 'select 1' >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 0.25
+  done
+  fail "disposable PostgreSQL 17 on 127.0.0.1:${PORT} did not accept connections in time"
+}
+
+if ! initdb -D "$PGDATA" -U postgres --auth=trust >"$LOGDIR/initdb.out" 2>"$LOGDIR/initdb.err"; then
+  if ! grep -Eqi 'shmget|shared memory' "$LOGDIR/initdb.err"; then
+    cat "$LOGDIR/initdb.err" >&2
+    fail 'initdb failed before the restore rehearsal cluster started.'
+  fi
+  command -v docker >/dev/null 2>&1 || fail 'host SHMMNI is exhausted and docker is required for the disposable restore cluster.'
+  DOCKER_NAME="bos-restore-$$-${PORT}"
+  docker run -d --name "$DOCKER_NAME" \
+    -e POSTGRES_HOST_AUTH_METHOD=trust \
+    -e POSTGRES_USER=postgres \
+    -p "127.0.0.1:${PORT}:5432" \
+    postgres:17 \
+    -c wal_level=logical >/dev/null
+  wait_for_loopback_postgres
+else
+  pg_ctl -D "$PGDATA" -o "-p $PORT -k /tmp -c listen_addresses=127.0.0.1" -l "$LOGDIR/postgres.log" -w start >/dev/null
+fi
 
 psql -h 127.0.0.1 -p "$PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -q -c 'create database bos_restore_rehearsal;'
 # Privileges and owners in a hosted dump are not replayed here: this rehearsal

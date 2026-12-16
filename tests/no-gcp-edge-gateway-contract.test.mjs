@@ -4,21 +4,24 @@ import test from 'node:test';
 
 const read = (rel) => fs.readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
 const handler = read('supabase/functions/api-gateway/handler.ts');
+const remaining = read('supabase/functions/api-gateway/remainingRoutes.ts');
 const runtime = read('supabase/functions/api-gateway/runtime.ts');
 const index = read('supabase/functions/api-gateway/index.ts');
 const proxy = read('functions/api/[[path]].ts');
 const mapping = read('docs/release/BOOKOURSPACE_NO_GCP_API_ROUTE_MAPPING.md');
 const migrations = fs.readdirSync(new URL('../supabase/migrations', import.meta.url)).map((f) => fs.readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), 'utf8')).join('\n');
 
+const tupleRe = /\['(GET|POST|PUT|PATCH|DELETE)', '([^']+)'\]/g;
 const implementedBlock = handler.match(/export const IMPLEMENTED_ROUTES = \[([\s\S]*?)\] as const;/)?.[1] || '';
-const implemented = [...implementedBlock.matchAll(/\['(GET|POST|PUT|PATCH|DELETE)', '([^']+)'\]/g)].map((m) => `${m[1]} ${m[2]}`);
+const remainingBlock = remaining.match(/export const REMAINING_ROUTE_INVENTORY: ReadonlyArray<readonly \[string, string\]> = \[([\s\S]*?)\];/)?.[1] || '';
+const implemented = [...new Set([...implementedBlock.matchAll(tupleRe), ...remainingBlock.matchAll(tupleRe)].map((m) => `${m[1]} ${m[2]}`))];
 
 test('implemented routes are a strict subset of the 287-route no-GCP map', () => {
   const rows = [...mapping.matchAll(/^\| (GET|POST|PUT|PATCH|DELETE) \| `([^`]+)` \|/gm)].map((m) => `${m[1]} ${m[2]}`);
   assert.equal(rows.length, 287);
   for (const route of implemented) assert.ok(rows.includes(route), `route map missing ${route}`);
-  assert.equal(implemented.length, 219);
-  assert.equal(new Set(implemented).size, 219);
+  assert.equal(implemented.length, 281);
+  assert.equal(new Set(implemented).size, 281);
 });
 
 test('gateway preserves RLS/auth via transaction-local claims, existing RPCs and fail-closed rate limits', () => {

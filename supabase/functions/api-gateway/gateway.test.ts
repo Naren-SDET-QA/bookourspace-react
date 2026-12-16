@@ -108,7 +108,7 @@ class Harness {
 const validToken = 'valid-token';
 
 Deno.test('implemented route map matches the prioritized server-authoritative set', () => {
-  assertEquals(IMPLEMENTED_ROUTES.length, 219);
+  assertEquals(IMPLEMENTED_ROUTES.length, 281);
   assertEquals(IMPLEMENTED_ROUTES.map(([m, p]) => `${m} ${p}`), [
     'GET /api/auth/me', 'POST /api/auth/logout', 'GET /api/auth/protected/:routeTarget',
     'GET /api/health/live', 'GET /api/live', 'GET /api/health', 'GET /api/ready',
@@ -227,6 +227,30 @@ Deno.test('implemented route map matches the prioritized server-authoritative se
     'GET /api/super-admin/overview', 'POST /api/super-admin/users/action',
     'POST /api/super-admin/listings/action', 'POST /api/super-admin/payments/action',
     'POST /api/refunds/:refundId/reconcile-manual', 'POST /api/admin/users',
+    'POST /api/admin/ads/:id/archive', 'GET /api/admin/ads/:id/audit', 'POST /api/admin/ads/:id/pause',
+    'POST /api/admin/ads/:id/publish', 'POST /api/admin/ads/:id/restore', 'PATCH /api/admin/ads/:id',
+    'GET /api/admin/ads', 'POST /api/admin/ads',
+    'POST /api/admin/login-branding/publish', 'POST /api/admin/login-branding/restore',
+    'POST /api/admin/login-branding/upload', 'GET /api/admin/login-branding', 'PUT /api/admin/login-branding',
+    'GET /api/admin/movies/records', 'GET /api/ads', 'POST /api/ai/quick-book',
+    'POST /api/auth/google/authenticate', 'GET /api/auth/google/url', 'POST /api/auth/local-dev/session',
+    'POST /api/auth/phone/authenticate', 'POST /api/auth/phone/local/request', 'POST /api/auth/phone/local/verify',
+    'PATCH /api/auth/phone/profile', 'POST /api/auth/session', 'POST /api/auth/super-admin/session',
+    'GET /api/billing/records', 'POST /api/billing/run-cycle', 'POST /api/bookings/cancellation-quote',
+    'POST /api/dev/demo-session', 'GET /api/isolation/admin-summary', 'GET /api/isolation/bookings',
+    'POST /api/locations/external/autocomplete', 'POST /api/locations/external/resolve',
+    'GET /api/login-branding', 'POST /api/media/finalize',
+    'POST /api/movies/screens/:screenId/owner', 'PUT /api/movies/screens',
+    'PUT /api/movies/showtimes/:screenId', 'POST /api/movies/showtimes/sync', 'GET /api/movies/showtimes',
+    'PATCH /api/movies/support/:ticketId', 'POST /api/movies/support', 'POST /api/notifications/send',
+    'POST /api/passes/verify', 'POST /api/payments/create-intent', 'POST /api/payments/razorpay/create-order',
+    'GET /api/payments/razorpay/history', 'GET /api/payments/razorpay/order-status/:orderId',
+    'POST /api/payments/razorpay/verify', 'POST /api/payments/razorpay/webhook',
+    'POST /api/payments/verify-upi', 'POST /api/payments/webhook-settle', 'POST /api/payments/webhook',
+    'DELETE /api/provider/pg/listings/:listingId/blocks/:blockId', 'POST /api/services/bookings',
+    'POST /api/sms/send', 'GET /api/super-admin/audit-logs/verify', 'POST /api/super-admin/bookings/action',
+    'POST /api/super-admin/database/backup-snapshot', 'POST /api/super-admin/database/dry-run-migration',
+    'POST /api/super-admin/database/rollback-snapshot', 'POST /api/super-admin/retention/execute',
   ]);
 });
 

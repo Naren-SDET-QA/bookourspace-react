@@ -11,6 +11,7 @@
  */
 
 import { BULK_ROUTES } from './bulkRoutes.ts';
+import { REMAINING_ROUTE_INVENTORY } from './remainingRoutes.ts';
 
 export interface AuthUser {
   id: string;
@@ -283,6 +284,7 @@ export const IMPLEMENTED_ROUTES = [
   ['POST', '/api/super-admin/payments/action'],
   ['POST', '/api/refunds/:refundId/reconcile-manual'],
   ['POST', '/api/admin/users'],
+  ...REMAINING_ROUTE_INVENTORY,
 ] as const;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

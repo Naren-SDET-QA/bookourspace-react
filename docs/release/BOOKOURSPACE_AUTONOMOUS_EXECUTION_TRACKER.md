@@ -1,28 +1,252 @@
 # BookOurSpace autonomous execution tracker
 
-Updated: 2026-12-15 (Phase 5 — controlled external gate closure + bulk route-closure wave; **local only**)  
+Updated: 2026-12-16 (P0.19 final local route verification; exclusive statuses; hosted still 0)  
 Repository: `/Users/aa/Downloads/bookourspace-react`  
 Branch: `feat/universal-gps-tracking`  
-HEAD: `94e0cf63ff6071b0b275577e09b0a2004d128f8b`  
+HEAD: `28531b3f9440320a9c46af8d5f3bde2532a24c71` (dirty worktree preserved; no commit or push)  
 Owner dirty/untracked files: **preserved** (no reset, stash, clean, commit, or push)
 
 ## Production verdict
 
-**NO-GO**
+**NO-GO** until every mandatory gate below has independently verified evidence.
 
-Phase 4 local engineering gates remain valid. Phase 5 converts remaining production blockers into owned, approval-backed closure tasks. **No hosted write, migration, role change, Edge deploy, Pages/DNS cutover, or live payment was executed.** No approval was invented. Hosted-verified routes remain **0**. This is **not** production-ready.
+Local engineering (Phase 4 tests, Phase 5 preparation, bulk Edge route wave) does not close these gates. Hosted-verified routes remain **0**. No approval was invented. No hosted write, role DROP, PITR enablement, live charge, store upload, or DNS cutover was executed.
+
+## Production closure action tracker
+
+These are the remaining release blockers and the exact action that closes each one.
+
+| Workstream | Current status | Required closure action | Maps to | Owner |
+|---|---|---|---|---|
+| **Hosted database security** | **Blocked** | Owner-authorized **read-only** Supabase verification of RLS, grants, roles, RPCs and Storage on `obkfgxjzlscungkhbyvq` | EXT-DB / P5-QA-HOSTED | Production owner (Thodeti Narendra Babu) + DBA |
+| **LOGIN incident remediation** | **Blocked** | Verify temporary LOGIN-role (`cli_login_postgres`) status, privileges, cleanup, credential rotation and session revocation | A3 / A29 / EXT-SEC-29 / P5-SEC-A29 / R-4 | Security owner / `supabase_admin` |
+| **Backup / PITR / restore** | **Blocked** | Verify backups; enable/verify PITR **only if a new A9 record is signed** (R-5 currently **ACCEPT_DAILY_RPO**, PITR not approved); complete isolated restore rehearsal | EXT-DR-01 / P5-REC-* / R-2 / R-3 / R-5 / A9 | Supabase owner + DBA |
+| **Razorpay** | **Pending** | Sandbox payment, webhook, refund, idempotency and reconciliation tests; **then** approve live activation | A5 / EXT-PAY-01 / P5-PAY-A5 | Payment owner |
+| **External providers** | **Pending** | Verify OAuth, Maps, email, SMS and Firebase/APNs delivery | A4 / A6 / A7 / A8 / EXT-AUTH-01 | Provider owners |
+| **Android / iOS** | **Release blocked** | Signing, release builds, physical-device tests and store compliance | A10 / A11 / A25 / A26 / EXT-NATIVE-01 / P5-QA-NATIVE | Mobile / release owner |
+| **Deployment / operations** | **Awaiting approval** | Production deployment authorization, monitoring, smoke tests and rollback approval | A28 / EXT-EDGE-01 / EXT-PAGES-01 / EXT-DNS-01 / P5-DEV-* / P5-QA-HOSTED | Production owner |
+
+### Execution priority
+
+1. **Database security and LOGIN incident** — highest; authorization and production data protection. Requires the read-only evidence channel first.
+2. **Backup and recovery** — prove production data can be recovered before launch.
+3. **Razorpay and external providers** — real service integrations, not local mocks.
+4. **Android and iOS** — signed distribution builds and device validation.
+5. **Deployment** — approve and execute the release only after mandatory gates 1–4 pass.
+
+### Immediate action (gate 0) — read-only Supabase evidence channel
+
+**Status: BLOCKED.** This session cannot open the channel.
+
+| Check | Result (2026-12-15) |
+|---|---|
+| `https://mcp.supabase.com/mcp` | HTTP **401** (server up; no token) |
+| Connected MCP tools named `supabase` | **None** (`auth_required` / failed server) |
+| Grok `~/.grok/config.toml` `mcp_servers.supabase` | URL includes `project_ref=obkfgxjzlscungkhbyvq` and extra features; **`read_only=true` is absent** |
+| Writes this session | **None** |
+
+**Owner must authorize and connect this exact read-only channel** (copy as the approval line):
+
+```
+APPROVE READ-ONLY SUPABASE EVIDENCE CHANNEL
+project_ref=obkfgxjzlscungkhbyvq
+read_only=true
+features=docs,database
+MCP URL=https://mcp.supabase.com/mcp?project_ref=obkfgxjzlscungkhbyvq&read_only=true&features=docs%2Cdatabase
+Identity=Thodeti Narendra Babu — Owner
+Scope=SELECT/catalog/advisors/backups list only. No apply_migration, no execute_sql writes, no functions deploy, no backups restore, no role DROP.
+```
+
+After OAuth completes in this agent, the first two workstreams run in this order:
+
+1. **Hosted database security** — confirm project identity `obkfgxjzlscungkhbyvq`; count RLS-on tables and policies; list SECURITY DEFINER RPCs and grants to `anon`/`authenticated`/`service_role`; Storage buckets public=false; no `service_role` in browser.
+2. **LOGIN incident** — live catalog of `cli_login_postgres`: `rolcanlogin`, `rolvaliduntil`, `postgres` membership, owned objects, sessions. Incident stays **OPEN** until R-4 field 8 is recorded (role absent or NOLOGIN **and** zero `postgres` memberships **and** zero sessions). Cleanup/DROP still needs a **separate** `supabase_admin` approval (A29).
+
+Until that channel exists, gates 1–2 stay **Blocked**. Gates 3–7 may be prepared in parallel by provider and device owners; they cannot be marked verified from local mocks.
+
+### Closure evidence required (do not mark complete without it)
+
+| Workstream | Verification evidence | Rollback / stop rule |
+|---|---|---|
+| Hosted database security | Fresh read-only dump of RLS/grants/RPCs/Storage vs repo; target ref in every file | Stop if identity ≠ `obkfgxjzlscungkhbyvq` or tools are not read-only |
+| LOGIN incident | Live catalog + R-4 field 8; rotation proof without printing secrets; session revocation check | No DROP until grants/dependencies listed; rollback is leave NOLOGIN |
+| Backup / PITR / restore | New `*.gpg` (skip-backup forbidden); WAL-G `COMPLETED` point ≤ 24 h for the window; R-3 disposable path **C** rehearsal. **Do not enable PITR** unless A9 is signed — R-5 already accepted daily RPO through 2027-03-06 | Reverse SQL **or** physical restore of the pre-change point, never both |
+| Razorpay | Sandbox: create → signed webhook → `verified` only after provider settlement; duplicate event; refund idempotency (`X-Refund-Idempotency`); reconciliation owner. Live keys only after a **second** A5 live-activation line | Disable keys; process 503 `RAZORPAY_NOT_CONFIGURED`; Finance refund ticket for any live capture |
+| External providers | Google OAuth production redirect/origins (A4); Maps key restrictions (A7); transactional email delivery (A6); SMS if in launch scope; FCM/APNs if push is in launch scope (A8). Preflight today: OAuth/Maps **NOT_CONFIGURED**; email local PASS | Leave provider unset; fail closed |
+| Android / iOS | Signed AAB/IPA with production `VITE_NATIVE_API_ORIGIN`; physical-device smoke; Play internal testing (A26); App Store signing (A11); A25 reviewers | Do not promote store tracks |
+| Deployment / operations | A28 ticket: window, smoke list, monitoring, named rollback owner; then Edge `api-gateway` (no GCP) then Pages origin then **explicit** DNS approval | Pages 503 / previous Edge revision; revert DNS |
+
+Phase 5 detailed rows (A30–A33, GPG, Edge secrets, etc.) remain below and are **not** closed by this table. A30–A33 stay blocked until recovery + checksum-tied signatures exist.
 
 ## Completion
 
 | Surface | Status |
 |---|---|
-| Overall production readiness | **~38%** of required acceptance criteria (local implementation only; hosted=0) |
-| Edge route map | **219 / 287** locally implemented; **62** pending; **6** Movies V1 disabled; **0** hosted verified |
-| Required routes excluding disabled | **219 / 281 (~64%)** |
-| Hosted Auth / Storage / Edge Functions | **Not executed** (Supabase MCP `auth required`; Edge Functions deployed: 0 historically) |
-| Hosted migrations | **NO-GO** (A30–A33 blocked; skip-backup forbidden) |
+| Overall production readiness | **NO-GO** (local Edge map closed; hosted=0; mandatory gates unverified) |
+| Exclusive route statuses | **IMPLEMENTED 0 · LOCALLY VERIFIED 281 · DEPLOYMENT READY 0 · HOSTED VERIFIED 0** (never combined) |
+| Edge route map | **281 / 287** locally verified; **0** pending; **6** Movies V1 disabled; **0** hosted verified |
+| Required routes excluding disabled | **281 / 281 (100% local map; exclusive LOCALLY VERIFIED)** |
+| Hosted Auth / Storage / Edge Functions | **Not executed** (Supabase MCP `auth required`; Edge Functions deployed: 0) |
+| Hosted migrations | **NO-GO** (A30–A33 blocked; skip-backup forbidden; reviewed apply package remains **15**) |
 | Backup / PITR | **BLOCKED** (PITR addon off; R-5 daily RPO; recovery role gates) |
 | Phase 5 external gates | **PREPARED only** — no signatures; no hosted execution |
+
+## P0.19 final route verification — 2026-12-16
+
+Exclusive classification only. A route is never `locally-implemented-locally-verified` or `implemented-but-unverified`. Earlier combined labels in P0.20/P0.21 notes are superseded for the 281-route map.
+
+| Status | Count | Meaning |
+|---|---|---|
+| IMPLEMENTED | **0** | Registered with no local verification evidence |
+| LOCALLY VERIFIED | **281** | Registered in `IMPLEMENTED_ROUTES` and exercised by Deno/Node/SQL evidence |
+| DEPLOYMENT READY | **0** | No Edge deploy, hosted secrets, Pages origin, or A28 |
+| HOSTED VERIFIED | **0** | Supabase MCP 401; no production SQL, migration, or function deploy |
+| Intentionally disabled | **6** | Movies V1 unregistered; not one of the four statuses |
+
+Movies V1 remain 404 `API_ROUTE_NOT_FOUND`: `POST /api/seats/hold`, `GET /api/seats/locks`, `POST /api/seats/release`, `POST /api/movies/bookings/:id/cancel`, `GET /api/movies/my-bookings`, `GET /api/movies/inventory`.
+
+Coverage: `node scripts/generate-no-gcp-edge-coverage.mjs` → `docs/release/evidence/no-gcp/edge-rpc-coverage.json` (`classificationRule` exclusive; `statusSummary.locally-verified` = 281).
+
+### Local suites this loop
+
+| Suite | Result |
+|---|---|
+| Deno `remaining-routes` + `gateway` + `bulk-routes` | **95 passed / 0 failed**. Movies V1 stay unregistered. Payments: HMAC `timingSafeEqualHex`, create-order DB `total_paise` + `pg_create_payment_intent` for `pg_booking` only, non-PG 409 `MODULE_PAYMENT_ROUTE_REQUIRED`. Auth/admin/customer negatives and Provider A/B isolation reads included. |
+| `deno check handler.ts remainingRoutes.ts` | **PASS** |
+| Node Edge contracts `tests/no-gcp-edge-gateway-contract.test.mjs` | **4 passed / 0 failed** (281 implemented subset of 287; 6 disabled) |
+| `npm run lint` (`tsc --noEmit`, eslint, supabase CLI guard) | **PASS** |
+| `npm run build` (production Vite 8.3.5) | **PASS** |
+| `npm test` disposable Docker `pgvector/pgvector:pg17` | **1136 passed / 0 failed / 1 skipped**; baseline + **103** migrations |
+| `bash supabase/tests/run_local_validation.sh` Docker PG **17.11** | **ALL CHECKS PASSED**: functional 64, contact 25, app_config 14, rural 10, profile_privacy 10, super_admin 12, bootstrap 6, **media 20/20**, Provider A/B isolation PASS, concurrency no double booking |
+| Hosted pending validator | **15** reviewed files; hosted apply remains unauthorized |
+
+### Defects fixed (local only)
+
+- Bento hub mounts `MarketplaceHero` with live listing counts and `onExplore={() => onSelectCategoryAndAdvance('pg_hostels', 'all')}`.
+- Unused `src/components/demoBooking/` demo bookable cards removed.
+- Restore rehearsal and `run_local_validation.sh` fall back to disposable Docker PostgreSQL 17 when host `initdb` hits SHMMNI.
+- Unit disposable cluster uses `pgvector/pgvector:pg17` so AI `vector` migrations apply.
+- Four local-only migrations (`20261215100000`, `20261215123000`, `20261215123100`, `20261215124000`) are SHA-pinned as `LOCAL_ONLY_MIGRATIONS` and **excluded** from the reviewed 15-file hosted apply package.
+
+### Still blocked for production
+
+- Hosted verification **0**. MCP `supabase` 401.
+- Reviewed hosted apply package stays **15**. Expanding it to 19 requires owner approval.
+- LOGIN incident, backup/PITR, Razorpay live, native signing, Edge deploy, Pages, DNS.
+- Playwright Firefox/WebKit and wrangler remain absent.
+
+Production **GO is not declared**.
+
+## Remaining-route implementation wave — 2026-12-16
+
+The previous 62 unresolved map routes are now registered in `supabase/functions/api-gateway/remainingRoutes.ts` and wired through `bulkRoutes.ts` + `IMPLEMENTED_ROUTES`. Coverage: `node scripts/generate-no-gcp-edge-coverage.mjs` → **287 mapped, 281 locally implemented/in-map, 0 unresolved, 6 intentionally disabled, 0 hosted**.
+
+### Exact acceptance counts (this loop)
+
+| Count | Value | Evidence |
+|---|---|---|
+| Locally implemented | **281** | Runtime `IMPLEMENTED_ROUTES` (219 prior + 62 remaining). Movies V1 stay unregistered. |
+| Locally tested | **90 Deno + 4 Node contract + isolation SQL** | `gateway.test.ts` 52 passed; `bulk-routes.test.ts` 23 passed; `remaining-routes.test.ts` 15 passed; `tests/no-gcp-edge-gateway-contract.test.mjs` 4 passed. `deno check handler.ts remainingRoutes.ts` exit 0. Provider A/B isolation SQL **PASS** on disposable Docker Postgres. |
+| Disposable DB / RLS | **PASS (isolation SQL)** | Host `initdb` still fails (`shmget` / SHMMNI exhausted by leftover Playwright clusters). Isolation ran on throwaway `postgres:17` Docker: 103 migrations applied, then `provider_ab_module_isolation_test.sql` → `PASS provider B cannot read provider A stay, PG, service, venue, class or quarantined media rows`. Container removed. Hosted DB untouched. |
+| Deployment-ready | **0** | No Edge deploy, no hosted secrets, no Pages origin cutover, no A28. |
+| Hosted-verified | **0** | Supabase MCP 401; no production SQL, migration, or function deploy. |
+| Blocked by external access or owner approval | **LOGIN, backup/restore, Resend domain, hosted A/B, native signing, Razorpay live, monitoring/deploy/rollback** | Runbooks below. None marked complete. |
+| Intentionally disabled | **6** | `POST /api/seats/hold`, `GET /api/seats/locks`, `POST /api/seats/release`, `POST /api/movies/bookings/:id/cancel`, `GET /api/movies/my-bookings`, `GET /api/movies/inventory` — gateway 404 `API_ROUTE_NOT_FOUND`. |
+
+Production **GO is not declared**.
+
+### Code changed (local only)
+
+- `supabase/functions/api-gateway/remainingRoutes.ts` — 62 route-specific handlers (ads ads_server role, login branding, movies showtimes/screens/support, Google URL+JWT profile, fail-closed local-dev/demo/HMAC mint, PG block deactivate, services booking listing price, isolation reads, notifications, media finalize without skipping byte inspect, Maps key gate, Razorpay HMAC then PG/stay settle, create-order DB `total_paise`, verify `PROVIDER_SETTLEMENT_REQUIRED`, UPI pending reconciliation, webhook-settle 410, SMS/AI 503, billing admin, passes 410, super-admin audit local-only, bookings.action note-only, hosted DB ops 403).
+- `supabase/functions/api-gateway/bulkRoutes.ts`, `handler.ts`, `bulkShared.ts` — registration, inventory spread, status codes.
+- `supabase/functions/api-gateway/remaining-routes.test.ts`, `gateway.test.ts` — remaining coverage and 281-route map.
+- `supabase/tests/provider_ab_module_isolation_test.sql` — Provider A/B leak checks for stay, PG, services, venues, classes, quarantined media.
+- `supabase/tests/run_local_validation.sh` — runs isolation SQL after media finalization.
+- `scripts/generate-no-gcp-edge-coverage.mjs`, `tests/no-gcp-edge-gateway-contract.test.mjs` — parse `REMAINING_ROUTE_INVENTORY`.
+- `docs/release/evidence/no-gcp/edge-rpc-coverage.json` — regenerated.
+
+Protected surfaces left in place: Resend/email templates and history, PDF receipts/invoices, existing booking/payment/refund/notification RPCs, Storage objects, Movies V1 disabled.
+
+### Failures this loop
+
+- Host `initdb` still FATAL `shmget` / SHMMNI. Disposable Docker PostgreSQL 17 is the local fallback (`pgvector/pgvector:pg17` for unit + SQL validation; `postgres:17` for restore rehearsal). Hosted DB untouched.
+- Hosted MCP `supabase`: 401 / auth required.
+- Playwright Firefox/WebKit and wrangler remain absent from this environment (unchanged).
+
+### Authorization model on the 62 routes
+
+Authenticated routes use Supabase JWT + `loadProfile` + `auth.uid()` transaction claims. Ads use `SET LOCAL ROLE bookourspace_ads_server` after admin JWT. Service bookings insert under customer RLS with listing price from PostgreSQL. PG block delete requires listing ownership then deactivates `stay_blocks`. Media finalize is owner-scoped and returns 503 unless already `ready` (byte inspection stays service-role SQL). Payment webhooks verify Razorpay HMAC over the raw body; checkout HMAC is not settlement. Super-admin backup/migration/rollback/retention audit then return `HOSTED_DATABASE_OPERATION_FORBIDDEN`.
+
+### External execution runbooks (prepared, not executed)
+
+Copy the matching approval line before any hosted action. Do not invent evidence.
+
+**1. LOGIN incident remediation and credential rotation**
+
+Input needed: `supabase_admin` session on `obkfgxjzlscungkhbyvq` plus signed A29 if DROP is required.
+
+1. Connect read-only MCP: `read_only=true&features=docs,database` (approval block under gate 0).
+2. Catalog `cli_login_postgres`: `rolcanlogin`, `rolvaliduntil`, `postgres` memberships, owned objects, live sessions.
+3. Record R-4 field 8 only when the role is absent or NOLOGIN **and** zero `postgres` memberships **and** zero sessions.
+4. Rotate leaked credentials (never print secrets). Revoke leftover sessions.
+5. DROP remains a separate A29 `supabase_admin` approval after grants/dependencies are listed. Rollback is leave NOLOGIN.
+
+**2. Backup verification and isolated restore**
+
+Input needed: backup download path, WAL-G listing, disposable restore host. Do not enable PITR unless a new A9 is signed (R-5 ACCEPT_DAILY_RPO through 2027-03-06).
+
+1. Confirm a new `*.gpg` exists (skip-backup forbidden).
+2. Confirm WAL-G `COMPLETED` point ≤ 24 h for the window.
+3. Restore onto path **C** only (disposable). Prove listings/bookings/media rows exist.
+4. Stop if restore target is production. Rollback is reverse SQL **or** physical restore of the pre-change point, never both.
+
+**3. Resend domain and delivery confirmation**
+
+Input needed: Resend dashboard on the live domain plus one production-safe recipient.
+
+1. Confirm domain DNS and `verified` status. Do not replace existing templates.
+2. Send one transactional booking/receipt email through the existing trigger path.
+3. Confirm delivery, open the PDF attachment/receipt link, and record message id in email history.
+4. Stop if templates, branding, or receipt calculations would change.
+
+**4. Hosted Provider A/B authorization testing**
+
+Input needed: two hosted provider accounts, one customer, Edge `api-gateway` already deployed with proxy secret.
+
+1. Seed one listing/booking per module (stay, PG, services, classes, venues) as Provider A.
+2. Authenticate as Provider B. `GET /api/isolation/bookings` and module owner reads must return zero of A's rows.
+3. Repeat media: quarantined A asset must 404 for B; ready public listing images stay public.
+4. Record request ids. This is hosted-verified only after those responses exist.
+
+**5. Android/iOS signing and physical-device validation**
+
+Input needed: Play/App Store signing material, production `VITE_NATIVE_API_ORIGIN`, two physical devices.
+
+1. Release-sign AAB and IPA. Do not upload until A10/A11/A25/A26 reviewers are named.
+2. Install on device. Smoke: Google login, listing discovery, one sandbox booking, receipt open, push opt-in if in scope.
+3. Record build hashes and device OS. Do not promote store tracks without A26/A11.
+
+**6. Payment, monitoring, deployment and rollback approvals**
+
+Input needed: A5 sandbox then live lines, A28 window, named rollback owner, Edge/Pages/DNS tickets.
+
+1. Razorpay sandbox: create-order uses DB `total_paise` → signed webhook → `verified` only after provider settlement; duplicate event is idempotent; refund uses `X-Refund-Idempotency`.
+2. Live keys only after a **second** A5 live-activation line. Checkout HMAC must still not settle.
+3. A28: deploy Edge `api-gateway` (no GCP), then Pages origin, then **explicit** DNS. Smoke the health and one booking/receipt path.
+4. Rollback: previous Edge revision; Pages 503; revert DNS. Finance refund ticket for any accidental live capture.
+
+### Remaining blockers and precise input needed
+
+| Blocker | Input needed |
+|---|---|
+| Hosted DB security + LOGIN | Gate-0 read-only MCP OAuth for `obkfgxjzlscungkhbyvq` |
+| Full `run_local_validation.sh` on the Mac | Kernel SHMMNI / stop leftover Playwright Postgres clusters, or keep using disposable Docker |
+| Hosted Provider A/B | Deployed Edge + two hosted provider accounts (local isolation SQL already PASS) |
+| Edge deploy | A28 + `BOOKOURSPACE_EDGE_PROXY_SECRET` + function deploy approval |
+| Razorpay live | Sandbox evidence pack + second A5 live line |
+| Email in production | Resend domain verified + one live receipt send |
+| Native stores | Signing certs + physical devices + A25 reviewers |
+| GO | Every row in Closure evidence required, with artifacts |
 
 ## Bulk route-closure wave — 2026-12-15
 
@@ -371,7 +595,9 @@ A32 JSON ledger backfill and A33 payment cutover remain **BLOCKED**. No hosted S
 
 ## Next automatically selected task
 
-**Stop at preparation.** External authorization is unavailable in this session (Supabase MCP `auth_required`; no owner-signed A30–A33 / A5 / A28 / A29 / R-3 / R-4 / EXT-* records). Do not simulate hosted operations.
+**Immediate:** production owner signs `APPROVE READ-ONLY SUPABASE EVIDENCE CHANNEL` (exact block in **Production closure action tracker**, gate 0) and completes MCP OAuth for `obkfgxjzlscungkhbyvq` with `read_only=true`.
+
+Until that exists: **stop**. Do not simulate hosted RLS, LOGIN cleanup, PITR enablement, live Razorpay, store upload, or DNS. Provider and device owners may prepare gates 3–5 in parallel. Deployment (gate 5) waits for 1–4.
 
 Owner/operator sequence after signed approvals exist (do not start without them):
 
@@ -784,6 +1010,272 @@ shared typed projection (or narrowly scoped RPC) defining allowed fields,
 provider/business ownership scope, admin assignment scope, and bounded
 pagination/filter semantics. Production remains **NO-GO** and hosted verified
 remains **0**.
+
+### P0.22 Provider Edge/PostgreSQL fixture implementation — 2026-12-15
+
+No new competing fixture was created. The reusable infrastructure is confirmed:
+`tests/lib/disposable-postgres.mjs` provisions the isolated PostgreSQL 17.11
+Supabase-compatible cluster, and `createRuntimeDeps` plus `createGateway` can
+execute the actual Edge handler with transaction-local JWT claims.
+
+The remaining implementation boundary is a Provider-specific seed/test module
+that must create, in the disposable database, deterministic `businesses`,
+`business_members`, `business_module_access`,
+`live_edit_admin_assignments`, provider/admin profiles, listing ownership and
+media rows, then invoke both read routes through the real gateway. Existing
+tests do not provide this relationship set; Express tests and mocked Edge SQL
+remain insufficient evidence.
+
+No partial harness was added and no route was promoted. Both Provider read
+routes remain **implemented-but-unverified**. Hosted systems, production
+migrations and the developer database were untouched. Production remains
+**NO-GO**; hosted verified remains **0**.
+
+### P0.21 Provider Edge/PostgreSQL integration harness — 2026-12-15
+
+The existing disposable utility `tests/lib/disposable-postgres.mjs` can create
+the required isolated PostgreSQL 17.11 Supabase-compatible fixture, and the
+existing P0 route harness can invoke `createGateway` with a real `Pool`.
+However, neither harness currently contains a Provider-read fixture that seeds
+two provider tenants, business membership, admin assignment rows, active and
+inactive administrators, and listing/media rows for these exact routes.
+
+The available Provider PostgreSQL suite remains Express-repository evidence;
+the bulk Edge test remains mocked SQL evidence. Neither is sufficient for
+P0.21 acceptance. No new route-specific Edge/PostgreSQL test was added in this
+pass because a partial seed would not prove business membership, assignment
+scope or RLS isolation. Both routes remain **implemented-but-unverified**.
+
+Current evidence remains: privacy **6/6**, focused Edge handler **1/1**, Deno
+type check passed, disposable Provider repository **14/14**, and P0.19 full
+fixture validation passed. The precise next implementation boundary is a new
+route-specific Deno test using `startDisposablePostgres()`, `createRuntimeDeps`,
+real transaction-local claims, and explicit Provider/admin assignment fixtures.
+No hosted operation, migration, route promotion or count change occurred.
+Production remains **NO-GO**; hosted verified remains **0**.
+
+### P0.20 Provider read-route final verification — 2026-12-15
+
+The two routes remain **implemented-but-unverified** and were not promoted:
+
+- `GET /api/provider/listings`
+- `GET /api/admin/provider/listings`
+
+Passing evidence reused:
+
+- Privacy suite: **6 passed, 0 failed, 0 skipped**.
+- Focused Edge gateway Provider test: **1 passed, 0 failed**.
+- Deno type check for `handler.ts` and `providerRoutes.ts`: **passed**.
+- P0.19 disposable full harness: Provider PostgreSQL repository suite
+  **14/14 passed** and full local validation passed.
+
+Promotion remains blocked because the available 14-test PostgreSQL suite
+exercises the Express Provider repository, not the Edge handlers, and the
+direct integration attempt against the existing bare loopback cluster failed
+before setup with SQLSTATE **42P01** (`auth.users` does not exist). No route-
+specific Edge/PostgreSQL integration harness was available to prove the actual
+Edge transaction path for ownership, business membership, assignment scope,
+pagination and RLS. Mocked gateway evidence is not being treated as database
+verification. No route inventory count changed; hosted verified remains **0**.
+
+### P0.19 SECURITY DEFINER privilege hardening — 2026-12-15
+
+Catalog review found both trigger-only functions from
+`20261206140000_bound_refund_and_claim_amounts.sql` were `SECURITY DEFINER`
+with `search_path = pg_catalog, public` but inherited PUBLIC EXECUTE because no
+ACL correction followed their creation. They have no client/RPC entry point;
+they are invoked only by the `pg_booking_disputes` and `pg_payment_claims`
+amount-guard triggers. PUBLIC, anon, authenticated and service_role execution
+is therefore unnecessary. Trigger execution remains owned by PostgreSQL and
+does not require granting client EXECUTE.
+
+Added the local migration
+`supabase/migrations/20261215100000_revoke_amount_guard_execute.sql`, which
+revokes all EXECUTE privileges from PUBLIC, anon, authenticated and
+service_role for both zero-argument trigger functions. No hosted database or
+production migration was touched.
+
+Disposable fixture verification:
+
+- PostgreSQL **17.11**, isolated throwaway cluster, canonical chain applied.
+- `hosted_security_advisor_test.sql`: **8/8 passed**, including PUBLIC
+  non-execution and Super Admin bootstrap protections.
+- Public RPC/security assertions: **30/30 passed**.
+- Provider PostgreSQL integration: **14/14 passed**.
+- Full local validation verdict: **ALL CHECKS PASSED**; functional 64,
+  contact 25, app configuration 14, rural 10, profile privacy 10,
+  Super Admin 12, bootstrap 6, media 20, concurrency 1/no-double-booking.
+
+The migration remains local-only and requires normal migration manifest/checksum
+review before any hosted application. Production remains **NO-GO**; hosted
+verified remains **0**.
+
+### P0.18.9 Reproducible Supabase PostgreSQL 17 fixture — 2026-12-15
+
+The existing `supabase/tests/run_local_validation.sh` was reused unchanged. It
+creates a uniquely named throwaway cluster in a private temporary directory,
+binds only to loopback, verifies PostgreSQL **17.11**, creates a disposable
+`bos_dev` database, installs the repository’s Supabase-compatible `auth` and
+`storage` stubs, creates `anon`, `authenticated` and `service_role`, applies
+the baseline schema and the canonical migration chain, and tears the cluster
+down with an ownership marker. The existing bare PostgreSQL cluster was not
+modified. No `supabase/config.toml` exists in this checkout; the repository
+harness is therefore the authoritative local setup.
+
+Fixture evidence: **99 tables** after migration application; auth schema and
+`auth.users`, `auth.uid()`, `auth.role()`, storage stubs, roles, grants and RLS
+were created/applied. The Provider PostgreSQL integration suite ran against
+the disposable fixture and passed **14/14** tests, including provider
+ownership/RLS isolation, registration idempotency, admin review boundaries,
+concurrent updates, rollback and deactivation persistence.
+
+The overall harness did not reach a clean terminal result. It stopped at the
+existing hosted-security-advisor assertion with:
+
+`PUBLIC still has EXECUTE on SECURITY DEFINER functions: private.guard_dispute_refund_amount, private.guard_payment_claim_amount`
+
+This is an existing migration-chain security assertion unrelated to Provider
+listing fixture creation. No revoke, migration, grant or RLS workaround was
+added. Provider database evidence is valid for the passing 14-test suite, but
+the broader fixture gate remains blocked until that pre-existing security
+assertion is resolved in a separately reviewed change. Hosted systems were not
+contacted. Production remains **NO-GO**; hosted verified remains **0**.
+
+### P0.18.8 Provider PostgreSQL 17 security verification — 2026-12-15
+
+Environment check found a local loopback PostgreSQL **17.11** server
+(`aa@127.0.0.1:5432/postgres`). Docker is unavailable, but Docker is not
+required by the repository’s Provider listing harness. The server is not an
+initialized Supabase disposable fixture: the established integration command
+
+`BOS_LISTINGS_DATABASE_URL=postgresql://aa@127.0.0.1:5432/postgres?sslmode=disable npx tsx --test --test-concurrency=1 tests/provider-listings-postgres.integration.test.mjs`
+
+failed before fixture setup with SQLSTATE **42P01**, `relation "auth.users"
+does not exist`, at `seedProfiles`. No migration was applied and no hosted
+connection was attempted.
+
+Therefore the required Provider A/B tenant isolation, business membership,
+admin assignment, RLS, permission-revocation, pagination consistency and
+cross-tenant database evidence remain **unverified**. The two read routes stay
+implemented-but-unverified and are not promoted. The exact infrastructure
+prerequisite is an approved disposable Supabase/PostgreSQL 17 fixture with the
+`auth` schema, canonical migrations, roles, grants and RLS policies loaded.
+Production remains **NO-GO**; hosted verified remains **0**.
+
+### P0.18.7 Provider listing read implementation — 2026-12-15
+
+Implemented the two Edge read handlers in the existing Provider route module:
+
+- `GET /api/provider/listings`
+- `GET /api/admin/provider/listings`
+
+The handlers now use explicit listing columns, omit profile phone joins, apply
+the approved provider/business or per-listing admin-assignment scope, sanitize
+the response DTO, enforce `limit` 1–100, validate category/subcategory/text
+filters and opaque cursors, and use stable `(updated_at desc, id)` keyset
+ordering. Admin responses may include only the approved `ownerUserId`; provider
+responses omit owner/provider identity fields. No service-role path, migration,
+RPC or RLS change was introduced.
+
+Verification:
+
+- `npx tsx --test --test-concurrency=1 tests/listing-public-surface.test.mjs` —
+  **6 passed, 0 failed, 0 skipped**.
+- Focused Deno Provider listing test — **1 passed, 0 failed**; covers provider
+  role denial, admin denial, ownership/assignment behavior, private phone and
+  provider identity exclusion, invalid limit/cursor/filter handling and
+  existing state protections.
+- `deno check supabase/functions/api-gateway/handler.ts
+  supabase/functions/api-gateway/providerRoutes.ts` — **passed**.
+- `npx tsx --test --test-concurrency=1
+  tests/provider-listings-postgres.integration.test.mjs` — **0 passed, 0
+  failed, 1 skipped** because no disposable PostgreSQL connection is
+  configured.
+
+The handlers are implemented but neither route is promoted to independently
+verified: tenant isolation, RLS behavior and admin assignment enforcement still
+require disposable PostgreSQL 17 evidence. Route inventory and verified counts
+remain unchanged. Production remains **NO-GO**; hosted verified remains **0**.
+
+### P0.18.6 Privacy test harness repair and adversarial verification — 2026-12-15
+
+The two P0.18.5 failures were harness invocation issues, not product
+behavior:
+
+- Plain `node --test` does not support the repository’s TypeScript parameter
+  properties and cannot resolve extensionless TypeScript imports such as
+  `src/server/persistencePolicy`.
+- The canonical repository runner is `tsx --test`, already used by
+  `npm run test:unit`; no production import or compiler configuration was
+  changed.
+
+Evidence:
+
+- `npx tsx --test --test-concurrency=1 tests/listing-public-surface.test.mjs` —
+  **6 passed, 0 failed, 0 skipped**. This proves the existing active-only,
+  contact-free projection and private Storage sanitization checks.
+- `npx tsx --test --test-concurrency=1 tests/provider-listings-postgres.integration.test.mjs` —
+  **0 passed, 0 failed, 1 skipped** because no disposable PostgreSQL
+  connection string is configured. SQL/RLS tenant isolation is therefore not
+  claimed as verified.
+
+No Edge handler, migration, grant or RLS policy was changed. No route was
+promoted. Provider A/B isolation, admin assignment isolation, pagination
+limits/cursors and invalid-filter behavior still require disposable PostgreSQL
+and route-specific Edge contract evidence before P0.18.7 implementation.
+Production remains **NO-GO**; hosted verified remains **0**.
+
+### P0.18.5 Provider listing data-security contract — 2026-12-15
+
+The reviewed read boundary is defined below, but the two Edge routes remain
+pending until it is implemented and proven with adversarial database tests.
+
+#### Canonical field contract
+
+| Class | Fields |
+|---|---|
+| Provider-owned listing projection | `id`, `title`, `categoryId`, `subcategory`, `entityType`, `price`, `priceUnit`, `status`, `isFeatured`, `isVerified`, `providerAvailabilityStatus`, `createdAt`, `updatedAt`, sanitized `payload` and ready public media references |
+| Admin-authorized additions | `ownerUserId` and `providerId` only when required by the admin management UI and only for rows within the administrator’s approved assignment/business scope |
+| Never returned by these read routes | `providerPhone`, provider email, credentials, payment/financial fields, booking/tenant data, raw `profiles.*`, raw `listings.*`, media owner/checksum/private metadata, internal audit/security columns |
+| Public-only fields | None: these are authenticated management routes, not anonymous discovery endpoints |
+
+`payload` is not a passthrough: reserved identity, contact, moderation,
+financial, booking and credential keys must be recursively removed, and only
+`storage://bos-public-media/...` references whose media is ready/public may be
+retained.
+
+#### Tenant and query contract
+
+- The actor is the verified Supabase session subject; SQL uses `auth.uid()`.
+- Provider reads require an active provider/admin profile. Provider rows are
+  limited to `owner_id = auth.uid()` or an explicitly approved business/module
+  membership; no client owner/provider ID is authoritative.
+- Admin reads require an active admin profile and the existing
+  `live_edit_admin_can_edit(module, category, listing)` assignment check for
+  every row. A broad admin `true` branch is not acceptable.
+- The query must select explicit columns, use stable `(updated_at desc, id)`
+  ordering, cap `limit` at 100, and use a validated opaque cursor. Supported
+  filters are exact `categoryId`, exact `subcategory`, and bounded text search;
+  unknown filters are rejected.
+- RLS grants (`SELECT` to `anon, authenticated`, mutation grants only to
+  `authenticated`) remain subordinate to these Edge checks; no service-role
+  shortcut is permitted.
+
+#### Evidence and blocker
+
+Existing migration evidence confirms listing RLS for owner/business/admin
+access and public-media policies restrict anonymous metadata. Existing server
+projection tests confirm contact-free public projection behavior, but the
+current Edge handler still uses `l.*`, joins `profiles.phone`, lacks the
+pagination/filter contract, and lacks adversarial cross-tenant tests.
+
+The focused `tests/listing-public-surface.test.mjs` run was **4 passed, 2
+failed**: one failure is Node’s unsupported TypeScript parameter-property
+syntax and one is the unresolved `src/server/persistencePolicy` import. These
+are harness blockers, not proof of the Provider Edge contract. No source,
+migration, grant, RLS policy or route inventory was changed. Both Provider read
+routes remain pending. Production remains **NO-GO**; hosted verified remains
+**0**.
 
 ### P0.18.2 Provider API contract investigation — 2026-12-15
 
