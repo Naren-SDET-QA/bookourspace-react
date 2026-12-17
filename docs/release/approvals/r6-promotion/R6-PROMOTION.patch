@@ -1,0 +1,621 @@
+--- a/supabase/MIGRATION_MANIFEST.json
++++ b/supabase/MIGRATION_MANIFEST.json
+@@ -13,7 +13,7 @@
+     "bytes": 1767,
+     "sha256": "52288dd132ef41454aa8b7f2de06ab41db4501f8e3dbbc2432d5198e8ab9e7e0"
+   },
+-  "migrationCount": 97,
++  "migrationCount": 103,
+   "migrations": [
+     {
+       "order": 2,
+@@ -790,12 +790,54 @@
+       "file": "supabase/migrations/20261213090000_bind_stay_property_listing_ownership.sql",
+       "bytes": 4351,
+       "sha256": "cd9654abc4216a9040c9b423dc19f584c14510f3c16bc2468f6507cff77a72f0"
++    },
++    {
++      "order": 99,
++      "version": "20261216000000",
++      "name": "ai_listing_embeddings",
++      "file": "supabase/migrations/20261216000000_ai_listing_embeddings.sql",
++      "bytes": 3497,
++      "sha256": "0133c8efe9556fb8aaaee797425e1bb88ebad605203d93e8d65881385c9f9d3d"
++    },
++    {
++      "order": 100,
++      "version": "20261216000100",
++      "name": "ai_memory_escalation_ingestion",
++      "file": "supabase/migrations/20261216000100_ai_memory_escalation_ingestion.sql",
++      "bytes": 7625,
++      "sha256": "179e1cfae161f4a63491aa9bd0b93db0dadaaf91714be01a4c9fa863f209b40e"
++    },
++    {
++      "order": 101,
++      "version": "20261216000200",
++      "name": "ai_knowledge_documents",
++      "file": "supabase/migrations/20261216000200_ai_knowledge_documents.sql",
++      "bytes": 4904,
++      "sha256": "2575c89f06e650d6b47785db94d9c357d6a97e5360385933c3ef055a9844ab69"
++    },
++    {
++      "order": 102,
++      "version": "20261216000300",
++      "name": "login_branding_config",
++      "file": "supabase/migrations/20261216000300_login_branding_config.sql",
++      "bytes": 2831,
++      "sha256": "5f592420a1c862320de9dc31d89c1bb688ae7ff02f4747a8cc41ebc329b95cfe"
++    },
++    {
++      "order": 103,
++      "version": "20261216000400",
++      "name": "push_device_tokens",
++      "file": "supabase/migrations/20261216000400_push_device_tokens.sql",
++      "bytes": 1875,
++      "sha256": "57458bfa5a99035a967c244e864718a6ac30d2df27dea1de101ebf232d8a143e"
++    },
++    {
++      "order": 104,
++      "version": "20261216000600",
++      "name": "scalability_indexes",
++      "file": "supabase/migrations/20261216000600_scalability_indexes.sql",
++      "bytes": 1028,
++      "sha256": "9f569f578b49586eccc52449780edddee78bfd2e070e9fdf8b419e8e99569c78"
+     }
+-  ],
+-  "review": {
+-    "at": "2026-12-13T08:57:10.651Z",
+-    "note": "Phase 68: bind stay_properties listing ownership (pending, unapplied) and revoke PUBLIC booking writes",
+-    "migrationCount": 97,
+-    "baselineSha256": "f37bdbcaf1870a05fe8f45acbf2ec17f0cc99162cd7e60270d5f8d5fabe412c2"
+-  }
++  ]
+ }
+--- a/supabase/migrations.sha256
++++ b/supabase/migrations.sha256
+@@ -95,3 +95,9 @@
+ 0346b860c9b6f72729dc6a11dc6442875a58ce407ae507a22af77d064f1476a7  supabase/migrations/20261206130000_pg_partial_refund_settlement.sql
+ 79b6355e32187a6b69def84dbdf4778a7b7e5688e7459d2f5cf5eb850803c3db  supabase/migrations/20261206140000_bound_refund_and_claim_amounts.sql
+ cd9654abc4216a9040c9b423dc19f584c14510f3c16bc2468f6507cff77a72f0  supabase/migrations/20261213090000_bind_stay_property_listing_ownership.sql
++0133c8efe9556fb8aaaee797425e1bb88ebad605203d93e8d65881385c9f9d3d  supabase/migrations/20261216000000_ai_listing_embeddings.sql
++179e1cfae161f4a63491aa9bd0b93db0dadaaf91714be01a4c9fa863f209b40e  supabase/migrations/20261216000100_ai_memory_escalation_ingestion.sql
++2575c89f06e650d6b47785db94d9c357d6a97e5360385933c3ef055a9844ab69  supabase/migrations/20261216000200_ai_knowledge_documents.sql
++5f592420a1c862320de9dc31d89c1bb688ae7ff02f4747a8cc41ebc329b95cfe  supabase/migrations/20261216000300_login_branding_config.sql
++57458bfa5a99035a967c244e864718a6ac30d2df27dea1de101ebf232d8a143e  supabase/migrations/20261216000400_push_device_tokens.sql
++9f569f578b49586eccc52449780edddee78bfd2e070e9fdf8b419e8e99569c78  supabase/migrations/20261216000600_scalability_indexes.sql
+--- a/supabase/tests/validate_pending_production_migrations.sh
++++ b/supabase/tests/validate_pending_production_migrations.sh
+@@ -17,12 +17,16 @@
+ PARTIAL_REFUND='supabase/migrations/20261206130000_pg_partial_refund_settlement.sql'
+ AMOUNT_BOUNDS='supabase/migrations/20261206140000_bound_refund_and_claim_amounts.sql'
+ STAY_BINDING='supabase/migrations/20261213090000_bind_stay_property_listing_ownership.sql'
++AI_EMBEDDINGS='supabase/migrations/20261216000000_ai_listing_embeddings.sql'
++AI_MEMORY='supabase/migrations/20261216000100_ai_memory_escalation_ingestion.sql'
++AI_DOCUMENTS='supabase/migrations/20261216000200_ai_knowledge_documents.sql'
++LOGIN_BRANDING='supabase/migrations/20261216000300_login_branding_config.sql'
++PUSH_TOKENS='supabase/migrations/20261216000400_push_device_tokens.sql'
++SCALABILITY_INDEXES='supabase/migrations/20261216000600_scalability_indexes.sql'
+ # All reviewed pending files. The first six carry explicit BEGIN/COMMIT blocks;
+ # the 2026-12-05 and 2026-12-06 forward files are single idempotent statements.
+-PENDING_FILES=("$SESSION" "$ADS" "$CATALOG" "$STAY_GATE" "$BUSINESS" "$ADS_VIEW" \
+-  "$GRANTS" "$REVOKE_PAYMENT_PATH" "$CONFORMANCE" "$BOOKING_MONEY_GUARD" "$PARTIAL_REFUND" "$AMOUNT_BOUNDS" \
+-  "$STAY_BINDING")
+-TRANSACTIONAL_FILES=("$SESSION" "$ADS" "$CATALOG" "$STAY_GATE" "$BUSINESS" "$ADS_VIEW" "$STAY_BINDING")
++PENDING_FILES=("$AI_EMBEDDINGS" "$AI_MEMORY" "$AI_DOCUMENTS" "$LOGIN_BRANDING" "$PUSH_TOKENS" "$SCALABILITY_INDEXES")
++TRANSACTIONAL_FILES=("$AI_EMBEDDINGS" "$AI_MEMORY" "$AI_DOCUMENTS" "$LOGIN_BRANDING" "$SCALABILITY_INDEXES")
+ for file in "${PENDING_FILES[@]}"; do
+   [[ -f "$file" ]] || fail "missing $file"
+ done
+@@ -60,6 +64,18 @@
+ expect_sha "$PARTIAL_REFUND" '0346b860c9b6f72729dc6a11dc6442875a58ce407ae507a22af77d064f1476a7'
+ expect_sha "$AMOUNT_BOUNDS" '79b6355e32187a6b69def84dbdf4778a7b7e5688e7459d2f5cf5eb850803c3db'
+ expect_sha "$STAY_BINDING" 'cd9654abc4216a9040c9b423dc19f584c14510f3c16bc2468f6507cff77a72f0'
++expect_sha "$AI_EMBEDDINGS" '0133c8efe9556fb8aaaee797425e1bb88ebad605203d93e8d65881385c9f9d3d'
++expect_sha "$AI_MEMORY" '179e1cfae161f4a63491aa9bd0b93db0dadaaf91714be01a4c9fa863f209b40e'
++expect_sha "$AI_DOCUMENTS" '2575c89f06e650d6b47785db94d9c357d6a97e5360385933c3ef055a9844ab69'
++expect_sha "$LOGIN_BRANDING" '5f592420a1c862320de9dc31d89c1bb688ae7ff02f4747a8cc41ebc329b95cfe'
++expect_sha "$PUSH_TOKENS" '57458bfa5a99035a967c244e864718a6ac30d2df27dea1de101ebf232d8a143e'
++expect_sha "$SCALABILITY_INDEXES" '9f569f578b49586eccc52449780edddee78bfd2e070e9fdf8b419e8e99569c78'
++# Push-token migration intentionally has no BEGIN/COMMIT; execute with --single-transaction.
++if grep -Eiq '^[[:space:]]*(begin|commit)[[:space:]]*;' "$PUSH_TOKENS"; then
++  fail 'push-token migration must not contain BEGIN/COMMIT; execute with --single-transaction'
++fi
++grep -F 'push_device_tokens_select_own' "$PUSH_TOKENS" >/dev/null || fail 'push-token RLS policy missing'
++grep -F 'touch_push_device_token' "$PUSH_TOKENS" >/dev/null || fail 'push-token function missing'
+ 
+ for file in "${TRANSACTIONAL_FILES[@]}"; do
+   grep -Eiq '^[[:space:]]*begin[[:space:]]*;[[:space:]]*$' "$file" || fail "missing begin: $file"
+--- /dev/null
++++ b/supabase/migrations/20261216000000_ai_listing_embeddings.sql
+@@ -0,0 +1,92 @@
++-- Additive Phase 2 RAG foundation. Review and apply only through the approved
++-- migration gate; this file is intentionally not executed by this change.
++begin;
++
++create extension if not exists vector;
++
++create table if not exists public.ai_listing_embeddings (
++  listing_id text primary key references public.listings(id) on delete cascade,
++  content_hash text not null,
++  embedding_model text not null,
++  embedding_dimensions integer not null check (embedding_dimensions > 0),
++  embedding vector(768) not null,
++  content_tsv tsvector not null default ''::tsvector,
++  indexed_at timestamptz not null default now(),
++  updated_at timestamptz not null default now()
++);
++
++alter table public.ai_listing_embeddings enable row level security;
++revoke all on table public.ai_listing_embeddings from public, anon, authenticated;
++grant select on table public.ai_listing_embeddings to service_role;
++
++create index if not exists ai_listing_embeddings_vector_idx
++  on public.ai_listing_embeddings using hnsw (embedding vector_cosine_ops);
++create index if not exists ai_listing_embeddings_keyword_idx
++  on public.ai_listing_embeddings using gin (content_tsv);
++
++create or replace function public.search_ai_listing_embeddings(
++  p_query_embedding vector(768),
++  p_query_text text default '',
++  p_match_threshold real default 0.72,
++  p_match_count integer default 20,
++  p_section_type text default null,
++  p_city text default null
++)
++returns table (
++  listing_id text,
++  title text,
++  category_id text,
++  subcategory text,
++  section_type text,
++  city text,
++  area text,
++  price numeric,
++  price_unit text,
++  payload jsonb,
++  semantic_score real,
++  keyword_score real,
++  relevance_score real,
++  source_ref text
++)
++language sql
++stable
++security definer
++set search_path = ''
++as $$
++  with ranked as (
++    select
++      l.id as listing_id,
++      l.title,
++      l.category_id,
++      l.subcategory,
++      l.entity_type as section_type,
++      coalesce(l.payload->>'city', '') as city,
++      coalesce(l.payload->>'area', l.payload->>'locality', '') as area,
++      l.price,
++      l.price_unit,
++      l.payload,
++      (1 - (e.embedding OPERATOR(public.<=>) p_query_embedding))::real as semantic_score,
++      case when nullif(btrim(p_query_text), '') is null then 0::real
++           else ts_rank_cd(e.content_tsv, websearch_to_tsquery('simple', p_query_text))::real end as keyword_score,
++      e.listing_id as source_ref
++    from public.ai_listing_embeddings e
++    join public.listings l on l.id = e.listing_id
++    where l.status = 'active'
++      and (p_section_type is null or l.entity_type = p_section_type)
++      and (p_city is null or lower(coalesce(l.payload->>'city', '')) = lower(p_city))
++  )
++  select r.listing_id, r.title, r.category_id, r.subcategory, r.section_type,
++         r.city, r.area, r.price, r.price_unit, r.payload, r.semantic_score,
++         r.keyword_score,
++         ((r.semantic_score * 0.75) + (least(r.keyword_score, 1) * 0.25))::real as relevance_score,
++         ('listing:' || r.source_ref) as source_ref
++    from ranked r
++   where ((r.semantic_score * 0.75) + (least(r.keyword_score, 1) * 0.25)) >= greatest(p_match_threshold, 0.0)
++   order by relevance_score desc, r.listing_id
++   limit least(greatest(p_match_count, 1), 50);
++$$;
++
++revoke all on function public.search_ai_listing_embeddings(vector(768), text, real, integer, text, text) from public, anon, authenticated;
++grant execute on function public.search_ai_listing_embeddings(vector(768), text, real, integer, text, text) to service_role;
++
++commit;
+--- /dev/null
++++ b/supabase/migrations/20261216000100_ai_memory_escalation_ingestion.sql
+@@ -0,0 +1,143 @@
++-- BookOurSpace Phase 8 (AI enterprise) — persistent memory, human escalation and
++-- knowledge-ingestion jobs.
++--
++-- REVIEWED BUT UNAPPLIED: this file is intentionally not part of the deployed
++-- migration package. Apply only through the approved migration gate. It is
++-- additive and safe to re-run.
++
++begin;
++
++-- ---------------------------------------------------------------------------
++-- A. Persistent conversational memory (subject + conversation isolated)
++-- ---------------------------------------------------------------------------
++create table if not exists public.ai_conversations (
++  id           uuid primary key,
++  user_id      uuid not null references auth.users(id) on delete cascade,
++  language     text not null default 'en' check (language in ('en','te')),
++  preferences  jsonb not null default '{}'::jsonb,
++  turns        integer not null default 0 check (turns >= 0),
++  summary      text not null default '',
++  created_at   timestamptz not null default now(),
++  updated_at   timestamptz not null default now(),
++  expires_at   timestamptz not null default (now() + interval '30 days')
++);
++
++create index if not exists ai_conversations_user_idx on public.ai_conversations (user_id, updated_at desc);
++create index if not exists ai_conversations_expiry_idx on public.ai_conversations (expires_at);
++
++alter table public.ai_conversations enable row level security;
++revoke all on table public.ai_conversations from public, anon, authenticated;
++grant select on table public.ai_conversations to authenticated;
++grant select, insert, update, delete on table public.ai_conversations to service_role;
++
++drop policy if exists "Owners read own AI conversations" on public.ai_conversations;
++create policy "Owners read own AI conversations" on public.ai_conversations
++  for select to authenticated
++  using (user_id = (select auth.uid()));
++
++create table if not exists public.ai_conversation_messages (
++  id              bigserial primary key,
++  conversation_id uuid not null references public.ai_conversations(id) on delete cascade,
++  role            text not null check (role in ('user','assistant')),
++  content         text not null,
++  intent          text not null default '',
++  created_at      timestamptz not null default now()
++);
++
++create index if not exists ai_conversation_messages_conversation_idx
++  on public.ai_conversation_messages (conversation_id, created_at desc);
++
++alter table public.ai_conversation_messages enable row level security;
++revoke all on table public.ai_conversation_messages from public, anon, authenticated;
++grant select on table public.ai_conversation_messages to authenticated;
++grant select, insert, update, delete on table public.ai_conversation_messages to service_role;
++grant usage, select on sequence public.ai_conversation_messages_id_seq to service_role;
++
++drop policy if exists "Owners read own AI conversation turns" on public.ai_conversation_messages;
++create policy "Owners read own AI conversation turns" on public.ai_conversation_messages
++  for select to authenticated
++  using (exists (
++    select 1 from public.ai_conversations c
++     where c.id = ai_conversation_messages.conversation_id
++       and c.user_id = (select auth.uid())
++  ));
++
++-- ---------------------------------------------------------------------------
++-- B. Human support / escalation workflow (AI can request, only humans decide)
++-- ---------------------------------------------------------------------------
++create table if not exists public.ai_support_escalations (
++  id               uuid primary key,
++  user_id          uuid not null references auth.users(id) on delete cascade,
++  conversation_id  uuid references public.ai_conversations(id) on delete set null,
++  reason           text not null,
++  summary          text not null default '',
++  requested_action text not null default 'support',
++  status           text not null default 'pending'
++                   check (status in ('pending','approved','rejected','expired')),
++  decided_by       uuid references auth.users(id) on delete set null,
++  decided_at       timestamptz,
++  decision_note    text,
++  created_at       timestamptz not null default now(),
++  updated_at       timestamptz not null default now(),
++  expires_at       timestamptz not null default (now() + interval '72 hours')
++);
++
++create index if not exists ai_support_escalations_user_idx on public.ai_support_escalations (user_id, created_at desc);
++create index if not exists ai_support_escalations_pending_idx on public.ai_support_escalations (status, expires_at);
++
++alter table public.ai_support_escalations enable row level security;
++revoke all on table public.ai_support_escalations from public, anon, authenticated;
++grant select on table public.ai_support_escalations to authenticated;
++grant select, insert, update, delete on table public.ai_support_escalations to service_role;
++
++drop policy if exists "Owners read own AI escalations" on public.ai_support_escalations;
++create policy "Owners read own AI escalations" on public.ai_support_escalations
++  for select to authenticated
++  using (user_id = (select auth.uid()));
++
++-- No client write policy exists: creation and decisions are server-only, and a
++-- decision additionally requires an authenticated administrator role check in
++-- the API. The AI has no path to approved/rejected.
++
++-- ---------------------------------------------------------------------------
++-- C. Durable knowledge-ingestion jobs (references only, never file bytes)
++-- ---------------------------------------------------------------------------
++create table if not exists public.ai_knowledge_ingestion_jobs (
++  id               uuid primary key,
++  requested_by     uuid not null references auth.users(id) on delete cascade,
++  source_type      text not null default 'document' check (source_type in ('document','listing_media')),
++  storage_path     text not null,
++  mime_type        text not null,
++  bytes            bigint not null check (bytes > 0 and bytes <= 20971520),
++  checksum         text not null,
++  listing_id       text references public.listings(id) on delete cascade,
++  status           text not null default 'queued'
++                   check (status in ('queued','processing','completed','failed')),
++  attempts         integer not null default 0 check (attempts >= 0),
++  max_attempts     integer not null default 3 check (max_attempts between 1 and 10),
++  idempotency_key  text not null,
++  last_error_code  text,
++  next_attempt_at  timestamptz not null default now(),
++  created_at       timestamptz not null default now(),
++  updated_at       timestamptz not null default now(),
++  completed_at     timestamptz,
++  unique (requested_by, idempotency_key)
++);
++
++create index if not exists ai_knowledge_jobs_queue_idx on public.ai_knowledge_ingestion_jobs (status, next_attempt_at, created_at);
++create index if not exists ai_knowledge_jobs_user_idx on public.ai_knowledge_ingestion_jobs (requested_by, created_at desc);
++
++alter table public.ai_knowledge_ingestion_jobs enable row level security;
++revoke all on table public.ai_knowledge_ingestion_jobs from public, anon, authenticated;
++grant select on table public.ai_knowledge_ingestion_jobs to authenticated;
++grant select, insert, update, delete on table public.ai_knowledge_ingestion_jobs to service_role;
++
++drop policy if exists "Owners read own AI ingestion jobs" on public.ai_knowledge_ingestion_jobs;
++create policy "Owners read own AI ingestion jobs" on public.ai_knowledge_ingestion_jobs
++  for select to authenticated
++  using (requested_by = (select auth.uid()));
++
++-- Storage policies remain the existing owner-scoped media/document policies;
++-- this table only stores the Storage object reference.
++
++commit;
+--- /dev/null
++++ b/supabase/migrations/20261216000200_ai_knowledge_documents.sql
+@@ -0,0 +1,111 @@
++-- BookOurSpace Phase 3 — knowledge document chunks for AI retrieval.
++--
++-- REVIEWED BUT UNAPPLIED: apply only through the approved migration gate.
++-- Additive: stores extracted text chunks + 768-d embeddings, never file bytes.
++
++begin;
++
++create table if not exists public.ai_knowledge_documents (
++  id             uuid primary key,
++  job_id         uuid not null unique references public.ai_knowledge_ingestion_jobs(id) on delete cascade,
++  owner_id       uuid not null references auth.users(id) on delete cascade,
++  title          text not null,
++  source_path    text not null,
++  mime_type      text not null,
++  content_sha256 text not null,
++  chunk_count    integer not null default 0 check (chunk_count >= 0),
++  total_chars    integer not null default 0 check (total_chars >= 0),
++  created_at     timestamptz not null default now(),
++  updated_at     timestamptz not null default now()
++);
++
++create index if not exists ai_knowledge_documents_owner_idx
++  on public.ai_knowledge_documents (owner_id, created_at desc);
++
++alter table public.ai_knowledge_documents enable row level security;
++revoke all on table public.ai_knowledge_documents from public, anon, authenticated;
++grant select on table public.ai_knowledge_documents to authenticated;
++grant select, insert, update, delete on table public.ai_knowledge_documents to service_role;
++
++drop policy if exists "Owners read own AI knowledge documents" on public.ai_knowledge_documents;
++create policy "Owners read own AI knowledge documents" on public.ai_knowledge_documents
++  for select to authenticated
++  using (owner_id = (select auth.uid()));
++
++create table if not exists public.ai_knowledge_document_chunks (
++  id          bigserial primary key,
++  document_id uuid not null references public.ai_knowledge_documents(id) on delete cascade,
++  chunk_index integer not null check (chunk_index >= 0),
++  content     text not null,
++  content_tsv tsvector not null default ''::tsvector,
++  embedding   vector(768) not null,
++  created_at  timestamptz not null default now(),
++  unique (document_id, chunk_index)
++);
++
++create index if not exists ai_knowledge_document_chunks_document_idx
++  on public.ai_knowledge_document_chunks (document_id, chunk_index);
++create index if not exists ai_knowledge_document_chunks_vector_idx
++  on public.ai_knowledge_document_chunks using hnsw (embedding vector_cosine_ops);
++create index if not exists ai_knowledge_document_chunks_keyword_idx
++  on public.ai_knowledge_document_chunks using gin (content_tsv);
++
++alter table public.ai_knowledge_document_chunks enable row level security;
++revoke all on table public.ai_knowledge_document_chunks from public, anon, authenticated;
++grant select on table public.ai_knowledge_document_chunks to authenticated;
++grant select, insert, update, delete on table public.ai_knowledge_document_chunks to service_role;
++grant usage, select on sequence public.ai_knowledge_document_chunks_id_seq to service_role;
++
++drop policy if exists "Owners read own AI knowledge chunks" on public.ai_knowledge_document_chunks;
++create policy "Owners read own AI knowledge chunks" on public.ai_knowledge_document_chunks
++  for select to authenticated
++  using (exists (
++    select 1 from public.ai_knowledge_documents d
++     where d.id = ai_knowledge_document_chunks.document_id
++       and d.owner_id = (select auth.uid())
++  ));
++
++-- Hybrid (vector + full-text) chunk retrieval, service-role only. Owner scoping
++-- is an explicit predicate so one tenant can never retrieve another's chunks.
++create or replace function public.search_ai_knowledge_chunks(
++  p_query_embedding vector(768),
++  p_query_text text default '',
++  p_match_count integer default 5,
++  p_owner uuid default null
++)
++returns table (
++  document_id uuid,
++  chunk_index integer,
++  title text,
++  content text,
++  relevance_score real
++)
++language sql
++stable
++security definer
++set search_path = ''
++as $$
++  with ranked as (
++    select
++      c.document_id,
++      c.chunk_index,
++      d.title,
++      c.content,
++      (1 - (c.embedding OPERATOR(public.<=>) p_query_embedding))::real as semantic_score,
++      case when nullif(btrim(p_query_text), '') is null then 0::real
++           else ts_rank_cd(c.content_tsv, websearch_to_tsquery('simple', p_query_text))::real end as keyword_score
++    from public.ai_knowledge_document_chunks c
++    join public.ai_knowledge_documents d on d.id = c.document_id
++    where p_owner is null or d.owner_id = p_owner
++  )
++  select r.document_id, r.chunk_index, r.title, r.content,
++         ((r.semantic_score * 0.75) + (least(r.keyword_score, 1) * 0.25))::real as relevance_score
++    from ranked r
++   order by relevance_score desc, r.chunk_index
++   limit least(greatest(p_match_count, 1), 20);
++$$;
++
++revoke all on function public.search_ai_knowledge_chunks(vector(768), text, integer, uuid) from public, anon, authenticated;
++grant execute on function public.search_ai_knowledge_chunks(vector(768), text, integer, uuid) to service_role;
++
++commit;
+--- /dev/null
++++ b/supabase/migrations/20261216000300_login_branding_config.sql
+@@ -0,0 +1,57 @@
++-- BookOurSpace Phase 6 — Admin-editable login screen & branding.
++--
++-- REVIEWED BUT UNAPPLIED. Adds one singleton configuration row with a draft and
++-- a published JSON document. Images are stored as Storage/asset references only
++-- (never bytes), and writes are server/service-role only: authenticated admins
++-- can read, but only the API can validate and write configuration.
++
++begin;
++
++create table if not exists public.login_branding_config (
++  id            text primary key check (id = 'default'),
++  draft         jsonb not null default '{}'::jsonb
++                check (jsonb_typeof(draft) = 'object' and pg_column_size(draft) <= 65536),
++  published     jsonb
++                check (published is null or (jsonb_typeof(published) = 'object' and pg_column_size(published) <= 65536)),
++  version       integer not null default 0 check (version >= 0),
++  updated_by    uuid references public.profiles(id) on delete set null,
++  updated_at    timestamptz not null default now(),
++  published_by  uuid references public.profiles(id) on delete set null,
++  published_at  timestamptz,
++  constraint login_branding_published_metadata_check
++    check (published is null or published_at is not null)
++);
++
++alter table public.login_branding_config enable row level security;
++revoke all on table public.login_branding_config from public, anon, authenticated;
++grant select on table public.login_branding_config to authenticated;
++grant select, insert, update, delete on table public.login_branding_config to service_role;
++
++drop policy if exists "Active admins read login branding" on public.login_branding_config;
++create policy "Active admins read login branding" on public.login_branding_config
++  for select to authenticated
++  using (public.venue_is_active_admin());
++
++-- No client write grant/policy exists: updates, publish and restore are only
++-- reachable through the admin-authorized API which performs validation and
++-- stores references to already-verified Storage objects.
++
++
++-- Public read-only Storage bucket for login branding artwork. Uploads remain
++-- Admin-API/service-role only; readers need no session because the login screen
++-- is public. Objects are referenced by URL in the config above; no bytes are
++-- stored in PostgreSQL.
++insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
++values ('bos-login-branding', 'bos-login-branding', true, 5242880,
++        array['image/png','image/jpeg','image/webp'])
++on conflict (id) do update
++  set public = true,
++      file_size_limit = 5242880,
++      allowed_mime_types = array['image/png','image/jpeg','image/webp'];
++
++drop policy if exists "Public reads login branding artwork" on storage.objects;
++create policy "Public reads login branding artwork" on storage.objects
++  for select to anon, authenticated
++  using (bucket_id = 'bos-login-branding');
++
++commit;
+--- /dev/null
++++ b/supabase/migrations/20261216000400_push_device_tokens.sql
+@@ -0,0 +1,45 @@
++-- Pending owner approval: native push device-token ownership and lifecycle.
++-- Never apply this file directly to hosted production.
++create table if not exists public.push_device_tokens (
++  id uuid primary key default gen_random_uuid(),
++  user_id uuid not null references auth.users(id) on delete cascade,
++  provider text not null check (provider in ('fcm', 'apns')),
++  token text not null,
++  token_sha256 text not null,
++  platform text not null check (platform in ('android', 'ios')),
++  app_id text not null check (app_id = 'com.bookourspace.app'),
++  enabled boolean not null default true,
++  failure_count integer not null default 0 check (failure_count between 0 and 20),
++  last_seen_at timestamptz not null default now(),
++  invalidated_at timestamptz,
++  created_at timestamptz not null default now(),
++  updated_at timestamptz not null default now(),
++  unique (provider, token_sha256)
++);
++
++create index if not exists idx_push_device_tokens_user_enabled
++  on public.push_device_tokens (user_id, enabled) where enabled is true;
++
++alter table public.push_device_tokens enable row level security;
++revoke all on public.push_device_tokens from anon, authenticated;
++grant select on public.push_device_tokens to authenticated;
++
++create policy push_device_tokens_select_own
++  on public.push_device_tokens for select to authenticated
++  using (user_id = auth.uid());
++
++create or replace function public.touch_push_device_token(p_id uuid)
++returns void
++language plpgsql
++security invoker
++set search_path = pg_catalog, public
++as $$
++begin
++  update public.push_device_tokens
++     set last_seen_at = now(), updated_at = now(), enabled = true, invalidated_at = null
++   where id = p_id and user_id = auth.uid();
++end;
++$$;
++
++revoke all on function public.touch_push_device_token(uuid) from public, anon, authenticated;
++grant execute on function public.touch_push_device_token(uuid) to authenticated;
+--- /dev/null
++++ b/supabase/migrations/20261216000600_scalability_indexes.sql
+@@ -0,0 +1,28 @@
++-- BookOurSpace scalability indexes (REVIEWED BUT UNAPPLIED; pending R-6 approval).
++-- Targets the public catalogue keyset query (status='active', updated_at desc, id)
++-- and the ilike title/subcategory search path. Additive only; RLS is unchanged.
++begin;
++
++create extension if not exists pg_trgm;
++
++create index if not exists idx_listings_public_keyset
++  on public.listings (updated_at desc, id asc)
++  where status = 'active';
++
++create index if not exists idx_listings_public_category_keyset
++  on public.listings (category_id, updated_at desc, id asc)
++  where status = 'active';
++
++create index if not exists idx_listings_public_subcategory_keyset
++  on public.listings (subcategory, updated_at desc, id asc)
++  where status = 'active';
++
++create index if not exists idx_listings_public_title_trgm
++  on public.listings using gin (title gin_trgm_ops)
++  where status = 'active';
++
++create index if not exists idx_listings_public_subcategory_trgm
++  on public.listings using gin (subcategory gin_trgm_ops)
++  where status = 'active';
++
++commit;

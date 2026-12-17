@@ -26,6 +26,10 @@ import { SessionRevocationRepository } from './src/server/sessionRevocationRepos
 import { AdvertisementRepository } from './src/server/advertisementRepository';
 import { registerAdvertisementApi } from './src/server/advertisementApi';
 import { registerPlatformApi } from './src/server/platformApi';
+import {
+  LegacyPaymentLedgerError,
+  LegacyPaymentLedgerRepository,
+} from './src/server/legacyPaymentLedgerRepository';
 import { registerMoviesShowtimesApi } from './src/server/moviesShowtimesApi';
 import { PlatformSettingsRepository, registerPlatformSettingsApi } from './src/server/platformSettingsApi';
 import { registerStayApi } from './src/server/stayApi';
@@ -440,6 +444,24 @@ async function startServer() {
     } catch {
       await serviceBookingRepository.close();
       throw new Error('SERVICE_BOOKINGS_DATABASE_UNAVAILABLE');
+    }
+  }
+
+  // P0.3 legacy payment ledger is an explicit cutover. JSON mode remains the
+  // default (and the existing local-test path) until the owner sets this flag
+  // after approving the migration and any explicit backfill.
+  const legacyPaymentLedgerEnabled = String(process.env.BOS_LEGACY_PAYMENT_LEDGER || '').trim().toLowerCase() === 'postgres';
+  const legacyPaymentLedgerRepository = legacyPaymentLedgerEnabled
+    ? LegacyPaymentLedgerRepository.fromEnvironment()
+    : null;
+  if (legacyPaymentLedgerEnabled && !legacyPaymentLedgerRepository) {
+    throw new Error('LEGACY_PAYMENT_LEDGER_DATABASE_REQUIRED');
+  }
+  if (legacyPaymentLedgerRepository) {
+    try {
+      await legacyPaymentLedgerRepository.verifyConnection();
+    } catch {
+      throw new Error('LEGACY_PAYMENT_LEDGER_UNAVAILABLE');
     }
   }
 
@@ -2824,6 +2846,7 @@ Task:
     signSession: signSessionToken,
     hmacSecret: SERVER_HMAC_SECRET,
     findBlockedUser: findBlockedUserInStore,
+    legacyPaymentLedger: legacyPaymentLedgerRepository,
     verifySuperAdmin: async (req) => {
       const accessToken = String(req.headers['x-supabase-access-token'] || '').trim();
       if (accessToken && SUPABASE_PROJECT_URL && serverSupabaseConfig.publishableKey) {
@@ -4034,7 +4057,7 @@ Task:
   });
 
   // 7. UTR submission records reconciliation only. It cannot establish settlement.
-  app.post('/api/payments/verify-upi', (req, res) => {
+  app.post('/api/payments/verify-upi', async (req, res) => {
     const { intentId, utrNumber } = req.body || {};
     const claims = verifySessionTokenFromRequest(req);
     const cleanIntentId = String(intentId || '').trim();
@@ -4066,6 +4089,83 @@ Task:
       res.status(403).json({ ok: false, verified: false, error: 'ACCOUNT_BLOCKED' });
       return;
     }
+
+    if (legacyPaymentLedgerRepository) {
+      try {
+        const ledgerIntent = await legacyPaymentLedgerRepository.getIntent(cleanIntentId);
+        if (!ledgerIntent) {
+          res.status(404).json({ ok: false, verified: false, error: 'PAYMENT_INTENT_NOT_FOUND' });
+          return;
+        }
+        if (ledgerIntent.ownerUserId !== claims.userId) {
+          res.status(403).json({ ok: false, verified: false, error: 'PAYMENT_INTENT_OWNER_MISMATCH' });
+          return;
+        }
+        const result = await legacyPaymentLedgerRepository.recordUtr(cleanIntentId, cleanUtr);
+        const mirror = store.paymentIntents[cleanIntentId];
+        const now = new Date().toISOString();
+        if (mirror) {
+          mirror.utrNumber = cleanUtr;
+          mirror.status = result.status as typeof mirror.status;
+          mirror.updatedAt = now;
+        }
+        store.usedUtrs[cleanUtr] = {
+          intentId: cleanIntentId,
+          status: result.status,
+          recordedAt: mirror?.updatedAt || now,
+        };
+        if (!saveAuthoritativeStore(store)) {
+          res.status(500).json({ ok: false, verified: false, error: 'PAYMENT_RECONCILIATION_PERSIST_FAILED' });
+          return;
+        }
+        if (result.verified) {
+          if (!TRUSTED_PAYMENT_PROVIDER_CONFIGURED) {
+            res.status(503).json({
+              ok: false,
+              verified: false,
+              status: 'pending_provider_reconciliation',
+              error: 'PAYMENT_PROVIDER_NOT_CONFIGURED',
+              message: 'Payment verification is unavailable. No new payment confirmation was issued.',
+            });
+            return;
+          }
+          res.json({
+            ok: true,
+            verified: true,
+            status: 'verified',
+            intentId: cleanIntentId,
+            utrNumber: cleanUtr,
+            amount: ledgerIntent.amountPaise / 100,
+            paymentVerificationToken: mirror?.paymentVerificationToken,
+            message: 'Existing provider-verified payment remains verified.',
+          });
+          return;
+        }
+        res.status(503).json({
+          ok: false,
+          verified: false,
+          status: 'pending_provider_reconciliation',
+          error: 'PAYMENT_PROVIDER_NOT_CONFIGURED',
+          intentId: cleanIntentId,
+          utrNumber: cleanUtr,
+          message: 'Payment verification is unavailable. This UTR is unverified; no booking or paid status was created.',
+        });
+        return;
+      } catch (error) {
+        if (error instanceof LegacyPaymentLedgerError) {
+          res.status(error.httpStatus).json({
+            ok: false,
+            verified: false,
+            error: error.code,
+            message: error.message,
+          });
+          return;
+        }
+        res.status(500).json({ ok: false, verified: false, error: 'PAYMENT_LEDGER_ERROR' });
+        return;
+      }
+    }
+
     const intent = cleanIntentId ? store.paymentIntents[cleanIntentId] : undefined;
     if (!intent) {
       res.status(404).json({ ok: false, verified: false, error: 'PAYMENT_INTENT_NOT_FOUND' });

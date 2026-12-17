@@ -139,6 +139,7 @@ const ADMIN_CONSOLE_TABS: { id: SuperAdminSectionId; label: string }[] = [
   { id: 'ad_management', label: 'Ads' },
   { id: 'integrations', label: 'Integrations' },
   { id: 'audit_logs', label: 'Audit Logs' },
+  { id: 'governance', label: 'Governance & Control Hub' },
   { id: 'app_settings', label: 'Settings' },
 ];
 

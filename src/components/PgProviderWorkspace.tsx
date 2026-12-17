@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, BedDouble, RefreshCw } from 'lucide-react';
 import { buildAuthHeaders } from '../lib/supabaseClient';
+import { edgeApiErrorMessage } from '../lib/apiClient';
 import { PgBookingPanel, PgMyBookingsPanel } from './PgBookingPanel';
 
 type ProviderPgListing = {
@@ -17,7 +18,8 @@ async function loadProviderPgListings(businessId?: string): Promise<ProviderPgLi
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data?.ok || !Array.isArray(data.listings)) {
-    throw new Error(data?.error || `HTTP_${response.status}`);
+    const code = String(data?.error || `HTTP_${response.status}`);
+    throw Object.assign(new Error(edgeApiErrorMessage({ code, status: response.status, message: data?.message })), { code, status: response.status });
   }
   return data.listings.filter((listing: ProviderPgListing) => {
     const categoryId = String(listing.categoryId || listing.category_id || '').toLowerCase();

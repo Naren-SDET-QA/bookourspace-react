@@ -23,6 +23,7 @@ REVOKE_AMOUNT_GUARD='supabase/migrations/20261215100000_revoke_amount_guard_exec
 BUILDER_RPC_GRANTS='supabase/migrations/20261215123000_builder_rpc_server_grants.sql'
 BUILDER_PROFILE_READ='supabase/migrations/20261215123100_builder_server_profile_read.sql'
 SUPER_ADMIN_MONEY_AUDIT='supabase/migrations/20261215124000_super_admin_money_attempt_audit.sql'
+SERVICE_BOOKING_CREATE='supabase/migrations/20261216100000_service_booking_creation_rpc.sql'
 # All reviewed pending files. The first six carry explicit BEGIN/COMMIT blocks;
 # the 2026-12-05 and 2026-12-06 forward files are single idempotent statements.
 PENDING_FILES=("$SESSION" "$ADS" "$CATALOG" "$STAY_GATE" "$BUSINESS" "$ADS_VIEW" \
@@ -31,12 +32,12 @@ PENDING_FILES=("$SESSION" "$ADS" "$CATALOG" "$STAY_GATE" "$BUSINESS" "$ADS_VIEW"
 TRANSACTIONAL_FILES=("$SESSION" "$ADS" "$CATALOG" "$STAY_GATE" "$BUSINESS" "$ADS_VIEW" "$STAY_BINDING" "$LEGACY_LEDGER")
 # Local disposable-DB candidates. SHA-pinned so the package cannot drift, and
 # excluded from the reviewed 15-file hosted apply set until owner approval.
-LOCAL_ONLY_MIGRATIONS=("$REVOKE_AMOUNT_GUARD" "$BUILDER_RPC_GRANTS" "$BUILDER_PROFILE_READ" "$SUPER_ADMIN_MONEY_AUDIT")
+LOCAL_ONLY_MIGRATIONS=("$REVOKE_AMOUNT_GUARD" "$BUILDER_RPC_GRANTS" "$BUILDER_PROFILE_READ" "$SUPER_ADMIN_MONEY_AUDIT" "$SERVICE_BOOKING_CREATE")
 for file in "${PENDING_FILES[@]}" "${LOCAL_ONLY_MIGRATIONS[@]}"; do
   [[ -f "$file" ]] || fail "missing $file"
 done
 [ "${#PENDING_FILES[@]}" -eq 15 ] || fail "reviewed hosted pending package must stay at 15 files"
-[ "${#LOCAL_ONLY_MIGRATIONS[@]}" -eq 4 ] || fail "local-only migration set must stay at 4 files"
+[ "${#LOCAL_ONLY_MIGRATIONS[@]}" -eq 5 ] || fail "local-only migration set must stay at 5 files"
 
 # Portable SHA-256: Linux CI runners provide sha256sum, macOS provides shasum.
 # Calling shasum unconditionally made this validator macOS-only and unusable in CI.
@@ -77,6 +78,7 @@ expect_sha "$REVOKE_AMOUNT_GUARD" '7a1dc12adbfad4488bec2ff34b8669fc55a0703137bb0
 expect_sha "$BUILDER_RPC_GRANTS" '3a82d29fb831349cdd6e6884736e60c431f5b9420ce601cd87e941e214539e53'
 expect_sha "$BUILDER_PROFILE_READ" '87349828353ce8ea98f968700c842f03868856aa66ad8f91b98aacdd25a228fa'
 expect_sha "$SUPER_ADMIN_MONEY_AUDIT" '1d025088858472a7fd9820ed82b6f8e7244cb560dc2bb70bf443aa61276e5ab3'
+expect_sha "$SERVICE_BOOKING_CREATE" '056a0f18a8d15093e6e532de9cbbbfa4ae60ce3378219da9f42b42f77f3755c4'
 
 for file in "${TRANSACTIONAL_FILES[@]}"; do
   grep -Eiq '^[[:space:]]*begin[[:space:]]*;[[:space:]]*$' "$file" || fail "missing begin: $file"

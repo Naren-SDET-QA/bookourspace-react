@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.bookourspace.app",
+      "sha256_cert_fingerprints": [
+        "D1:49:DC:EC:51:AA:8E:33:26:66:C6:CE:5F:19:AF:57:EA:7B:6F:87:0E:9E:71:C2:13:6C:CC:00:A3:C7:64:80"
+      ]
+    }
+  }
+]

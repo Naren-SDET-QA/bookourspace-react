@@ -5,7 +5,14 @@ import { createEmbeddingProvider } from '../src/server/ai/embeddingProvider';
 import { upsertListingEmbedding } from '../src/server/ai/ragRepository';
 
 const pool = new Pool({ host: process.env.PGHOST ?? '127.0.0.1', port: Number(process.env.PGPORT), user: 'postgres', database: 'postgres' });
-await pool.query(`insert into public.listings values ('e2e-hall','Vijayawada Wedding Hall','venues','wedding','venues',200000,'event','active','{"city":"Vijayawada","capacity":600,"amenities":["parking","catering"],"description":"Wedding hall with parking and catering"}') on conflict (id) do nothing`);
+const ownerId = (await pool.query('select id from auth.users order by created_at limit 1')).rows[0]?.id;
+if (!ownerId) throw new Error('NO_LOCAL_AUTH_OWNER');
+await pool.query(`insert into public.listings (id, owner_id, title, category_id, subcategory, entity_type, price, price_unit, status, payload)
+  values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+  on conflict (id) do nothing`, [
+  'e2e-hall', ownerId, 'Vijayawada Wedding Hall', 'venues', 'wedding', 'venues', 200000, 'event', 'active',
+  { city: 'Vijayawada', capacity: 600, amenities: ['parking', 'catering'], description: 'Wedding hall with parking and catering' },
+]);
 const provider = createEmbeddingProvider({ provider: 'ollama' });
 await upsertListingEmbedding(pool, provider, { id: 'e2e-hall', title: 'Vijayawada Wedding Hall', categoryId: 'venues', subcategory: 'wedding', sectionType: 'venues', city: 'Vijayawada', area: '', price: 200000, priceUnit: 'event', published: true, tags: ['parking', 'catering'], highlights: [], amenities: ['parking', 'catering'], capacity: 600, description: 'Wedding hall with parking and catering', sourceRef: 'listing:e2e-hall' });
 const app = express(); app.use(express.json()); registerMultiAgentSearchApi(app, { pool, env: { ...process.env, BOS_ENABLE_LIVE_RAG: '1' }, provider, resolveSubject: () => 'e2e-user' });

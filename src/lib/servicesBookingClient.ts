@@ -4,6 +4,9 @@
  * treats a client action, UPI reference or screenshot as proof of payment.
  */
 
+import { buildAuthHeaders } from './supabaseClient';
+import { edgeApiErrorMessage, noteUnauthorizedResponse } from './apiClient';
+
 export interface ServiceBooking {
   id: string;
   bookingRef: string;
@@ -83,26 +86,16 @@ export class ServiceBookingApiError extends Error {
   }
 }
 
-function sessionToken(): string | null {
-  try {
-    return (
-      window.localStorage.getItem('bos_session_token_v1') ||
-      window.localStorage.getItem('bos_authoritative_session_token')
-    );
-  } catch {
-    return null;
-  }
-}
-
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = sessionToken();
-  const headers = new Headers(init.headers);
+  const headers = new Headers(buildAuthHeaders());
+  for (const [key, value] of new Headers(init.headers).entries()) headers.set(key, value);
   headers.set('Content-Type', 'application/json');
-  if (token) headers.set('Authorization', `Bearer ${token}`);
   const response = await fetch(path, { ...init, headers, credentials: 'include' });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload?.ok === false) {
-    throw new ServiceBookingApiError(String(payload?.error || 'SERVICE_API_UNAVAILABLE'), response.status);
+    const code = String(payload?.error || 'SERVICE_API_UNAVAILABLE');
+    noteUnauthorizedResponse(response.status, code, headers.has('Authorization'));
+    throw new ServiceBookingApiError(code, response.status);
   }
   return payload as T;
 }
@@ -229,9 +222,16 @@ export function upiIntentUrl(config: ServicePaymentConfig, amount: number, note:
 }
 
 export function serviceBookingErrorMessage(error: unknown): string {
-  if (!(error instanceof ServiceBookingApiError)) return 'The booking service could not be reached. Try again.';
+  if (!(error instanceof ServiceBookingApiError)) {
+    return edgeApiErrorMessage(error, 'The booking service could not be reached. Try again.');
+  }
   const messages: Record<string, string> = {
+    AUTH_REQUIRED: 'Sign in again to continue. Your session has expired.',
     UNAUTHORIZED_SESSION: 'Sign in with Google to book this service.',
+    ROUTE_NOT_FOUND: 'Service booking creation is not available on the current API yet.',
+    HTTP_404: 'Service booking creation is not available on the current API yet.',
+    ACTIVE_PROVIDER_REQUIRED: 'An approved provider account is required.',
+    ACTIVE_CUSTOMER_REQUIRED: 'A customer account is required to book this service.',
     VERIFIED_GOOGLE_IDENTITY_REQUIRED: 'Sign in with Google to book this service.',
     SERVICE_SLOT_ALREADY_BOOKED: 'That date and time was just booked by someone else. Choose another slot.',
     SERVICE_LISTING_NOT_AVAILABLE: 'This service is no longer available to book.',
@@ -287,5 +287,6 @@ export function serviceBookingErrorMessage(error: unknown): string {
     OTP_INVALID: 'Enter the 6-digit OTP.',
     TRACKING_NOT_ACTIVE: 'Tracking is not active for this booking.',
   };
-  return messages[error.code] || `The request failed (${error.code}). Try again.`;
+  if (messages[error.code]) return messages[error.code];
+  return edgeApiErrorMessage(error, `The request failed (${error.code}). Try again.`);
 }

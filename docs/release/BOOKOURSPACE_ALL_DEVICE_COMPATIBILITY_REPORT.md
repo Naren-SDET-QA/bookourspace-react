@@ -60,3 +60,12 @@ Category and subcategory rails intentionally exceed the viewport and scroll hori
 - Safe-area insets are honoured in CSS (`env(safe-area-inset-*)`) but notch behaviour was not observable in emulation.
 - No Lighthouse/Core Web Vitals measurement was run.
 - The bundle still emits chunks above 500 kB; that is a performance warning, not a compatibility failure.
+
+## Current implementation update — 2026-12-14
+
+- Extended `e2e/device-compatibility.spec.ts` with a 3840×2160 wide-desktop viewport. The requested matrix now includes 320, 360, 390, 430, 768, 1024, 1366, 1920 and 3840 widths (plus existing intermediate coverage).
+- Replaced the previous self-unregistering service worker with a versioned static-only PWA worker in `public/sw.js`. It caches the app shell and same-origin static assets, never caches `/api/` traffic or cross-origin/private responses, and provides an offline navigation fallback.
+- Removed the HTML/bootstrap and application code that unregistered all service workers. Registration now occurs only on HTTPS or localhost/loopback in `src/utils/marketplaceCache.ts`.
+- Added `tests/pwa-contract.test.mjs` covering the cache boundary, offline shell contract and secure-context registration.
+- Current local verification: `node --test tests/pwa-contract.test.mjs tests/p0-blocker-closure.test.mjs` → **5 passed, 0 failed**; `npm run lint` → **PASS**; `npm run build` → **PASS**.
+- Current environment has no installed Playwright Firefox, WebKit or Chromium binaries; no new cross-engine or physical-device pass is claimed. Samsung Internet and physical iOS/Android remain external checks.

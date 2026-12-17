@@ -1,0 +1,69 @@
+{
+  "generatedAt": "2026-12-14T16:56:34.138Z",
+  "scope": "disposable loopback PostgreSQL; push migration transaction-wrapper validation only",
+  "hostedTouched": false,
+  "verdict": "PASS",
+  "failedChecks": [],
+  "checks": [
+    {
+      "name": "push-file-has-no-transaction-boundary",
+      "pass": true,
+      "detail": "file contains no BEGIN/COMMIT"
+    },
+    {
+      "name": "preapply-absent",
+      "pass": true
+    },
+    {
+      "name": "wrapped-failure-aborts",
+      "pass": true,
+      "detail": "psql:/var/folders/0b/pfm9qpq911511cs6dfnfpq_40000gn/T/bos-r6-push-85807-wwe6dqy3r3n.sql:48: ERROR:  division by zero"
+    },
+    {
+      "name": "wrapped-failure-rolls-back-all",
+      "pass": true,
+      "detail": {
+        "tbl": null,
+        "fn": null,
+        "policies": 0
+      }
+    },
+    {
+      "name": "explicit-transaction-success",
+      "pass": true,
+      "detail": {
+        "status": 0,
+        "state": {
+          "tbl": "push_device_tokens",
+          "fn": "touch_push_device_token(uuid)",
+          "policies": 1
+        }
+      }
+    },
+    {
+      "name": "unwrapped-failure-leaves-partial-objects",
+      "pass": true,
+      "detail": {
+        "status": 3,
+        "state": {
+          "tbl": "push_device_tokens",
+          "fn": "touch_push_device_token(uuid)",
+          "policies": 1
+        }
+      }
+    },
+    {
+      "name": "single-transaction-flag-success",
+      "pass": true,
+      "detail": {
+        "status": 0,
+        "state": {
+          "tbl": "push_device_tokens",
+          "fn": "touch_push_device_token(uuid)",
+          "policies": 1
+        }
+      }
+    }
+  ],
+  "conclusion": "push migration must be executed with psql --single-transaction or an explicit BEGIN/COMMIT wrapper; raw psql -f can leave partially applied objects on failure"
+}

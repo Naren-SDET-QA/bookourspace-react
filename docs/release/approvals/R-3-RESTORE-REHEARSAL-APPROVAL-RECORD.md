@@ -43,8 +43,12 @@ migration apply, but does not itself authorize an apply.
 
 ## Current evidence to approve against
 
-- Newest WAL-G: `2026-12-05T02:38:54.272Z`, `status=COMPLETED`, `is_physical_backup=true`;
-  `pitr_enabled=false`; 8/8 backups `COMPLETED`.
+- Read-only inventory on 2026-12-17T07:32:19Z: 8/8 WAL-G physical backups were
+  `status=COMPLETED`; inventory range `2026-12-10T02:38:55.466Z` through
+  `2026-12-17T02:38:54.683Z`; `pitr_enabled=false`. No backup is approved by
+  this evidence alone; field 4 remains owner-controlled. Owner fields 1–9 and
+  confirmations 10–14 remain blank. Restore harness still fail-closed without
+  `BOS_RESTORE_APPROVAL_REF`.
 - Certifying preflight currently stops at Gate 1 (ACL) and, after R-1, at the RLS gate;
   `PASS:` requires the R-2 path to be in place.
 

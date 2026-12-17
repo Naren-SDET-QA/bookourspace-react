@@ -1,4 +1,5 @@
 import { toApiQuery, type StayFilters } from './stayFilters';
+import { edgeApiErrorMessage } from './apiClient';
 import type { StayProperty, StayRoomType } from './stayDiscoveryData';
 
 /**
@@ -157,10 +158,13 @@ async function request<T>(path: string, signal?: AbortSignal): Promise<T | StayS
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok || body?.ok === false) {
+      const code = String(body?.error || `HTTP_${response.status}`);
       return {
         ok: false,
-        error: String(body?.error || `HTTP_${response.status}`),
-        message: String(body?.message || 'The stay search could not be completed.'),
+        error: code,
+        message: body?.message && !/^[A-Z][A-Z0-9_]+$/.test(String(body.message))
+          ? String(body.message)
+          : edgeApiErrorMessage({ code, status: response.status }, 'The stay search could not be completed.'),
         status: response.status,
       };
     }

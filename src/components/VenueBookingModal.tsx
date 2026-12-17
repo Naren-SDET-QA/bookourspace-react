@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, Clock3, LoaderCircle, RefreshCw } from 'lucide-react';
 import type { MarketplaceListing } from '../types/marketplace';
-import { getStoredAuthoritativeSessionToken } from '../lib/supabaseClient';
+import { buildAuthHeaders, getStoredAuthoritativeSessionToken } from '../lib/supabaseClient';
+import { edgeApiErrorMessage } from '../lib/apiClient';
 import { venueDateTimeLabel, venueToday, venueWallTimeCandidates } from '../lib/venueTime';
 
 type VenueSettings={capacity:number;timeZone:string;hourlyRatePaise:number;halfDayRatePaise:number;fullDayRatePaise:number;perGuestRatePaise:number;includedGuests:number;depositPaise:number;taxPercent:number;setupBufferMinutes:number;cleanupBufferMinutes:number;addonRates:Record<string,{label:string;pricePaise:number}>;cancellationPolicy:Record<string,unknown>;requiresOwnerApproval?:boolean};
@@ -14,7 +15,7 @@ const normalizeBooking=(b:any):Booking=>({...b,booking_ref:b.booking_ref??b.book
 const rupees=(paise:number)=>`₹${(paise/100).toLocaleString('en-IN',{maximumFractionDigits:2})}`;
 const todayPlus=(days:number)=>venueToday('Asia/Kolkata',days);
 const shiftDay=(date:string,days:number)=>{const d=new Date(`${date}T00:00:00Z`);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
-async function api(path:string,init:RequestInit={}){const outgoing=new Headers(init.headers);const token=getStoredAuthoritativeSessionToken();if(token)outgoing.set('Authorization',`Bearer ${token}`);if(init.body&&!outgoing.has('Content-Type'))outgoing.set('Content-Type','application/json');const response=await fetch(path,{...init,headers:outgoing});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||`HTTP_${response.status}`);return data;}
+async function api(path:string,init:RequestInit={}){const outgoing=new Headers(buildAuthHeaders(init.headers as Record<string,string>|undefined));if(init.body&&!outgoing.has('Content-Type'))outgoing.set('Content-Type','application/json');const response=await fetch(path,{...init,headers:outgoing});const data=await response.json().catch(()=>({}));if(!response.ok){const code=String(data.error||`HTTP_${response.status}`);throw Object.assign(new Error(edgeApiErrorMessage({code,status:response.status,message:data.message})),{code,status:response.status});}return data;}
 
 export function VenueBookingModal({listing,onClose}:{listing:MarketplaceListing|null;onClose:()=>void}){
   const [settings,setSettings]=useState<VenueSettings|null>(null);const [settingsError,setSettingsError]=useState('');

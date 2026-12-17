@@ -651,7 +651,7 @@ export const CraftoTopServicesBar: React.FC<CraftoTopServicesBarProps> = ({
         <div className="max-w-7xl mx-auto flex flex-col gap-2">
           {/* Row 1: BOSBrandLogo (Left, with 360° Rotating Middle O & Interactive VERIFIED Pill) + Clean Non-Overlapping Right Actions */}
           <div className="bos-brand-actions-row flex min-w-0 flex-nowrap items-center justify-between gap-1 sm:gap-2">
-            <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+            <div className="bos-brand-identity flex min-w-0 items-center gap-1 sm:gap-1.5">
               {onBackToHomeHub && (
                 <ModuleHomeBackButton onClick={onBackToHomeHub} />
               )}

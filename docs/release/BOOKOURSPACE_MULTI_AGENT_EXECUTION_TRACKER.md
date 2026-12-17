@@ -46,7 +46,7 @@ workflow or configuration file was modified.
 |---|---|---|---|---|---|
 | 1 | **Supabase DBA** | `supabase/MIGRATION_MANIFEST.json`, `migrations.sha256`, `supabase/tests/validate_pending_production_migrations.sh`, `docs/release/BOOKOURSPACE_P0_16_PRODUCTION_MIGRATION_READINESS.md`, R-6 package/preflight/rehearsal evidence, approval register | Manifest check; pending validator; A30/A31 SHA-256 | **PASS locally.** Manifest: baseline + 99 migrations, unique versions, SHA-256 match. Pending validator: 15 files pass. A30/A31 hashes match the register exactly. No schema drift local vs the last recorded hosted ledger (98 rows incl. baseline; latest applied `20261213090000`). | A30 and A31 are **BLOCKED** on checksum-tied owner/DBA approval; the validator's 15 "pending" files include the 13 already hosted-applied files kept for pin checks. A32 backfill and A33 endpoint cutover are separate decisions. R-6 six-file AI/login/push package remains a reviewer proposal (`docs/release/approvals/r6-promotion/`); `R-6-migration-approvals.json` is absent. |
 | 2 | **Security Engineer** | `tests/authorization-negative-gaps.test.mjs`, `authentication-security.test.mjs`, `media-storage-guard.test.mjs`, `edge-boundary-contract.test.mjs`, approval register A3/A29, credential guards | Targeted suite batch; `prevent-credential-commit.sh --tracked`; client bundle secret scan | **PASS locally.** Credential guard: PASS (`.env`, `.env.local`). Bundle scan: PASS, 228 artifacts, no privileged credential pattern. Targeted security/storage/auth tests pass (part of the 108 passed / 1 skipped batch below). Edge proxy carries no privileged secret and is fail-closed. | `cli_login_postgres` is contained (NOLOGIN, expired, password hash NULL, no grants/objects/policies per register) but the role and its `postgres` membership remain. Removal needs a `supabase_admin` connection (A29/A3) — not present on this machine. Hosted RLS/Storage/RPC and full-history gitleaks were **not** re-queried/re-run in this pass (last recorded: 94/94 RLS, 177 policies, 438 commits 0 leaks). |
-| 3 | **DevOps Engineer** | `functions/api/[[path]].ts`, `public/_redirects`, `public/_headers`, `wrangler.toml`, `.github/workflows/ci.yml`, `android-release.yml`, `deploy/env.production.example`, `docs/release/evidence/no-gcp/edge-rpc-coverage.json` | Cloudflare Pages contract, edge boundary contract, no-GCP gateway contract, CI release-gate contract, Android release workflow, native release config tests; tool inventory | **PASS locally.** Coverage artifact: 219 implemented / 62 pending / 6 disabled / 0 hosted. Pages proxy returns 503 until `BOOKOURSPACE_API_ORIGIN` is a valid HTTPS origin; Edge mode is restricted to `*.supabase.co` and requires a proxy secret of at least 16 characters; `set-cookie` is stripped. No `wrangler` executable locally; no deploy attempted. | No verified HTTPS API origin. No hosted Edge Function deployment (hosted inventory recorded empty; 0 deployed). Public `/api/health` and `/health/live` return 404 on the current public host. `BOOKOURSPACE_API_ORIGIN`, optional `BOOKOURSPACE_EDGE_FUNCTION_PATH`, and `BOOKOURSPACE_EDGE_PROXY_SECRET` must be set as Pages secrets after approval. Cloudflare DNS/Pages cutover and deployment approval are not authorized. Vendor check: Pages Functions handle `/api/*` themselves (`_redirects` does not proxy them); Supabase deploy is `supabase functions deploy`; there is no official one-command Edge rollback — keep the known-good source and redeploy it. |
+| 3 | **DevOps Engineer** | `functions/api/[[path]].ts`, `public/_redirects`, `public/_headers`, `wrangler.toml`, `.github/workflows/ci.yml`, `android-release.yml`, `deploy/env.production.example`, `docs/release/evidence/no-gcp/edge-rpc-coverage.json` | Cloudflare Pages contract, edge boundary contract, no-GCP gateway contract, CI release-gate contract, Android release workflow, native release config tests; tool inventory | **Coverage label (handler + gateway tests only) from the generator:** 219 implemented / 62 pending / 6 disabled / 0 hosted. P0.19 clarifies this does not mean PostgreSQL-verified. Pages proxy returns 503 until `BOOKOURSPACE_API_ORIGIN` is a valid HTTPS origin; Edge mode is restricted to `*.supabase.co` and requires a proxy secret of at least 16 characters; `set-cookie` is stripped. No `wrangler` executable locally; no deploy attempted. | No verified HTTPS API origin. No hosted Edge Function deployment (hosted inventory recorded empty; 0 deployed). Public `/api/health` and `/health/live` return 404 on the current public host. `BOOKOURSPACE_API_ORIGIN`, optional `BOOKOURSPACE_EDGE_FUNCTION_PATH`, and `BOOKOURSPACE_EDGE_PROXY_SECRET` must be set as Pages secrets after approval. Cloudflare DNS/Pages cutover and deployment approval are not authorized. Vendor check: Pages Functions handle `/api/*` themselves (`_redirects` does not proxy them); Supabase deploy is `supabase functions deploy`; there is no official one-command Edge rollback — keep the known-good source and redeploy it. |
 | 4 | **Payment Engineer** | `src/server/stayRazorpay.ts`, `src/server/legacyPaymentLedgerRepository.ts`, payment/refund/ledger tests, `scripts/provider-config-preflight.mjs`, Edge gateway refund tests | Provider config preflight; stay signature, payment settlement safety, refund bounds, legacy ledger contract tests; Deno gateway tests | **PASS locally.** Webhook HMAC-SHA256 over the **raw body** with constant-time equality; refund settlement dedupes by provider event identity (`payment_provider_events` primary key); pending refunds settle later from the signed webhook; provider/currency/amount are re-read server-side; Razorpay refund retries pass an idempotency key. | Preflight: Razorpay **NOT_CONFIGURED** (also Google OAuth and Maps NOT_CONFIGURED; transactional email PASS). Live keys (`rzp_live_`), live webhook URL/secret, dashboard webhook registration and finance test accounts are missing (A5). Vendor check confirms: no timestamp/signature-freshness field in Razorpay webhook signatures, so authenticity alone is not replay protection — dedupe must stay keyed on the event/object identity; return 2xx within 5 s; retries last 24 h; refund retries use `X-Refund-Idempotency`. A33 legacy endpoint cutover remains blocked; unsupported live payment paths stay fail-closed. |
 | 5 | **QA Automation Engineer** | `tests/run-unit-suite.mjs`, targeted suites listed below, prior same-day full-suite results | Deno gateway tests (52); Deno type check; targeted suite batch via the official disposable-PostgreSQL runner | **PASS for the checks run.** Deno check exit 0; 52/52 gateway tests pass. Targeted batch: **109 tests, 108 passed, 0 failed, 1 skipped**. The single skip is the existing PostgreSQL-only admin listing test text ("this test server has no configured PostgreSQL database"); disposable PostgreSQL coverage exists. | Full 1,122-test unit suite, full 1,112-case-style Chromium run, Firefox/WebKit, physical-device and Android/iOS builds were **not rerun** in this pass (prior same-day report: build, lint, 1,122 unit tests with 1 skip and 0 failures, P0 PG 12/12, legacy ledger 13/13, edge 52, Chromium existing journeys passed). Firefox/WebKit binaries are recorded as unavailable; Android/iOS store and device gates remain owner-controlled. |
 | 6 | **Backup and Recovery Engineer** | `docs/release/approvals/R-2-*`, `R-3-*`, `R-5-*`, `R6-RECOVERY-EVIDENCE-REQUIREMENTS.md`, `R6-ROLLBACK-VALIDATION.md`, `docs/release/evidence/r6/*`, `docs/release/BOOKOURSPACE_P0_16_PRODUCTION_MIGRATION_READINESS.md` | Documented evidence review only; no hosted query, backup or restore | **Evidence consistent; window not verified.** Last recorded read-only snapshot (2026-12-14): WAL-G enabled, **PITR disabled**, 8 physical backups all `COMPLETED`, latest `2026-12-14T02:38:55.021Z`, region `ap-south-1`; R-5 accepted daily RPO ≤ 24 h (review 2027-03-06). R-3 logical restore rehearsal: 92/92 tables, RLS/policies/triggers, identical row counts (2026-12-13). R-6 rollback rehearsal 31/31 and push-wrapper validation 7/7. | **BLOCKED for a release window.** No fresh completed recovery point exists for an approved window; provider physical restore has never been rehearsed or timed (RTO unmeasured); the R-3 owner signature fields are blank; P0.16 did not independently verify a current recoverable artifact. R-6 rollback must also delete only the six recorded migration-ledger versions if those were inserted, or use a provider restore (never both). |
@@ -262,7 +262,7 @@ owner approval. This tracker is not a production authorization.**
 
 ## Route-closure waves 1-3 and safe super-admin/legacy subset — 2026-12-15
 
-**Delivered this wave: 40 routes implemented, integrated and locally verified** (179 → 219 of 287). Pending count dropped to **62**. No new SQL migrations, no hosted changes, no GCP dependency. No route was marked verified without a route handler and a passing gateway test.
+**Delivered this wave: 40 routes implemented and committed** (179 → 219 of 287). The P0.19 review below reclassifies these 40 routes; only 1 is VERIFIED_LOCAL after review. Pending count dropped to **62**. No new SQL migrations, no hosted changes, no GCP dependency. No route was marked verified without a route handler and a passing gateway test.
 
 | Wave / group | Routes closed | New Edge modules | Tests |
 |---|---:|---|---|
@@ -301,3 +301,277 @@ owner approval. This tracker is not a production authorization.**
 | Super-admin other legacy store routes (bookings action, audit-logs verify, billing, isolation, cancellation quote, notifications send, passes verify) | 9 | Depend on the legacy JSON compatibility store; no PostgreSQL parity or owner decision yet. |
 
 **Release decision unchanged: NO-GO for production.** Hosted verification remains 0.
+
+
+## P0.19 Edge API commit security and integration review — 2026-12-15
+
+**Review target:** commit `6fe926e` (`Add P0.18 local Edge route-closure waves`), parent `94e0cf6`. No reset, amend, rebase, push, deployment, migration, hosted change or credential change was made. Only this tracker was updated by the review.
+
+**Commit inspection:** 24 changed files, +13,006 / -1,496. New Edge modules: `builderRoutes.ts`, `builderRegistry.ts`, `builderValidate.ts`, `providerRoutes.ts`, `stayHostRoutes.ts`, `superAdminRoutes.ts`; new shared/test files `bulkRoutes.ts`, `bulkShared.ts`, `bulk-routes.test.ts` and the prior uncommitted route modules; `handler.ts`, `gateway.test.ts`, contract test, coverage artifact and docs updated. The worktree was already dirty before this review. In particular, after `6fe926e`, `providerRoutes.ts` (+75/-16) and `bulk-routes.test.ts` (+6) contain uncommitted changes that partially tighten the Provider read projection/pagination, and `BOOKOURSPACE_AUTONOMOUS_EXECUTION_TRACKER.md` has +246 uncommitted lines. Those changes are preserved, are not part of `6fe926e`, and are not counted as committed evidence.
+
+### Findings
+
+| ID | Severity | Area | Evidence and impact |
+|---|---|---|---|
+| P0.19-01 | P0 — broken in real PostgreSQL | Builder writes (8 routes) | `builderRoutes.ts` runs every mutation through `runActor()` with `withTransaction({ role: 'authenticated' })`, then calls `public.builder_*` RPCs. The migrations revoke `EXECUTE` on all builder RPCs from `authenticated` (`20261105020000_universal_live_builder.sql:841-847`, `20261105050000_builder_entity_rollback.sql:71`; comment: only the application server may call). Verified in the disposable PostgreSQL 17 cluster: `has_function_privilege('authenticated', 'public.builder_save_page_draft(uuid,text,jsonb,text,bigint)', 'EXECUTE')` and equivalent checks for publish/upsert/rollback all return `false`. Edge therefore returns 403 `BUILDER_ADMIN_REQUIRED` (from SQLSTATE 42501) instead of creating/publishing drafts. The Express repository uses the privileged pool connection, not the `authenticated` role. Mock tests match SQL text and do not execute grants. |
+| P0.19-02 | P0 — broken in real PostgreSQL | `POST /api/provider/registrations` | `providerRoutes.ts` defines `PROFILE_SELECT` as `select id, email, ... from private.provision_google_profile($1,$2,$3)`. The function returns `profile_id`, not `id` (`20261104110000_google_profile_provision_rpc.sql:12-24,62-63`). Verified in the disposable PostgreSQL 17 cluster: `ERROR: column "id" does not exist`. The mock test returns `{ id: ... }` from its SQL handler and hides the defect. Express correctly selects `profile_id as id` (`providerListingRepository.ts:651,808`). The route also builds `googleSub` from mutable `user_metadata.provider_id/sub` rather than server-managed `app_metadata`. |
+| P0.19-03 | P0 — privacy contract violation | Provider reads and writes (6 listing routes) | P0.18.5 requires provider projections without contact/identity/financial fields, admin additions only within assignment scope, and a recursive payload allowlist with only ready public `storage://bos-public-media/...` media. In `6fe926e`, `listingsList` selects `l.*` plus `profiles.phone` and returns `rows.map(toRecord)` without stripping `providerPhone`, `ownerUserId`, `providerId` or `providerName` (`providerRoutes.ts:380-416` in the commit); it also has no validated limit/cursor. The uncommitted worktree edit fixes field stripping for the two GET routes and adds pagination, but it is not committed and still returns `providerName` and unsanitized payload. In commit and worktree, `cleanPayload` only blocks a narrow key list and does not remove `providerEmail`, `email`, `phone`, `contactPhone`, `whatsapp`, etc.; `mergeReadyPublicListingMedia` keeps pre-existing `payload.images` without validating bucket/privacy/ready status. `fetchRecordById` returns `providerPhone`, so create/update/delete responses also include it; review strips only `providerPhone` and still returns the weak payload. |
+| P0.19-04 | P0 — tenant/business authorization gap | Provider create/update/delete | Express writes `business_id` from the selected business context on create and rejects provider update/deactivate without a matching business context (`FORBIDDEN_BUSINESS_CONTEXT`, `providerListingRepository.ts:1221-1225,1275-1277,1493-1495`). Edge create always inserts `business_id = null` and update/delete check only `owner_id = auth.uid()`; they never check approved business membership for provider writes. Mock tests do not exercise business context. |
+| P0.19-05 | P0 — audit and privilege-boundary gap | Super-admin actions | `POST /api/super-admin/listings/action` validates a reason and returns it but never writes an audit record; it updates `public.listings` directly (`superAdminRoutes.ts:127-176`). Express calls `record(claims, 'listing.action', reason, listingId)` for both PostgreSQL and store paths. `POST /api/super-admin/payments/action` and `POST /api/refunds/:refundId/reconcile-manual` perform only `loadProfile(client, ['admin'])` (not `is_current_user_super_admin()`), and neither records the attempted reason; both fail closed with 503 and change nothing. Express also authorizes these two with `['admin']` only, but the P0.19 requirement asks for active super-admin verification and fail-closed auditability. `overview` counts `listings.archived` as rows with `status='expired'` (copied from legacy store) while the PostgreSQL schema uses `archived`. |
+| P1.19-06 | P1 — unrestricted owner identifiers | `GET /api/admin/provider-listing-owners` | Any active admin (no super-admin or assignment scope) receives `id`, `fullName` and `email` for up to 500 active providers (`providerRoutes.ts:424-455`). This mirrors `providerListingRepository.listActiveProviders`, but conflicts with the P0.18.5 owner-identifier minimization rule and is not covered by a privacy test. |
+| P1.19-07 | P1 — payment-flow divergence | `POST /api/stays/host/bookings/:bookingId/action` | Ownership, booking row lock, status transitions, QR HMAC verification and manual-settlement production guard match Express. However, the Edge `approve_request` UPI path always creates a plain `upi://` intent when `payment_mode !== 'razorpay'`; it does not enforce the sandbox/Razorpay-ready gate, does not create a Razorpay UPI QR, and does not reuse an existing valid intent (`stayHostRoutes.ts:543-576` vs `stayHostApi.ts:645-727`). No security bypass was found in ownership/state checks, but payment behavior is not compatible with Express. |
+| P1.19-08 | P1 — unverified compatibility | Builder reads / reports; Super-admin error mapping | Builder `registry` and validators are the only Builder pieces verified without PostgreSQL: `diff` shows `builderValidate.ts` differs from `src/lib/builder/validate.ts` only by the import path and `TextEncoder` replacement for `Buffer.byteLength`; `builderRegistry.ts` is identical. The other Builder reads were mock-tested only; `REPORT_QUERIES` uses `listings.status = 'published'` even though the schema uses `active`/other statuses (same latent query as Express repository). `superError` does not map `USER_PROFILE_NOT_FOUND` or `SUPER_ADMIN_TARGET_CHANGE_REQUIRES_SEPARATE_BOOTSTRAP`, so RPC errors may surface as 500/403 differently from Express. |
+
+**Builder compatibility result:** the copied validation/registry logic is equivalent under Deno (only the two mechanical differences above), and `deno check` passes. The compatibility failure is in the RPC execution role/grants, not in the copied validators.
+
+### Inventory reconciliation
+
+| Measure | Count / explanation |
+|---|---:|
+| Authoritative mapped Express routes | **287** unique method+path rows in `BOOKOURSPACE_NO_GCP_API_ROUTE_MAPPING.md` and `edge-rpc-coverage.json` |
+| Intentionally disabled Movies V1 routes | **6** (`POST /api/movies/bookings/:id/cancel`, `GET /api/movies/inventory`, `GET /api/movies/my-bookings`, `POST /api/seats/hold`, `GET /api/seats/locks`, `POST /api/seats/release`) |
+| Supported routes (map minus disabled) | **281** |
+| Locally implemented (generator label: handler + gateway tests) | **219** |
+| Pending routes | **62** (`281 − 219`; `219 + 62 + 6 = 287`) |
+| Hosted verified | **0** |
+
+- **Why 213/281 was reported earlier:** that was an intermediate working-tree count after waves 1–3 (17 Builder + 10 Provider + 7 Stay Host = 34 routes) before the final 6 super-admin/legacy routes were added. `179 + 34 = 213`; `213 + 6 = 219`. The `281` denominator excludes the 6 disabled routes; `287` includes them. The earlier commit parent `94e0cf6` had 59 implemented routes in the committed coverage artifact. Commit `6fe926e` moved the inventory from 59 to 219 (+160): 120 routes from the earlier uncommitted bulk wave that were first committed here, plus the 40 routes in this programme. The authoritative baseline is **219 implemented / 281 supported (77.9%)**, equivalent to **219 / 287 total mapped (76.3%)**, **62 pending**, **6 disabled**, **0 hosted**.
+- Reporting `219/287` as "76.3% verified coverage" is misleading: the generated status label `locally-implemented-locally-verified` currently means "handler registered and Deno/mock tests passed", not "PostgreSQL 17/RLS verified". P0.19 reclassifies the 40 new routes below.
+
+### Verification executed in P0.19
+
+| Check | Result |
+|---|---|
+| `deno check supabase/functions/api-gateway/handler.ts` | exit 0 |
+| `deno test --allow-env supabase/functions/api-gateway/gateway.test.ts` | **52 passed, 0 failed** |
+| `deno test --allow-env supabase/functions/api-gateway/bulk-routes.test.ts` | **21 passed, 0 failed** |
+| `node --test tests/no-gcp-edge-gateway-contract.test.mjs tests/legacy-payment-ledger-contract.test.mjs tests/supabase-auth-cutover-contract.test.mjs tests/service-booking-transition-rpc-contract.test.mjs` | **14 passed, 0 failed** |
+| Canonical disposable PostgreSQL 17 harness: `node scripts/no-gcp-edge-integration.mjs` | **1 passed, 0 failed** — covers only `/api/auth/me`, health, anon availability and rate limit; it does **not** exercise any of the 40 new routes |
+| Disposable PostgreSQL 17 privilege/catalog probes (temporary `/tmp` script, removed) | Builder RPC `EXECUTE` for `authenticated` = **false** (draft/publish/rollback/upsert); `private.review_provider_registration` `EXECUTE` = **true**; `select id ... from private.provision_google_profile(...)` = **ERROR: column "id" does not exist** |
+| Full React unit suite, Playwright/browser, Android/iOS, build/lint | **Not run** in P0.19 |
+| Hosted verification | **0** |
+
+These tests are mock/contract tests except the single runtime-adapter integration test. They cannot validate SQL column names, RPC grants, RLS row visibility, migration state, or real tenant isolation. No database integration success is claimed from SQL mocks.
+
+### Classification of the 40 newly implemented routes
+
+Totals: **VERIFIED_LOCAL 1 · IMPLEMENTED_UNVERIFIED 29 · SECURITY_BLOCKED 10 · DEPENDENCY_BLOCKED 0**. No route among the 40 is promoted to production-verified.
+
+| Route | Status | Reason / blocker |
+|---|---|---|
+| `GET /api/builder/registry` | VERIFIED_LOCAL | Static registry; identical copy of `src/lib/builder/registry.ts`; gateway test passes; no DB/RPC dependency. |
+| `GET /api/builder/pages` | IMPLEMENTED_UNVERIFIED | Mock-only; RLS/page visibility not tested against PostgreSQL 17. |
+| `GET /api/builder/pages/:key` | IMPLEMENTED_UNVERIFIED | Mock-only; public published read and admin draft read not RLS-tested. |
+| `GET /api/builder/pages/:key/versions` | IMPLEMENTED_UNVERIFIED | Mock-only; admin RLS not integration-tested. |
+| `POST /api/builder/pages/:key/draft` | IMPLEMENTED_UNVERIFIED | RPC revoked from `authenticated`; fails in real PostgreSQL (P0.19-01). |
+| `POST /api/builder/pages/:key/publish` | IMPLEMENTED_UNVERIFIED | RPC revoked from `authenticated`; fails in real PostgreSQL (P0.19-01). |
+| `POST /api/builder/pages/:key/rollback` | IMPLEMENTED_UNVERIFIED | RPC revoked from `authenticated`; fails in real PostgreSQL (P0.19-01). |
+| `GET /api/builder/entities` | IMPLEMENTED_UNVERIFIED | Mock-only; RLS not integration-tested. |
+| `GET /api/builder/entities/:key` | IMPLEMENTED_UNVERIFIED | Mock-only; RLS not integration-tested. |
+| `POST /api/builder/entities/:key/draft` | IMPLEMENTED_UNVERIFIED | RPC revoked from `authenticated`; fails in real PostgreSQL (P0.19-01). |
+| `POST /api/builder/entities/:key/publish` | IMPLEMENTED_UNVERIFIED | RPC revoked from `authenticated`; fails in real PostgreSQL (P0.19-01). |
+| `POST /api/builder/entities/:key/rollback` | IMPLEMENTED_UNVERIFIED | `builder_rollback_entity` revoked from `authenticated`; fails in real PostgreSQL (P0.19-01). |
+| `GET /api/builder/entities/:key/records` | IMPLEMENTED_UNVERIFIED | Mock-only; permission/RLS read scope not integration-tested. |
+| `POST /api/builder/entities/:key/records` | IMPLEMENTED_UNVERIFIED | RPC revoked from `authenticated`; fails in real PostgreSQL (P0.19-01). |
+| `POST /api/builder/entities/:key/records/:id/archive` | IMPLEMENTED_UNVERIFIED | RPC revoked from `authenticated`; fails in real PostgreSQL (P0.19-01). |
+| `GET /api/builder/reports/:metric` | IMPLEMENTED_UNVERIFIED | Mock-only; metric SQL against real tables/statuses not integration-tested. |
+| `GET /api/builder/audit` | IMPLEMENTED_UNVERIFIED | Mock-only; admin audit RLS not integration-tested. |
+| `POST /api/provider/registrations` | IMPLEMENTED_UNVERIFIED | Real PostgreSQL fails with missing `id` column (P0.19-02); google sub from user metadata; no PG test. |
+| `GET /api/admin/provider-registrations` | IMPLEMENTED_UNVERIFIED | Mock-only; admin RLS and contact-field exposure not tested against PostgreSQL. |
+| `PATCH /api/admin/provider-registrations/:id/review` | IMPLEMENTED_UNVERIFIED | RPC grant exists, but no real PostgreSQL transaction/RLS integration test; error mapping gaps. |
+| `GET /api/provider/listings` | SECURITY_BLOCKED | Committed projection returns `providerPhone`/`ownerUserId`/`providerId`; payload sanitizer and media allowlist incomplete; uncommitted worktree fix does not remove all findings (P0.19-03). |
+| `GET /api/admin/provider/listings` | SECURITY_BLOCKED | Same committed projection/payload issues plus admin scope/pagination absent in commit (P0.19-03). |
+| `GET /api/admin/provider-listing-owners` | SECURITY_BLOCKED | Unscoped admin enumeration of provider id/name/email; conflicts with P0.18.5 (P1.19-06). |
+| `POST /api/provider/listings` | SECURITY_BLOCKED | Unsanitized payload persists/returns contact keys; `business_id` always null, no approved business binding (P0.19-03/04). |
+| `PATCH /api/provider/listings/:id` | SECURITY_BLOCKED | Missing provider business-context check vs Express; weak payload sanitization; response includes `providerPhone` (P0.19-03/04). |
+| `DELETE /api/provider/listings/:id` | SECURITY_BLOCKED | Missing provider business-context check vs Express; response includes `providerPhone` (P0.19-03/04). |
+| `PATCH /api/admin/provider/listings/:id/review` | SECURITY_BLOCKED | Returns weakly sanitized payload; only strips `providerPhone`; no full P0.18.5 projection (P0.19-03). |
+| `PUT /api/stays/host/properties` | IMPLEMENTED_UNVERIFIED | Ownership/validation mirror Express; mock-only, no PostgreSQL RLS test. |
+| `POST /api/stays/host/room-types` | IMPLEMENTED_UNVERIFIED | Ownership/validation mirror Express; mock-only, no PostgreSQL RLS test. |
+| `POST /api/stays/host/units` | IMPLEMENTED_UNVERIFIED | Ownership/validation mirror Express; mock-only, no PostgreSQL RLS test. |
+| `POST /api/stays/host/blocks` | IMPLEMENTED_UNVERIFIED | Ownership/date-range checks mirror Express; mock-only, no PostgreSQL integration. |
+| `PUT /api/stays/host/media-order` | IMPLEMENTED_UNVERIFIED | Ownership/media readiness checks; mock-only; no PostgreSQL transaction test. |
+| `POST /api/stays/host/bookings/scan` | IMPLEMENTED_UNVERIFIED | HMAC/secret fallback and owner query mirror Express; no PostgreSQL state-transition test. |
+| `POST /api/stays/host/bookings/:bookingId/action` | IMPLEMENTED_UNVERIFIED | Ownership/state/locks mostly match, but approve_request payment path diverges from Express (P1.19-07); no real PostgreSQL integration. |
+| `GET /api/super-admin/overview` | IMPLEMENTED_UNVERIFIED | Mock-only; RLS visibility not tested; `archived` count uses `expired` status (P0.19-05). |
+| `POST /api/super-admin/users/action` | IMPLEMENTED_UNVERIFIED | Super-admin check and audited RPC exist; no real PostgreSQL RLS/transaction test; error mapping gaps. |
+| `POST /api/super-admin/listings/action` | SECURITY_BLOCKED | Required reason is never persisted to an audit record; direct listing update (P0.19-05). |
+| `POST /api/super-admin/payments/action` | SECURITY_BLOCKED | Only admin check (not super-admin); fails closed but attempt/reason not audited (P0.19-05). |
+| `POST /api/refunds/:refundId/reconcile-manual` | SECURITY_BLOCKED | Only admin check (not super-admin); fails closed but attempt/reason not audited (P0.19-05). |
+| `POST /api/admin/users` | IMPLEMENTED_UNVERIFIED | Fail-closed 409 Google-signup response matches production Express branch; no PostgreSQL test needed for the refusal, but not hosted-verified. |
+
+**P0.19 decision:** commit `6fe926e` is **not proven secure or database-compatible** for the 40 new routes. Do not start another 40-route wave, do not mark 219 routes as verified, and do not promote these routes. Production remains **NO-GO**; hosted verification remains **0**. Next required fixes are P0.19-01..05 in code/migrations/tests (execution role for builder RPCs, Provider registration SQL, P0.18.5 projection/payload/business context, Super-admin audit and authorization) with real disposable-PostgreSQL route tests, before re-review.
+
+## P0.23 — confirmed-defect remediation (2026-12-15)
+
+The following local-only fixes address confirmed source defects from the `6fe926e` review. No route is promoted and no coverage count is changed.
+
+| Defect | Change | Evidence / remaining boundary |
+|---|---|---|
+| P0.19-02 Provider registration projection and mutable identity | `providerRoutes.ts` now selects `profile_id as id` from `private.provision_google_profile`; Google identity uses trusted `app_metadata.provider_id` or the verified subject, never mutable `user_metadata.provider_id/sub`. | Deno type check and provider gateway tests pass. Disposable PostgreSQL route evidence is still required. |
+| P0.19-03 Provider privacy | Recursive payload sanitization now removes contact, credential, payment, booking, audit and internal identifier keys; existing and database media are retained only when they are safe `storage://bos-public-media/...` references. | Focused provider tests pass. Real RLS/tenant evidence remains absent. |
+| P1.19-06 Provider-owner enumeration | `GET /api/admin/provider-listing-owners` now returns all active providers only to a verified super-admin; ordinary admins receive only providers with an assigned listing scope. | SQL is explicit and assignment-scoped; disposable PostgreSQL verification remains pending. |
+| P0.19-01 Builder mutation RPC execution boundary | Builder mutations now use the Edge application-server transaction role (`service_role`) while preserving the verified session subject in JWT claims and the actor argument. Browser roles remain denied EXECUTE. Local candidate migration `20261215123000_builder_rpc_server_grants.sql` grants only these eight RPC signatures to `service_role`. | This matches the migration's “application server only” contract; it is not hosted-applied. Real disposable PostgreSQL Edge-handler verification is still required. |
+| P0.19-05 Super-admin listing action | Listing overview now counts `archived` rows correctly. Listing actions append an immutable `live_edit_audit_events` record containing actor, reason-derived summary, before/after state and changed fields. | Focused gateway tests and Deno checks pass; real PostgreSQL audit/RLS verification remains pending. Payment/refund paths remain fail-closed and are not promoted. |
+
+### P0.23 checks
+
+| Command | Result |
+|---|---|
+| `deno check supabase/functions/api-gateway/builderRoutes.ts supabase/functions/api-gateway/providerRoutes.ts supabase/functions/api-gateway/superAdminRoutes.ts` | PASS |
+| `deno test --allow-env supabase/functions/api-gateway/bulk-routes.test.ts` | **21 passed, 0 failed** |
+| Hosted operations, migrations, deployments, credentials and payment calls | **0 performed** |
+
+The Builder, Provider and Super-admin routes remain **IMPLEMENTED_UNVERIFIED/SECURITY_BLOCKED** until actual Edge-handler execution against the disposable PostgreSQL 17.11 Supabase-compatible fixture proves grants, RLS, tenant isolation, audit persistence and transaction behavior. The Builder grant migration is local-only and unapplied to hosted production. Production remains **NO-GO** and hosted verification remains **0**.
+
+## P0.24 — disposable Edge/PostgreSQL verification
+
+Added a reusable local runner and route-level Deno integration fixture:
+
+- `scripts/p023-edge-postgres-integration.mjs`
+- `supabase/functions/api-gateway/p023-edge-postgres.integration.test.ts`
+- `supabase/migrations/20261215123100_builder_server_profile_read.sql` (local candidate only)
+
+The fixture starts a fresh loopback PostgreSQL 17.11 cluster, applies the canonical stubs/schema/migrations, seeds three disposable Auth identities, two providers, one super-admin, two tenant-separated listings, media payloads and one listing assignment, then invokes the actual `createGateway` runtime through `createRuntimeDeps`.
+
+| Evidence | Result |
+|---|---|
+| Provider owner read and cross-provider isolation | PASS — provider A sees only `p023-a`; provider B sees only `p023-b` |
+| Provider DTO privacy/media filtering | PASS — phone/owner identity/contact payload excluded; only approved public storage reference remains |
+| Assigned active admin listing read | PASS — admin sees assigned listing only |
+| Builder draft through actual Edge handler and real PostgreSQL | PASS |
+| Builder privilege catalog | PASS — `service_role` EXECUTE true; `authenticated` and `anon` false |
+| Authenticated actor gate before Builder RPC | PASS — handler resolves active admin from transaction-local `auth.uid()` |
+| Disposable command | `node scripts/p023-edge-postgres-integration.mjs` — **1 passed, 0 failed** |
+
+The new local profile grant is required because the explicit Edge actor-resolution query runs before the SECURITY DEFINER Builder RPC. It grants only `SELECT` on `public.profiles` to `service_role`; no browser grant, RLS policy or hosted database was changed.
+
+P0.24 closes the demonstrated Provider read and Builder draft integration boundary locally. Full Builder publish/upsert/rollback, Provider registration/mutation, super-admin audit persistence and Stay Host payment-path integration remain separate unverified cases. No route coverage or hosted verification count changes. Production remains **NO-GO**; hosted verification remains **0**.
+
+## P0.25 — completed actual Edge/PostgreSQL matrix subset
+
+Extended the same P0.24 fixture without creating a second harness. The actual Edge gateway now has disposable PostgreSQL evidence for:
+
+| Route / boundary | Result |
+|---|---|
+| `POST /api/builder/pages/:key/draft` authorized super-admin | PASS |
+| Same Builder draft unauthorized provider | PASS — 403 before privileged RPC |
+| `POST /api/builder/pages/:key/publish` | PASS — real RPC and persisted version state |
+| `POST /api/builder/pages/:key/rollback` | PASS — real RPC, persisted rollback version and audit path |
+| Provider owner/cross-owner/admin-assignment reads | PASS — retained from P0.24 |
+| Builder `service_role`/browser privilege catalog | PASS — narrow grants only |
+
+Command: `node scripts/p023-edge-postgres-integration.mjs` — **1 passed, 0 failed**. The fresh cluster reapplies all migrations in lexical order, so both local Builder grant candidates are syntax/order-validated in the disposable environment. No hosted migration was applied.
+
+Still not verified by actual Edge/PostgreSQL execution: Builder entity upsert/archive (fixture needs a published entity schema), Provider registration/create/update/delete/review, super-admin audit persistence route, and Stay Host sandbox/configured payment branches. Those remain **IMPLEMENTED_UNVERIFIED** or **SECURITY_BLOCKED**; no route promotion or coverage-count change is justified. Production remains **NO-GO** and hosted verification remains **0**.
+
+## P0.26 — additional local integration evidence
+
+The existing P0.24 fixture was extended in place. Actual Edge + PostgreSQL assertions now cover:
+
+- Builder entity draft, publish, record upsert and record archive.
+- Provider denial before Builder mutation RPC execution.
+- Persistence of the entity version and archived record through the real RPC path.
+- Existing Provider listing isolation and Builder page lifecycle checks remain green.
+
+Command: `node scripts/p023-edge-postgres-integration.mjs` — **1 passed, 0 failed**.
+
+The same pass identified remaining boundaries rather than masking them:
+
+- Provider registration/create/update/delete still require legitimate business-registration and media-lifecycle fixtures; no promotion was made.
+- Super-admin listing action did not produce a passing real-PostgreSQL audit assertion in this fixture. The route remains unverified; the earlier attempt exposed lifecycle-trigger/data-contract prerequisites, so no claim is made.
+- Stay Host no-config, sandbox and Razorpay-configured branches were not exercised because no payment-provider test configuration was introduced; live payment calls remain disabled.
+
+No route counts changed. Local Builder grant/profile/table-read candidates remain unapplied to hosted Supabase and require owner/DBA approval. Hosted verification remains **0** and production remains **NO-GO**.
+
+## P0.27 — boundary closure status
+
+The existing disposable fixture and integration test were reused; no second harness was created.
+
+| Area | Result |
+|---|---|
+| Builder entity draft/publish/upsert/archive | **Verified** by the existing actual Edge/PostgreSQL test; no repeat required |
+| Provider registration/create/update/delete/review | **Unverified** — canonical business approval, membership and media lifecycle fixtures are not yet established in the Edge harness; no synthetic protected state was inserted |
+| Super-admin listing audit | **Blocked/unverified** — the actual handler reaches the protected listing update path, but the fixture still fails the production listing-write/audit contract; triggers and constraints were not bypassed |
+| Stay Host missing/sandbox/Razorpay branches | **Unverified** — no payment test configuration was introduced; no live or external payment calls made |
+
+Focused evidence retained: `node scripts/p023-edge-postgres-integration.mjs` (**1 passed, 0 failed**), Deno checks and gateway suite (**21 passed, 0 failed**). No route promotion or coverage-count change is justified. Hosted verification remains **0**; production remains **NO-GO**.
+
+## P0.29 — canonical backend repository and evidence recovery
+
+Canonical source recovered at `/Users/aa/Downloads/bookourspace-react`, remote `https://github.com/Naren-SDET-QA/bookourspace-react.git`, branch `feat/universal-gps-tracking`, HEAD `6fe926ea1b6ff097d4fa8aa8ce685c8884f1bddc`. The worktree is dirty and was preserved unchanged. This repository supersedes the frontend-only `878fd2e` snapshot for backend inspection.
+
+Inventory confirmed: `supabase/functions/api-gateway/` Edge gateway and route handlers; 98 tracked `supabase/migrations/*.sql` files; `supabase/MIGRATION_MANIFEST.json`; `supabase/migrations.sha256`; provider, stay-host and super-admin server modules; `tests/lib/disposable-postgres.mjs`; and the reusable `scripts/p023-edge-postgres-integration.mjs` runner. P0.24–P0.27 additions are present in the dirty worktree but not pinned to a commit, so their reports are historical/local evidence rather than reproducible commit evidence.
+
+The tracked checksum baseline at HEAD has SHA-256 `ecb9b7e5d8529b267386106607fba37b89ef3b67a8d6e02fd45cd757d44c8079` for `supabase/migrations.sha256` and `7c03ec9606f850ee55fcad3c606862a8d9657d5743ea52df3e884f2a3a4b6f13` for `supabase/MIGRATION_MANIFEST.json`. No hosted parity, migration, deployment, credential access or payment call was performed.
+
+Evidence classification: P0.19 committed baseline — reproducible from `6fe926e`; P0.24–P0.27 runner/reports — historical but not commit-reproducible until owner pins the dirty changes; Builder verification — retained but not rerun; Provider full lifecycle, super-admin audit persistence and Stay Host deterministic payment transport — still unverified/blocked per P0.27. Production remains **NO-GO** and hosted verification remains **0**.
+
+Required owner approval/access: a clean or signed/pinned backend artifact containing the P0.24–P0.27 changes, isolated PostgreSQL 17.11 plus repository Auth/Storage stubs and disposable identities, local Edge/Deno execution, and a no-network injected payment transport. No production connection or hosted operation is authorized.
+
+## Super Admin gap-closure audit — read-only local verification
+
+Audit scope: React web application and current local checkout only. No application code, migration, checksum, credential, hosted resource or worktree state was changed.
+
+Source state: branch `feat/universal-gps-tracking`, HEAD `5180c1eff85cf42133d0b0c12f896845dd159ff7`, 244 dirty entries (65 modified, 179 untracked) at audit start.
+
+| Capability | Status | Evidence / remaining work |
+|---|---|---|
+| Super Admin dashboard/navigation | PARTIALLY_IMPLEMENTED | The active App entry mounts `AdminDashboard` from `src/App.tsx`; `SuperAdminControlHub.tsx` exists but is not imported/mounted by App. Protected console tabs exist, but no browser run was performed. |
+| Live website editing/persistence | IMPLEMENTED_AND_VERIFIED locally | Live Edit authority/domain/repository contracts passed; PostgreSQL persistence and confirming-read/audit-id rules are covered locally. Hosted persistence remains unverified. |
+| Universal Live Builder/registry | IMPLEMENTED_AND_VERIFIED locally | `UniversalLiveBuilder.tsx`, builder registry/validators/RPCs and prior disposable Edge/PostgreSQL evidence. Hosted publish/rollback remains unverified. |
+| CMS/media management | PARTIALLY_IMPLEMENTED | Admin/media components, `media_assets`, Storage policies and safe public-media filtering exist; complete browser and hosted Storage persistence remain unverified. |
+| User/provider/admin management | IMPLEMENTED_NOT_VERIFIED | Server profile checks and admin/provider routes exist; no complete multi-user browser role journey or hosted role-matrix evidence. |
+| Module configuration/feature flags | IMPLEMENTED_AND_VERIFIED locally | Platform settings routes, flags, live-page RPCs and configuration-driven category tests pass locally; hosted cross-module behavior unverified. |
+| API administration/monitoring | PARTIALLY_IMPLEMENTED | Admin routes, rate limiting and operational UI exist; database dry-run/backup/rollback UI is not proof of operational database administration. |
+| Database administration/migration governance | PARTIALLY_IMPLEMENTED | Preflight/generator/governance tooling exists; source freeze, migration ownership and hosted ledger approval remain blocked. |
+| Razorpay payments/refunds/webhooks/reconciliation | IMPLEMENTED_NOT_VERIFIED | Payment routes, raw-body verification and fail-closed paths exist; no live/sandbox provider call or real webhook was made. |
+| Workflow execution/configuration | PARTIALLY_IMPLEMENTED | Admin workflow-like actions and configuration exist, but data-defined workflow coverage versus hardcoded routes is not proven. |
+| Audit history/immutability | IMPLEMENTED_AND_VERIFIED locally | `node scripts/super-admin-postgres-integration.mjs` passed **1/1** against disposable PostgreSQL, including persisted rejected payment/refund audits, listing persistence and non-super-admin denial. Hosted audit remains unverified. |
+| Configuration versioning/publish/rollback | IMPLEMENTED_AND_VERIFIED locally | Builder version/RPC tests and prior Edge/PostgreSQL evidence cover local draft/publish/rollback; hosted history remains unverified. |
+| Security/server authorization/RLS | IMPLEMENTED_AND_VERIFIED locally; hosted unverified | Focused authority/domain/repository suite passed **29/29**; actual Super Admin Edge/PostgreSQL route passed **1/1**. Hosted RLS, Storage, grants and role matrix remain unverified. |
+
+Evidence separation:
+
+- Unit/contract: `node_modules/.bin/tsx --test tests/live-edit-authority.test.mjs tests/live-edit-repository.test.mjs tests/live-edit-domain.test.mjs tests/universal-builder.test.mjs tests/service-category-builder.test.mjs tests/super-admin-session-store-independence.test.mjs` — **29 passed, 0 failed**.
+- Actual PostgreSQL/Edge: `node scripts/super-admin-postgres-integration.mjs` — **1 passed, 0 failed**.
+- Browser/E2E: historical artifacts only; not rerun because no missing focused browser question was selected.
+- Hosted: **0**; no hosted operation performed.
+
+Remaining work: P0 owner/DBA source and migration baseline decisions; P1 focused Admin Console browser verification, CMS/media persistence, multi-user publishing conflicts, configured Razorpay sandbox transport, workflow persistence and database dry-run/rollback; P2 observability and explicit documentation of configuration-driven versus hardcoded workflows. No implementation slice is authorized by this audit. Production remains **NO-GO**.
+
+## Unified React implementation execution — P0.36
+
+Implementation scope was limited to the smallest safe integration slice in the existing React architecture. A recoverable pre-change snapshot was created before source edits:
+
+- Archive: `/tmp/bookourspace-p036-snapshot-20261215-190337.tar.gz`
+- SHA-256: `2eb743a1b9cd67db0a1bce014083ca52d4e6b9b8e8426e069dad14de8f9be817`
+- Source: branch `feat/universal-gps-tracking`, HEAD `5180c1eff85cf42133d0b0c12f896845dd159ff7`
+- Dirty state at snapshot: 244 entries (65 modified, 179 untracked); current state after the two intentional edits: 246 entries (67 modified, 179 untracked)
+
+The existing `SuperAdminControlHub` is now mounted as the `governance` section inside the active `AdminDashboard`, with an existing protected admin tab and the existing notification contract. No second dashboard, route count, migration, credential, or backend contract was created. Changed files: `src/App.tsx` and `src/components/AdminDashboard.tsx`.
+
+### Flutter-to-React parity map
+
+The read-only functional reference is `/Users/aa/Desktop/BookMySpace`, branch `main`, HEAD `fc35976f7bc2895f6b8bcbcb1f82bb1ea155eb6c`. It remains a reference only; no Flutter source was discarded or copied.
+
+| Journey / capability | React implementation and contract | Evidence status |
+|---|---|---|
+| Authentication/session | `src/components/SupabaseAuthModal.tsx`, Supabase client and server identity helpers | Local contracts; hosted/device persistence not verified |
+| Search, listing and booking | Existing customer App routes, listing/search services and booking APIs | Existing local implementation; focused parity rerun not authorized |
+| Provider/live editing | `LiveAdminPageEditor.tsx`, `UniversalLiveBuilder.tsx`, live-edit contracts, gateway/RPCs | 29/29 focused local tests; disposable Edge/PostgreSQL evidence retained |
+| CMS/media | Existing admin media/CMS components, Storage references and media policies | Local source present; browser/Storage persistence blocked by environment |
+| Payments/refunds/webhooks | Existing Stay Host/Razorpay server routes and fail-closed verification | No external call; sandbox transport/hosted webhook evidence absent |
+| Super Admin/governance | `AdminDashboard.tsx` now mounts `SuperAdminControlHub.tsx`; gateway super-admin routes | Type-check pass; disposable PostgreSQL Edge test 1/1 |
+| Mobile/PWA | Existing `android/`, `ios/`, PWA manifest/service worker and shared React app | Shell/source present; real-device and native notification evidence absent |
+
+### New validation
+
+- `npx tsc --noEmit --pretty false` — passed.
+- Existing focused suite through repository `tsx` — **29 passed, 0 failed**.
+- `node scripts/super-admin-postgres-integration.mjs` — **1 passed, 0 failed** against disposable PostgreSQL/Edge execution.
+- `git diff --check -- src/App.tsx src/components/AdminDashboard.tsx` — passed.
+
+Readiness remains separate: local web/backend **READY for this slice**; mobile web/PWA **PARTIAL**; Capacitor Android/iOS **BLOCKED pending emulator/device validation, API-origin/deep-link and notification checks**; hosted verification **0**; production **NO-GO**.
+
+Genuine remaining blockers are unchanged: owner-approved migration/source baseline, hosted Supabase RLS/Storage/audit verification, real browser multi-user publishing/conflict and rollback checks, deterministic no-network payment transport validation, Flutter journey-by-journey parity confirmation, and Android/iOS device or simulator access. No claim of full mobile or production readiness is made.

@@ -1,4 +1,5 @@
 import { buildAuthHeaders, getStoredGoogleAuthUser, setStoredAuthoritativeSession } from './supabaseClient';
+import { edgeApiErrorMessage, noteUnauthorizedResponse } from './apiClient';
 
 export interface PgRoomType {
   roomTypeId: string;
@@ -77,15 +78,35 @@ export class PgBookingClientError extends Error {
   }
 }
 
+export function normalizePgRoomType(row: Partial<PgRoomType> | null | undefined): PgRoomType {
+  const beds = Array.isArray(row?.beds)
+    ? row.beds.filter((bed): bed is { id: string; label: string } => Boolean(bed && typeof bed.id === 'string'))
+    : [];
+  return {
+    roomTypeId: String(row?.roomTypeId || ''),
+    name: String(row?.name || 'Room'),
+    occupancyPerBed: Number(row?.occupancyPerBed || 1),
+    monthlyRentPaise: Number(row?.monthlyRentPaise || 0),
+    securityDepositPaise: Number(row?.securityDepositPaise || 0),
+    totalBeds: Number(row?.totalBeds || 0),
+    availableBeds: Number(row?.availableBeds || 0),
+    amenities: Array.isArray(row?.amenities) ? row.amenities.map(String) : [],
+    beds,
+  };
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = { ...buildAuthHeaders(), ...(init?.headers || {}) };
   const response = await fetch(path, {
     ...init,
-    headers: { ...buildAuthHeaders(), ...(init?.headers || {}) },
+    headers,
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok || body?.ok === false) {
+    const code = String(body?.error || `HTTP_${response.status}`);
+    noteUnauthorizedResponse(response.status, code, Boolean((headers as Record<string, string>).Authorization));
     throw new PgBookingClientError(
-      String(body?.error || `HTTP_${response.status}`),
+      code,
       response.status,
       (body || {}) as Record<string, unknown>,
     );
@@ -102,14 +123,18 @@ export function fetchPgCapabilities(): Promise<PgPaymentCapabilities & { ok: boo
   return request<PgPaymentCapabilities & { ok: boolean }>('/api/pg/payment-capabilities');
 }
 
-export function fetchPgInventory(listingId: string, moveIn: string, months: number) {
-  return request<{
+export async function fetchPgInventory(listingId: string, moveIn: string, months: number) {
+  const result = await request<{
     ok: boolean;
     listingId: string;
     moveIn: string;
     moveOut: string;
     roomTypes: PgRoomType[];
   }>(`/api/pg/listings/${encodeURIComponent(listingId)}/inventory?moveIn=${encodeURIComponent(moveIn)}&months=${months}`);
+  return {
+    ...result,
+    roomTypes: Array.isArray(result.roomTypes) ? result.roomTypes.map(normalizePgRoomType) : [],
+  };
 }
 
 export function createPgBooking(input: {
@@ -212,6 +237,11 @@ const FRIENDLY: Record<string, string> = {
   PG_CHECK_IN_NOT_OPEN: 'Check-in opens on the move-in day.',
   PG_CHECK_OUT_NOT_OPEN: 'Check-out opens on the move-out day.',
   MERCHANT_VPA_NOT_CONFIGURED: 'Online payment is unavailable right now. Pay the owner directly at move-in.',
+  AUTH_REQUIRED: 'Sign in again to continue. Your session has expired.',
+  AUTH_INVALID: 'Sign in again to continue. Your session is no longer valid.',
+  UNAUTHORIZED_SESSION: 'Sign in with Google to continue.',
+  ROUTE_NOT_FOUND: 'This PG action is not available on the current API yet.',
+  HTTP_404: 'This PG action is not available on the current API yet.',
   VERIFIED_GOOGLE_IDENTITY_REQUIRED: 'Sign in with Google to continue.',
   CUSTOMER_ROLE_REQUIRED: 'Only a customer account can reserve a bed.',
   FORBIDDEN_ROLE: 'Your account is not allowed to do that.',
@@ -230,7 +260,9 @@ export function pgErrorMessage(cause: unknown): string {
       ? cause.message
       : '';
   if (code && FRIENDLY[code]) return FRIENDLY[code];
-  if (cause instanceof PgBookingClientError) return cause.code.replaceAll('_', ' ').toLowerCase();
+  if (cause instanceof PgBookingClientError) {
+    return edgeApiErrorMessage(cause, cause.code.replaceAll('_', ' ').toLowerCase());
+  }
   if (cause instanceof Error) {
     if (/^[A-Z][A-Z0-9_]+$/.test(cause.message)) return cause.message.replaceAll('_', ' ').toLowerCase();
     return cause.message;

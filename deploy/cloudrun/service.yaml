@@ -77,11 +77,19 @@ spec:
               value: "${SUPABASE_PUBLISHABLE_KEY}"
             - name: VITE_SUPABASE_PUBLISHABLE_KEY
               value: "${SUPABASE_PUBLISHABLE_KEY}"
+            # Secret should be the Supabase Supavisor transaction-mode pooler URI
+            # (port 6543) for this API; all RLS/JWT state is transaction-local.
+            # The separate AI maintenance runner must use session/direct 5432.
             - name: BOS_LISTINGS_DATABASE_URL
               valueFrom:
                 secretKeyRef:
                   name: bos-listings-database-url
                   key: latest
+            # Bounded per-instance pool: 8 x maxScale 2 = 16 backend connections,
+            # well below the hosted 60 direct cap. Do not raise without a hosted
+            # load test and confirmation of the Supabase pooler limit.
+            - name: BOS_PG_POOL_MAX
+              value: "8"
             - name: BOS_SERVER_HMAC_SECRET
               valueFrom:
                 secretKeyRef:

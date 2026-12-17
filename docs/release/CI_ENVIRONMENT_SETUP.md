@@ -15,7 +15,8 @@ added in GitHub.
 4. Restrict deployment branches to the protected release branch/tag.
 5. Add environment secrets only after the keystore provisioning approval:
    `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`,
-   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, and the approved upload
+   certificate fingerprint `ANDROID_UPLOAD_CERT_SHA256`.
 
 ## CLI reference (run only by an authorized admin)
 

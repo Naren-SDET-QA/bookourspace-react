@@ -6,30 +6,13 @@ const LISTINGS_URL = '/api/marketplace/listings';
 const CATEGORIES_URL = '/api/marketplace/categories';
 const TIMESTAMP_KEY = 'crafto_marketplace_last_cache_time';
 
-/**
- * Clean up any legacy Service Worker script caches so Vite ESM modules are never served with mismatched hashes
- */
+/** Register the static-only PWA worker. API and private data stay outside its cache. */
 export function registerServiceWorker() {
-  if (typeof window !== 'undefined') {
-    if ('caches' in window) {
-      caches
-        .keys()
-        .then((keys) =>
-          Promise.all(
-            keys
-              .filter((k) => k !== CACHE_DATA_KEY)
-              .map((k) => caches.delete(k))
-          )
-        )
-        .catch(() => {});
-    }
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker
-        .getRegistrations()
-        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
-        .catch(() => {});
-    }
-  }
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+  if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') return;
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  }, { once: true });
 }
 
 /**

@@ -163,3 +163,79 @@ Verified by:
 - Physical iPhone/iPad/Android devices, iOS Safari/Firefox/Edge/Samsung Internet, store signing/Play internal track/TestFlight.
 
 **Updated verdict: iOS interaction-automation blocker CLOSED; simulator journeys PASS (iOS 6/6, Android regression PASS). Physical-device/store/production readiness remains NO-GO.**
+
+---
+
+# Native App Links & Push Completion — 2026-12-14
+
+## Implementation completed locally
+
+| Area | Implementation | Evidence |
+|---|---|---|
+| Android App Links | Added `android:autoVerify="true"` HTTPS intent filter for `bookourspace.com`; retained the custom OAuth scheme; added `POST_NOTIFICATIONS` permission | `android/app/src/main/AndroidManifest.xml`; `public/.well-known/assetlinks.json` contains package `com.bookourspace.app` and the previously approved certificate fingerprint |
+| iOS Universal Links | Added `App/App.entitlements` with `applinks:bookourspace.com`; wired `CODE_SIGN_ENTITLEMENTS` into the App target | `ios/App/App/App.entitlements`, `ios/App/App.xcodeproj/project.pbxproj` |
+| Capacitor Push | Installed `@capacitor/push-notifications@8.1.3`; synced Android/iOS plugin projects | `package.json`, `package-lock.json`, generated native plugin sync |
+| Push lifecycle | Added permission check/request, registration, registration error, foreground receipt and tap-action events; token is held in memory only and is never written to WebView storage | `src/mobile/nativePushNotifications.ts`, wired from `src/mobile/nativeApp.ts` |
+| Regression coverage | Added link and push contract tests | `tests/native-push-contract.test.mjs` |
+
+## Verification
+
+- `npx cap sync android`: PASS; seven Capacitor plugins detected, including Push Notifications.
+- `npx cap sync ios`: PASS; seven Capacitor plugins detected, including Push Notifications.
+- `node --test tests/native-push-contract.test.mjs tests/pwa-contract.test.mjs tests/p0-blocker-closure.test.mjs`: **7 passed, 0 failed**.
+- `npm run lint`: PASS.
+- No provider credentials, production notification, production deployment or real customer message was used.
+
+## Provider and link limitations
+
+- FCM is not live-configured: `google-services.json` is absent. Android registration/delivery cannot be claimed.
+- APNs is not live-configured: no `aps-environment` entitlement, provisioning profile, Team ID or APNs key was available. The iOS entitlement intentionally does not claim production push.
+- `assetlinks.json` is prepared locally, but verified App Links require the approved signed release certificate to be published at `https://bookourspace.com/.well-known/assetlinks.json` and verified by Android against the deployed domain.
+- Apple’s AASA file is not created with a fabricated Team ID. The owner must publish `.well-known/apple-app-site-association` containing the actual Team ID and bundle ID before Universal Links can be verified.
+- Cold-start, warm-start and already-running verified-link behavior remains simulator/physical-device deployment evidence, not proven by static declarations.
+
+## Remaining owner actions and physical-device blockers
+
+1. Provide the approved Firebase project and securely add `google-services.json` through the native release process; verify the Android signing certificate matches the published Asset Links fingerprint.
+2. Provide the Apple Developer Team ID, APNs key/profile and approved signing process; add `aps-environment` only to the signed release entitlement and publish the matching AASA file.
+3. Implement/approve the authenticated server device-token registration contract before persisting tokens. The current client deliberately does not send or persist provider tokens without that backend authorization path.
+4. Run permission, registration, foreground, background and notification-tap tests on the Android emulator and iOS Simulator after provider configuration; delivery and background behavior still require physical devices/provider evidence.
+5. Verify HTTPS association files from the deployed domain and test cold/warm/already-running links on physical Android and iOS devices.
+
+**Updated verdict: local native link/push scaffolding PASS; live push and verified App/Universal Links remain BLOCKED. Physical-device/store readiness remains NO-GO.**
+
+# Complete Push & Verified App Links — 2026-12-14 follow-up
+
+## Verified local implementation
+
+| Workstream | Result | Evidence |
+|---|---|---|
+| Android identity | **PASS locally** — native application ID is `com.bookourspace.app` | `android/app/build.gradle`; `scripts/validate-native-provider-config.mjs` |
+| iOS identity | **PASS locally** — app bundle ID is `com.bookourspace.app` | `ios/App/App.xcodeproj/project.pbxproj`; validator |
+| Firebase configuration | **BLOCKED** — `android/app/google-services.json` is absent; no FCM project/client was claimed | validator exit 2 |
+| APNs configuration | **BLOCKED** — Team ID, signing profile, `aps-environment`, key ID and `.p8` key are not available | `ios/App/App.entitlements`; owner setup document |
+| Token registration | **IMPLEMENTED LOCALLY, NOT DEPLOYED** — authenticated Edge Function contract hashes tokens, binds ownership, removes on logout, deduplicates and prevents cross-account ownership | `supabase/functions/register-device-token/index.ts`; pending migration |
+| Token authorization | **IMPLEMENTED LOCALLY, NOT DEPLOYED** — RLS is enabled, client writes are revoked, own-row select is the only authenticated read policy | `docs/ai/pending-migrations/20261216000400_push_device_tokens.sql` |
+| Delivery | **BLOCKED honestly** — admin-only function fails closed without provider credentials and reports adapter-required rather than pretending delivery | `supabase/functions/send-push-notification/index.ts` |
+| Provider/link validation | **PASS locally** — validator checks package, Firebase client, fingerprints, Team ID and AASA structure without printing secrets | `scripts/validate-native-provider-config.mjs` |
+
+## Targeted evidence
+
+- `node --test tests/native-push-contract.test.mjs tests/push-backend-contract.test.mjs tests/native-provider-config.test.mjs`: **9 passed, 0 failed**.
+- `node scripts/validate-native-provider-config.mjs`: expected **exit 2** because Firebase configuration and Apple Team ID/AASA are absent; no credentials were printed.
+- No hosted Edge Function, SQL migration, provider configuration, user, role, notification, deployment or Git push was performed.
+
+## Token lifecycle and security design
+
+The registration function requires a Supabase bearer session, accepts only the matching FCM/Android or APNs/iOS pair, hashes the provider token for uniqueness, and stores the raw token only in the server-side token table. A token re-registered by another authenticated account is first detached from the previous account. The remove action is restricted to the current owner. The pending SQL package blocks anonymous/authenticated client writes and exposes only owner reads plus an authenticated security-invoker touch function. Logout cleanup remains dependent on deploying the approved registration endpoint and wiring the app’s logout contract to it; the current client intentionally keeps tokens in memory only.
+
+## Exact owner actions still required
+
+1. Supply `google-services.json` for Firebase client package `com.bookourspace.app`; do not commit it to an unprotected branch. Run the validator and retain its PASS output.
+2. Supply the exact Android release certificate SHA-256 fingerprint and publish the matching `assetlinks.json` at the production domain.
+3. Supply Apple Team ID, confirm bundle ID `com.bookourspace.app`, configure signed-release `aps-environment`, and publish AASA with `<TEAM_ID>.com.bookourspace.app`.
+4. Approve and apply the pending token-table migration through the normal migration process; Codex did not execute it.
+5. Deploy both Edge Functions with service credentials in the server secret manager, complete the FCM/APNs adapters, and provide provider sandbox evidence for registration, invalid-token cleanup, retry and tap delivery.
+6. Verify both association URLs externally over HTTPS with HTTP 200, no redirect, correct content type and exact identifiers; then run physical-device notification and link tests.
+
+**Final verdict: P0 BLOCKED / NOT READY.** Local contracts and validators are complete, but Firebase/APNs identity, hosted association verification, approved migration/deployment and provider delivery evidence remain unverified.

@@ -62,8 +62,13 @@ check(env.get("VITE_ENABLE_DEMO_DATA", {}).get("value") == "false", "demo data d
 for flag in ("BOS_STAY_INCLUDE_DEMO", "BOS_STAY_ALLOW_DEMO_BOOKING", "BOS_LOCAL_DEV_AUTH", "BOS_PAYMENT_SANDBOX", "BOS_UPI_SANDBOX", "BOS_VENUE_PAYMENT_SANDBOX"):
     check(env.get(flag, {}).get("value") == "0", f"{flag}=0")
 check(env.get("BOS_NATIVE_APP_ORIGINS", {}).get("value") == "capacitor://localhost,https://localhost", "native CORS origins exact")
+check(env.get("BOS_PG_POOL_MAX", {}).get("value", "").isdigit() and 1 <= int(env.get("BOS_PG_POOL_MAX", {}).get("value", "0")) <= 40, "bounded per-instance PostgreSQL pool configured")
 check(env.get("BOS_TRANSACTIONAL_EMAIL_PROVIDER", {}).get("value") == "none", "transactional email fail-closed until secrets exist")
 check(env.get("BOS_DURABLE_SESSION_REVOCATION", {}).get("value") == "1", "durable session revocation enabled for production")
+production_env_text = (ROOT / "deploy/env.production.example").read_text()
+check("BOS_PG_POOL_MAX=8" in production_env_text, "environment template documents bounded pool size")
+check("port 6543" in production_env_text and "transaction" in production_env_text.lower(), "environment template recommends Supavisor transaction pooling for the API")
+check("session/direct connection (port 5432)" in production_env_text, "maintenance runner session-pooling requirement documented")
 
 docker = DOCKER.read_text()
 check("USER nodejs" in docker, "container runs non-root")

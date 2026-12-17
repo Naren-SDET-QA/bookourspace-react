@@ -147,8 +147,10 @@ export function isAccessScopeRequired(role: string | null | undefined): boolean 
 }
 
 /**
- * Effective module scope for a member. An empty `allowed_modules` means "every
- * module of the business" (the default); owners are always unrestricted.
+ * Effective member scope inside an already approved business. An empty
+ * `allowed_modules` retains the existing business-owner default; it does not
+ * grant access to another business/category. The server must still resolve
+ * the business and its approved `business_module_access` row first.
  */
 export function isModuleAllowedForMember(
   role: string | null | undefined,

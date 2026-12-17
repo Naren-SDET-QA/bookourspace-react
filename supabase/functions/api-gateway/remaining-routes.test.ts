@@ -316,6 +316,22 @@ Deno.test('media finalize refuses non-owners and does not skip byte validation',
   const already = await ready.call('POST', '/api/media/finalize', { ...tok, body: { id: BLOCK_ID } });
   assertEquals(already.status, 200);
   assertEquals((await already.json()).processingStatus, 'ready');
+
+  const other = new Harness();
+  other.user = { ...other.user, id: OTHER_ID };
+  other.sqlHandler = async (sql, params) => {
+    if (sql.includes('from public.profiles')) return [other.profile({ id: OTHER_ID, role: 'provider' })];
+    if (sql.includes('from public.media_assets')) {
+      assert(sql.includes('owner_id = auth.uid()'));
+      assertEquals(params[0], BLOCK_ID);
+      return [];
+    }
+    return [];
+  };
+  const stolen = await other.call('POST', '/api/media/finalize', { ...tok, body: { id: BLOCK_ID } });
+  assertEquals(stolen.status, 404);
+  assertEquals((await stolen.json()).error, 'MEDIA_ASSET_NOT_FOUND');
+  assertEquals(other.queries.some((q) => /update|delete/i.test(q.sql) && q.sql.includes('media_assets')), false);
 });
 
 Deno.test('fail-closed remaining routes keep production contracts', async () => {

@@ -100,7 +100,26 @@ if ! initdb -D "$PGDATA" -U postgres --auth=trust >"$LOGDIR/initdb.out" 2>"$LOGD
     -c wal_level=logical >/dev/null
   wait_for_loopback_postgres
 else
-  pg_ctl -D "$PGDATA" -o "-p $PORT -k /tmp -c listen_addresses=127.0.0.1" -l "$LOGDIR/postgres.log" -w start >/dev/null
+  # macOS may have a very small SysV shared-memory budget. Keep this cluster
+  # isolated and use mmap-backed PostgreSQL memory so the native disposable
+  # path does not depend on Docker or host-wide shared-memory changes.
+  if ! pg_ctl -D "$PGDATA" \
+    -o "-p $PORT -k $TMP -c listen_addresses=127.0.0.1 -c shared_memory_type=mmap -c dynamic_shared_memory_type=mmap" \
+    -l "$LOGDIR/postgres.log" -w start >/dev/null 2>&1; then
+    if grep -Eqi 'shmget|shared memory|dynamic_shared_memory_type|shared_memory_type' "$LOGDIR/postgres.log" 2>/dev/null; then
+      command -v docker >/dev/null 2>&1 || fail 'native PostgreSQL start is blocked by host shared-memory limits; Docker is unavailable.'
+      DOCKER_NAME="bos-restore-$$-${PORT}"
+      docker run -d --name "$DOCKER_NAME" \
+        -e POSTGRES_HOST_AUTH_METHOD=trust \
+        -e POSTGRES_USER=postgres \
+        -p "127.0.0.1:${PORT}:5432" \
+        postgres:17 -c wal_level=logical >/dev/null
+      wait_for_loopback_postgres
+    else
+      cat "$LOGDIR/postgres.log" >&2
+      fail 'disposable PostgreSQL failed to start; restore was not attempted.'
+    fi
+  fi
 fi
 
 psql -h 127.0.0.1 -p "$PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -q -c 'create database bos_restore_rehearsal;'

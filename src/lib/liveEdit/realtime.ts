@@ -26,6 +26,8 @@ export interface SubscribeLiveEditOptions {
  * policies expose. A missing table or blocked Realtime channel degrades to a
  * clear `unavailable` status instead of pretending the screen is live.
  */
+let liveEditChannelSequence = 0;
+
 export function subscribeToLiveEditChanges(options: SubscribeLiveEditOptions): () => void {
   const client = options.client ?? supabase;
   if (!client) {
@@ -35,8 +37,9 @@ export function subscribeToLiveEditChanges(options: SubscribeLiveEditOptions): (
 
   let channel: ReturnType<typeof client.channel> | null = null;
   try {
+    liveEditChannelSequence += 1;
     channel = client
-      .channel('live-edit-listings')
+      .channel(`live-edit-listings-${liveEditChannelSequence}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'listings' },

@@ -1,0 +1,236 @@
+{
+  "generatedAt": "2026-12-14T16:41:57Z",
+  "scope": "authoritative read-only identity/precondition/backup evidence for R-6 closure; no hosted writes, backups created, migrations or promotion",
+  "productionIdentity": {
+    "managementProjectsAccessible": [
+      {
+        "id": "obkfgxjzlscungkhbyvq",
+        "name": "React",
+        "organizationId": "xmdplhsezwoxmoxkciow",
+        "organizationName": "Babu",
+        "region": "ap-south-1",
+        "status": "ACTIVE_HEALTHY",
+        "createdAt": "2026-11-04T16:51:24.841025Z",
+        "databaseHost": "db.obkfgxjzlscungkhbyvq.supabase.co",
+        "postgresVersion": "17.11.0.011",
+        "postgresEngine": "17",
+        "releaseChannel": "ga"
+      }
+    ],
+    "organizations": [
+      {
+        "id": "xmdplhsezwoxmoxkciow",
+        "name": "Babu",
+        "accessibleProjects": 1
+      },
+      {
+        "id": "qecpaywxwprftaaminzf",
+        "name": "ap-south-1",
+        "accessibleProjects": 0
+      }
+    ],
+    "keychainDbRefs": {
+      "bos-bookourspace-mumbai-db-url": "obkfgxjzlscungkhbyvq",
+      "bos-bookourspace-hosted-db-url": "obkfgxjzlscungkhbyvq",
+      "poolerHost": "aws-0-ap-south-1.pooler.supabase.com",
+      "port": 5432,
+      "mode": "session pooler"
+    },
+    "ownerDecisions": [
+      {
+        "source": "src/server/supabaseProductionGuard.ts",
+        "decision": "Owner decision 2026-12-03 (superseding earlier separation assumptions): obkfgxjzlscungkhbyvq is the production project; local Mac/Ollama is separate development; no hosted development or staging project."
+      },
+      {
+        "source": "deploy/env.production.example",
+        "decision": "Owner 2026-12-04, corrected 2026-12-06: obkfgxjzlscungkhbyvq is the PRODUCTION Supabase project; BOS_PRODUCTION_SUPABASE_PROJECT_ID=obkfgxjzlscungkhbyvq; both VITE Supabase values describe it."
+      }
+    ],
+    "conflictingEvidence": [
+      {
+        "source": ".env and .env.local (local/ignored config)",
+        "conflict": "VITE_SUPABASE_DEVELOPMENT_PROJECT_ID=obkfgxjzlscungkhbyvq while also using it as hosted project; production guard treats this variable as contradiction if set alongside production."
+      },
+      {
+        "source": "docs/release/approvals/R-6-LOGIN-BRANDING-MIGRATION-REVIEW-DRAFT.md",
+        "conflict": "Draft states current ref is the workspace development project and not owner-confirmed as production."
+      },
+      {
+        "source": "docs/release/evidence/EVIDENCE_CONSISTENCY_REVIEW_20261206.md",
+        "conflict": "States canonical classification is Mumbai development project; no dedicated production project exists."
+      },
+      {
+        "source": "docs/release/BOOKOURSPACE_SECURITY_AND_PRIVACY_COMPLIANCE_REPORT.md",
+        "conflict": "Describes guard as denying shared ref under production and requiring distinct production project (older separation assumption)."
+      }
+    ],
+    "resolution": {
+      "candidateProductionRef": "obkfgxjzlscungkhbyvq",
+      "candidateOrganization": "xmdplhsezwoxmoxkciow (Babu)",
+      "basis": "Latest owner-controlled runtime guard and deployment template both explicitly name obkfgxjzlscungkhbyvq as production; it is the only accessible Supabase project; both owner keychain DB URLs and workspace configs reference it; API is not deployed so no production runtime contradicts it.",
+      "gateStatus": "MANIFEST.target.confirmedByOwner remains false and R-6-migration-approvals.json absent; owner must explicitly confirm target_ref in the approval record (and reconcile conflicting local env/docs) before promotion/apply.",
+      "notChanged": [
+        "No repo env/config/guard/manifest changed",
+        "No hosted project changed",
+        "No approval record or confirmation fabricated"
+      ]
+    }
+  },
+  "hostedDatabase": {
+    "projectRef": "obkfgxjzlscungkhbyvq",
+    "postgresVersion": "17.11",
+    "searchPath": "\"$user\", public, extensions",
+    "extensionsInstalled": [
+      {
+        "name": "btree_gist",
+        "schema": "extensions",
+        "version": "1.7"
+      },
+      {
+        "name": "pg_stat_statements",
+        "schema": "extensions",
+        "version": "1.11"
+      },
+      {
+        "name": "pg_trgm",
+        "schema": "public",
+        "version": "1.6"
+      },
+      {
+        "name": "pgcrypto",
+        "schema": "extensions",
+        "version": "1.3"
+      },
+      {
+        "name": "plpgsql",
+        "schema": "pg_catalog",
+        "version": "1.0"
+      },
+      {
+        "name": "supabase_vault",
+        "schema": "vault",
+        "version": "0.3.1"
+      },
+      {
+        "name": "uuid-ossp",
+        "schema": "extensions",
+        "version": "1.1"
+      }
+    ],
+    "pgvector": {
+      "available": true,
+      "defaultVersion": "0.8.2",
+      "availableVersions": [
+        "0.8.2",
+        "0.8.1",
+        "0.8.0",
+        "0.7.4"
+      ],
+      "installed": false,
+      "extensionSchema": "extensions",
+      "createDatabasePrivilege": true,
+      "extensionsSchemaUsage": true,
+      "note": "Available but not installed; migration 1 creates it. search_path includes extensions; local rehearsal proved SQL creates/uses vector(768) when pgvector is available. Owner approval required before creating the extension on production."
+    },
+    "migrationLedger": {
+      "table": "supabase_migrations.schema_migrations",
+      "rows": 98,
+      "baselineVersion": "00000000000000",
+      "baselineName": "bookourspace_baseline",
+      "migrationFilesRepresented": 97,
+      "head": "20261213090000",
+      "sixTargetVersionsPresent": 0,
+      "note": "Hosted ledger includes baseline sentinel plus 97 migration files; local manifest has 97 migrations. Preflight must expect 98 ledger rows / 97 migration files."
+    },
+    "preconditions": {
+      "relationsPresent": [
+        "public.listings",
+        "public.profiles",
+        "auth.users",
+        "storage.buckets",
+        "storage.objects"
+      ],
+      "functionsPresent": [
+        "venue_is_active_admin",
+        "gen_random_uuid"
+      ],
+      "rolesExpected": [
+        "anon",
+        "authenticated",
+        "service_role"
+      ],
+      "listingsRows": 0,
+      "profilesRows": 8,
+      "bookingsRows": 0,
+      "databaseSize": "21 MB",
+      "maxConnections": 60
+    },
+    "noWriteOperations": true
+  },
+  "backups": {
+    "source": "Management API GET /v1/projects/obkfgxjzlscungkhbyvq/database/backups (read-only)",
+    "pitrEnabled": false,
+    "walgEnabled": true,
+    "region": "ap-south-1",
+    "backupCount": 8,
+    "latestThree": [
+      {
+        "id": 2535975362,
+        "status": "COMPLETED",
+        "isPhysicalBackup": true,
+        "insertedAt": "2026-12-12T02:38:54.596Z",
+        "completedAt": null
+      },
+      {
+        "id": 2545873193,
+        "status": "COMPLETED",
+        "isPhysicalBackup": true,
+        "insertedAt": "2026-12-13T02:38:55.223Z",
+        "completedAt": null
+      },
+      {
+        "id": 2555767716,
+        "status": "COMPLETED",
+        "isPhysicalBackup": true,
+        "insertedAt": "2026-12-14T02:38:55.021Z",
+        "completedAt": null
+      }
+    ],
+    "latestBackupAt": "2026-12-14T02:38:55.021Z",
+    "note": "Read-only observation; no backup was created. PITR is disabled; daily WAL-G RPO 24h accepted by R-5. Fresh COMPLETED backup/recovery point must be captured for the actual approved window; provider physical restore remains unrehearsed/timed."
+  },
+  "checks": [
+    {
+      "name": "only-one-accessible-project",
+      "pass": true
+    },
+    {
+      "name": "owner-guard-and-deploy-template-name-production-ref",
+      "pass": true
+    },
+    {
+      "name": "conflicts-recorded-and-unreconciled-by-owner",
+      "pass": true
+    },
+    {
+      "name": "keychain-db-refs-match-candidate",
+      "pass": true
+    },
+    {
+      "name": "hosted-ledger-read",
+      "pass": true,
+      "detail": "98 rows incl baseline; six target versions absent"
+    },
+    {
+      "name": "pgvector-available-uninstalled",
+      "pass": true,
+      "detail": "vector 0.8.2 available; installed=false; search_path includes extensions"
+    },
+    {
+      "name": "backup-inventory-read",
+      "pass": true,
+      "detail": "8 COMPLETED daily physical; latest 2026-12-14T02:38:55.021Z; PITR disabled"
+    }
+  ],
+  "hostedStatus": "NO-GO \u2014 no promotion/apply until owner records confirmation and all R-6 gates pass"
+}

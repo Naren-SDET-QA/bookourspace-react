@@ -100,9 +100,13 @@ function rpcResult(row: any): any {
   return value;
 }
 
-async function runActor(ctx: any, run: (client: SqlClient, actor: BuilderActor) => Promise<Response>): Promise<Response> {
+async function runActor(ctx: any, run: (client: SqlClient, actor: BuilderActor) => Promise<Response>, options: { serverRpc?: boolean } = {}): Promise<Response> {
   try {
-    return await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth?.id }, async (client: SqlClient) => {
+    // Builder SECURITY DEFINER mutations intentionally revoke EXECUTE from browser
+    // roles. The Edge gateway is the reviewed application-server boundary, so
+    // invoke them with the narrowly scoped server role while retaining the
+    // verified actor subject in the transaction claims and RPC argument.
+    return await ctx.deps.withTransaction({ role: options.serverRpc ? 'service_role' : 'authenticated', sub: ctx.auth?.id }, async (client: SqlClient) => {
       const actor = await resolveActor(ctx, client);
       return run(client, actor);
     });
@@ -248,7 +252,7 @@ function pageDraft(ctx: any, params: Record<string, string>): Promise<Response> 
     );
     const page = mapPageRow(rpcResult(rows[0]));
     return json(ctx, 200, { ok: true, page }, privateHeaders(ctx));
-  });
+  }, { serverRpc: true });
 }
 
 function pagePublish(ctx: any, params: Record<string, string>): Promise<Response> {
@@ -262,7 +266,7 @@ function pagePublish(ctx: any, params: Record<string, string>): Promise<Response
       [actor.id, String(params.key || ''), versionId],
     );
     return json(ctx, 200, { ok: true, page: mapPageRow(rpcResult(rows[0])) }, privateHeaders(ctx));
-  });
+  }, { serverRpc: true });
 }
 
 function pageRollback(ctx: any, params: Record<string, string>): Promise<Response> {
@@ -276,7 +280,7 @@ function pageRollback(ctx: any, params: Record<string, string>): Promise<Respons
       [actor.id, String(params.key || ''), target],
     );
     return json(ctx, 200, { ok: true, page: mapPageRow(rpcResult(rows[0])) }, privateHeaders(ctx));
-  });
+  }, { serverRpc: true });
 }
 
 function entitiesList(ctx: any): Promise<Response> {
@@ -348,7 +352,7 @@ function entityDraftSave(ctx: any, params: Record<string, string>): Promise<Resp
       [actor.id, entityKey, JSON.stringify(normalized), typeof body.summary === 'string' ? body.summary : 'Saved module draft', expected],
     );
     return json(ctx, 200, { ok: true, version: rpcResult(rows[0]) }, privateHeaders(ctx));
-  });
+  }, { serverRpc: true });
 }
 
 function entityPublish(ctx: any, params: Record<string, string>): Promise<Response> {
@@ -362,7 +366,7 @@ function entityPublish(ctx: any, params: Record<string, string>): Promise<Respon
       [actor.id, String(params.key || ''), versionId],
     );
     return json(ctx, 200, { ok: true, version: rpcResult(rows[0]) }, privateHeaders(ctx));
-  });
+  }, { serverRpc: true });
 }
 
 function entityRollback(ctx: any, params: Record<string, string>): Promise<Response> {
@@ -378,7 +382,7 @@ function entityRollback(ctx: any, params: Record<string, string>): Promise<Respo
       [actor.id, entityKey, target],
     );
     return json(ctx, 200, { ok: true, version: rpcResult(rows[0]) }, privateHeaders(ctx));
-  });
+  }, { serverRpc: true });
 }
 
 function recordsList(ctx: any, params: Record<string, string>): Promise<Response> {
@@ -423,7 +427,7 @@ function recordUpsert(ctx: any, params: Record<string, string>): Promise<Respons
       [actor.id, entityKey, recordId, JSON.stringify(normalized)],
     );
     return json(ctx, 200, { ok: true, record: rpcResult(rows[0]) }, privateHeaders(ctx));
-  });
+  }, { serverRpc: true });
 }
 
 function recordArchive(ctx: any, params: Record<string, string>): Promise<Response> {
@@ -435,7 +439,7 @@ function recordArchive(ctx: any, params: Record<string, string>): Promise<Respon
       [actor.id, String(params.key || ''), recordId],
     );
     return json(ctx, 200, { ok: true, record: rpcResult(rows[0]) }, privateHeaders(ctx));
-  });
+  }, { serverRpc: true });
 }
 
 const REPORT_QUERIES: Record<string, string> = {

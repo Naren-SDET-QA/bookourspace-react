@@ -1,0 +1,103 @@
+{
+  "generatedAt": "2026-12-14T16:56:29.438Z",
+  "scope": "reviewer-inspection promotion proposal only; no promotion performed",
+  "actualProtectedFilesUnchanged": true,
+  "proposalDir": "docs/release/approvals/r6-promotion",
+  "targets": [
+    {
+      "source": "docs/ai/pending-migrations/20261211000000_ai_listing_embeddings.sql",
+      "targetFile": "supabase/migrations/20261216000000_ai_listing_embeddings.sql",
+      "sha256": "0133c8efe9556fb8aaaee797425e1bb88ebad605203d93e8d65881385c9f9d3d"
+    },
+    {
+      "source": "docs/ai/pending-migrations/20261214000000_ai_memory_escalation_ingestion.sql",
+      "targetFile": "supabase/migrations/20261216000100_ai_memory_escalation_ingestion.sql",
+      "sha256": "179e1cfae161f4a63491aa9bd0b93db0dadaaf91714be01a4c9fa863f209b40e"
+    },
+    {
+      "source": "docs/ai/pending-migrations/20261215000000_ai_knowledge_documents.sql",
+      "targetFile": "supabase/migrations/20261216000200_ai_knowledge_documents.sql",
+      "sha256": "2575c89f06e650d6b47785db94d9c357d6a97e5360385933c3ef055a9844ab69"
+    },
+    {
+      "source": "docs/ai/pending-migrations/20261216000300_login_branding_config.sql",
+      "targetFile": "supabase/migrations/20261216000300_login_branding_config.sql",
+      "sha256": "5f592420a1c862320de9dc31d89c1bb688ae7ff02f4747a8cc41ebc329b95cfe"
+    },
+    {
+      "source": "docs/ai/pending-migrations/20261216000400_push_device_tokens.sql",
+      "targetFile": "supabase/migrations/20261216000400_push_device_tokens.sql",
+      "sha256": "57458bfa5a99035a967c244e864718a6ac30d2df27dea1de101ebf232d8a143e"
+    },
+    {
+      "source": "docs/ai/pending-migrations/20261216000600_scalability_indexes.sql",
+      "targetFile": "supabase/migrations/20261216000600_scalability_indexes.sql",
+      "sha256": "9f569f578b49586eccc52449780edddee78bfd2e070e9fdf8b419e8e99569c78"
+    }
+  ],
+  "proposedManifest": {
+    "migrationCount": 103,
+    "lastSix": [
+      {
+        "order": 99,
+        "version": "20261216000000",
+        "file": "supabase/migrations/20261216000000_ai_listing_embeddings.sql",
+        "sha256": "0133c8efe9556fb8aaaee797425e1bb88ebad605203d93e8d65881385c9f9d3d"
+      },
+      {
+        "order": 100,
+        "version": "20261216000100",
+        "file": "supabase/migrations/20261216000100_ai_memory_escalation_ingestion.sql",
+        "sha256": "179e1cfae161f4a63491aa9bd0b93db0dadaaf91714be01a4c9fa863f209b40e"
+      },
+      {
+        "order": 101,
+        "version": "20261216000200",
+        "file": "supabase/migrations/20261216000200_ai_knowledge_documents.sql",
+        "sha256": "2575c89f06e650d6b47785db94d9c357d6a97e5360385933c3ef055a9844ab69"
+      },
+      {
+        "order": 102,
+        "version": "20261216000300",
+        "file": "supabase/migrations/20261216000300_login_branding_config.sql",
+        "sha256": "5f592420a1c862320de9dc31d89c1bb688ae7ff02f4747a8cc41ebc329b95cfe"
+      },
+      {
+        "order": 103,
+        "version": "20261216000400",
+        "file": "supabase/migrations/20261216000400_push_device_tokens.sql",
+        "sha256": "57458bfa5a99035a967c244e864718a6ac30d2df27dea1de101ebf232d8a143e"
+      },
+      {
+        "order": 104,
+        "version": "20261216000600",
+        "file": "supabase/migrations/20261216000600_scalability_indexes.sql",
+        "sha256": "9f569f578b49586eccc52449780edddee78bfd2e070e9fdf8b419e8e99569c78"
+      }
+    ]
+  },
+  "tempMirrorVerification": {
+    "migrationManifestVerify": "PASS",
+    "proposedValidator": "PASS",
+    "validatorOutput": [
+      "PASS: pending migrations — all 6 files sha256, transaction checks, NOLOGIN role safety, grant/revoke boundaries, search-path conformance, booking money guard, stay property binding, manifest.",
+      "Hosted apply remains unauthorized."
+    ]
+  },
+  "pendingValidatorProposal": {
+    "pendingFiles": [
+      "20261216000000_ai_listing_embeddings.sql",
+      "20261216000100_ai_memory_escalation_ingestion.sql",
+      "20261216000200_ai_knowledge_documents.sql",
+      "20261216000300_login_branding_config.sql",
+      "20261216000400_push_device_tokens.sql",
+      "20261216000600_scalability_indexes.sql"
+    ],
+    "pushTransactionGuard": true
+  },
+  "notes": [
+    "No files under supabase/migrations, supabase/MIGRATION_MANIFEST.json, supabase/migrations.sha256 or supabase/tests/validate_pending_production_migrations.sh were changed.",
+    "Legacy 13 pending-set entries are already applied in the authoritative ledger; proposal replaces PENDING_FILES with the six new files while retaining their pins/checks.",
+    "tests/pending-package-consistency.test.mjs reads the newest docs/release/evidence/hosted-readonly/*/hosted-migration-ledger.json (currently 2026-12-05, 85 rows); reviewer must update that evidence/test expectation when promoting so the old pending set does not fail."
+  ]
+}

@@ -25,6 +25,7 @@ import {
   amenityLabel,
 } from '../../lib/stayFilters';
 import { fetchStayPaymentCapabilities, formatPaise, scanStayBookingQr } from '../../lib/stayCheckoutClient';
+import { edgeApiErrorMessage } from '../../lib/apiClient';
 import { clampDateToMin, localIsoDate } from '../../lib/bookingDateLimits';
 
 type HostListing = {
@@ -156,7 +157,11 @@ export function StayHostWorkspace({
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok || body?.ok === false) {
-      throw Object.assign(new Error(body?.message || body?.error || `HTTP_${response.status}`), { code: body?.error });
+      const code = String(body?.error || `HTTP_${response.status}`);
+      const message = body?.message && !/^[A-Z][A-Z0-9_]+$/.test(String(body.message))
+        ? String(body.message)
+        : edgeApiErrorMessage({ code, status: response.status, message: body?.message });
+      throw Object.assign(new Error(message), { code, status: response.status });
     }
     return body;
   };
@@ -169,7 +174,7 @@ export function StayHostWorkspace({
       return rows as HostListing[];
     } catch (caught) {
       const code = (caught as { code?: string }).code;
-      if (code === 'ACTIVE_PROVIDER_REQUIRED') {
+      if (code === 'ACTIVE_PROVIDER_REQUIRED' || code === 'FORBIDDEN_ROLE') {
         setListings([]);
         return [];
       }

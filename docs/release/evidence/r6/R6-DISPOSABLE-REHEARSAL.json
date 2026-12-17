@@ -1,0 +1,583 @@
+{
+  "generatedAt": "2026-12-14T16:56:24.385Z",
+  "scope": "disposable loopback PostgreSQL 17; baseline + 97 deployed migrations; six pending applied in proposed order; reverse rollback",
+  "hostedTouched": false,
+  "packageOrder": [
+    {
+      "order": 1,
+      "version": "20261216000000",
+      "source": "docs/ai/pending-migrations/20261211000000_ai_listing_embeddings.sql",
+      "sha256": "0133c8efe9556fb8aaaee797425e1bb88ebad605203d93e8d65881385c9f9d3d",
+      "transactionWrapper": "explicit"
+    },
+    {
+      "order": 2,
+      "version": "20261216000100",
+      "source": "docs/ai/pending-migrations/20261214000000_ai_memory_escalation_ingestion.sql",
+      "sha256": "179e1cfae161f4a63491aa9bd0b93db0dadaaf91714be01a4c9fa863f209b40e",
+      "transactionWrapper": "explicit"
+    },
+    {
+      "order": 3,
+      "version": "20261216000200",
+      "source": "docs/ai/pending-migrations/20261215000000_ai_knowledge_documents.sql",
+      "sha256": "2575c89f06e650d6b47785db94d9c357d6a97e5360385933c3ef055a9844ab69",
+      "transactionWrapper": "explicit"
+    },
+    {
+      "order": 4,
+      "version": "20261216000300",
+      "source": "docs/ai/pending-migrations/20261216000300_login_branding_config.sql",
+      "sha256": "5f592420a1c862320de9dc31d89c1bb688ae7ff02f4747a8cc41ebc329b95cfe",
+      "transactionWrapper": "explicit"
+    },
+    {
+      "order": 5,
+      "version": "20261216000400",
+      "source": "docs/ai/pending-migrations/20261216000400_push_device_tokens.sql",
+      "sha256": "57458bfa5a99035a967c244e864718a6ac30d2df27dea1de101ebf232d8a143e",
+      "transactionWrapper": "explicit-wrapper-added-at-execution"
+    },
+    {
+      "order": 6,
+      "version": "20261216000600",
+      "source": "docs/ai/pending-migrations/20261216000600_scalability_indexes.sql",
+      "sha256": "9f569f578b49586eccc52449780edddee78bfd2e070e9fdf8b419e8e99569c78",
+      "transactionWrapper": "explicit"
+    }
+  ],
+  "checks": [
+    {
+      "name": "preflight-new-objects-absent",
+      "pass": true,
+      "detail": {
+        "tables": 0,
+        "indexes": 0,
+        "functions": 0,
+        "bucketRows": 0
+      }
+    },
+    {
+      "name": "apply:20261216000000",
+      "pass": true,
+      "detail": {
+        "ms": 23,
+        "file": "docs/ai/pending-migrations/20261211000000_ai_listing_embeddings.sql"
+      }
+    },
+    {
+      "name": "apply:20261216000100",
+      "pass": true,
+      "detail": {
+        "ms": 10,
+        "file": "docs/ai/pending-migrations/20261214000000_ai_memory_escalation_ingestion.sql"
+      }
+    },
+    {
+      "name": "apply:20261216000200",
+      "pass": true,
+      "detail": {
+        "ms": 6,
+        "file": "docs/ai/pending-migrations/20261215000000_ai_knowledge_documents.sql"
+      }
+    },
+    {
+      "name": "apply:20261216000300",
+      "pass": true,
+      "detail": {
+        "ms": 3,
+        "file": "docs/ai/pending-migrations/20261216000300_login_branding_config.sql"
+      }
+    },
+    {
+      "name": "apply:20261216000400",
+      "pass": true,
+      "detail": {
+        "ms": 4,
+        "file": "docs/ai/pending-migrations/20261216000400_push_device_tokens.sql"
+      }
+    },
+    {
+      "name": "apply:20261216000600",
+      "pass": true,
+      "detail": {
+        "ms": 4,
+        "file": "docs/ai/pending-migrations/20261216000600_scalability_indexes.sql"
+      }
+    },
+    {
+      "name": "all-nine-tables-created",
+      "pass": true,
+      "detail": [
+        "ai_conversation_messages",
+        "ai_conversations",
+        "ai_knowledge_document_chunks",
+        "ai_knowledge_documents",
+        "ai_knowledge_ingestion_jobs",
+        "ai_listing_embeddings",
+        "ai_support_escalations",
+        "login_branding_config",
+        "push_device_tokens"
+      ]
+    },
+    {
+      "name": "all-new-tables-rls-enabled",
+      "pass": true,
+      "detail": [
+        {
+          "relname": "ai_conversation_messages",
+          "relrowsecurity": true
+        },
+        {
+          "relname": "ai_conversations",
+          "relrowsecurity": true
+        },
+        {
+          "relname": "ai_knowledge_document_chunks",
+          "relrowsecurity": true
+        },
+        {
+          "relname": "ai_knowledge_documents",
+          "relrowsecurity": true
+        },
+        {
+          "relname": "ai_knowledge_ingestion_jobs",
+          "relrowsecurity": true
+        },
+        {
+          "relname": "ai_listing_embeddings",
+          "relrowsecurity": true
+        },
+        {
+          "relname": "ai_support_escalations",
+          "relrowsecurity": true
+        },
+        {
+          "relname": "login_branding_config",
+          "relrowsecurity": true
+        },
+        {
+          "relname": "push_device_tokens",
+          "relrowsecurity": true
+        }
+      ]
+    },
+    {
+      "name": "five-scalability-indexes-created",
+      "pass": true,
+      "detail": [
+        "idx_listings_public_category_keyset",
+        "idx_listings_public_keyset",
+        "idx_listings_public_subcategory_keyset",
+        "idx_listings_public_subcategory_trgm",
+        "idx_listings_public_title_trgm"
+      ]
+    },
+    {
+      "name": "three-functions-created",
+      "pass": true,
+      "detail": [
+        "search_ai_knowledge_chunks",
+        "search_ai_listing_embeddings",
+        "touch_push_device_token"
+      ]
+    },
+    {
+      "name": "login-branding-bucket",
+      "pass": true,
+      "detail": [
+        {
+          "id": "bos-login-branding",
+          "public": true,
+          "file_size_limit": "5242880",
+          "allowed_mime_types": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ai-owner-select-policies",
+      "pass": true,
+      "detail": [
+        {
+          "tablename": "ai_conversation_messages",
+          "policyname": "Owners read own AI conversation turns",
+          "cmd": "SELECT"
+        },
+        {
+          "tablename": "ai_conversations",
+          "policyname": "Owners read own AI conversations",
+          "cmd": "SELECT"
+        },
+        {
+          "tablename": "ai_knowledge_document_chunks",
+          "policyname": "Owners read own AI knowledge chunks",
+          "cmd": "SELECT"
+        },
+        {
+          "tablename": "ai_knowledge_documents",
+          "policyname": "Owners read own AI knowledge documents",
+          "cmd": "SELECT"
+        },
+        {
+          "tablename": "ai_knowledge_ingestion_jobs",
+          "policyname": "Owners read own AI ingestion jobs",
+          "cmd": "SELECT"
+        },
+        {
+          "tablename": "ai_support_escalations",
+          "policyname": "Owners read own AI escalations",
+          "cmd": "SELECT"
+        },
+        {
+          "tablename": "login_branding_config",
+          "policyname": "Active admins read login branding",
+          "cmd": "SELECT"
+        },
+        {
+          "tablename": "push_device_tokens",
+          "policyname": "push_device_tokens_select_own",
+          "cmd": "SELECT"
+        }
+      ]
+    },
+    {
+      "name": "login-admin-select-policy",
+      "pass": true
+    },
+    {
+      "name": "push-own-select-policy",
+      "pass": true
+    },
+    {
+      "name": "storage-login-branding-policy",
+      "pass": true,
+      "detail": [
+        {
+          "policyname": "Public reads login branding artwork"
+        }
+      ]
+    },
+    {
+      "name": "anon-no-new-table-grants",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "authenticated-select-only",
+      "pass": true,
+      "detail": [
+        {
+          "table_name": "ai_conversation_messages",
+          "grantee": "authenticated",
+          "privileges": "SELECT"
+        },
+        {
+          "table_name": "ai_conversations",
+          "grantee": "authenticated",
+          "privileges": "SELECT"
+        },
+        {
+          "table_name": "ai_knowledge_document_chunks",
+          "grantee": "authenticated",
+          "privileges": "SELECT"
+        },
+        {
+          "table_name": "ai_knowledge_documents",
+          "grantee": "authenticated",
+          "privileges": "SELECT"
+        },
+        {
+          "table_name": "ai_knowledge_ingestion_jobs",
+          "grantee": "authenticated",
+          "privileges": "SELECT"
+        },
+        {
+          "table_name": "ai_support_escalations",
+          "grantee": "authenticated",
+          "privileges": "SELECT"
+        },
+        {
+          "table_name": "login_branding_config",
+          "grantee": "authenticated",
+          "privileges": "SELECT"
+        },
+        {
+          "table_name": "push_device_tokens",
+          "grantee": "authenticated",
+          "privileges": "SELECT"
+        }
+      ]
+    },
+    {
+      "name": "embeddings-no-client-grants",
+      "pass": true,
+      "detail": [
+        {
+          "table_name": "ai_listing_embeddings",
+          "grantee": "service_role",
+          "privileges": "SELECT"
+        }
+      ]
+    },
+    {
+      "name": "service-role-dml-for-ai-login",
+      "pass": true,
+      "detail": {
+        "count": 7
+      }
+    },
+    {
+      "name": "embeddings-service-role-select-only",
+      "pass": true,
+      "detail": [
+        {
+          "table_name": "ai_listing_embeddings",
+          "grantee": "service_role",
+          "privileges": "SELECT"
+        }
+      ]
+    },
+    {
+      "name": "ai-search-functions-security-definer-empty-path",
+      "pass": true,
+      "detail": [
+        {
+          "proname": "search_ai_knowledge_chunks",
+          "prosecdef": true,
+          "proconfig": [
+            "search_path=\"\""
+          ]
+        },
+        {
+          "proname": "search_ai_listing_embeddings",
+          "prosecdef": true,
+          "proconfig": [
+            "search_path=\"\""
+          ]
+        },
+        {
+          "proname": "touch_push_device_token",
+          "prosecdef": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "push-function-security-invoker",
+      "pass": true,
+      "detail": [
+        {
+          "proname": "search_ai_knowledge_chunks",
+          "prosecdef": true,
+          "proconfig": [
+            "search_path=\"\""
+          ]
+        },
+        {
+          "proname": "search_ai_listing_embeddings",
+          "prosecdef": true,
+          "proconfig": [
+            "search_path=\"\""
+          ]
+        },
+        {
+          "proname": "touch_push_device_token",
+          "prosecdef": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "push-token-unique-constraint",
+      "pass": true,
+      "detail": [
+        "CHECK ((app_id = 'com.bookourspace.app'::text))",
+        "CHECK (((failure_count >= 0) AND (failure_count <= 20)))",
+        "CHECK ((platform = ANY (ARRAY['android'::text, 'ios'::text])))",
+        "CHECK ((provider = ANY (ARRAY['fcm'::text, 'apns'::text])))",
+        "UNIQUE (provider, token_sha256)"
+      ]
+    },
+    {
+      "name": "rollback-tables-removed",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "rollback-indexes-removed",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "rollback-functions-removed",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "rollback-bucket-removed",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "rollback-storage-policy-removed",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "baseline-tables-preserved",
+      "pass": true,
+      "detail": {
+        "listings": "listings",
+        "profiles": "profiles"
+      }
+    },
+    {
+      "name": "extension-state-recorded",
+      "pass": true,
+      "detail": [
+        "pg_trgm",
+        "vector"
+      ]
+    }
+  ],
+  "verdict": "PASS",
+  "postgresVersion": "17.11 (Homebrew)",
+  "baselineProfiles": 0,
+  "policies": [
+    {
+      "tablename": "ai_conversation_messages",
+      "policyname": "Owners read own AI conversation turns",
+      "cmd": "SELECT"
+    },
+    {
+      "tablename": "ai_conversations",
+      "policyname": "Owners read own AI conversations",
+      "cmd": "SELECT"
+    },
+    {
+      "tablename": "ai_knowledge_document_chunks",
+      "policyname": "Owners read own AI knowledge chunks",
+      "cmd": "SELECT"
+    },
+    {
+      "tablename": "ai_knowledge_documents",
+      "policyname": "Owners read own AI knowledge documents",
+      "cmd": "SELECT"
+    },
+    {
+      "tablename": "ai_knowledge_ingestion_jobs",
+      "policyname": "Owners read own AI ingestion jobs",
+      "cmd": "SELECT"
+    },
+    {
+      "tablename": "ai_support_escalations",
+      "policyname": "Owners read own AI escalations",
+      "cmd": "SELECT"
+    },
+    {
+      "tablename": "login_branding_config",
+      "policyname": "Active admins read login branding",
+      "cmd": "SELECT"
+    },
+    {
+      "tablename": "push_device_tokens",
+      "policyname": "push_device_tokens_select_own",
+      "cmd": "SELECT"
+    }
+  ],
+  "grants": [
+    {
+      "table_name": "ai_conversation_messages",
+      "grantee": "authenticated",
+      "privileges": "SELECT"
+    },
+    {
+      "table_name": "ai_conversation_messages",
+      "grantee": "service_role",
+      "privileges": "DELETE,INSERT,SELECT,UPDATE"
+    },
+    {
+      "table_name": "ai_conversations",
+      "grantee": "authenticated",
+      "privileges": "SELECT"
+    },
+    {
+      "table_name": "ai_conversations",
+      "grantee": "service_role",
+      "privileges": "DELETE,INSERT,SELECT,UPDATE"
+    },
+    {
+      "table_name": "ai_knowledge_document_chunks",
+      "grantee": "authenticated",
+      "privileges": "SELECT"
+    },
+    {
+      "table_name": "ai_knowledge_document_chunks",
+      "grantee": "service_role",
+      "privileges": "DELETE,INSERT,SELECT,UPDATE"
+    },
+    {
+      "table_name": "ai_knowledge_documents",
+      "grantee": "authenticated",
+      "privileges": "SELECT"
+    },
+    {
+      "table_name": "ai_knowledge_documents",
+      "grantee": "service_role",
+      "privileges": "DELETE,INSERT,SELECT,UPDATE"
+    },
+    {
+      "table_name": "ai_knowledge_ingestion_jobs",
+      "grantee": "authenticated",
+      "privileges": "SELECT"
+    },
+    {
+      "table_name": "ai_knowledge_ingestion_jobs",
+      "grantee": "service_role",
+      "privileges": "DELETE,INSERT,SELECT,UPDATE"
+    },
+    {
+      "table_name": "ai_listing_embeddings",
+      "grantee": "service_role",
+      "privileges": "SELECT"
+    },
+    {
+      "table_name": "ai_support_escalations",
+      "grantee": "authenticated",
+      "privileges": "SELECT"
+    },
+    {
+      "table_name": "ai_support_escalations",
+      "grantee": "service_role",
+      "privileges": "DELETE,INSERT,SELECT,UPDATE"
+    },
+    {
+      "table_name": "login_branding_config",
+      "grantee": "authenticated",
+      "privileges": "SELECT"
+    },
+    {
+      "table_name": "login_branding_config",
+      "grantee": "service_role",
+      "privileges": "DELETE,INSERT,SELECT,UPDATE"
+    },
+    {
+      "table_name": "push_device_tokens",
+      "grantee": "authenticated",
+      "privileges": "SELECT"
+    }
+  ],
+  "extensionsAfterRollback": [
+    "pg_trgm",
+    "vector"
+  ],
+  "failedChecks": []
+}

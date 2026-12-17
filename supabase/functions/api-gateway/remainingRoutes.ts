@@ -1027,19 +1027,11 @@ async function servicesBookingCreate(ctx: any): Promise<Response> {
       if (!row.owner_id) throw new BulkHttpError(409, 'SERVICE_PROVIDER_NOT_AVAILABLE');
       const amount = Number(row.price || 0);
       if (!Number.isFinite(amount) || amount < 0) throw new BulkHttpError(409, 'SERVICE_LISTING_NOT_AVAILABLE');
-      const inserted = await client.query<any>(
-        `insert into public.service_bookings
-          (idempotency_key, listing_id, customer_id, provider_id, category_id, subcategory,
-           scheduled_date, time_slot, slot_key, service_address, address_notes, customer_phone, notes,
-           status, payment_mode, payment_status, amount, amount_basis)
-         values ($1,$2,auth.uid(),$3,$4,$5,$6,$7,$8,$9,nullif($10,''),$11,nullif($12,''),
-                 'requested',$13,'due',$14,$15)
-         returning *`,
-        [idempotencyKey, listingId, row.owner_id, String(row.category_id || ''), String(row.subcategory || ''),
-          scheduledDate, timeSlot, slotKey, serviceAddress, addressNotes, customerPhone, notes,
-          paymentMode, amount, String(row.price_unit || 'listed price')],
+      const created = await client.query<any>(
+        `select * from public.create_service_booking_for_actor($1::uuid,$2,$3::date,$4,$5,$6,$7,$8,$9)`,
+        [idempotencyKey, listingId, scheduledDate, timeSlot, serviceAddress, addressNotes, customerPhone, notes, paymentMode],
       );
-      const booking = inserted.rows[0];
+      const booking = created.rows[0];
       if (row.business_id) {
         await client.query(
           `update public.service_bookings set business_id = $1 where id = $2 and customer_id = auth.uid() and business_id is null`,

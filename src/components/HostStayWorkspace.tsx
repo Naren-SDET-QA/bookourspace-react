@@ -5,6 +5,7 @@ import SafeImage from './SafeImage';
 import { createMediaUploadHandler } from '../lib/media/uploadMediaAsset';
 import { buildAuthHeaders } from '../lib/supabaseClient';
 import { cancelStayBooking, type ApiFailure } from '../lib/stayCheckoutClient';
+import { edgeApiErrorMessage } from '../lib/apiClient';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { FormStatus } from './ui/FormStatus';
 import { clampDateToMin, localIsoDate } from '../lib/bookingDateLimits';
@@ -18,7 +19,10 @@ type HostDetail = { listing: HostListing; property: Property | null; roomTypes: 
 async function api<T>(path: string, init: RequestInit = {}, businessId?: string): Promise<T> {
   const response = await fetch(path, { ...init, headers: buildAuthHeaders({ 'Content-Type': 'application/json', ...(businessId ? { 'x-business-id': businessId } : {}), ...(init.headers as Record<string, string> || {}) }) });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok || body?.ok === false) throw new Error(body?.error || `HTTP_${response.status}`);
+  if (!response.ok || body?.ok === false) {
+    const code = String(body?.error || `HTTP_${response.status}`);
+    throw Object.assign(new Error(edgeApiErrorMessage({ code, status: response.status, message: body?.message })), { code, status: response.status });
+  }
   return body as T;
 }
 

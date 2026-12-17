@@ -63,6 +63,7 @@ const AdminStayInventory = lazy(() => import('./AdminStayInventory').then((modul
 const AdminAnalyticsPerformanceModule = lazy(() => import('./AdminAnalyticsAndBilling').then((module) => ({ default: module.AdminAnalyticsPerformanceModule })));
 const AutomatedBillingEnginePanel = lazy(() => import('./AdminAnalyticsAndBilling').then((module) => ({ default: module.AutomatedBillingEnginePanel })));
 const AdminAdPerformanceChart = lazy(() => import('./AdminAdPerformanceChart').then((module) => ({ default: module.AdminAdPerformanceChart })));
+const SuperAdminControlHub = lazy(() => import('./SuperAdminControlHub').then((module) => ({ default: module.SuperAdminControlHub })));
 import {
   AdminManagedUser,
   AdminRolePermissions,
@@ -166,7 +167,8 @@ export type SuperAdminSectionId =
   | 'feature_management'
   | 'audit_logs'
   | 'notifications_mgmt'
-  | 'app_settings';
+  | 'app_settings'
+  | 'governance';
 
 // Financial state changes stay unavailable until a server-verified, audited
 // payment/refund/settlement workflow is connected to this console.
@@ -1526,6 +1528,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       badge: auditLogs.length,
       priority: true,
       icon: History,
+    },
+    {
+      id: 'governance',
+      label: 'Governance & Control Hub',
+      badge: 'Server',
+      priority: true,
+      icon: ShieldCheck,
     },
     {
       id: 'notifications_mgmt',
@@ -5597,6 +5606,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               {/* Existing Supreme Admin Zero-Code Drag & Drop Builder & MCP/REST Hub */}
               <SupremeAdminControlPanel />
+            </div>
+          )}
+
+          {activeSection === 'governance' && (
+            <div className="rounded-3xl border border-indigo-200 bg-indigo-50/50 p-3 dark:border-indigo-900 dark:bg-indigo-950/20">
+          <SuperAdminControlHub
+            onNotify={(message) =>
+              pushSystemNotification({
+                title: 'Governance control hub',
+                message,
+                type: 'report',
+              })
+            }
+          />
             </div>
           )}
 

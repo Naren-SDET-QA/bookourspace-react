@@ -6,6 +6,9 @@
  * callback settles the intent on the server.
  */
 
+import { buildAuthHeaders } from './supabaseClient';
+import { noteUnauthorizedResponse } from './apiClient';
+
 export interface ServiceAvailabilitySlot {
   date: string;
   start: string;
@@ -54,27 +57,17 @@ export interface ServicePaymentStatus {
   refundAmount: number | null;
 }
 
-function sessionToken(): string | null {
-  try {
-    return (
-      window.localStorage.getItem('bos_session_token_v1') ||
-      window.localStorage.getItem('bos_authoritative_session_token')
-    );
-  } catch {
-    return null;
-  }
-}
-
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
+  const headers = new Headers(buildAuthHeaders());
+  for (const [key, value] of new Headers(init.headers).entries()) headers.set(key, value);
   if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-  const token = sessionToken();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
   const response = await fetch(path, { ...init, headers });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload?.ok === false) {
-    const error = new Error(String(payload?.error || 'SERVICE_COMMERCE_UNAVAILABLE'));
-    (error as Error & { code?: string; status?: number }).code = String(payload?.error || 'SERVICE_COMMERCE_UNAVAILABLE');
+    const code = String(payload?.error || 'SERVICE_COMMERCE_UNAVAILABLE');
+    noteUnauthorizedResponse(response.status, code, headers.has('Authorization'));
+    const error = new Error(code);
+    (error as Error & { code?: string; status?: number }).code = code;
     (error as Error & { status?: number }).status = response.status;
     throw error;
   }

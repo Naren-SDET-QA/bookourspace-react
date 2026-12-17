@@ -734,7 +734,8 @@ const GOOGLE_AUTH_USER_STORAGE_KEY = 'bos_google_auth_user_v1';
 export function getStoredAuthoritativeSessionToken(): string | null {
   if (typeof window === 'undefined') return null;
   try {
-    return localStorage.getItem(SESSION_TOKEN_STORAGE_KEY);
+    return localStorage.getItem(SESSION_TOKEN_STORAGE_KEY)
+      || localStorage.getItem('bos_authoritative_session_token');
   } catch {
     return null;
   }
@@ -748,8 +749,10 @@ export function setStoredAuthoritativeSession(
   try {
     if (token) {
       localStorage.setItem(SESSION_TOKEN_STORAGE_KEY, token);
+      localStorage.removeItem('bos_authoritative_session_token');
     } else {
       localStorage.removeItem(SESSION_TOKEN_STORAGE_KEY);
+      localStorage.removeItem('bos_authoritative_session_token');
     }
     if (user) {
       localStorage.setItem(GOOGLE_AUTH_USER_STORAGE_KEY, JSON.stringify(user));
@@ -1198,16 +1201,25 @@ export async function fetchCurrentAuthSession(recheck = 0): Promise<{
         redirectTarget: data.redirectTarget,
       };
     }
+    if (resp.status === 401 && verifiedResponseStillApplies(token, getStoredAuthoritativeSessionToken())) {
+      setStoredAuthoritativeSession(null, null);
+    }
     return {
       ok: false,
       authenticated: false,
       httpStatus: resp.status,
       error: data.error,
-      message: data.message,
+      message: data.message || (resp.status === 401 ? 'Sign in again to continue. Your session has expired.' : undefined),
     };
   } catch {
     return { ok: false, authenticated: false, httpStatus: 500 };
   }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('bos:session-expired', () => {
+    setStoredAuthoritativeSession(null, null);
+  });
 }
 
 export async function logoutAuthoritativeSession(): Promise<void> {

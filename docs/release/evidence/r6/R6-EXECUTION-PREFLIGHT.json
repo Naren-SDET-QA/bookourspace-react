@@ -1,0 +1,243 @@
+{
+  "generatedAt": "2026-12-14T16:36:08.513Z",
+  "scope": "R-6 execution package preflight; read-only local static check; no DB/hosted connection",
+  "structuralVerdict": "PASS",
+  "executionStatus": "BLOCKED — OWNER ACTION REQUIRED",
+  "structuralFailures": [],
+  "ownerBlockers": [
+    "production target ref/org/region not owner-confirmed (manifest confirmedByOwner=false; R-6 review notes current ref may be development)",
+    "R-6-migration-approvals.json absent (owner-controlled): one APPROVED entry per file, certifying preflight PASS, recovery VERIFIED",
+    "matching owner approval register entries (APPROVED ... version ... change_ref ... sha256) are absent",
+    "six reviewed files are outside the gate pending set and deployed package (6); promotion requires approval",
+    "fresh verified recovery point (WAL-G completed backup / restore evidence) must be recorded for the approved window",
+    "hosted target preconditions require fresh owner/DBA verification (identity, ledger head, vector extension availability, pg_trgm, storage/auth relations, DB size); no hosted check performed",
+    "certifying preflight PASS must be captured for the approved window and recorded in the R-6 approval record"
+  ],
+  "packageOrder": [
+    {
+      "order": 1,
+      "proposedVersion": "20261216000000",
+      "source": "docs/ai/pending-migrations/20261211000000_ai_listing_embeddings.sql",
+      "targetFile": "supabase/migrations/20261216000000_ai_listing_embeddings.sql",
+      "expectedSha256": "0133c8efe9556fb8aaaee797425e1bb88ebad605203d93e8d65881385c9f9d3d",
+      "dependencies": [],
+      "transactionWrapper": "explicit"
+    },
+    {
+      "order": 2,
+      "proposedVersion": "20261216000100",
+      "source": "docs/ai/pending-migrations/20261214000000_ai_memory_escalation_ingestion.sql",
+      "targetFile": "supabase/migrations/20261216000100_ai_memory_escalation_ingestion.sql",
+      "expectedSha256": "179e1cfae161f4a63491aa9bd0b93db0dadaaf91714be01a4c9fa863f209b40e",
+      "dependencies": [
+        "20261216000000"
+      ],
+      "transactionWrapper": "explicit"
+    },
+    {
+      "order": 3,
+      "proposedVersion": "20261216000200",
+      "source": "docs/ai/pending-migrations/20261215000000_ai_knowledge_documents.sql",
+      "targetFile": "supabase/migrations/20261216000200_ai_knowledge_documents.sql",
+      "expectedSha256": "2575c89f06e650d6b47785db94d9c357d6a97e5360385933c3ef055a9844ab69",
+      "dependencies": [
+        "20261216000000",
+        "20261216000100"
+      ],
+      "transactionWrapper": "explicit"
+    },
+    {
+      "order": 4,
+      "proposedVersion": "20261216000300",
+      "source": "docs/ai/pending-migrations/20261216000300_login_branding_config.sql",
+      "targetFile": "supabase/migrations/20261216000300_login_branding_config.sql",
+      "expectedSha256": "5f592420a1c862320de9dc31d89c1bb688ae7ff02f4747a8cc41ebc329b95cfe",
+      "dependencies": [],
+      "transactionWrapper": "explicit"
+    },
+    {
+      "order": 5,
+      "proposedVersion": "20261216000400",
+      "source": "docs/ai/pending-migrations/20261216000400_push_device_tokens.sql",
+      "targetFile": "supabase/migrations/20261216000400_push_device_tokens.sql",
+      "expectedSha256": "57458bfa5a99035a967c244e864718a6ac30d2df27dea1de101ebf232d8a143e",
+      "dependencies": [],
+      "transactionWrapper": "missing"
+    },
+    {
+      "order": 6,
+      "proposedVersion": "20261216000600",
+      "source": "docs/ai/pending-migrations/20261216000600_scalability_indexes.sql",
+      "targetFile": "supabase/migrations/20261216000600_scalability_indexes.sql",
+      "expectedSha256": "9f569f578b49586eccc52449780edddee78bfd2e070e9fdf8b419e8e99569c78",
+      "dependencies": [],
+      "transactionWrapper": "explicit"
+    }
+  ],
+  "checks": [
+    {
+      "name": "hash:20261211000000_ai_listing_embeddings.sql",
+      "pass": true,
+      "detail": "0133c8efe9556fb8aaaee797425e1bb88ebad605203d93e8d65881385c9f9d3d"
+    },
+    {
+      "name": "transaction:20261211000000_ai_listing_embeddings.sql",
+      "pass": true,
+      "detail": "explicit"
+    },
+    {
+      "name": "hash:20261214000000_ai_memory_escalation_ingestion.sql",
+      "pass": true,
+      "detail": "179e1cfae161f4a63491aa9bd0b93db0dadaaf91714be01a4c9fa863f209b40e"
+    },
+    {
+      "name": "transaction:20261214000000_ai_memory_escalation_ingestion.sql",
+      "pass": true,
+      "detail": "explicit"
+    },
+    {
+      "name": "hash:20261215000000_ai_knowledge_documents.sql",
+      "pass": true,
+      "detail": "2575c89f06e650d6b47785db94d9c357d6a97e5360385933c3ef055a9844ab69"
+    },
+    {
+      "name": "transaction:20261215000000_ai_knowledge_documents.sql",
+      "pass": true,
+      "detail": "explicit"
+    },
+    {
+      "name": "hash:20261216000300_login_branding_config.sql",
+      "pass": true,
+      "detail": "5f592420a1c862320de9dc31d89c1bb688ae7ff02f4747a8cc41ebc329b95cfe"
+    },
+    {
+      "name": "transaction:20261216000300_login_branding_config.sql",
+      "pass": true,
+      "detail": "explicit"
+    },
+    {
+      "name": "hash:20261216000400_push_device_tokens.sql",
+      "pass": true,
+      "detail": "57458bfa5a99035a967c244e864718a6ac30d2df27dea1de101ebf232d8a143e"
+    },
+    {
+      "name": "transaction:20261216000400_push_device_tokens.sql",
+      "pass": true,
+      "detail": "missing"
+    },
+    {
+      "name": "hash:20261216000600_scalability_indexes.sql",
+      "pass": true,
+      "detail": "9f569f578b49586eccc52449780edddee78bfd2e070e9fdf8b419e8e99569c78"
+    },
+    {
+      "name": "transaction:20261216000600_scalability_indexes.sql",
+      "pass": true,
+      "detail": "explicit"
+    },
+    {
+      "name": "six-migrations",
+      "pass": true,
+      "detail": "6"
+    },
+    {
+      "name": "versions-unique-ascending",
+      "pass": true,
+      "detail": "20261216000000,20261216000100,20261216000200,20261216000300,20261216000400,20261216000600"
+    },
+    {
+      "name": "after-latest-applied",
+      "pass": true,
+      "detail": "latest applied 20261213090000"
+    },
+    {
+      "name": "target-files-not-colliding",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "dependency-order",
+      "pass": true,
+      "detail": "AI: embeddings -> memory -> documents"
+    },
+    {
+      "name": "push-transaction-wrapper-required",
+      "pass": true,
+      "detail": "push file lacks BEGIN/COMMIT; execution must wrap it explicitly"
+    },
+    {
+      "name": "no-login-role-creation",
+      "pass": true,
+      "detail": "no CREATE ROLE LOGIN"
+    },
+    {
+      "name": "vector-extension-declared",
+      "pass": true,
+      "detail": "AI embeddings creates vector"
+    },
+    {
+      "name": "pgtrgm-extension-declared",
+      "pass": true,
+      "detail": "scalability creates pg_trgm if absent"
+    },
+    {
+      "name": "no-destructive-existing-table-ddl",
+      "pass": true,
+      "detail": "no drop/truncate/alter-drop on existing tables"
+    },
+    {
+      "name": "rollback-objects-covered",
+      "pass": true,
+      "detail": "explicit rollback map in execution package"
+    },
+    {
+      "name": "storage-bucket-login-branding",
+      "pass": true,
+      "detail": "login branding creates Storage bucket/policy"
+    },
+    {
+      "name": "push-token-function-search-path",
+      "pass": true,
+      "detail": "function pins search_path"
+    },
+    {
+      "name": "owner-target-confirmed",
+      "pass": false,
+      "detail": {
+        "expectedProjectRef": "obkfgxjzlscungkhbyvq",
+        "confirmedByOwner": false,
+        "expectedGateRef": "obkfgxjzlscungkhbyvq"
+      }
+    },
+    {
+      "name": "approval-record-present",
+      "pass": false,
+      "detail": "docs/release/approvals/R-6-migration-approvals.json"
+    },
+    {
+      "name": "all-six-in-gate-pending-set",
+      "pass": false,
+      "detail": {
+        "notInPendingSet": [
+          "20261211000000_ai_listing_embeddings.sql",
+          "20261214000000_ai_memory_escalation_ingestion.sql",
+          "20261215000000_ai_knowledge_documents.sql",
+          "20261216000300_login_branding_config.sql",
+          "20261216000400_push_device_tokens.sql",
+          "20261216000600_scalability_indexes.sql"
+        ],
+        "note": "promotion requires owner/reviewer update to pending set + manifest; not performed"
+      }
+    },
+    {
+      "name": "all-six-in-deployed-manifest",
+      "pass": false,
+      "detail": "pending files are not yet in supabase/MIGRATION_MANIFEST.json"
+    },
+    {
+      "name": "recovery-evidence-references-present",
+      "pass": true,
+      "detail": "R-5 RPO decision + R-3 restore rehearsal addendum; fresh recovery point per window still required"
+    }
+  ]
+}

@@ -178,6 +178,22 @@ try {
       await page.getByRole('region', { name: 'PG availability and booking' }).waitFor({ timeout: 15000 });
       await page.getByText(/available of .* beds/i).waitFor({ timeout: 15000 });
 
+      // Same-day move-ins are intentionally outside the online cancellation
+      // window. Use a future move-in date so the later cancellation assertion
+      // exercises the real policy rather than a date-boundary artefact.
+      const futureMoveIn = (() => {
+        const date = new Date();
+        date.setDate(date.getDate() + 5);
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      })();
+      const inventoryLoaded = page.waitForResponse(
+        (response) => response.request().method() === 'GET'
+          && response.url().includes(`/api/pg/listings/`) && response.url().includes(`moveIn=${futureMoveIn}`),
+        { timeout: 15000 },
+      ).catch(() => null);
+      await page.getByLabel('Move-in date').fill(futureMoveIn);
+      await inventoryLoaded;
+      await page.getByText(/available of .* beds/i).waitFor({ timeout: 15000 });
       const reserve = page.getByRole('button', { name: 'Reserve beds' });
       const canReserve = await reserve.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
       assertCheck(`${viewport.name}: a signed-in customer can reserve an available bed`, canReserve);

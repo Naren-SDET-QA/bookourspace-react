@@ -6,6 +6,10 @@ BookOurSpace API + built web app. Nothing here deploys automatically.
 > **Do not deploy, apply migrations, or create secrets without separate
 > approval.** The commands below are a reviewed runbook, not an executed plan.
 
+> **Cutover/rollback:** see [`CUTOVER_AND_ROLLBACK.md`](CUTOVER_AND_ROLLBACK.md) for the transaction-vs-session pooler reconciliation, domain cutover, post-deploy verification and owner approval checklists. The API is transaction-pooler compatible (6543 recommended); the separate AI maintenance runner requires a session/direct connection (5432).
+
+Validate environment names without printing values: `python3 deploy/cloudrun/verify-env-names.py`.
+
 ## Files
 
 | File | Purpose |

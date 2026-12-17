@@ -43,6 +43,14 @@ function diagnosticText(value) {
     .replace(/\+?\d[\d\s().-]{6,}\d/g, '[phone-redacted]');
 }
 
+function pgCardAction(page, title) {
+  const card = page.getByRole('article', { name: `PG listing ${title}` });
+  return card.getByRole('button', { name: 'View & book' })
+    .or(page.getByRole('button', { name: `View details for ${title}` }))
+    .or(card.getByRole('button', { name: 'View', exact: true }))
+    .first();
+}
+
 const customerToken = session(customerId, 'customer@example.test', 'customer');
 const applicantToken = session(applicantId, 'customer.b@example.test', 'customer');
 const adminToken = session(adminId, 'admin@example.test', 'admin');
@@ -183,6 +191,7 @@ try {
   const screenshotDirectory = process.env.BOS_E2E_SCREENSHOT_DIR;
   if (screenshotDirectory) fs.mkdirSync(screenshotDirectory, { recursive: true });
   for (const width of protectedWidths) {
+    console.log(`TRACE admin responsive width=${width} begin`);
     await adminPage.setViewportSize({ width, height: width < 600 ? 844 : 900 });
     const layout = await adminPage.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
@@ -216,7 +225,9 @@ try {
       assert.ok(sectionLayout.document <= sectionLayout.viewport + 2,
         `${section} has no horizontal page overflow at ${width}px (${sectionLayout.document}/${sectionLayout.viewport})`);
     }
+    console.log(`TRACE admin responsive width=${width} complete`);
   }
+  console.log('TRACE admin responsive matrix complete');
   await adminPage.setViewportSize({ width: 1440, height: 900 });
   await adminPage.getByRole('button', { name: /Listings & Venues/ }).click();
   const registrations = adminPage.getByRole('region', { name: 'Provider applications' });
@@ -335,7 +346,7 @@ try {
   const search = applicantPage.locator('#pg-search');
   await search.waitFor({ timeout: 20_000 });
   await search.fill(listingTitle);
-  await applicantPage.getByRole('article', { name: `PG listing ${listingTitle}` }).getByRole('button', { name: 'View', exact: true }).click();
+  await pgCardAction(applicantPage, listingTitle).click();
   const detail = applicantPage.getByRole('region', { name: 'PG availability and booking' });
   await detail.waitFor();
   const inventoryEditor = detail.locator('details').filter({ has: applicantPage.getByText('Manage room and bed inventory') });
@@ -375,7 +386,7 @@ try {
   assert.ok(customerListing, `approved listing missing from customer PostgreSQL feed: ${JSON.stringify(customerFeed.body?.listings?.map((listing) => ({ id: listing.id, title: listing.title, status: listing.status, categoryId: listing.categoryId })))}`);
   await customerPage.locator('#pg-search').fill(listingTitle);
   await customerPage.getByRole('article', { name: `PG listing ${listingTitle}` }).waitFor({ timeout: 20_000 });
-  await customerPage.getByRole('article', { name: `PG listing ${listingTitle}` }).getByRole('button', { name: 'View', exact: true }).click();
+  await pgCardAction(customerPage, listingTitle).click();
   const customerDetail = customerPage.getByRole('region', { name: 'PG availability and booking' });
   await customerDetail.waitFor();
   await customerPage.getByLabel('Move-in date').fill(futureDate(20));
@@ -403,7 +414,7 @@ try {
 
   await customerPage.goto(`${uiUrl}/#pg/style1`, { waitUntil: 'domcontentloaded' });
   await customerPage.locator('#pg-search').fill(listingTitle);
-  await customerPage.getByRole('article', { name: `PG listing ${listingTitle}` }).getByRole('button', { name: 'View', exact: true }).click();
+  await pgCardAction(customerPage, listingTitle).click();
   const availability = customerPage.getByRole('region', { name: 'PG availability and booking' });
   await customerPage.getByLabel('Move-in date').fill(futureDate(20));
   await customerPage.getByText('2 available of 2 beds').waitFor({ timeout: 15_000 });

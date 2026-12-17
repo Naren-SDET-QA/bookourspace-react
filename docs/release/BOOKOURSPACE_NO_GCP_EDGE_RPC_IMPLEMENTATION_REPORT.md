@@ -498,3 +498,467 @@ Integration scenarios: authorization and cross-user/cross-provider denial; every
 - `tests/no-gcp-edge-gateway-contract.test.mjs` (count/RPC markers)
 - `docs/release/evidence/no-gcp/edge-rpc-coverage.json` (regenerated)
 - `docs/release/BOOKOURSPACE_NO_GCP_EDGE_RPC_IMPLEMENTATION_REPORT.md`
+
+---
+
+# P0.4 Transaction-Boundary Consolidation + P0.3 Legacy Payment Ledger (2026-12-14, follow-up)
+
+**Status:** locally implemented and verified against disposable PostgreSQL 17.11; **owner approval required before any hosted migration or endpoint cutover**; **hosted verified: 0; production NO-GO.** No hosted migration, deployment, DNS, credential, Pages cutover, commit or push occurred. All 59 existing routes, owner changes and the six intentionally disabled Movies V1 routes were preserved.
+
+## A. Express service lifecycle boundary consolidation
+
+**Caller inventory:** the only Express caller of `ServiceBookingRepository.transition` is `src/server/serviceBookingApi.ts` → `POST /api/services/bookings/:id/actions`. No other repository method or route calls `transition`; `confirmDelivery`, OTP and payment-claim methods do not transition booking status (they mutate delivery/payment state only).
+
+**Change:** `ServiceBookingRepository.transition` no longer performs the multi-step `SELECT … FOR UPDATE` / validation / `UPDATE service_bookings` / `appendEvent` sequence. Inside the existing transaction it:
+
+1. Keeps the existing `requireActiveProfile` check (verified Google identity, active profile, session-role match) and existing `BOOKING_NOT_FOUND` UUID guard.
+2. Calls `public.service_booking_transition_for_actor($1::uuid,$2,$3,$4::date,$5)` with only the action, reason and reschedule fields. Actor identity comes from the transaction-local JWT claims (`auth.uid()`), not from the body.
+3. Maps RPC failures back to the existing `ServiceBookingRepositoryError` code/HTTP-status semantics (`BOOKING_FORBIDDEN=403`, `BOOKING_STATE_CONFLICT=409`, `CANCELLATION_REASON_REQUIRED=400`, etc.).
+4. Re-hydrates the booking through the existing repository query/hydration path, preserving the API response contract `{ ok, booking, idempotent, source }`.
+
+The gateway route already used the same RPC, so Express and Edge now share one atomic transition boundary. The multi-step `UPDATE public.service_bookings SET status` path was removed. Remaining direct `service_bookings` updates in the repository are payment-status annotations only (`declared`/settled/due), not lifecycle transitions.
+
+**Intentional RPC authority differences now applying to Express too:** the RPC enforces `BOOKING_EXPIRED` for stale accept/reject, permits reschedule only from `requested`/`accepted`, and treats an identical reschedule as idempotent without appending another audit row. These match the already-shipped gateway behavior and the reviewed migration; no response field was removed.
+
+## B. P0.3 legacy payment ledger investigation
+
+Inspected legacy endpoints and stores:
+
+- `POST /api/payments/razorpay/webhook` (`src/server/platformApi.ts`): raw-body HMAC, mandatory provider event id, dedupe in `razorpayWebhookEvents`, order→intent lookup, amount/booking-total checks, provider-payment uniqueness (`usedRazorpayPaymentIds`), booking binding, cross-booking settlement refusal, refund bounds and replay keys; writes the JSON compatibility store via load/save.
+- `POST /api/payments/webhook`: generic provider webhook fails closed (503 unconfigured, 401 unsigned); it never settles.
+- `POST /api/payments/verify-upi` (`server.ts`): signed customer session and owner check, UTR format validation, UTR replay map (`usedUtrs`), records `pending_provider_reconciliation` only while the provider kill switch is off; a legacy verified state must have trusted provider settlement evidence.
+- `POST /api/payments/webhook-settle`: always returns 410; customer input cannot mint proof.
+- Existing records live in `authoritative-marketplace-store.json` (`paymentIntents`, `usedUtrs`, `usedRazorpayPaymentIds`, `razorpayWebhookEvents`, JSON bookings) with opaque owner/booking ids (`USR-*`, `guest`, `sess-user-*`, `bk-*`).
+
+**Conclusion:** the existing database cannot safely absorb these flows without a new ledger:
+
+- `payment_intents` requires an `auth.users` UUID owner and FK to stay `bookings`; legacy owners/bookings are opaque text records.
+- `service_payment_intents` requires a UUID `service_bookings` row; venue intents require venue bookings.
+- `payment_provider_events` lacks booking ownership, currency, provider order/payment references and the legacy `payment.authorized` / `refund.processed` event types.
+- The JSON store has no row locks, transactional settlement or append-only audit, so concurrent/out-of-order callbacks are not safely serialized.
+
+### Local-only migration and RPC design
+
+New migration: `supabase/migrations/20261214130000_legacy_payment_ledger_rpc.sql` — header marks **OWNER APPROVAL REQUIRED**.
+
+- Additive tables only: `legacy_payment_bookings`, `legacy_payment_intents`, `legacy_payment_events`, `legacy_payment_utrs`, `legacy_payment_audit`; existing payment tables and the JSON store are untouched.
+- Event identity: `legacy_payment_events.event_id` primary key; provider order/payment uniqueness on intents; append-only triggers on provider events and audit rows.
+- Ownership: intents reference legacy bookings; registration requires matching owner and booking total; settlement re-checks intent/booking owner, amount and currency.
+- Replay/concurrency: intent/booking rows locked `FOR UPDATE`, event insert uses `ON CONFLICT DO NOTHING`, duplicate events return `replayed: true`, and concurrent captures of one provider payment are constrained to one verified intent.
+- Out-of-order/failed callbacks: late `payment.failed`/`payment.authorized` do not downgrade verified state; refunds before verification are refused; oversized/different refunds and amount/currency mismatches fail without durable event/audit rows.
+- UTR RPC records reconciliation only and never settles; verified/trusted UTRs are immutable.
+- RPCs are `SECURITY DEFINER`, fixed `search_path = ''`, service-role execute only; browser roles have no table grants or policies. No RPC fabricates a verified state during import.
+- Explicit idempotent registration RPCs exist for an owner-approved backfill only; **nothing invokes them automatically and no endpoint was rewired**.
+- Rollback SQL: `supabase/rollback/20261214_legacy_payment_ledger_rollback.sql` drops only the additive legacy objects.
+
+## C. Verification (local evidence)
+
+| Check | Result |
+|---|---|
+| New legacy ledger disposable PostgreSQL 17.11 integration (`node scripts/no-gcp-legacy-payment-ledger-integration.mjs`) | **PASS — 13 steps** (registration, capture/audit, duplicate, wrong amount/currency, late/out-of-order, refunds, concurrent duplicate, concurrent shared payment id, transaction rollback, UTR reconciliation, append-only, browser denial, staged migration preservation + rollback) |
+| Service lifecycle RPC integration (`node scripts/no-gcp-service-lifecycle-integration.mjs`) | **PASS — 1 test / 6 steps** |
+| Migration-chain integration (`node scripts/no-gcp-edge-integration.mjs`) | **PASS — 1 test** (all 99 migrations apply) |
+| Gateway Deno suite (`deno test --allow-env supabase/functions/api-gateway/gateway.test.ts`) | **37/37 pass** |
+| Express service API lifecycle E2E on disposable PostgreSQL (`tests/services-booking-e2e.test.mjs`) | **6/6 pass** |
+| Express services harness (`bash supabase/tests/run_services_e2e.sh`) | Backend service lifecycle **11/12 pass**; migration chain, provider schedule RLS matrix and all server/API assertions passed. The single failure is the browser UI assertion looking for heading `Hire a professional for the job at hand`; the current owner UI renders the Services experience without that heading. No UI or browser code was changed by this milestone. |
+| Focused Node/Pages/contract/payment suite (`node tests/run-unit-suite.mjs tests/legacy-payment-ledger-contract.test.mjs tests/service-booking-transition-rpc-contract.test.mjs tests/payment-settlement-safety.test.mjs tests/razorpay-sandbox-webhook.e2e.test.mjs tests/platform-api-contract.test.mjs`) | **55 passed, 1 skipped, 0 failed** |
+| Gateway/Pages/edge contracts (`node --test tests/no-gcp-edge-gateway-contract.test.mjs tests/cloudflare-pages-contract.test.mjs tests/edge-boundary-contract.test.mjs tests/service-booking-transition-rpc-contract.test.mjs tests/legacy-payment-ledger-contract.test.mjs`) | **16/16 pass** |
+| `deno check` gateway, shared boundary, `booking-command`, `admin-command` | **PASS** |
+| `npm run lint` | **PASS** |
+| `npm run build` | **PASS** (existing >500 kB chunk warnings remain) |
+| Coverage (`node scripts/generate-no-gcp-edge-coverage.mjs`) | **287 total; 59 locally implemented/verified; 6 intentionally disabled; 222 pending; 0 hosted verified** |
+
+**Rollback/preservation evidence:** explicit `BEGIN … RPC call … ROLLBACK` left intent/booking/event/audit tables unchanged; failed webhook calls inserted no event or audit row; a staged database before `20261214130000` with existing `payment_intents` and `payment_provider_events` rows kept those rows byte-for-byte after applying the new migration, and after running the rollback SQL the prior schema was restored while those existing payment records remained intact.
+
+## D. Owner approval required and remaining blockers
+
+1. **Owner approval required** for `20261214130000_legacy_payment_ledger_rpc.sql` (new ledger schema, event identity/append-only rules, ownership/amount/currency checks, RPC grants, rollback) before any hosted migration. Also confirm whether/when to run an explicit backfill from the legacy JSON store, and approve the rollback rehearsal on the target.
+2. **Endpoint cutover is not performed and requires separate approval:** `/api/payments/razorpay/webhook`, `/api/payments/webhook*`, `/api/payments/verify-upi` still use the legacy JSON store. New RPCs are not called by Express or Edge.
+3. Existing migration `20261214120000_service_booking_transition_rpc.sql` still requires owner approval before hosted application; Express now calls the same RPC as Edge, but that code path is only locally verified.
+4. Live provider verification remains outstanding for stays/services/venue; non-movie paid atomic booking remains fail-closed; legacy Movies routes remain intentionally disabled.
+5. Remaining P0.4/P0.5 routes and deployment gates are unchanged. **Production remains NO-GO; hosted verified stays 0.**
+
+## E. Files changed this milestone (uncommitted)
+
+- `src/server/serviceBookingRepository.ts` — Express transition now calls `service_booking_transition_for_actor`; removed multi-step status update path; added error mapping.
+- `tests/service-booking-transition-rpc-contract.test.mjs` — verifies Express repository delegates to the RPC and has no direct transition SQL.
+- `supabase/migrations/20261214130000_legacy_payment_ledger_rpc.sql` (new, owner-approval-gated)
+- `supabase/rollback/20261214_legacy_payment_ledger_rollback.sql` (new)
+- `scripts/no-gcp-legacy-payment-ledger-integration.mjs` (new)
+- `tests/legacy-payment-ledger-contract.test.mjs` (new)
+- `docs/release/evidence/no-gcp/edge-rpc-coverage.json` (regenerated; counts unchanged)
+- `docs/release/BOOKOURSPACE_NO_GCP_EDGE_RPC_IMPLEMENTATION_REPORT.md`
+
+---
+
+# Manifest Drift Resolution + Legacy Payment Ledger Endpoint Cutover (2026-12-14, follow-up)
+
+**Status:** locally verified only; **owner approval required for the two pending migrations and any hosted cutover**; **hosted verified: 0; production NO-GO.** No hosted migration, deployment, DNS, credential change, Pages cutover, commit or push occurred. Canonical service lifecycle, owner changes and Movies V1 display-only behavior were preserved.
+
+## A. Migration manifest drift resolved
+
+**Drift cause:** `supabase/MIGRATION_MANIFEST.json` and `supabase/migrations.sha256` were last re-pinned at **97 migrations** (Phase 68). The two later local-only migrations were never added:
+
+- `supabase/migrations/20261214120000_service_booking_transition_rpc.sql`
+- `supabase/migrations/20261214130000_legacy_payment_ledger_rpc.sql`
+
+The manifest verifier reported: `count 97 -> 99`, both files added, and `migration checksum inventory drift`. The pending-migration validator/installer still pinned **13** pending files, which also caused assertions in `migration-approval-validators-consistency.test.mjs` and `production-readiness-harness.test.mjs` to fail on the stale count.
+
+**Manifest update prepared and applied locally (not a hosted approval):**
+
+| Order | Version | Name | Bytes | SHA-256 |
+|---|---|---|---|---|
+| 99 | `20261214120000` | `service_booking_transition_rpc` | 17763 | `be0f409403a07ef0b5e6cbb1b10cf7bd8eb44f47a997f9e50d78c40b93a359b1` |
+| 100 | `20261214130000` | `legacy_payment_ledger_rpc` | 32729 | `029eb0839ca8cc13ed1c792256a84a0fe4051dc242441efd29a6cd2a288e07bb` |
+
+The manifest review note now records that these were pinned after local checksum/dependency/ordering/disposable-chain verification and that **owner approval is still required for hosted application**. Historical checksums were not changed; no historical migration file was edited. The pending validator and production installer now list all 15 pending files and pin the exact hashes above; `service_booking_transition_rpc` is checked for its shipped bytes, and the legacy ledger is additionally checked for its `begin;`/`commit;` transaction boundary. No hosted migration was executed.
+
+**Manifest/approval evidence:**
+
+```text
+node supabase/tests/migration_manifest.mjs
+PASS manifest verified: baseline + 99 migrations, unique versions, sha256 match
+
+shasum -a 256 -c supabase/migrations.sha256
+... 99/99 OK (including both 2026-12-14 migrations)
+
+bash supabase/tests/validate_pending_production_migrations.sh
+PASS: pending migrations — all 15 files sha256, transaction checks, NOLOGIN role safety, grant/revoke boundaries, search-path conformance, booking money guard, stay property binding, manifest.
+Hosted apply remains unauthorized.
+```
+
+**Manifest-related test fixes:** updated the reviewed pending count from 13 to 15 in `tests/migration-approval-validators-consistency.test.mjs`; added the two files to the installer preflight list assertion in `tests/production-readiness-harness.test.mjs`; added both files to `supabase/install_production_migrations.sh` and `supabase/tests/validate_pending_production_migrations.sh`. No tests were suppressed.
+
+## B. P0.3 legacy payment endpoints completed (explicit PostgreSQL mode)
+
+Reused the existing `20261214130000_legacy_payment_ledger_rpc.sql` tables and RPCs. No duplicate ledger tables or settlement RPCs were added.
+
+**New server repository:** `src/server/legacyPaymentLedgerRepository.ts`
+
+- Calls only the reviewed service-role RPCs (`register_legacy_payment_booking`, `register_legacy_payment_intent`, `record_legacy_payment_event`, `record_legacy_upi_utr`).
+- Runs each operation with `SET LOCAL ROLE service_role` and no user claims, maps ledger failures to safe `LegacyPaymentLedgerError` HTTP codes, and supports reading intent/booking ownership.
+- Never writes ledger tables directly.
+
+**Explicit cutover mode:** `BOS_LEGACY_PAYMENT_LEDGER=postgres` enables the ledger path. Unset/JSON mode preserves the existing JSON compatibility path for current local fixtures and rollback. Enabling postgres mode without a database URL fails startup; a configured database is verified before serving. The owner must approve the migration and any explicit backfill before enabling this flag on a hosted target.
+
+**Endpoint wiring:**
+
+- `POST /api/payments/razorpay/webhook` (`src/server/platformApi.ts`) — verifies raw-body HMAC, requires a provider event ID, rejects unsupported event types without ledger writes, computes the raw-body SHA-256, and calls `record_legacy_payment_event`. The RPC enforces intent resolution by provider order/payment, booking ownership, amount/currency, unique provider payment, replay and refund bounds. Ledger settlement is authoritative; the JSON store is updated only as a compatibility projection after the ledger commit.
+- `POST /api/payments/razorpay/create-order` — in ledger mode registers the booking snapshot and order intent through the two reviewed registration RPCs before saving the JSON projection; also refuses a booking already verified/refunded in the ledger even if the JSON projection is stale.
+- `POST /api/payments/razorpay/verify` — in ledger mode resolves the intent from the ledger, validates session owner/order, and records a deterministic checkout-verify capture event through `record_legacy_payment_event`, preserving the existing verification-token response and replay behavior.
+- `POST /api/payments/verify-upi` (`server.ts`) — in ledger mode checks ledger intent ownership and calls `record_legacy_upi_utr`; it records pending reconciliation only, never settles, preserves UTR immutability/duplicate rejection, and keeps the provider-unavailable fail-closed 503 while mirroring the JSON projection.
+- `POST /api/payments/webhook` remains fail-closed (503 unconfigured / 401 unsigned); `POST /api/payments/webhook-settle` remains 410. Neither is a settlement bypass.
+
+**Security properties covered by new endpoint integration tests:**
+
+- Raw-body Razorpay signature validation; missing/forged signatures rejected.
+- Mandatory provider event identity; duplicate event replay returns `replayed: true` with no second event/audit row.
+- Unknown orders/payments refused; wrong amounts and non-INR currencies refused before durable event rows.
+- Payment-to-booking ownership and amount binding; one provider payment cannot settle two intents; stale JSON booking state cannot bypass a ledger-settled booking.
+- Atomic ledger settlement with event and audit evidence; append-only ledger triggers remain enforced.
+- Late `payment.failed` cannot downgrade verified state; refunds are bounded, replay-safe and do not cancel bookings; capture after refund refused.
+- Session ownership checks and UTR replay/duplicate controls.
+
+**No automatic backfill:** existing legacy JSON intents are not silently copied. The ledger tables are empty until an owner-approved backfill; old JSON-mode intents are not visible in explicit postgres mode until that backfill is performed. This is an intentional fail-closed cutover requirement.
+
+## C. Verification (local evidence)
+
+| Check | Result |
+|---|---|
+| Complete React unit suite (`node tests/run-unit-suite.mjs`) | **1,116 tests: 1,115 passed, 1 skipped, 0 failed** — manifest drift failures resolved; no suppressed tests |
+| New legacy ledger endpoint integration (`tests/legacy-payment-ledger-endpoints.e2e.test.mjs`) | **6/6 pass** on disposable PostgreSQL 17.11 |
+| Legacy ledger DB integration (`node scripts/no-gcp-legacy-payment-ledger-integration.mjs`) | **13/13 steps pass** |
+| Payment regression (`payment-settlement-safety`, `razorpay-sandbox-webhook`) | **pass** (included in full suite and focused run) |
+| Service lifecycle integration (`node scripts/no-gcp-service-lifecycle-integration.mjs`) | **1 test / 6 steps pass** |
+| Migration-chain integration (`node scripts/no-gcp-edge-integration.mjs`) | **1/1 pass** |
+| Gateway Deno suite | **37/37 pass** |
+| `deno check` gateway + shared boundary + aligned functions | **PASS** |
+| `npm run lint` | **PASS** |
+| `npm run build` | **PASS** — existing >500 kB chunk warnings remain |
+| Manifest verifier + checksum inventory | **PASS** — baseline + 99 migrations, unique versions, SHA-256 match |
+| Pending migration validator | **PASS** — all 15 pending files pinned; hosted apply remains unauthorized |
+
+**Unrelated `#pg-search` browser timeout investigation:** `#pg-search` is rendered by the current `PGSectionExperience` (`src/components/PGSectionExperience.tsx`), while the legacy `PGDekhoExperience` uses `#pg-search-input`. Browser harnesses in `tests/pg-browser-e2e.mjs` and `tests/pg-admin-browser-journey.e2e.mjs` wait for `#pg-search`; if the route lands on the legacy/fallback experience or the PG section does not mount, that locator times out. This is separate from the manifest and payment changes; no UI or `#pg-search` code was changed, so it remains a follow-up browser-harness investigation.
+
+## D. Owner approval required / remaining state
+
+- **A30:** owner approval of `20261214120000_service_booking_transition_rpc.sql` (`sha256 be0f409…59b1`).
+- **A31:** owner approval of `20261214130000_legacy_payment_ledger_rpc.sql` (`sha256 029eb083…e07bb`).
+- **A32:** explicit owner-approved legacy JSON payment-record backfill before enabling `BOS_LEGACY_PAYMENT_LEDGER=postgres` on a target with existing legacy intents.
+- **A33:** owner-approved hosted cutover/verification plan for the payment endpoints.
+- Live provider credentials/verification, deployment and the remaining route work are unchanged. **Hosted verified remains 0; production remains NO-GO.**
+
+## E. Files changed this milestone (uncommitted)
+
+- `supabase/MIGRATION_MANIFEST.json` — re-pinned to 99 migrations with local review note (owner approval still required).
+- `supabase/migrations.sha256` — regenerated inventory for 99 migrations.
+- `supabase/tests/validate_pending_production_migrations.sh` — 15 pending files + new SHA pins + legacy transaction boundary.
+- `supabase/install_production_migrations.sh` — installer preflight list includes both new migrations.
+- `tests/migration-approval-validators-consistency.test.mjs` — reviewed pending count 13 → 15.
+- `tests/production-readiness-harness.test.mjs` — installer preflight coverage includes both new migrations.
+- `src/server/legacyPaymentLedgerRepository.ts` (new)
+- `src/server/platformApi.ts` — explicit ledger mode for create-order, verify and Razorpay webhook; JSON projection mirror; error mapping.
+- `server.ts` — explicit ledger mode startup gate and verify-upi ledger path.
+- `tests/legacy-payment-ledger-endpoints.e2e.test.mjs` (new)
+- `tests/legacy-payment-ledger-contract.test.mjs` — updated to assert endpoint cutover uses exactly one canonical ledger RPC migration.
+- `BOOKOURSPACE_PRODUCTION_OWNER_APPROVAL_REGISTER.md` — A30/A31 exact hashes and A32/A33 gates.
+- `docs/release/BOOKOURSPACE_NO_GCP_EDGE_RPC_IMPLEMENTATION_REPORT.md`
+
+---
+
+# P0.4/P0.5 Service, Venue and Class Gateway Route Expansion (2026-12-15, follow-up)
+
+**Status:** locally implemented and verified only; **hosted verified: 0; production NO-GO.** No hosted migration, deployment, DNS, credential change, Pages cutover, commit or push occurred. Existing 99-migration manifest/checksum reconciliation, service lifecycle RPC, stay payment/refund, legacy payment ledger and trusted Edge boundary were preserved.
+
+## A. Route coverage and implemented routes
+
+Coverage is now **107/287 locally implemented and tested**, **6 Movies V1 intentionally disabled**, **174 pending**, **0 hosted verified** (`docs/release/evidence/no-gcp/edge-rpc-coverage.json`). This adds **48 routes** over the previous 59.
+
+### P0.4 services (12 new routes)
+- `GET /api/services/bookings`
+- `GET /api/services/bookings/:id/tracking`
+- `POST /api/services/bookings/:id/tracking/location`
+- `GET /api/services/earnings`
+- `POST /api/services/bookings/:id/payment-claim`
+- `GET /api/services/payment-claims`
+- `POST /api/admin/services/payment-claims/:id/decision`
+- `POST /api/services/bookings/:id/review`
+- `GET /api/services/payment-intents/:id`
+- `PUT /api/services/provider/schedule`
+- `POST /api/services/provider/blackouts`
+- `GET /api/services/provider/credentials`
+
+All use the signed transaction-local JWT profile check, ownership/role checks, RLS-scoped reads, reviewed RPCs where available, and append-only booking/payment audit events for claims and decisions. Provider acceptance/rejection and lifecycle actions continue to use the already-reviewed `service_booking_transition_for_actor` route.
+
+### Service catalog (13 new routes)
+- `GET /api/service-catalog`, `GET /api/service-catalog/:id`
+- `GET /api/admin/service-catalog`, `GET /api/admin/service-catalog/:id`
+- `GET /api/admin/service-catalog/audit`
+- `GET /api/admin/service-catalog/verifications`
+- `GET /api/admin/service-catalog/credentials`
+- `POST /api/admin/service-catalog/credentials/:id/decision`
+- `POST /api/admin/service-catalog/documents/:id/decision`
+- `POST /api/admin/service-catalog/:id/draft`
+- `POST /api/admin/service-catalog/:id/publish`
+- `POST /api/admin/service-catalog/:id/rollback`
+- `POST /api/admin/service-catalog/:id/enabled`
+
+Public reads use anon/RLS; admin reads use authenticated/RLS; mutations call the existing reviewed `service_catalog_*` RPCs under service_role with the verified admin actor. Provider credential review and document review require the existing admin role and audit reasons/notes.
+
+### P0.5 venues (13 new routes)
+- `GET /api/venues/categories`, `GET /api/admin/venues/categories`, `PUT /api/admin/venues/categories/:id`
+- `GET /api/venues/:listingId/booking-settings`
+- `GET /api/venues/:listingId/calendar`
+- `POST /api/venues/:listingId/quote`
+- `PUT /api/provider/venues/:listingId/booking-settings`
+- `GET /api/provider/venues/:listingId/blocks`
+- `POST /api/provider/venues/:listingId/blocks`
+- `DELETE /api/provider/venues/:listingId/blocks/:blockId`
+- `PUT /api/provider/venues/:listingId/seasonal-rate`
+- `GET /api/venue-bookings`
+- `GET /api/venues/payment-capabilities`
+
+Uses `venue_admin_save_category`, `venue_owner_save_settings`, `venue_owner_add_block`, `venue_owner_manage_seasonal_rate`, `venue_quote`, `venue_public_calendar`, and RLS-scoped settings/category/block/booking reads. Payment capabilities remain honestly non-live and sandbox-only; no PSP adapter was added.
+
+### P0.5 classes (10 new routes)
+- `GET /api/classes/listings/:listingId/batches`
+- `POST /api/classes/enrollments`
+- `GET /api/classes/enrollments`
+- `GET /api/provider/classes/enrollments`
+- `GET /api/admin/classes/enrollments`
+- `PATCH /api/admin/classes/batches/:id/review`
+- `GET /api/provider/classes/batches`
+- `GET /api/admin/classes/batches`
+- `POST /api/provider/classes/listings/:listingId/batches`
+- `PATCH /api/provider/classes/batches/:id`
+
+Uses reviewed `class_enroll`, `class_review_batch`, `class_batch_availability`, transactional batch create/update queries, server-derived roles/ownership, and admin audit reasons. Batch creation always starts in `pending_approval`; only the admin review RPC publishes/rejects.
+
+### Remaining service blockers (not claimed verified)
+- `POST /api/services/bookings` creation still needs a reviewed atomic RPC or shared normalization; the Express path uses TypeScript catalog normalization and a multi-step repository transaction. Not ported as a weaker path.
+- `POST /api/services/provider/credentials` upsert remains pending: the existing schema grants only SELECT/INSERT to authenticated and no reviewed submit RPC; the Express path relies on a privileged direct upsert. No service-role bypass was introduced.
+
+## B. PG browser harness issue fixed
+
+**Experience alignment:** the PG section renders `#pg-search` for Style 1/old and Style 3; Style 2 mounts `PgDekhoExperience`, whose search input is `#pg-search-input`. The pre-existing uncommitted harness change for `tests/pg-browser-e2e.mjs` was preserved and verified: Style 2 uses `#pg-search-input` and its real Search action; Style 1/3 use `#pg-search` and the real Filters/Under ₹5,000/Clear all controls.
+
+**Additional harness fix:** `tests/pg-browser-journey.e2e.mjs` booked the default same-day move-in, then asserted an unpaid cancellation. Same-day move-ins are intentionally outside the online cancellation window, so the test hit the real `PG_CANCELLATION_CLOSED` policy. The harness now fills a future move-in date and waits for the real inventory response before reserving; no assertion was weakened and no arbitrary timeout was added.
+
+**Browser results:**
+- `bash supabase/tests/run_pg_payment_e2e.sh` → **PASS**; PG browser journey **57/57 checks**, cross-engine browser journey **6/6 Chromium checks** (Style 1, Style 2, owner inventory, mobile/tablet/desktop). Firefox/WebKit binaries are not installed and remain reported as BLOCKED, not silently passed.
+- `bash supabase/tests/run_pg_admin_e2e.sh` → **PASS**; PG admin browser journey **37/37 checks** in Chromium mobile and desktop. Firefox/WebKit not installed (BLOCKED).
+- No `#pg-search` timeout occurred; current React UI behavior was preserved.
+
+## C. Verification evidence
+
+| Check | Result |
+|---|---|
+| New P0 route disposable PostgreSQL 17.11 integration (`node scripts/no-gcp-p0-routes-integration.mjs`) | **1 test / 4 steps pass** covering service, catalog, venue and class route groups |
+| Full React unit suite (`node tests/run-unit-suite.mjs`) | **1,116 tests: 1,115 passed, 1 skipped, 0 failed** |
+| Gateway Deno suite (`deno test --allow-env supabase/functions/api-gateway/gateway.test.ts`) | **37/37 pass** |
+| Migration-chain integration (`node scripts/no-gcp-edge-integration.mjs`) | **1/1 pass** |
+| Service lifecycle integration (`node scripts/no-gcp-service-lifecycle-integration.mjs`) | **1 test / 6 steps pass** |
+| Legacy payment ledger integration (`node scripts/no-gcp-legacy-payment-ledger-integration.mjs`) | **13/13 steps pass** |
+| PG payment E2E + browser journeys | **PASS** — phase1 59/59, phase2 5/5, browser 57/57, cross-engine 6/6 Chromium |
+| PG admin E2E + browser journey | **PASS** — admin browser 37/37 Chromium mobile/desktop; Razorpay phase 21/21 |
+| Node/Pages/Edge contracts | **16/16 pass** |
+| `deno check` gateway + shared boundary | **PASS** |
+| `npm run lint` | **PASS** |
+| `npm run build` | **PASS** — existing chunk-size warnings remain |
+| Migration manifest / checksum inventory | **PASS** — baseline + 99 migrations, 99/99 checksums |
+| Pending migration validator | **PASS** — 15 pending files pinned; hosted apply remains unauthorized |
+
+## D. Files changed this milestone (uncommitted)
+
+- `supabase/functions/api-gateway/handler.ts` — 48 new routes, handlers, route table, error mapping, RLS-scoped reads and reviewed RPC dispatch.
+- `supabase/functions/api-gateway/gateway.test.ts` — route inventory expectation updated to 107; all 37 tests pass.
+- `supabase/functions/api-gateway/p0-routes.integration.test.ts` (new) — disposable PostgreSQL integration for the new service/catalog/venue/class route groups.
+- `scripts/no-gcp-p0-routes-integration.mjs` (new) — disposable PostgreSQL runner.
+- `tests/no-gcp-edge-gateway-contract.test.mjs` — implemented route count updated to 107.
+- `tests/pg-browser-journey.e2e.mjs` — future move-in date before reservation so cancellation asserts the real policy.
+- `tests/pg-browser-e2e.mjs` — preserved existing uncommitted Style 2 `#pg-search-input` alignment; no further edit this milestone.
+- `docs/release/evidence/no-gcp/edge-rpc-coverage.json` — regenerated: 107/287 implemented, 6 disabled, 174 pending, 0 hosted.
+- `docs/release/BOOKOURSPACE_NO_GCP_EDGE_RPC_IMPLEMENTATION_REPORT.md`
+
+## E. Remaining route counts and approvals
+
+- **287 total; 107 locally implemented/verified; 6 Movies V1 intentionally disabled; 174 pending; 0 hosted verified.**
+- No new migrations were created and manifest/checksum pins were not altered this milestone.
+- **A30–A33 approvals remain outstanding** (service transition RPC, legacy payment ledger RPC, explicit legacy backfill, hosted payment endpoint cutover). No hosted migration, deployment or production enablement occurred. **Production remains NO-GO.**
+
+---
+
+# Phase 2.1 — Route Reconciliation and Route-Level Evidence Closure (2026-12-15)
+
+**Status:** reconciliation complete; no new routes implemented; **hosted verified: 0; production NO-GO.** Working tree preserves all owner and prior-milestone changes.
+
+## A. Exact previous/current route-set comparison
+
+Baseline commit inspected: `94e0cf6`.
+
+| Set | Previous (`HEAD 94e0cf6`) | Current working tree | Delta |
+|---|---:|---:|---:|
+| Implemented routes | 59 | 107 | **+48** |
+| Registered `ROUTES` dispatch entries | 55 | 103 | +48 |
+| Health routes handled before dispatch | 4 | 4 | 0 |
+| Removed routes | — | 0 | 0 |
+| Replaced/renamed routes | — | 0 | 0 |
+| Duplicate method+path registrations | — | 0 | 0 |
+| Intentionally disabled Movies V1 | 6 | 6 | 0 |
+| Pending routes | 222 | 174 | **−48** |
+| Hosted verified | 0 | 0 | 0 |
+
+The four health routes (`GET /api/health`, `GET /api/health/live`, `GET /api/live`, `GET /api/ready`) are intercepted by `healthResponse` before the `ROUTES` loop; they remain part of `IMPLEMENTED_ROUTES`, which explains **103 registered route entries + 4 pre-dispatch health routes = 107**.
+
+**Mathematical reconciliation:**
+
+```text
+59 previous implemented routes + 48 genuinely new unique routes = 107 current implemented routes
+222 previous pending routes − 48 newly implemented unique routes = 174 current pending routes
+107 implemented + 6 intentionally disabled + 174 pending = 287 total route-map entries
+```
+
+The earlier message's “previous 107” is the final count **after** the 48 additions, not a separate pre-addition baseline. Adding 48 again would be double-counting; the verified difference is **59 → 107**, not **107 → 155**.
+
+**New route breakdown (all 48 unique, none previously registered):**
+
+- Services: **12** routes (booking list/tracking/earnings/claims/review/payment-intent/provider schedule/blackouts/provider credential read).
+- Service catalog: **13** routes (public catalog reads, admin catalog reads, credential/document review, draft/publish/rollback/enable).
+- Venues: **13** routes (categories, public/provider settings, calendar, quote, blocks, seasonal rate, booking list, payment capabilities).
+- Classes: **10** routes (public batches, enrollment create/list, admin review, provider/admin batch management).
+
+The previous report's service-catalog heading was corrected from 14 to **13**; the group totals are `12 + 13 + 13 + 10 = 48`.
+
+Full per-route comparison and evidence are recorded in:
+
+- `docs/release/evidence/no-gcp/p0-route-evidence.json`
+- `docs/release/evidence/no-gcp/P0_ROUTE_EVIDENCE_MATRIX_20261215.md`
+
+## B. Route-level verification added
+
+The existing `p0-routes.integration.test.ts` positive steps already exercised all 48 routes. This phase added route-level negative and authorization evidence rather than new route code:
+
+- **Positive route coverage:** all 48 routes are invoked against disposable PostgreSQL 17.11 with real transaction-local JWT claims, RLS roles and reviewed RPC/transaction boundaries.
+- **Unauthenticated negative contracts:** **40** protected routes each asserted to return **401** without a session.
+- **Public negative contracts:** all **8** public routes asserted for invalid public use:
+  - unknown catalog/category/listing → 404,
+  - invalid calendar/quote input → 400,
+  - wrong HTTP method on public paths → 405.
+- **Role-denial contracts:** **33** wrong-role checks across service/provider/admin boundaries → 403.
+- **Ownership/RLS negative contracts:** cross-customer/cross-provider assertions for service booking lists, tracking, claims, reviews, payment-intent lookup, provider credentials, venue settings/blocks/seasonal rates/booking visibility, and class batch/enrollment scoping. Also verified that a pending class batch is not publicly visible before admin review.
+- **Mutation boundary checks:** all 48 new routes have their reviewed RPC or transaction boundary recorded in the evidence matrix; no route uses a browser-supplied role, owner, amount, payment status, or client-derived authority.
+
+**Insufficient-evidence routes:** after this closure, **none of the 48 reported additions remain insufficient** for the route-level criteria; all 48 are locally verified. No new route was promoted without positive and negative evidence. The two previously documented implementation gaps remain **pending, not verified**:
+
+1. `POST /api/services/bookings` — complex service-catalog normalization and multi-step booking creation need a reviewed atomic RPC; not added as a weaker gateway path.
+2. `POST /api/services/provider/credentials` — current schema grants only authenticated SELECT/INSERT and has no reviewed submit/upsert RPC; not implemented via a privileged bypass.
+
+## C. Coverage manifest and test results
+
+Coverage regenerated from the current registered route set:
+
+```text
+287 total; 107 locally implemented/locally verified; 6 intentionally disabled; 174 pending; 0 hosted verified
+```
+
+Final verification:
+
+| Check | Result |
+|---|---|
+| P0 route disposable PostgreSQL integration | **1 test / 5 steps pass** — positive + auth/role/public/ownership negatives |
+| Full React unit suite | **1,116 tests: 1,115 passed, 1 skipped, 0 failed** |
+| Gateway Deno suite | **37/37 pass** |
+| Migration-chain integration | **1/1 pass** |
+| Service lifecycle integration | **1 test / 6 steps pass** |
+| Legacy payment ledger integration | **13/13 steps pass** |
+| Node/Pages/Edge contracts | **8/8 pass** in the contract subset; full prior contract set remains pass |
+| `deno check` gateway + shared boundary | **PASS** |
+| `npm run lint` | **PASS** |
+| `npm run build` | **PASS** — existing chunk-size warnings remain |
+| Migration manifest / checksums | **PASS** — baseline + 99 migrations, 99/99 checksums |
+| Pending migration validator | **PASS** — 15 pending files pinned; hosted apply remains unauthorized |
+
+PG browser journeys were not changed or rerun in this reconciliation phase; the last recorded local evidence remains the prior pass (PG browser journey 57/57, cross-engine Chromium 6/6, admin browser 37/37, with Firefox/WebKit unavailable and reported as BLOCKED).
+
+## D. Files changed this phase (uncommitted)
+
+- `supabase/functions/api-gateway/p0-routes.integration.test.ts` — added route-level authentication, role, public-validation and ownership/RLS negative contracts; positive route coverage preserved.
+- `supabase/functions/api-gateway/handler.ts` — `venueQuote` input validation added before the RPC so malformed public quotes return `400 INVALID_VENUE_QUOTE` rather than a database cast error; no route added and no authorization weakened.
+- `docs/release/evidence/no-gcp/p0-route-evidence.json` (new) — per-route evidence matrix for all 48 additions.
+- `docs/release/evidence/no-gcp/P0_ROUTE_EVIDENCE_MATRIX_20261215.md` (new) — human-readable route matrix.
+- `docs/release/evidence/no-gcp/edge-rpc-coverage.json` — regenerated from the current route set.
+- `docs/release/BOOKOURSPACE_NO_GCP_EDGE_RPC_IMPLEMENTATION_REPORT.md` — reconciliation and evidence report; corrected service-catalog group count.
+
+## E. Final blockers / approvals
+
+- No new migrations, grants or route implementations were added.
+- **A30–A33 approvals remain outstanding**; no hosted migration, deployment, DNS, credential change, Pages cutover, commit or push occurred.
+- **Hosted verified remains 0. Production remains NO-GO.**
+
+## P0.6 — First safe Stay/PG read-only routes (2026-12-15)
+
+Three routes were added after route-specific security review; no mutation, payment, inventory write, migration or grant was introduced:
+
+| Route | Boundary | Evidence |
+|---|---|---|
+| `GET /api/stays/:listingId/calendar` | Anonymous transaction invoking reviewed `stay_night_calendar`; bounded date validation and public listing checks remain in PostgreSQL | Gateway unit + disposable PostgreSQL invalid-range/missing-listing checks |
+| `GET /api/stays/:listingId/reviews` | Anonymous RLS-scoped read, published rows only, bounded result set | Gateway unit + disposable PostgreSQL empty-result check |
+| `GET /api/pg/payment-capabilities` | Read-only environment projection; live settlement remains disabled without reconciliation | Gateway unit + disposable PostgreSQL wrapper execution |
+
+The PG inventory read, stay room-types, stay search and stay quote routes remain pending because they need additional route-specific public/owner data-boundary evidence. The current manifest is **287 total, 110 locally implemented and verified, 171 pending, 6 intentionally disabled, 0 hosted verified**. The P0 evidence matrix records 51 routes including these three additions.
+
+Focused verification: gateway **40/40 pass**; P0 disposable PostgreSQL integration **1 test / 6 steps pass**; `deno check` and Edge contract tests pass. Existing PG browser wrapper code was not modified.
+
+## P0.10 — Stay lifecycle fixture repair and room-type read (2026-12-15)
+
+The disposable fixture previously inserted an approved stay directly and was rejected by `guard_stay_listing_lifecycle()` with `STAY_LIFECYCLE_PROTECTED`. The fixture now uses `create_stay_owner_draft`, creates room/unit inventory, saves required documents, submits for review, and calls `review_stay_listing(..., 'approve', ...)` as the Super Admin. No production lifecycle rule was changed.
+
+`GET /api/stays/:listingId/room-types` was added as a read-only Edge route. It uses an anon/authenticated transaction, requires the existing published/verified/approved listing boundary, and projects only `id`, `name`, `base_price_paise`, `max_adults`, `max_children`, and `amenities`.
+
+Evidence: gateway **41/41 pass**; disposable PostgreSQL P0 integration **1 test / 7 steps pass**, including the lifecycle-created listing and P0.8 room-type assertions; `tsx --test tests/stay-postgres-runtime.test.mjs` **18/18 pass**; `deno check` pass. Coverage is now **287 total, 111 locally implemented and verified, 170 pending, 6 intentionally disabled, 0 hosted verified**. Production remains NO-GO.
+
+## P0.11 — Bounded Stay Search Edge read (2026-12-15)
+
+Added `GET /api/stays/search` using a bounded Edge contract: destination, check-in/check-out, guests, sort and pagination. The handler uses authenticated/anonymous transaction context, the approved listing/public-provider gate, scalar `stay_availability` counts, room-type-derived paise pricing, a maximum page size of 48 and an explicit public response allowlist. No service-role access, migration, grant or mutation was introduced.
+
+Evidence: gateway **42/42 pass**; disposable PostgreSQL P0 integration **1 test / 10 steps pass**, including approved visibility, capacity filtering, scalar availability, pricing, pagination and six concurrent searches; Edge contract suite **4/4 pass**; `deno check` pass. Coverage is now **287 total, 112 locally implemented and verified, 169 pending, 6 intentionally disabled, 0 hosted verified**.

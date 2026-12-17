@@ -9,6 +9,7 @@ import {
   ProviderListingRepositoryError,
   type ProviderListingRepository,
 } from './providerListingRepository';
+import { LegacyPaymentLedgerError, type LegacyPaymentLedgerRepository } from './legacyPaymentLedgerRepository';
 
 /**
  * Platform API routes that the browser already calls but that had no server
@@ -34,6 +35,7 @@ export interface PlatformApiDeps {
   providerListingRepository?: ProviderListingRepository | null;
   verifySuperAdmin?: (req: express.Request) => Promise<{ id: string; email: string } | null>;
   manageUserAccess?: (req: express.Request, targetUserId: string, action: 'promote' | 'demote' | 'suspend' | 'activate' | 'verify', reason: string) => Promise<any | null>;
+  legacyPaymentLedger?: LegacyPaymentLedgerRepository | null;
 }
 
 const SENSITIVE_KEY = /(phone|whatsapp|email|contact|address|gstin|owneruserid|token|secret|verificationdocuments|verification_documents|documentreference|document_reference)/i;
@@ -79,6 +81,89 @@ function safeEqual(a: string, b: string): boolean {
     return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
   } catch {
     return false;
+  }
+}
+
+function sendLegacyLedgerError(res: express.Response, error: unknown): boolean {
+  if (error instanceof LegacyPaymentLedgerError) {
+    res.status(error.httpStatus).json({
+      ok: false,
+      error: error.code,
+      message: error.message,
+    });
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Keep the legacy JSON store as a compatibility projection while the reviewed
+ * PostgreSQL ledger is the settlement authority. The ledger RPC already
+ * committed atomically; a failed mirror write is recoverable by provider retry
+ * because the event id replays without a second settlement.
+ */
+function mirrorLedgerEventToLegacyStore(
+  store: any,
+  result: any,
+  eventType: string,
+  providerPaymentId: string,
+  eventId: string,
+): void {
+  const now = new Date().toISOString();
+  store.paymentIntents = store.paymentIntents || {};
+  const intent = store.paymentIntents[String(result.intentId || '')];
+  if (intent) {
+    intent.status = result.status || intent.status;
+    if (result.status === 'verified') {
+      if (providerPaymentId) {
+        intent.razorpayPaymentId = providerPaymentId;
+        intent.providerPaymentId = providerPaymentId;
+      }
+      intent.settlementSource = 'trusted_provider_webhook';
+      intent.verifiedAt = intent.verifiedAt || now;
+      intent.settledAt = intent.settledAt || now;
+    } else if (result.status === 'refunded') {
+      if (providerPaymentId) intent.razorpayPaymentId = providerPaymentId;
+      intent.refundPaise = result.refundPaise === null || result.refundPaise === undefined
+        ? intent.refundPaise
+        : Number(result.refundPaise);
+      intent.refundedAt = intent.refundedAt || now;
+    } else if (result.status === 'failed') {
+      intent.status = 'failed';
+    }
+  }
+
+  const booking = (store.bookings || []).find((entry: any) => entry.id === result.bookingId);
+  if (booking && result.bookingPaymentStatus) {
+    if (result.bookingPaymentStatus === 'verified') {
+      booking.paymentStatus = 'verified';
+      booking.paymentGateway = 'razorpay';
+      if (providerPaymentId) booking.paymentReference = providerPaymentId;
+      booking.paidAt = booking.paidAt || intent?.settledAt || now;
+    } else if (result.bookingPaymentStatus === 'refunded') {
+      booking.paymentStatus = 'refunded';
+      booking.refundPaise = result.refundPaise === null || result.refundPaise === undefined
+        ? booking.refundPaise
+        : Number(result.refundPaise);
+      booking.refundedAt = booking.refundedAt || now;
+    } else {
+      booking.paymentStatus = result.bookingPaymentStatus;
+    }
+  }
+
+  if (providerPaymentId && result.status === 'verified' && !eventType.startsWith('refund.')) {
+    store.usedRazorpayPaymentIds = store.usedRazorpayPaymentIds || {};
+    store.usedRazorpayPaymentIds[providerPaymentId] = String(result.intentId);
+  }
+  if (eventId && result.intentId) {
+    store.razorpayWebhookEvents = store.razorpayWebhookEvents || {};
+    const previous = store.razorpayWebhookEvents[eventId];
+    store.razorpayWebhookEvents[eventId] = {
+      eventType: previous?.eventType || eventType,
+      intentId: result.intentId,
+      status: result.status,
+      receivedAt: previous?.receivedAt || now,
+    };
   }
 }
 
@@ -997,6 +1082,24 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
       });
       return;
     }
+    if (deps.legacyPaymentLedger) {
+      try {
+        const ledgerBooking = await deps.legacyPaymentLedger.getBooking(bookingId);
+        if (ledgerBooking && ['verified', 'refunded'].includes(ledgerBooking.paymentStatus)) {
+          res.status(409).json({
+            ok: false,
+            error: 'BOOKING_ALREADY_SETTLED',
+            message: `This booking is already ${ledgerBooking.paymentStatus} in the payment ledger.`,
+          });
+          return;
+        }
+      } catch (error) {
+        if (!sendLegacyLedgerError(res, error)) {
+          res.status(500).json({ ok: false, error: 'PAYMENT_LEDGER_ERROR' });
+        }
+        return;
+      }
+    }
     const serverAmount = Number(booking.totalAmount);
     if (!Number.isFinite(serverAmount) || serverAmount <= 0 || serverAmount > 500000) {
       res.status(409).json({
@@ -1047,6 +1150,25 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
         return;
       }
       const intentId = `INT-${crypto.randomUUID()}`;
+      if (deps.legacyPaymentLedger) {
+        try {
+          await deps.legacyPaymentLedger.ensureOrderIntent({
+            bookingId,
+            ownerUserId: String(booking.customerUserId || claims.userId),
+            amountPaise: amountInPaise,
+            currency: 'INR',
+            intentId,
+            purpose: 'booking',
+            provider: 'razorpay',
+            providerOrderId: String(data.id),
+            merchantVpa: null,
+            planOrListing: String(booking.listingTitle || ''),
+          });
+        } catch (error) {
+          if (sendLegacyLedgerError(res, error)) return;
+          throw error;
+        }
+      }
       store.paymentIntents = store.paymentIntents || {};
       store.paymentIntents[intentId] = {
         id: intentId,
@@ -1077,12 +1199,13 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
         currency: 'INR',
         keyId: razorpayKeyId,
       });
-    } catch {
+    } catch (error) {
+      if (sendLegacyLedgerError(res, error)) return;
       res.status(502).json({ ok: false, error: 'RAZORPAY_UNREACHABLE', message: 'Razorpay could not be reached.' });
     }
   });
 
-  app.post('/api/payments/razorpay/verify', (req, res) => {
+  app.post('/api/payments/razorpay/verify', async (req, res) => {
     const claims = authorize(req, res, ['customer', 'admin']);
     if (!claims) return;
     if (!razorpayConfigured) {
@@ -1101,6 +1224,71 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
     if (!safeEqual(String(razorpaySignature), expected)) {
       res.status(400).json({ ok: false, error: 'INVALID_RAZORPAY_SIGNATURE' });
       return;
+    }
+    if (deps.legacyPaymentLedger) {
+      try {
+        const ledgerIntent = await deps.legacyPaymentLedger.getIntent(String(intentId));
+        if (!ledgerIntent) {
+          res.status(404).json({ ok: false, error: 'INTENT_NOT_FOUND' });
+          return;
+        }
+        if (ledgerIntent.ownerUserId !== String(claims.userId) && claims.role !== 'admin') {
+          res.status(403).json({ ok: false, error: 'INTENT_NOT_OWNED_BY_SESSION' });
+          return;
+        }
+        if (ledgerIntent.providerOrderId !== String(razorpayOrderId)) {
+          res.status(409).json({ ok: false, error: 'ORDER_INTENT_MISMATCH' });
+          return;
+        }
+        const payloadHash = crypto
+          .createHash('sha256')
+          .update(`${razorpayOrderId}|${razorpayPaymentId}|${razorpaySignature}`)
+          .digest('hex');
+        const result = await deps.legacyPaymentLedger.recordEvent({
+          eventId: `razorpay:checkout-verify:${intentId}:${razorpayPaymentId}`,
+          eventType: 'payment.captured',
+          provider: 'razorpay',
+          providerOrderId: String(razorpayOrderId),
+          providerPaymentId: String(razorpayPaymentId),
+          amountPaise: ledgerIntent.amountPaise,
+          currency: ledgerIntent.currency,
+          payloadSha256: payloadHash,
+        });
+        const store = deps.loadStore();
+        mirrorLedgerEventToLegacyStore(store, result, 'payment.captured', String(razorpayPaymentId), '');
+        const mirrorIntent = store.paymentIntents?.[String(intentId)];
+        const tokenAmount = mirrorIntent?.amount ?? ledgerIntent.amountPaise / 100;
+        const computeToken = () => crypto
+          .createHmac('sha256', `${deps.hmacSecret}:RAZORPAY_VERIFIED`)
+          .update(`${intentId}|${razorpayPaymentId}|${tokenAmount}`)
+          .digest('hex');
+        const paymentVerificationToken = mirrorIntent?.paymentVerificationToken || computeToken();
+        if (mirrorIntent) {
+          mirrorIntent.paymentVerificationToken = paymentVerificationToken;
+          mirrorIntent.razorpayPaymentId = String(razorpayPaymentId);
+        }
+        if (!deps.saveStore(store)) {
+          res.status(500).json({ ok: false, error: 'STORE_WRITE_FAILED' });
+          return;
+        }
+        res.json({
+          ok: true,
+          replayed: result.replayed,
+          verified: true,
+          intentId,
+          bookingId: result.bookingId || ledgerIntent.bookingId || null,
+          bookingSettlement: Boolean(result.bookingId || ledgerIntent.bookingId),
+          razorpayOrderId,
+          razorpayPaymentId,
+          paymentVerificationToken,
+          note: 'Booking-bound intent verified against a provider signature; the booking that owns it is marked paid.',
+        });
+        return;
+      } catch (error) {
+        if (sendLegacyLedgerError(res, error)) return;
+        res.status(500).json({ ok: false, error: 'PAYMENT_LEDGER_ERROR' });
+        return;
+      }
     }
     const store = deps.loadStore();
     const intent = store.paymentIntents?.[String(intentId)];
@@ -1210,7 +1398,7 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
    * It never mints a signature for a caller, never marks a booking paid, and every
    * event id is recorded once so duplicate callbacks are idempotent.
    */
-  app.post('/api/payments/razorpay/webhook', (req, res) => {
+  app.post('/api/payments/razorpay/webhook', async (req, res) => {
     if (!razorpayWebhookSecret) {
       res.status(503).json({
         ok: false,
@@ -1250,6 +1438,92 @@ export function registerPlatformApi(app: express.Express, deps: PlatformApiDeps)
         message: 'The provider event id is required for idempotent processing. Nothing was changed.',
       });
       return;
+    }
+
+    if (deps.legacyPaymentLedger) {
+      const supported = [
+        'payment.captured', 'payment.failed', 'payment.authorized',
+        'refund.processed', 'refund.succeeded',
+      ];
+      if (!supported.includes(eventType)) {
+        res.status(202).json({
+          ok: true,
+          ignored: true,
+          eventId,
+          eventType,
+          message: 'The event signature verified but the event type does not move money. Nothing was changed.',
+        });
+        return;
+      }
+      try {
+        const paymentEntity = event?.payload?.payment?.entity;
+        const refundEntity = event?.payload?.refund?.entity;
+        const isRefund = eventType.startsWith('refund.');
+        const providerOrderId = isRefund ? null : String(paymentEntity?.order_id || '').trim() || null;
+        const providerPaymentId = isRefund
+          ? String(refundEntity?.payment_id || '').trim() || null
+          : String(paymentEntity?.id || '').trim() || null;
+        const amountPaise = Number(isRefund ? refundEntity?.amount : paymentEntity?.amount);
+        if (!Number.isInteger(amountPaise) || amountPaise <= 0) {
+          res.status(400).json({
+            ok: false,
+            error: 'PAYMENT_AMOUNT_MISMATCH',
+            message: 'The provider amount is not a valid positive integer. Nothing was changed.',
+          });
+          return;
+        }
+        const currency = String(
+          (isRefund ? refundEntity?.currency : paymentEntity?.currency) || 'INR',
+        ).trim().toUpperCase();
+        const payloadSha256 = crypto.createHash('sha256').update(raw).digest('hex');
+        const result = await deps.legacyPaymentLedger.recordEvent({
+          eventId,
+          eventType,
+          provider: 'razorpay',
+          providerOrderId,
+          providerPaymentId,
+          amountPaise,
+          currency,
+          payloadSha256,
+        });
+        const store = deps.loadStore();
+        mirrorLedgerEventToLegacyStore(store, result, eventType, providerPaymentId || '', eventId);
+        if (!deps.saveStore(store)) {
+          res.status(500).json({ ok: false, error: 'STORE_WRITE_FAILED' });
+          return;
+        }
+        if (isRefund) {
+          res.json({
+            ok: true,
+            replayed: result.replayed,
+            eventId,
+            eventType,
+            intentId: result.intentId,
+            status: result.status,
+            refundPaise: result.refundPaise,
+            bookingSettlement: false,
+          });
+          return;
+        }
+        res.json({
+          ok: true,
+          replayed: result.replayed,
+          eventId,
+          eventType,
+          intentId: result.intentId,
+          bookingId: result.bookingId || null,
+          status: result.status,
+          bookingSettlement: Boolean(result.bookingId),
+          note: result.bookingId
+            ? 'The booking bound to this intent is marked paid only by a signed provider event.'
+            : 'Order-level intent only; it is not bound to a booking.',
+        });
+        return;
+      } catch (error) {
+        if (sendLegacyLedgerError(res, error)) return;
+        res.status(500).json({ ok: false, error: 'PAYMENT_LEDGER_ERROR' });
+        return;
+      }
     }
 
     const store = deps.loadStore();

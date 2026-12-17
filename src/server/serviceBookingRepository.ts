@@ -31,7 +31,44 @@ import {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PAYMENT_MODES = new Set(['pay_after_service', 'upi_qr', 'upi_intent', 'razorpay']);
-const LIVE_STATUSES = ['requested', 'accepted', 'in_progress'];
+const SERVICE_TRANSITION_ERROR_STATUS: Record<string, number> = {
+  UNAUTHORIZED: 401,
+  ACTIVE_PROFILE_REQUIRED: 403,
+  FORBIDDEN_ROLE: 403,
+  BOOKING_FORBIDDEN: 403,
+  PROVIDER_ACTION_REQUIRED: 403,
+  RESCHEDULE_PROVIDER_ONLY: 403,
+  BOOKING_NOT_FOUND: 404,
+  INVALID_SERVICE_ACTION: 400,
+  INVALID_SERVICE_DATE: 400,
+  SERVICE_DATE_IN_PAST: 400,
+  SERVICE_DATE_TOO_FAR: 400,
+  INVALID_TIME_SLOT: 400,
+  REASON_TOO_LONG: 400,
+  CANCELLATION_REASON_REQUIRED: 400,
+  BOOKING_STATE_CONFLICT: 409,
+  BOOKING_NOT_RESCHEDULABLE: 409,
+  BOOKING_EXPIRED: 409,
+  COMPLETED_BOOKING_CANNOT_BE_CANCELLED: 409,
+  CUSTOMER_CANCEL_WINDOW_CLOSED: 409,
+  PROVIDER_CANCEL_WINDOW_CLOSED: 409,
+  ADMIN_APPROVAL_REQUIRED: 409,
+  LICENSED_PHARMACY_REQUIRED: 409,
+  PRESCRIPTION_NOT_VERIFIED: 409,
+  DELIVERY_CONFIRMATION_REQUIRED: 409,
+  SERVICE_DOCUMENTS_NOT_VERIFIED: 409,
+  OTP_REQUIRED_FOR_CONFIRMATION: 409,
+  SERVICE_DATE_UNAVAILABLE: 409,
+  SERVICE_SLOT_UNAVAILABLE: 409,
+  SERVICE_SLOT_ALREADY_BOOKED: 409,
+};
+
+function serviceTransitionError(error: unknown): ServiceBookingRepositoryError | null {
+  const message = error instanceof Error ? error.message : String(error);
+  const code = Object.keys(SERVICE_TRANSITION_ERROR_STATUS).find((candidate) => message.includes(candidate));
+  if (!code) return null;
+  return new ServiceBookingRepositoryError(code, SERVICE_TRANSITION_ERROR_STATUS[code]);
+}
 
 export type ServiceBookingStatus = 'requested' | 'accepted' | 'in_progress' | 'completed' | 'cancelled' | 'rejected';
 export type ServicePaymentStatus = 'due' | 'declared' | 'settled' | 'refunded' | 'failed' | 'waived';
@@ -700,173 +737,31 @@ export class ServiceBookingRepository {
     payload: Record<string, unknown> = {},
   ): Promise<{ booking: ServiceBookingRecord; idempotent: boolean }> {
     if (!UUID_PATTERN.test(bookingId)) throw new ServiceBookingRepositoryError('BOOKING_NOT_FOUND', 404);
+    const reason = safeText(payload.reason).slice(0, 500);
+    const isReschedule = action === 'reschedule';
+    const scheduledDate = isReschedule ? validateFutureDate(safeText(payload.scheduledDate)) : null;
+    const timeSlot = isReschedule ? safeText(payload.timeSlot) : null;
     return this.transaction(actor, async (client) => {
       await this.requireActiveProfile(client, actor);
-      const { rows } = await client.query('select * from public.service_bookings where id = $1 for update', [bookingId]);
-      const booking = rows[0];
-      if (!booking) throw new ServiceBookingRepositoryError('BOOKING_NOT_FOUND', 404);
-
-      const isCustomer = booking.customer_id === actor.supabaseUserId;
-      const isProvider = booking.provider_id === actor.supabaseUserId;
-      const isAdmin = actor.role === 'admin';
-      if (!isCustomer && !isProvider && !isAdmin) throw new ServiceBookingRepositoryError('BOOKING_FORBIDDEN', 403);
-
-      let dynamicConfig: ServiceCategoryConfig | null = null;
-      if (booking.config_snapshot && typeof booking.config_snapshot === 'object') {
-        try {
-          dynamicConfig = normalizeServiceCategoryConfig(String(booking.category_config_id || ''), booking.config_snapshot);
-        } catch {
-          dynamicConfig = null;
-        }
-      }
-
-      if (action === 'reschedule' && dynamicConfig) {
-        try {
-          assertServiceBookingWindow(dynamicConfig, safeText(payload.scheduledDate), safeText(payload.timeSlot));
-        } catch (error) {
-          const code = (error as { code?: string }).code || 'SERVICE_INVALID_DATE';
-          throw new ServiceBookingRepositoryError(code, 400);
-        }
-      }
-
-      if (action === 'accept' && dynamicConfig) {
-        if (dynamicConfig.approvalWorkflow.requiresAdminApproval && !isAdmin) {
-          throw new ServiceBookingRepositoryError('ADMIN_APPROVAL_REQUIRED', 409);
-        }
-        if (isMedicineServiceCategory(String(booking.category_config_id || ''), dynamicConfig)) {
-          const licence = await client.query(
-            `select 1 from public.service_provider_credentials
-              where provider_id = $1 and tenant_id = $2
-                and credential_type = 'pharmacy_license' and status = 'verified'
-                and (expires_on is null or expires_on >= current_date)
-                and (category_id is null or category_id = $3)
-              limit 1`,
-            [booking.provider_id, this.tenantId, booking.category_config_id],
-          );
-          if (!licence.rows[0]) throw new ServiceBookingRepositoryError('LICENSED_PHARMACY_REQUIRED', 409);
-        }
-      }
-
-      if (action === 'complete' && dynamicConfig) {
-        const profile = await client.query(
-          'select * from public.service_delivery_profiles where booking_id = $1 limit 1',
-          [bookingId],
-        );
-        const deliveryProfile = profile.rows[0];
-        if (isMedicineServiceCategory(String(booking.category_config_id || ''), dynamicConfig)) {
-          if (!deliveryProfile || deliveryProfile.prescription_status !== 'verified') {
-            throw new ServiceBookingRepositoryError('PRESCRIPTION_NOT_VERIFIED', 409);
-          }
-        }
-        if (deliveryProfile?.delivery_confirmation_enabled && !deliveryProfile.delivery_confirmed_at) {
-          throw new ServiceBookingRepositoryError('DELIVERY_CONFIRMATION_REQUIRED', 409);
-        }
-        if (dynamicConfig.approvalWorkflow.requiresDocumentVerification) {
-          for (const requirement of dynamicConfig.documents) {
-            if (!requirement.required || !requirement.verificationRequired) continue;
-            const verified = await client.query(
-              `select 1 from public.service_booking_documents
-                where booking_id = $1 and document_key = $2 and status = 'verified' limit 1`,
-              [bookingId, requirement.key],
-            );
-            if (!verified.rows[0]) throw new ServiceBookingRepositoryError('SERVICE_DOCUMENTS_NOT_VERIFIED', 409);
-          }
-        }
-      }
-
-      const targets: Record<ServiceBookingAction, ServiceBookingStatus> = {
-        accept: 'accepted',
-        reject: 'rejected',
-        start: 'in_progress',
-        complete: 'completed',
-        cancel: 'cancelled',
-        reschedule: booking.status as ServiceBookingStatus,
-      };
-
-      if (action === 'reschedule') {
-        if (!isProvider && !isAdmin) throw new ServiceBookingRepositoryError('RESCHEDULE_PROVIDER_ONLY', 403);
-        if (!LIVE_STATUSES.includes(booking.status)) throw new ServiceBookingRepositoryError('BOOKING_NOT_RESCHEDULABLE', 409);
-        const scheduledDate = validateFutureDate(safeText(payload.scheduledDate));
-        const timeSlot = safeText(payload.timeSlot);
-        if (!timeSlot || timeSlot.length > 60) throw new ServiceBookingRepositoryError('INVALID_TIME_SLOT', 400);
-        const slotKey = normalizeSlotKey(timeSlot);
-        if (!slotKey) throw new ServiceBookingRepositoryError('INVALID_TIME_SLOT', 400);
-        await this.assertSlotWindow(client, String(booking.listing_id), scheduledDate, slotKey);
-        try {
-          await client.query(
-            `update public.service_bookings
-                set scheduled_date = $2, time_slot = $3, slot_key = $4
-              where id = $1`,
-            [bookingId, scheduledDate, timeSlot, slotKey],
-          );
-        } catch (error) {
-          if (isUniqueViolation(error, 'uniq_service_booking_active_slot')) {
-            throw new ServiceBookingRepositoryError('SERVICE_SLOT_ALREADY_BOOKED', 409);
-          }
-          throw error;
-        }
-        await this.appendEvent(
-          client, bookingId, actor, booking.status, booking.status,
-          safeText(payload.note, `Rescheduled to ${scheduledDate} ${timeSlot}`).slice(0, 1000),
-        );
-        return { booking: await this.hydrateBooking(client, await this.fetchBooking(client, bookingId)), idempotent: false };
-      }
-
-      const target = targets[action];
-      if (booking.status === target) {
-        return { booking: await this.hydrateBooking(client, await this.fetchBooking(client, bookingId)), idempotent: true };
-      }
-
-      if (action === 'cancel') {
-        if (booking.status === 'completed') throw new ServiceBookingRepositoryError('COMPLETED_BOOKING_CANNOT_BE_CANCELLED', 409);
-        if (isCustomer && !['requested', 'accepted'].includes(booking.status)) {
-          throw new ServiceBookingRepositoryError('CUSTOMER_CANCEL_WINDOW_CLOSED', 409);
-        }
-        if (isProvider && !['requested', 'accepted'].includes(booking.status)) {
-          throw new ServiceBookingRepositoryError('PROVIDER_CANCEL_WINDOW_CLOSED', 409);
-        }
-      } else {
-        if (!isProvider && !isAdmin) throw new ServiceBookingRepositoryError('PROVIDER_ACTION_REQUIRED', 403);
-        const allowed: Record<string, string[]> = {
-          accept: ['requested'],
-          reject: ['requested'],
-          start: ['accepted'],
-          complete: ['in_progress'],
-        };
-        if (!allowed[action]?.includes(booking.status)) {
-          throw new ServiceBookingRepositoryError('BOOKING_STATE_CONFLICT', 409);
-        }
-      }
-
-      const reason = safeText(payload.reason).slice(0, 500);
-      if ((action === 'reject' || action === 'cancel') && reason.length < 3) {
-        throw new ServiceBookingRepositoryError('CANCELLATION_REASON_REQUIRED', 400);
-      }
-
-      const timestampColumn =
-        action === 'accept' ? 'accepted_at'
-          : action === 'start' ? 'started_at'
-            : action === 'complete' ? 'completed_at'
-              : action === 'cancel' || action === 'reject' ? 'cancelled_at'
-                : null;
-
+      let rows: any[];
       try {
-        await client.query(
-          `update public.service_bookings
-              set status = $2,
-                  cancellation_reason = CASE WHEN $2 IN ('cancelled', 'rejected') THEN NULLIF($3, '') ELSE cancellation_reason END
-                  ${timestampColumn ? `, ${timestampColumn} = now()` : ''}
-            where id = $1`,
-          [bookingId, target, reason],
+        const result = await client.query(
+          `select public.service_booking_transition_for_actor($1::uuid, $2, $3, $4::date, $5) as result`,
+          [bookingId, action, reason || null, scheduledDate, timeSlot],
         );
+        rows = result.rows;
       } catch (error) {
-        if (isSlotConflict(error)) {
-          throw new ServiceBookingRepositoryError('SERVICE_SLOT_ALREADY_BOOKED', 409);
-        }
+        const mapped = serviceTransitionError(error);
+        if (mapped) throw mapped;
         throw error;
       }
-      await this.appendEvent(client, bookingId, actor, booking.status, target, reason || `Service booking ${action}`);
-      return { booking: await this.hydrateBooking(client, await this.fetchBooking(client, bookingId)), idempotent: false };
+      const booking = await this.fetchBooking(client, bookingId);
+      if (!booking) throw new ServiceBookingRepositoryError('BOOKING_NOT_FOUND', 404);
+      const result = rows[0]?.result as { idempotent?: boolean } | undefined;
+      return {
+        booking: await this.hydrateBooking(client, booking),
+        idempotent: result?.idempotent === true,
+      };
     });
   }
 

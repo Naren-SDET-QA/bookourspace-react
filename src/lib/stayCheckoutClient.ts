@@ -1,4 +1,5 @@
 import { buildAuthHeaders } from './supabaseClient';
+import { edgeApiErrorMessage, toApiFailure, type ApiFailure as SharedApiFailure } from './apiClient';
 
 /**
  * Client helpers for the server-authoritative stay checkout.
@@ -134,31 +135,28 @@ export interface StayBookingRow {
   paymentDue?: boolean;
 }
 
-export interface ApiFailure {
-  ok: false;
-  error?: string;
-  message?: string;
-  status?: number;
-}
+export type ApiFailure = SharedApiFailure;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T | ApiFailure> {
   try {
+    const headers = buildAuthHeaders(init?.headers as Record<string, string> | undefined);
     const response = await fetch(path, {
       ...init,
-      headers: buildAuthHeaders(init?.headers as Record<string, string> | undefined),
+      headers,
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok || body?.ok === false) {
+      const failure = toApiFailure(response.status, body, Boolean(headers.Authorization));
       return {
-        ok: false,
-        error: body?.error || `HTTP_${response.status}`,
-        message: body?.message || 'The request could not be completed.',
-        status: response.status,
+        ...failure,
+        message: body?.message && !/^[A-Z][A-Z0-9_]+$/.test(String(body.message))
+          ? String(body.message)
+          : edgeApiErrorMessage(failure, failure.message || 'The request could not be completed.'),
       };
     }
     return body as T;
   } catch {
-    return { ok: false, error: 'NETWORK_ERROR', message: 'The server could not be reached. Nothing was charged.' };
+    return { ok: false, error: 'NETWORK_ERROR', message: edgeApiErrorMessage('NETWORK_ERROR') };
   }
 }
 

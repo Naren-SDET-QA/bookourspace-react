@@ -180,3 +180,38 @@ test('malformed or path-like attachments are refused before delivery', async () 
     assert.equal(result.error, 'MAIL_INVALID');
   }
 });
+
+test('all lifecycle templates remain server-generated and addressable', () => {
+  for (const template of [
+    'registration_verification', 'password_reset', 'booking_confirmation',
+    'booking_cancellation', 'payment_confirmation', 'refund_notice',
+    'provider_booking_notification', 'admin_notification', 'account_closure',
+  ]) {
+    const message = buildTransactionalEmail(template, {
+      to: 'guest@example.com', reference: 'BOS-123', amount: '₹100',
+      recipientName: 'Guest', actionUrl: 'https://bookourspace.example/continue', details: 'Review required',
+    });
+    assert.equal(message.to, 'guest@example.com');
+    assert.ok(message.subject.length > 0);
+    assert.ok(message.text.length > 0);
+  }
+});
+
+test('resend retries transient failures and sends idempotency key without exposing credentials', async () => {
+  const calls = [];
+  const env = {
+    BOS_TRANSACTIONAL_EMAIL_PROVIDER: 'resend',
+    BOS_TRANSACTIONAL_EMAIL_FROM: 'BookOurSpace <noreply@example.com>',
+    RESEND_API_KEY: 're_test_not_for_production',
+    BOS_EMAIL_MAX_ATTEMPTS: '3',
+  };
+  const result = await sendTransactionalEmail({
+    to: 'guest@example.com', subject: 'Booking', text: 'Confirmed', idempotencyKey: 'booking:BOS-123',
+  }, env, async (_input, init = {}) => {
+    calls.push(init);
+    return calls.length === 1 ? new Response('{}', { status: 503 }) : new Response('{}', { status: 200 });
+  });
+  assert.equal(result.ok, true);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].headers['Idempotency-Key'], 'booking:BOS-123');
+});

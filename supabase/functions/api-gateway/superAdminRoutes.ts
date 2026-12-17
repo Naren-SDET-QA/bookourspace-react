@@ -169,11 +169,10 @@ async function listingAction(ctx: any): Promise<Response> {
     if (!['force_approve', 'archive', 'edit_pricing'].includes(action)) {
       throw new BulkHttpError(400, 'UNSUPPORTED_LISTING_ACTION');
     }
-    const listing = await ctx.deps.withTransaction({ role: 'authenticated', sub: ctx.auth.id }, async (client: SqlClient) => {
+    const listing = await ctx.deps.withTransaction({ role: 'service_role', sub: ctx.auth.id }, async (client: SqlClient) => {
       await loadProfile(client, ['admin']);
       const { rows: saRows } = await client.query<any>('select public.is_current_user_super_admin() as ok');
       const superAdmin = saRows[0]?.ok === true;
-      if (superAdmin) await client.setRole('service_role', ctx.auth.id);
       const { rows } = await client.query<any>('select * from public.listings where id = $1 for update', [listingId]);
       const existing = rows[0];
       if (!existing) throw new BulkHttpError(404, 'LISTING_NOT_FOUND');

@@ -117,7 +117,7 @@ export function PgBookingPanel({ listingId }: { listingId: string }) {
     setMonthlyRent(String(selected.monthlyRentPaise / 100));
     setDeposit(String(selected.securityDepositPaise / 100));
     setOccupancyPerBed(String(selected.occupancyPerBed));
-    if (selected.beds.length) setBedLabelsText(selected.beds.map((bed) => bed.label).join(', '));
+    if (selected.beds?.length) setBedLabelsText(selected.beds.map((bed) => bed.label).join(', '));
   }, [selected?.roomTypeId]);
   const quote = useMemo(() => selected
     ? selected.monthlyRentPaise * months * beds + selected.securityDepositPaise * beds
@@ -233,7 +233,7 @@ function PgDateBlocks({ listingId, rooms, onChanged }: { listingId: string; room
   const [blocks, setBlocks] = useState<PgDateBlock[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const beds = rooms.flatMap((room) => room.beds.map((bed) => ({ ...bed, roomName: room.name })));
+  const beds = rooms.flatMap((room) => (room.beds || []).map((bed) => ({ ...bed, roomName: room.name })));
   const url = `/api/provider/pg/listings/${encodeURIComponent(listingId)}/blocks`;
 
   const refresh = useCallback(async () => {
@@ -268,6 +268,7 @@ function PgDateBlocks({ listingId, rooms, onChanged }: { listingId: string; room
   return <section aria-label="Block PG bed dates" className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900 dark:bg-amber-950/20">
     <h4 className="font-bold text-slate-900 dark:text-slate-100">Block bed dates</h4>
     <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">Unavailable dates are stored in PostgreSQL. End date is exclusive. A block cannot overlap an existing reservation or another active block.</p>
+    {!beds.length && <p role="status" className="mt-2 text-xs text-slate-600 dark:text-slate-300">Individual bed labels are not included in the public inventory response. Save room inventory with bed labels, or block dates after the owner inventory API returns bed identifiers.</p>}
     {error && <p role="alert" className="mt-2 text-xs text-rose-700 dark:text-rose-300">{error.replaceAll('_', ' ').toLowerCase()}</p>}
     <form className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5" onSubmit={(event) => void create(event)}>
       <label className="grid gap-1 text-xs font-semibold">Bed

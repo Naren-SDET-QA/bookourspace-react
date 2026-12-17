@@ -460,6 +460,8 @@
   .bos-brand-actions-row {
     flex-wrap: nowrap;
     gap: 0.25rem;
+    position: relative;
+    z-index: 100;
   }
 
   .bos-header-actions {
@@ -467,6 +469,8 @@
     flex-wrap: nowrap;
     justify-content: flex-end;
     min-width: 0;
+    position: relative;
+    z-index: 101;
   }
 
   .bos-header-actions > button {
@@ -483,6 +487,34 @@
   .bos-header-theme-action,
   .bos-header-notifications-action {
     display: none !important;
+  }
+
+  /* The compact header has a fixed-width voice target. Keep the brand action
+     row touch-safe instead of allowing the optional verified pill to overlap
+     and intercept that target on small Services layouts. */
+  .bos-compact-verified-control {
+    display: none !important;
+  }
+
+  /* The wide official lockup can extend beneath the compact action cluster;
+     make that decorative/branding layer non-hit-testing on narrow screens so
+     the visible voice control remains the topmost touch target. */
+  .bos-brand-identity {
+    pointer-events: none;
+    flex: 1 1 auto;
+    max-width: calc(100% - 9rem);
+  }
+
+  .bos-brand-actions-row .bos-header-actions {
+    flex: 0 0 auto;
+  }
+
+  .bos-brand-actions-row {
+    pointer-events: auto !important;
+  }
+
+  .bos-brand-actions-row .bos-header-actions {
+    pointer-events: auto !important;
   }
 }
 

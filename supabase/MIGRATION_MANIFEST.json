@@ -13,7 +13,7 @@
     "bytes": 1767,
     "sha256": "52288dd132ef41454aa8b7f2de06ab41db4501f8e3dbbc2432d5198e8ab9e7e0"
   },
-  "migrationCount": 103,
+  "migrationCount": 104,
   "migrations": [
     {
       "order": 2,
@@ -838,6 +838,14 @@
       "file": "supabase/migrations/20261215124000_super_admin_money_attempt_audit.sql",
       "bytes": 2722,
       "sha256": "1d025088858472a7fd9820ed82b6f8e7244cb560dc2bb70bf443aa61276e5ab3"
+    },
+    {
+      "order": 105,
+      "version": "20261216100000",
+      "name": "service_booking_creation_rpc",
+      "file": "supabase/migrations/20261216100000_service_booking_creation_rpc.sql",
+      "bytes": 4098,
+      "sha256": "056a0f18a8d15093e6e532de9cbbbfa4ae60ce3378219da9f42b42f77f3755c4"
     }
   ],
   "review": {

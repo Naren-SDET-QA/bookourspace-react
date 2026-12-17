@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { supabase } from '../lib/supabaseClient';
 import { parseNativeOAuthCallback } from './nativeOAuthCallback';
+import { setupNativePushNotifications } from './nativePushNotifications';
 
 let setupPromise: Promise<void> | null = null;
 
@@ -64,6 +65,12 @@ export function setupNativeAppIntegration(): Promise<void> {
         App.exitApp();
       });
     }
+
+    await setupNativePushNotifications().catch(() => {
+      window.dispatchEvent(new CustomEvent('bos-push-registration-error', {
+        detail: { code: 'PUSH_PLUGIN_UNAVAILABLE' },
+      }));
+    });
   })();
 
   return setupPromise;

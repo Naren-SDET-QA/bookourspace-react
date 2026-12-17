@@ -85,8 +85,14 @@ export async function fetchPublicAds(section?: string, city?: string): Promise<P
   if (section) params.set('section', section);
   if (city) params.set('city', city);
   const query = params.toString();
-  const body = await request<{ campaigns?: PublicAd[] }>(`/api/ads${query ? `?${query}` : ''}`);
-  return Array.isArray(body.campaigns) ? body.campaigns : [];
+  try {
+    const body = await request<{ campaigns?: PublicAd[] }>(`/api/ads${query ? `?${query}` : ''}`);
+    return Array.isArray(body.campaigns) ? body.campaigns : [];
+  } catch (cause) {
+    const status = Number((cause as { status?: number })?.status || 0);
+    if (status === 404 || status === 501 || status === 503) return [];
+    throw cause;
+  }
 }
 
 export async function fetchAdminAds(): Promise<DurableAdminAd[]> {

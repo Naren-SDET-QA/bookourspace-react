@@ -540,6 +540,9 @@ async function hostBookingAction(ctx: any, params: Record<string, string>): Prom
               intentId, razorpayOrderId: orderId, expiresAt: intentExpires,
             });
           }
+          const sandboxEnabled = String(env.BOS_STAY_PAYMENT_SANDBOX || '').toLowerCase() === 'true';
+          const razorpayReady = Boolean(String(env.RAZORPAY_KEY_ID || '').trim() && String(env.RAZORPAY_KEY_SECRET || '').trim());
+          if (!sandboxEnabled && !razorpayReady) return bookingActionError(ctx, 'RAZORPAY_NOT_CONFIGURED');
           const vpa = String(env.BOS_UPI_MERCHANT_VPA || '').trim();
           const merchantName = String(env.BOS_UPI_MERCHANT_NAME || 'BookOurSpace').trim();
           if (!vpa || !vpa.includes('@')) return bookingActionError(ctx, 'MERCHANT_VPA_NOT_CONFIGURED');

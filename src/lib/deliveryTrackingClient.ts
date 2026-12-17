@@ -1,4 +1,4 @@
-import { supabase } from './supabaseClient';
+import { buildAuthHeaders, supabase } from './supabaseClient';
 import type { DeliveryKind, DeliveryStatus } from './deliveryTracking';
 
 export interface TrackingPoint {
@@ -46,22 +46,10 @@ const configured = () => {
   return supabase;
 };
 
-function sessionToken(): string | null {
-  try {
-    return (
-      window.localStorage.getItem('bos_session_token_v1')
-      || window.localStorage.getItem('bos_authoritative_session_token')
-    );
-  } catch {
-    return null;
-  }
-}
-
 async function serviceRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = sessionToken();
-  const headers = new Headers(init.headers);
+  const headers = new Headers(buildAuthHeaders());
+  for (const [key, value] of new Headers(init.headers).entries()) headers.set(key, value);
   headers.set('Content-Type', 'application/json');
-  if (token) headers.set('Authorization', `Bearer ${token}`);
   const response = await fetch(path, { ...init, headers, credentials: 'include', cache: 'no-store' });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload?.ok === false) {
@@ -279,10 +267,8 @@ export function subscribeToDeliveryTracking(
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'service_tracking_locations', filter: `booking_id=eq.${bookingId}` }, onChange)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'service_tracking_events', filter: `booking_id=eq.${bookingId}` }, onChange)
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'service_delivery_profiles', filter: `booking_id=eq.${bookingId}` }, onChange)
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'service_bookings', filter: `id=eq.${bookingId}` }, (payload) => {
-      onStatus?.(String((payload.new as any)?.status || ''));
-      onChange();
-    })
+    // service_bookings is not in supabase_realtime; the adaptive server poll in
+    // useDeliveryTracking remains the supported status-update path.
     .subscribe();
   return () => { void client.removeChannel(channel); };
 }

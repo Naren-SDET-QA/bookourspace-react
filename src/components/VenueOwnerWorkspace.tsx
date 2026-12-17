@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CalendarClock, LoaderCircle, RefreshCw } from 'lucide-react';
 import { buildAuthHeaders } from '../lib/supabaseClient';
+import { edgeApiErrorMessage } from '../lib/apiClient';
 import { VenueAvailabilityCalendar } from './VenueAvailabilityCalendar';
 import { venueDateTimeLabel, venueWallTimeCandidates } from '../lib/venueTime';
 import { clampDateTimeToMin, localDateTimeMin } from '../lib/bookingDateLimits';
@@ -8,7 +9,7 @@ import { clampDateTimeToMin, localDateTimeMin } from '../lib/bookingDateLimits';
 type Listing={id:string;title:string;categoryId?:string;entityType?:string;price?:number;payload?:Record<string,any>};
 type Dispute={id:string;status:string;reason:string;resolution?:string|null;openedByRole:string};
 type Booking={id:string;bookingRef:string;listingId:string;listingTitle:string;startsAt:string;endsAt:string;timeZone?:string;slotType:string;guests:number;status:string;paymentMode:string;paymentStatus:string;totalPaise:number;refundPaise:number;disputes?:Dispute[]};
-async function request(path:string,init:RequestInit={}){const outgoing=new Headers(buildAuthHeaders(init.headers as Record<string,string>|undefined));if(init.body&&!outgoing.has('Content-Type'))outgoing.set('Content-Type','application/json');const r=await fetch(path,{...init,headers:outgoing});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||`HTTP_${r.status}`);return d;}
+async function request(path:string,init:RequestInit={}){const outgoing=new Headers(buildAuthHeaders(init.headers as Record<string,string>|undefined));if(init.body&&!outgoing.has('Content-Type'))outgoing.set('Content-Type','application/json');const r=await fetch(path,{...init,headers:outgoing});const d=await r.json().catch(()=>({}));if(!r.ok||d?.ok===false){const code=String(d.error||`HTTP_${r.status}`);throw Object.assign(new Error(edgeApiErrorMessage({code,status:r.status,message:d.message})),{code,status:r.status});}return d;}
 
 export function VenueOwnerWorkspace(){
   const [listings,setListings]=useState<Listing[]>([]);const [selected,setSelected]=useState('');const [bookings,setBookings]=useState<Booking[]>([]);const [blocks,setBlocks]=useState<any[]>([]);

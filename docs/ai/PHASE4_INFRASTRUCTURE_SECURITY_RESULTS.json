@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T19:15:25.554Z",
+  "generatedAt": "2026-12-13T21:55:57.026Z",
   "verdict": "BLOCKED",
   "checks": [
     {
@@ -20,7 +20,7 @@
       "detail": {
         "reachable": true,
         "requiredModelsPresent": true,
-        "modelCount": 11
+        "modelCount": 12
       }
     },
     {

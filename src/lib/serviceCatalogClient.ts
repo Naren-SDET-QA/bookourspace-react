@@ -6,6 +6,8 @@ import type {
   ServiceCredentialView,
   PendingServiceDocumentView,
 } from './serviceCatalog';
+import { buildAuthHeaders } from './supabaseClient';
+import { edgeApiErrorMessage, noteUnauthorizedResponse } from './apiClient';
 
 export class ServiceCatalogApiError extends Error {
   constructor(readonly code: string, readonly status: number) {
@@ -14,27 +16,17 @@ export class ServiceCatalogApiError extends Error {
   }
 }
 
-function sessionToken(): string | null {
-  try {
-    return (
-      window.localStorage.getItem('bos_session_token_v1') ||
-      window.localStorage.getItem('bos_authoritative_session_token')
-    );
-  } catch {
-    return null;
-  }
-}
-
 async function request<T>(path: string, init: RequestInit = {}, cacheBust = false): Promise<T> {
-  const token = sessionToken();
-  const headers = new Headers(init.headers);
+  const headers = new Headers(buildAuthHeaders());
+  for (const [key, value] of new Headers(init.headers).entries()) headers.set(key, value);
   headers.set('Content-Type', 'application/json');
-  if (token) headers.set('Authorization', `Bearer ${token}`);
   const suffix = cacheBust ? `${path.includes('?') ? '&' : '?'}ts=${Date.now()}` : '';
   const response = await fetch(`${path}${suffix}`, { ...init, headers, credentials: 'include', cache: 'no-store' });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload?.ok === false) {
-    throw new ServiceCatalogApiError(String(payload?.error || 'SERVICE_CATALOG_UNAVAILABLE'), response.status);
+    const code = String(payload?.error || 'SERVICE_CATALOG_UNAVAILABLE');
+    noteUnauthorizedResponse(response.status, code, headers.has('Authorization'));
+    throw new ServiceCatalogApiError(code, response.status);
   }
   return payload as T;
 }
@@ -191,6 +183,17 @@ export function serviceCatalogErrorMessage(error: unknown): string {
     SERVICE_CATALOG_CONFLICT: 'Another administrator changed this category. Reload and retry.',
     SERVICE_CATALOG_FORBIDDEN: 'This action is not permitted.',
     SERVICE_CATALOG_ACCOUNT_INACTIVE: 'This administrator account is not active.',
+    AUTH_REQUIRED: 'Sign in again to continue. Your session has expired.',
+    UNAUTHORIZED_SESSION: 'Sign in with Google to continue.',
+    VERIFIED_GOOGLE_IDENTITY_REQUIRED: 'Sign in with Google to continue.',
+    ACTIVE_PROVIDER_REQUIRED: 'An approved provider account is required to submit a licence.',
+    SERVICE_CATALOG_INVALID_CREDENTIAL_TYPE: 'Choose a supported licence type.',
+    SERVICE_CATALOG_INVALID_LICENSE_NUMBER: 'Enter a licence number between 3 and 120 characters.',
+    SERVICE_CATALOG_INVALID_EXPIRY: 'Enter the expiry as YYYY-MM-DD.',
+    SERVICE_INVALID_DOCUMENT_REFERENCE: 'Use a durable storage:// or https:// document reference.',
+    ROUTE_NOT_FOUND: 'This service action is not available on the current API yet.',
+    HTTP_404: 'This service action is not available on the current API yet.',
   };
-  return messages[code] || 'The request could not be completed. Try again.';
+  if (messages[code]) return messages[code];
+  return edgeApiErrorMessage(error, 'The request could not be completed. Try again.');
 }

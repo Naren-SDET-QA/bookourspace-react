@@ -124,11 +124,16 @@ export async function updatePlatformModuleFlag(
   return result.module;
 }
 
+let moduleFlagsChannelSequence = 0;
+
 export function subscribeToPlatformModuleFlags(onChange: () => void): () => void {
   const client = supabase;
   if (!client) return () => {};
+  // Unique topic per subscription: multiple discovery surfaces can subscribe
+  // concurrently, and reusing a topic after subscribe() rejects new listeners.
+  moduleFlagsChannelSequence += 1;
   const channel = client
-    .channel('platform-module-flags-changes')
+    .channel(`platform-module-flags-changes-${moduleFlagsChannelSequence}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_module_flags' }, onChange)
     .subscribe();
   return () => { void client.removeChannel(channel); };

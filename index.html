@@ -39,29 +39,6 @@
       .bos-quick-home-content p{margin:0;color:#64748b;font:500 13px/1.5 system-ui}
       @media(prefers-color-scheme:dark){#bos-quick-home-shell{background:#0a0c20;color:#f8fafc}.bos-quick-home-header{background:rgba(10,12,32,.96)}.bos-quick-home-row input,.bos-quick-home-modules button,.bos-quick-home-content{background:#111827;border-color:#334155;color:#f8fafc}.bos-quick-home-content p{color:#cbd5e1}}
     </style>
-    <script>
-      window.__swReady = (async function () {
-        try {
-          if ('caches' in window) {
-            var keys = await caches.keys();
-            await Promise.all(
-              keys.filter(function (k) { return k !== 'crafto-marketplace-data-v2'; }).map(function (k) { return caches.delete(k); })
-            );
-          }
-          if ('serviceWorker' in navigator) {
-            var hadController = !!navigator.serviceWorker.controller;
-            var regs = await navigator.serviceWorker.getRegistrations();
-            await Promise.all(regs.map(function (r) { return r.unregister(); }));
-            if (hadController && !sessionStorage.getItem('__sw_purged_v4')) {
-              sessionStorage.setItem('__sw_purged_v4', '1');
-              window.location.reload();
-              return false;
-            }
-          }
-        } catch (e) {}
-        return true;
-      })();
-    </script>
   </head>
   <body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-purple-500 selection:text-white">
     <div id="bos-prelaunch-screen" class="bos-entry-screen fixed inset-0 z-[200] flex min-h-[100dvh] items-center justify-center overflow-x-hidden overflow-y-auto text-[#F8FAFC]" data-testid="bookourspace-welcome" aria-label="Start using BookOurSpace">

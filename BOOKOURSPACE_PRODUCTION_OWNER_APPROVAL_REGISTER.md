@@ -163,3 +163,15 @@ publication, and no push/merge.
 verified, the 13-file migration window applied, backups and a restore rehearsal evidenced, and a
 signed Android artifact produced. Production traffic remains **NO-GO** until A24–A29 are closed
 (release range, reviewer/origin, Play, deployment, role removal).
+
+### New approvals required by P0.4/P0.3 follow-up (2026-12-14)
+
+| # | Change | Approver | Status |
+|---|---|---|---|
+| A30 | Apply `20261214120000_service_booking_transition_rpc.sql` (audit columns, helper, actor-bound transition RPC, grants) — sha256 `be0f409403a07ef0b5e6cbb1b10cf7bd8eb44f47a997f9e50d78c40b93a359b1` | Supabase owner + DBA | **BLOCKED — owner approval required; local/disposable rehearsal only** |
+| A31 | Apply `20261214130000_legacy_payment_ledger_rpc.sql` (new additive legacy payment ledger tables, append-only event/audit rules, service-role-only RPCs, rollback) — sha256 `029eb0839ca8cc13ed1c792256a84a0fe4051dc242441efd29a6cd2a288e07bb` | Supabase owner + DBA | **BLOCKED — owner approval required; local/disposable rehearsal only** |
+| A32 | Approve any explicit legacy JSON payment-record backfill into the new ledger (records are not migrated automatically) | Owner / Finance | **BLOCKED — owner decision required** |
+| A33 | Rewire `/api/payments/razorpay/webhook`, `/api/payments/webhook*` and `/api/payments/verify-upi` from the legacy JSON store to reviewed RPCs | Backend owner + Finance | **BLOCKED — separate cutover approval required** |
+
+No hosted migration, backfill, endpoint cutover, deployment, credential or DNS change was performed
+for A30–A33. Production remains **NO-GO**; hosted verified remains **0**.

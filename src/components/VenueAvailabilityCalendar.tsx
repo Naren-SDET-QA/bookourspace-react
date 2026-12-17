@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Ban, CalendarDays, ChevronLeft, ChevronRight, LoaderCircle } from 'lucide-react';
-import { getStoredAuthoritativeSessionToken } from '../lib/supabaseClient';
+import { buildAuthHeaders } from '../lib/supabaseClient';
+import { edgeApiErrorMessage } from '../lib/apiClient';
 import { venueToday, venueWallTimeCandidates } from '../lib/venueTime';
 
 type BusyInterval = { startsAt: string; endsAt: string; kind: string };
@@ -19,12 +20,13 @@ const monthLabel = (date: Date) =>
   date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 
 async function request(path: string) {
-  const headers = new Headers();
-  const token = getStoredAuthoritativeSessionToken();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const headers = new Headers(buildAuthHeaders());
   const response = await fetch(path, { headers });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `HTTP_${response.status}`);
+  if (!response.ok) {
+    const code = String(data.error || `HTTP_${response.status}`);
+    throw Object.assign(new Error(edgeApiErrorMessage({ code, status: response.status, message: data.message })), { code, status: response.status });
+  }
   return data;
 }
 

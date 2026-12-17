@@ -16,6 +16,8 @@ export interface TransactionalEmailMessage {
   html?: string;
   /** Optional PDF/document attachments, delivered by the same configured provider. */
   attachments?: TransactionalEmailAttachment[];
+  /** Stable provider idempotency key for retried lifecycle events. */
+  idempotencyKey?: string;
 }
 
 export interface TransactionalEmailResult {
@@ -24,29 +26,60 @@ export interface TransactionalEmailResult {
   provider: TransactionalEmailProvider;
 }
 
-export type TransactionalEmailTemplateId = 'booking_confirmation' | 'refund_notice' | 'account_closure';
+export type TransactionalEmailTemplateId =
+  | 'registration_verification'
+  | 'password_reset'
+  | 'booking_confirmation'
+  | 'booking_cancellation'
+  | 'payment_confirmation'
+  | 'refund_notice'
+  | 'provider_booking_notification'
+  | 'admin_notification'
+  | 'account_closure';
 
 export function buildTransactionalEmail(
   template: TransactionalEmailTemplateId,
-  fields: { to: string; reference?: string; amount?: string; module?: string },
+  fields: { to: string; reference?: string; amount?: string; module?: string; recipientName?: string; actionUrl?: string; details?: string },
 ): TransactionalEmailMessage {
   const reference = String(fields.reference || 'your booking').trim();
   const amount = String(fields.amount || '').trim();
   const moduleLabel = String(fields.module || 'BookOurSpace').trim();
+  const recipientName = String(fields.recipientName || 'there').trim();
+  const details = String(fields.details || '').trim();
+  const actionUrl = String(fields.actionUrl || '').trim();
+  const link = actionUrl ? `\n\nContinue securely: ${actionUrl}` : '';
+  if (template === 'registration_verification') {
+    return { to: fields.to, subject: 'Verify your BookOurSpace account', text: `Hi ${recipientName}, verify your BookOurSpace account.${link}` };
+  }
+  if (template === 'password_reset') {
+    return { to: fields.to, subject: 'Reset your BookOurSpace password', text: `Hi ${recipientName}, use the secure password-reset link for your BookOurSpace account.${link}` };
+  }
+  if (template === 'booking_cancellation') {
+    return { to: fields.to, subject: `Booking cancelled: ${reference}`, text: `Your ${moduleLabel} booking ${reference} was cancelled.${details ? ` ${details}` : ''}` };
+  }
+  if (template === 'payment_confirmation') {
+    return { to: fields.to, subject: `Payment confirmed: ${reference}`, text: amount ? `Payment for ${reference} was confirmed. Amount recorded by the server: ${amount}.` : `Payment for ${reference} was confirmed.` };
+  }
+  if (template === 'provider_booking_notification') {
+    return { to: fields.to, subject: `New booking: ${reference}`, text: `A new ${moduleLabel} booking requires your attention: ${reference}.${details ? ` ${details}` : ''}` };
+  }
+  if (template === 'admin_notification') {
+    return { to: fields.to, subject: `BookOurSpace admin notification: ${reference}`, text: details || `A BookOurSpace administrative event requires review: ${reference}.` };
+  }
   if (template === 'refund_notice') {
     const text = amount
       ? `A ${moduleLabel} refund for ${reference} of ${amount} was recorded by the BookOurSpace server. Money movement depends on a verified payment and the payment provider.`
       : `A ${moduleLabel} refund for ${reference} was recorded by the BookOurSpace server. Money movement depends on a verified payment and the payment provider.`;
-    return { to: fields.to, subject: `Refund update for ${reference}`, text };
+    return { to: fields.to, subject: `Refund update for ${reference}`, text, idempotencyKey: `refund:${reference}` };
   }
   if (template === 'account_closure') {
     const text = 'Your BookOurSpace account closure request was accepted. Sessions on this account are revoked. Booking, payment, refund, dispute, and audit records are retained.';
-    return { to: fields.to, subject: 'BookOurSpace account closed', text };
+    return { to: fields.to, subject: 'BookOurSpace account closed', text, idempotencyKey: `account-closure:${fields.to}` };
   }
   const text = amount
     ? `Your ${moduleLabel} booking ${reference} is confirmed. Amount recorded by the server: ${amount}. This message is not a tax invoice.`
     : `Your ${moduleLabel} booking ${reference} is confirmed. This message is not a tax invoice.`;
-  return { to: fields.to, subject: `Booking confirmed: ${reference}`, text };
+    return { to: fields.to, subject: `Booking confirmed: ${reference}`, text, idempotencyKey: `booking-confirmation:${reference}` };
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -118,25 +151,35 @@ export async function sendTransactionalEmail(
   }
   const from = String(environment.BOS_TRANSACTIONAL_EMAIL_FROM).trim();
   if (provider === 'resend') {
-    const response = await fetchImpl('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${String(environment.RESEND_API_KEY).trim()}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from,
-        to: [message.to.trim()],
-        subject: message.subject.trim(),
-        text: message.text,
-        html: message.html || message.text,
-        ...(attachments.length > 0
-          ? { attachments: attachments.map(({ filename, content }) => ({ filename, content })) }
-          : {}),
-      }),
+    const body = JSON.stringify({
+      from,
+      to: [message.to.trim()],
+      subject: message.subject.trim(),
+      text: message.text,
+      html: message.html || message.text,
+      ...(attachments.length > 0
+        ? { attachments: attachments.map(({ filename, content }) => ({ filename, content })) }
+        : {}),
     });
-    if (!response.ok) return { ok: false, error: 'MAIL_REJECTED', provider };
-    return { ok: true, provider };
+    const maxAttempts = Math.max(1, Math.min(3, Number(environment.BOS_EMAIL_MAX_ATTEMPTS || 3)));
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        const response = await fetchImpl('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${String(environment.RESEND_API_KEY).trim()}`,
+            'Content-Type': 'application/json',
+            ...(message.idempotencyKey ? { 'Idempotency-Key': message.idempotencyKey } : {}),
+          },
+          body,
+        });
+        if (response.ok) return { ok: true, provider };
+        if (attempt === maxAttempts || (response.status < 500 && response.status !== 429)) break;
+      } catch {
+        if (attempt === maxAttempts) break;
+      }
+    }
+    return { ok: false, error: 'MAIL_REJECTED', provider };
   }
   if (provider === 'smtp') {
     const nodemailer = await import('nodemailer') as {

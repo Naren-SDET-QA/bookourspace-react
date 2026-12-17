@@ -1,4 +1,5 @@
 import { buildAuthHeaders } from './supabaseClient';
+import { edgeApiErrorMessage, noteUnauthorizedResponse } from './apiClient';
 
 /**
  * Browser client for the Classes & Training batch / enrollment API.
@@ -88,9 +89,10 @@ export interface ApiResult<T> {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<ApiResult<T>> {
   try {
+    const headers = buildAuthHeaders(init.headers as Record<string, string> | undefined);
     const response = await fetch(path, {
       ...init,
-      headers: buildAuthHeaders(init.headers as Record<string, string> | undefined),
+      headers,
     });
     let payload: any = null;
     try {
@@ -99,12 +101,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<ApiResu
       payload = null;
     }
     if (!response.ok || payload?.ok === false) {
+      const code = String(payload?.error || `HTTP_${response.status}`);
+      noteUnauthorizedResponse(response.status, code, Boolean(headers.Authorization));
       return {
         ok: false,
         status: response.status,
         data: null,
-        error: payload?.error || `HTTP_${response.status}`,
-        message: payload?.message,
+        error: code,
+        message: payload?.message && !/^[A-Z][A-Z0-9_]+$/.test(String(payload.message))
+          ? String(payload.message)
+          : edgeApiErrorMessage({ code, status: response.status }, payload?.message),
       };
     }
     return { ok: true, status: response.status, data: payload as T };

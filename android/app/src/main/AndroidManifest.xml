@@ -33,6 +33,16 @@
                     android:path="/callback" />
             </intent-filter>
 
+            <!-- Verified HTTPS App Link. Verification is only complete after
+                 the owner publishes assetlinks.json with the approved release
+                 certificate at bookourspace.com. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="bookourspace.com" />
+            </intent-filter>
+
         </activity>
 
         <provider
@@ -56,4 +66,5 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

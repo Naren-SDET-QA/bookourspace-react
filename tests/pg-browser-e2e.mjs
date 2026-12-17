@@ -164,6 +164,7 @@ function pgCardAction(page, listingTitle) {
 
 async function openLiveListing(page, style) {
   const diagnostics = browserDiagnostics.get(page) || attachBrowserDiagnostics(page, 'unknown', style);
+  const searchSelector = style === 'style2' ? '#pg-search-input' : '#pg-search';
   const mark = (event) => diagnostics.timeline.push({ ms: Date.now() - diagnostics.startedAt, event });
   mark('navigation started');
   console.log(`  INFO  opening PG ${style}`);
@@ -180,24 +181,50 @@ async function openLiveListing(page, style) {
   } catch {
     // A persisted local consent choice may already have dismissed the banner.
   }
+  // Auth/bootstrap and the entry experience mount asynchronously. The PG
+  // search control is only rendered after the marketplace view is selected;
+  // do not race React by filling it immediately after DOMContentLoaded.
+  await page.waitForFunction((selector) => {
+    const search = document.querySelector(selector);
+    const welcome = document.querySelector('[data-testid="bookourspace-welcome"]');
+    const backButton = [...document.querySelectorAll('button')]
+      .some((button) => button.textContent?.trim() === 'Back to Marketplace');
+    return Boolean(search || welcome || backButton);
+  }, searchSelector, { timeout: 25000 });
+  const welcome = page.getByTestId('bookourspace-welcome');
+  if (await welcome.count()) {
+    const guest = page.getByRole('button', { name: 'Explore Spaces as Guest' });
+    if (await guest.count()) await guest.click();
+  }
+  const backToMarketplace = page.getByRole('button', { name: 'Back to Marketplace', exact: true });
+  if (await backToMarketplace.count()) await backToMarketplace.click({ timeout: 5000 });
+  await page.locator(searchSelector).waitFor({ timeout: 20000 });
   // PG is locked to the Style 3 experience in the product. Use its real
   // search/filter surface for every requested style so this browser journey
   // follows the mounted UI rather than the old Style 1/2 controls.
-  await page.locator('#pg-search').fill(listingTitle);
+  await page.locator(searchSelector).fill(listingTitle);
   await pgCardAction(page, listingTitle).waitFor({ timeout: 10000 });
-  await page.getByRole('button', { name: 'Filters' }).click();
-  await page.getByRole('button', { name: 'Under ₹5,000' }).click();
-  try {
-    await page.getByRole('button', { name: 'Clear all', exact: true }).waitFor({ timeout: 5000 });
-  } catch (error) {
-    const state = await page.evaluate(() => ({
-      pressed: [...document.querySelectorAll('button[aria-pressed="true"]')].map((button) => button.textContent?.trim()),
-      filterButtons: [...document.querySelectorAll('button')].map((button) => button.textContent?.trim()).filter((text) => text && /rent|clear|filter/i.test(text)),
-    }));
-    console.error(`  DIAGNOSTIC ${diagnostics.engineName}/${style} filter state=${JSON.stringify(state)}`);
-    throw error;
+  if (style === 'style2') {
+    // Legacy PG Style 2 has a direct Search action and a different filter
+    // panel; keep its real search assertion without applying Style 3-only
+    // chip labels.
+    await page.getByRole('region', { name: 'pg_hostels section' })
+      .getByRole('button', { name: 'Search', exact: true }).click();
+  } else {
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await page.getByRole('button', { name: 'Under ₹5,000' }).click();
+    try {
+      await page.getByRole('button', { name: 'Clear all', exact: true }).waitFor({ timeout: 5000 });
+    } catch (error) {
+      const state = await page.evaluate(() => ({
+        pressed: [...document.querySelectorAll('button[aria-pressed="true"]')].map((button) => button.textContent?.trim()),
+        filterButtons: [...document.querySelectorAll('button')].map((button) => button.textContent?.trim()).filter((text) => text && /rent|clear|filter/i.test(text)),
+      }));
+      console.error(`  DIAGNOSTIC ${diagnostics.engineName}/${style} filter state=${JSON.stringify(state)}`);
+      throw error;
+    }
+    await page.getByRole('button', { name: 'Clear all', exact: true }).click();
   }
-  await page.getByRole('button', { name: 'Clear all', exact: true }).click();
   console.log(`  INFO  ${style} search/filter passed`);
   mark(`${style} search/filter complete`);
   await pgCardAction(page, listingTitle).click();

@@ -1,9 +1,9 @@
 # BookOurSpace autonomous execution tracker
 
-Updated: 2026-12-16 (P0.20 production release gate closure; P0.19 HEAD `70aac2e`; hosted still 0)  
+Updated: 2026-12-17 (controlled production readiness; ledger read-only VERIFIED with baseline-marker exception; launch still NO-GO; P0.20 commit `ead0c83`)  
 Repository: `/Users/aa/Downloads/bookourspace-react`  
 Branch: `feat/universal-gps-tracking`  
-HEAD: `70aac2ec21c81de3b2b44d84dddd0ac7d6ec31b2` (P0.20 local verification commit pending; owner dirty/untracked files preserved; no push)  
+HEAD: `ead0c833225331228620cf0cc725aa5def4cdf17` (P0.20 local verification committed, not pushed; owner dirty/untracked files preserved)  
 Owner dirty/untracked files: **preserved** (no reset, stash, clean, or push)
 
 ## Production verdict
@@ -100,7 +100,7 @@ Exclusive classification only. A route is never `locally-implemented-locally-ver
 | IMPLEMENTED | **0** | Registered with no local verification evidence |
 | LOCALLY VERIFIED | **281** | Registered in `IMPLEMENTED_ROUTES` and exercised by Deno/Node/SQL evidence |
 | DEPLOYMENT READY | **0** | No Edge deploy, hosted secrets, Pages origin, or A28 |
-| HOSTED VERIFIED | **0** | Supabase MCP 401; no production SQL, migration, or function deploy |
+| HOSTED VERIFIED | **0** | Read-only Supabase connector now confirms target identity and hosted state; no production SQL, migration, or function deploy |
 | Intentionally disabled | **6** | Movies V1 unregistered; not one of the four statuses |
 
 Movies V1 remain 404 `API_ROUTE_NOT_FOUND`: `POST /api/seats/hold`, `GET /api/seats/locks`, `POST /api/seats/release`, `POST /api/movies/bookings/:id/cancel`, `GET /api/movies/my-bookings`, `GET /api/movies/inventory`.
@@ -136,6 +136,112 @@ Coverage: `node scripts/generate-no-gcp-edge-coverage.mjs` → `docs/release/evi
 - Playwright Firefox/WebKit and wrangler remain absent.
 
 Production **GO is not declared**.
+
+## Database migration reconciliation — 2026-12-16
+
+| Status | Count / result | Evidence |
+|---|---:|---|
+| Local migrations | **104** | `node supabase/tests/migration_manifest.mjs` passed; unique ordered versions and SHA-256 inventory verified. |
+| Hosted migrations | **98 ledger rows** | Read-only Supabase ledger for `obkfgxjzlscungkhbyvq`; last hosted version is `20261213090000_bind_stay_property_listing_ownership`. |
+| Hosted verified | **0 new migrations** | No hosted write or post-apply verification was performed. |
+| Reviewed hosted package | **15** | `bash supabase/tests/validate_pending_production_migrations.sh` passed; package remains unchanged. |
+| Local-only | **5** | Four existing local-only hardening migrations plus `20261216100000_service_booking_creation_rpc.sql`, SHA-256 `056a0f18a8d15093e6e532de9cbbbfa4ae60ce3378219da9f42b42f77f3755c4`. |
+| Pending / blocked | **7** | Six migrations after the hosted ledger plus the Services creation RPC; blocked by checksum-bound owner/DBA approval and recovery gate. |
+
+The migration manifest and checksum inventory were regenerated to include the Services migration as a pinned local-only candidate. No hosted package was expanded. Focused migration approval, dry-run, installer-consistency, Services RPC, payment-ledger and booking-money tests produced **35 passed, 9 skipped, 16 environment-dependent failures**; the failures were caused by unavailable local PostgreSQL (`ECONNREFUSED`), not migration assertions. The host `initdb` rehearsal remains unavailable because PostgreSQL shared-memory allocation is exhausted; no hosted restore or migration apply was attempted.
+
+## P0.23 recovery readiness and migration gate closure — 2026-12-17
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Exact recovery blocker | **CLOSED — BLOCKER IDENTIFIED** | Approved R-2 strategy is provider physical-only path `C`; latest recorded WAL-G evidence is `2026-12-05T02:38:54.272Z`, `COMPLETED`, physical backup, with PITR recorded disabled. No fresh inventory was available in this session. |
+| Recovery evidence package | **PREPARED** | Updated `docs/release/BOOKOURSPACE_BACKUP_PITR_EXECUTION_PLAN.md` with target identity, required metadata, restore validation, rollback criteria and approval matrix. |
+| Hosted recovery readiness | **BLOCKED** | Fresh current-project recovery point, approved R-3 execution record, disposable target, verifier and cleanup owner are missing. No recovery claim was made. |
+| Local migration readiness | **CLOSED** | 104 local migrations; manifest and SHA-256 verification already passed. No migration audit was repeated. |
+| Hosted migration authorization | **BLOCKED** | 15-file package preserved; Services migration remains local-only; checksum-bound owner/DBA approvals and recovery gate are absent. |
+| Migration classifications | **CLOSED / PRESERVED** | 104 local / 98 hosted / 5 local-only / 7 pending unchanged. |
+
+P0.23 performed no hosted write, restore, migration apply, paid upgrade, credential change, role change, Docker retry, host `initdb` retry, login work, commit or push. Remaining owner/DBA actions are the fresh backup inventory/recovery point, completed R-3 approval, named execution window and verifier, per-file migration approvals, and separate Services migration approval.
+
+## P0.24 hosted recovery evidence acquisition — 2026-12-17
+
+| Gate | Status | Verified evidence |
+|---|---|---|
+| Project identity | **CLOSED** | Supabase metadata: `obkfgxjzlscungkhbyvq`, name `React`, region `ap-south-1`, `ACTIVE_HEALTHY`, PostgreSQL `17.11.0.011`. |
+| Backup inventory | **CLOSED — READ-ONLY** | `bash supabase/recovery/list_physical_backups.sh` passed. 8/8 backups are `COMPLETED`, physical; newest `2026-12-17T02:38:54.683Z`, oldest `2026-12-10T02:38:55.466Z`. WAL-G enabled. |
+| PITR state | **OUT OF SCOPE** | PITR is not required for this recovery gate; no PITR setting was changed or relied upon. |
+| Suitable recovery point | **AVAILABLE / NOT RESTORE-VERIFIED** | The newest current-project physical backup is fresh enough for the recovery window, but restoreability, data coverage and hosted recovery success remain unverified until R-3 execution. |
+| R-3 restore rehearsal | **PREPARED / BLOCKED TO EXECUTE** | Current recovery point is now available; R-3 owner approval, disposable target, DBA, verifier, cleanup owner, execution window and confirmations remain incomplete. |
+| Hosted migration authorization | **BLOCKED** | 15-file package and five local-only classifications preserved; per-file approvals and separate Services approval remain absent. |
+
+### P0.24 evidence record
+
+The exact read-only command was `bash supabase/recovery/list_physical_backups.sh`; it returned project ref, region, PITR/WAL-G flags, backup count and timestamps, and explicitly performed no restore. No backup identifier beyond the provider-exposed timestamp/status metadata was available. The old 2026-11-12 development dumps remain rejected as production recovery evidence.
+
+The 15-file hosted approval list and SHA-256 values are generated from `supabase/tests/validate_pending_production_migrations.sh`; the validator remains passing. The Services migration remains separate and local-only at SHA-256 `056a0f18a8d15093e6e532de9cbbbfa4ae60ce3378219da9f42b42f77f3755c4`.
+
+P0.24 performed no hosted write, restore, migration apply, backup setting change, credential/role change, Docker or host `initdb` retry, commit or push.
+
+## P0.25 physical backup restore and migration gate — 2026-12-17
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Backup availability | **CLOSED — AVAILABLE** | Re-ran `bash supabase/recovery/list_physical_backups.sh`; target `obkfgxjzlscungkhbyvq`, newest `2026-12-17T02:38:54.683Z`, `COMPLETED`, physical, 8/8 completed. |
+| Backup integrity | **NOT VERIFIED** | Provider inventory metadata does not prove archive contents or restoreability. |
+| R-3 approval | **BLOCKED** | R-3 record is still `PREPARED — AWAITING OWNER APPROVAL`; required decision, approval ref, disposable target, window, DBA/verifier and cleanup owner are missing. |
+| Restore | **NOT EXECUTED** | Correctly withheld; no approved disposable restore target exists. |
+| Validation | **PENDING** | Schema, ledger, RPC, RLS, grants, indexes, constraints and data-integrity checks await restore. |
+| Cleanup | **PENDING** | Cleanup owner and executed target are not available. |
+| Hosted migration approval | **BLOCKED** | 15-file package preserved; Services migration remains separate with SHA-256 `056a0f18a8d15093e6e532de9cbbbfa4ae60ce3378219da9f42b42f77f3755c4`; no approvals manufactured. |
+
+Baseline preserved: **104 local / 98 hosted / 5 local-only / 7 pending / 15 hosted-package files**. No hosted write, restore, migration apply, PITR change, credential/role change, Docker retry, host `initdb` retry, commit or push was performed.
+
+## P0.26 owner approval and hosted execution readiness — 2026-12-17
+
+| Gate | Status | Evidence |
+|---|---|---|
+| R-3 approval handoff | **PREPARED — NOT APPROVED** | Created `docs/release/BOOKOURSPACE_P0_26_OWNER_DBA_MIGRATION_HANDOFF.md` with blank owner/DBA/verifier/cleanup/window/target fields. |
+| 15-file package | **PREPARED — VALIDATOR PASS** | Exact sequence and SHA-256 values recorded; package membership unchanged. |
+| Dependency/order review | **PREPARED** | Sequence follows the existing reviewed pending set in ascending migration order; security-definer/search-path/grant and destructive-SQL scan recorded in the handoff. |
+| Preflight/post-migration validation | **PREPARED** | Read-only identity, ledger, RLS, policy, index, function ACL/search-path and service-booking checks included. |
+| Rollback/recovery | **PREPARED** | Transaction-wrapped files can abort atomically; non-transactional forward changes require stop-and-recover, not ad-hoc reversal. |
+| Services migration | **LOCAL_ONLY — SEPARATE APPROVAL REQUIRED** | SHA-256 `056a0f18a8d15093e6e532de9cbbbfa4ae60ce3378219da9f42b42f77f3755c4`; excluded from hosted package. |
+| Hosted execution | **BLOCKED** | Missing completed R-3 approval and per-file owner/DBA approvals, execution window and named responsible parties. |
+
+P0.26 made no hosted write, restore, migration apply, credential/role/RLS/grant change, commit or push. Baseline remains **104 local / 98 hosted / 5 local-only / 7 pending / 15 hosted-package files**.
+
+## P0.27 R-3 authorization and disposable PostgreSQL validation — 2026-12-17
+
+| Gate | Status | Evidence |
+|---|---|---|
+| P0.26 handoff | **INSPECTED** | Handoff remains `PREPARED — NOT APPROVED`; no approval was inferred. |
+| 15-file checksum/package validation | **CLOSED** | `bash supabase/tests/validate_pending_production_migrations.sh` passed for all 15 files; package membership unchanged. |
+| Services migration exclusion | **CLOSED** | Services creation migration remains local-only at SHA-256 `056a0f18a8d15093e6e532de9cbbbfa4ae60ce3378219da9f42b42f77f3755c4`. |
+| R-3 authorization | **BLOCKED** | Approval reference, decision, disposable target, execution window, verifier and cleanup owner remain blank in the R-3 record. |
+| Disposable PostgreSQL 17 | **BLOCKED** | Docker daemon unavailable at `/Users/aa/.docker/run/docker.sock`; host `initdb` was not retried. |
+| Restore/migration validation | **NOT RUN** | Stopped before execution as required. |
+| Rollback/recovery evidence | **NOT RUN** | No restore or migration ran. |
+
+Full machine-verifiable evidence is recorded in `docs/release/BOOKOURSPACE_P0_27_EXECUTION_REPORT.md`. Baseline remains **104 local / 98 hosted / 5 local-only / 7 pending / 15 hosted-package files**. P0.27 verdict: **NO-GO for the next stage**.
+
+### P0.27 access follow-up — 2026-12-17
+
+The canonical working tree is available at `/Users/aa/Downloads/bookourspace-react`. `supabase projects list` now positively confirms the linked target `obkfgxjzlscungkhbyvq` (`React`, `ap-south-1`, `ACTIVE_HEALTHY`, PostgreSQL 17.11). The prior source/project access gap is therefore **CLOSED**. R-3 authorization and disposable PostgreSQL runtime remain **BLOCKED**; no hosted migration or restore was attempted.
+
+## P0.22 migration recovery closure — 2026-12-17
+
+| Gate | Status | Evidence / blocker |
+|---|---|---|
+| Local migration inventory | **CLOSED** | 104 local migrations; manifest verification passed with unique ordered versions and matching SHA-256 values. Counts remain 104 local / 98 hosted / 5 local-only / 7 pending. |
+| Hosted package preservation | **CLOSED** | `validate_pending_production_migrations.sh` passed for the unchanged 15-file hosted package. Services creation migration remains local-only with SHA-256 `056a0f18a8d15093e6e532de9cbbbfa4ae60ce3378219da9f42b42f77f3755c4`. |
+| Backup archive inspection | **CLOSED — LOCAL INSPECTION ONLY** | Three available custom-format archives passed `pg_restore -l`: `bookourspace_dev-20261112-1315.dump` (`38ad0f…91672`), `bookourspace_dev-20261112-1352.dump` (`f4b0ad…c31c1`) and `bookourspace_dev-20261112-1413.dump` (`28487e…f0534`). They are dated 2026-11-12 and identify an older development backup; none is a fresh recovery point for the current hosted production target. |
+| Disposable PostgreSQL 17 restore | **BLOCKED EXTERNALLY** | Host `initdb` still fails with `shmget: No space left on device` / shared-memory exhaustion. Docker fallback could not start because `/Users/aa/.docker/run/docker.sock` is unavailable. No restore was claimed. |
+| Hosted recovery evidence | **BLOCKED** | R-3 remains `PREPARED — AWAITING OWNER APPROVAL`; required owner fields and confirmations are blank. No fresh current-project backup, verified WAL-G recovery point, or approved disposable restore target was available in this session. |
+| Hosted migration apply | **BLOCKED** | No owner/DBA checksum approval for the pending set and no verified recovery gate. Hosted ledger remains at `20261213090000`; no write was attempted. |
+
+### DBA / owner approval checklist
+
+Before any hosted apply, record all of the following against the exact migration SHA-256 values: confirmed project ref `obkfgxjzlscungkhbyvq`; fresh backup timestamp and `COMPLETED` status; restore target and verifier; recovery method and cleanup owner; approval/change ticket per migration; the 15-file package approval; explicit separate approval for `20261216100000_service_booking_creation_rpc.sql`; and a post-apply verification plan covering `schema_migrations`, RPC definition/search path, EXECUTE ACLs, RLS policies, indexes, and rollback criteria. The Services migration must remain outside the hosted package until separately approved.
 
 ## Services creation RPC gate — 2026-12-16
 
@@ -195,6 +301,49 @@ Exclusive statuses unchanged: **IMPLEMENTED 0 · LOCALLY VERIFIED 281 · DEPLOYM
 
 Production **GO is not declared**.
 
+## P0.21 continue release closure — 2026-12-16
+
+P0.20 local verification is committed as **`ead0c83`** (`fix(release): close P0.20 local verification`, 7 files, not pushed). P0.19 tests were not repeated. Route map unchanged: **281 locally-verified / 0 deployment-ready / 0 hosted-verified / 6 Movies V1 disabled**. Coverage JSON `hostedVerifiedCount` remains **0**.
+
+### Commit evidence
+
+| Item | Value |
+|---|---|
+| SHA | `ead0c833225331228620cf0cc725aa5def4cdf17` |
+| Files | `docs/release/BOOKOURSPACE_AUTONOMOUS_EXECUTION_TRACKER.md`, `e2e/p020-release-gate.spec.ts`, `scripts/dev-with-stays-db.sh`, `src/components/MarketplaceHero.tsx`, `src/components/SuperAppBentoHomeHub.tsx`, `tests/dev-with-stays-db-docker-fallback.test.mjs`, `tests/marketplace-hero.test.mjs` |
+| Excluded | android/, ios/, secrets, generated artifacts, untracked `20261216100000_service_booking_creation_rpc.sql`, owner dirty trees |
+| Push | **not performed** |
+
+### Targeted tests this wave (not P0.19)
+
+| Suite | Result |
+|---|---|
+| `npx tsx --test tests/marketplace-hero.test.mjs tests/dev-with-stays-db-docker-fallback.test.mjs` | **5 passed / 0 failed** |
+| Chromium `e2e/p020-release-gate.spec.ts` `BOS_PLAYWRIGHT_PORT=47625` | **4 passed / 0 failed** (26.2s after Docker PG seed) |
+| `tests/cloudflare-pages-contract.test.mjs` | **2 passed / 0 failed** |
+| `bash supabase/recovery/logical_restore_rehearsal.sh` (no disposable flag) | exit **2** `BLOCKED: BOS_RESTORE_DISPOSABLE=1 is required so this never targets a shared cluster.` |
+| `node scripts/validate-native-api-origin.mjs` | **BLOCKED** empty origin |
+| `node scripts/provider-config-preflight.mjs` (does **not** load `.env.local`) | razorpay/oauth/maps **NOT_CONFIGURED**; transactional-email **PASS** (provider `none`) |
+| `bash supabase/tests/validate_pending_production_migrations.sh` | **PASS** manifest now pins 104 migrations; `20261216100000_service_booking_creation_rpc.sql` is checksum-verified as a local-only candidate and remains outside the 15-file hosted package. |
+
+### Reconciled gates (2026-12-16T04:34:30Z)
+
+| Gate | Classification | Exact evidence |
+|---|---|---|
+| MCP read-only | **BLOCKED EXTERNALLY** | HTTP **401** `{"message":"No access token provided"}`. Not bypassed. Config not edited. |
+| A30–A33 | SHA **CLOSED**; packages **PREPARED**; apply **BLOCKED EXTERNALLY** | A30 `be0f409403a07ef0b5e6cbb1b10cf7bd8eb44f47a997f9e50d78c40b93a359b1`; A31 `029eb0839ca8cc13ed1c792256a84a0fe4051dc242441efd29a6cd2a288e07bb`. Reviewed hosted package **15**. `R-6-migration-approvals.json` **ABSENT**. Untracked `20261216100000` is **out of scope** for this window. |
+| Backup / restore | R-2/R-5 **CLOSED as decisions**; window **BLOCKED EXTERNALLY** | Newest hosted-named GPG still `obkfgxjzlscungkhbyvq-20261201T044631Z`. WAL-G inventory still 2026-12-05. Restore harness fail-closed without `BOS_RESTORE_DISPOSABLE=1`. |
+| LOGIN | **BLOCKED EXTERNALLY** / **OPEN** | R-4 field **8 blank**. No live catalog. |
+| Edge / Pages | **PREPARED** / **BLOCKED EXTERNALLY** | Pages contract PASS. `wrangler` not found. `cert.pem` ABSENT. Hosted functions **0**. |
+| Razorpay | **PREPARED** / **BLOCKED EXTERNALLY** | `.env.local` `rzp_test_` keys SET; webhook secret UNSET; `BOS_PAYMENT_SANDBOX` UNSET; no `rzp_live_`. A5 unsigned. Live settlement **off**. |
+| Resend | **PREPARED** fail-closed / **BLOCKED EXTERNALLY** | `RESEND_API_KEY` UNSET; `BOS_TRANSACTIONAL_EMAIL_FROM` UNSET. |
+| Native | **PREPARED** AAB / **BLOCKED EXTERNALLY** device+store | `adb` empty; 0 code-signing identities; `VITE_NATIVE_API_ORIGIN` UNSET. android/ios **not modified**. |
+| Monitoring / rollback | **PREPARED** / **BLOCKED EXTERNALLY** | Pages 503 `API_ORIGIN_NOT_CONFIGURED`; previous Edge revision. A28 unnamed. |
+
+Safe local work for this wave is exhausted. Remaining closures need owner MCP OAuth, recovery window artifacts, LOGIN field 8, checksum-tied A30–A33 signatures, Edge/Pages deploy approvals, Razorpay dashboard/A5, Resend domain, and native origin/devices.
+
+Production **GO is not declared**.
+
 ## Remaining-route implementation wave — 2026-12-16
 
 The previous 62 unresolved map routes are now registered in `supabase/functions/api-gateway/remainingRoutes.ts` and wired through `bulkRoutes.ts` + `IMPLEMENTED_ROUTES`. Coverage: `node scripts/generate-no-gcp-edge-coverage.mjs` → **287 mapped, 281 locally implemented/in-map, 0 unresolved, 6 intentionally disabled, 0 hosted**.
@@ -207,7 +356,7 @@ The previous 62 unresolved map routes are now registered in `supabase/functions/
 | Locally tested | **90 Deno + 4 Node contract + isolation SQL** | `gateway.test.ts` 52 passed; `bulk-routes.test.ts` 23 passed; `remaining-routes.test.ts` 15 passed; `tests/no-gcp-edge-gateway-contract.test.mjs` 4 passed. `deno check handler.ts remainingRoutes.ts` exit 0. Provider A/B isolation SQL **PASS** on disposable Docker Postgres. |
 | Disposable DB / RLS | **PASS (isolation SQL)** | Host `initdb` still fails (`shmget` / SHMMNI exhausted by leftover Playwright clusters). Isolation ran on throwaway `postgres:17` Docker: 103 migrations applied, then `provider_ab_module_isolation_test.sql` → `PASS provider B cannot read provider A stay, PG, service, venue, class or quarantined media rows`. Container removed. Hosted DB untouched. |
 | Deployment-ready | **0** | No Edge deploy, no hosted secrets, no Pages origin cutover, no A28. |
-| Hosted-verified | **0** | Supabase MCP 401; no production SQL, migration, or function deploy. |
+| Hosted-verified | **0** | Read-only Supabase connector available; hosted migration/RPC/runtime verification has not been performed because apply approval and recovery evidence remain absent. |
 | Blocked by external access or owner approval | **LOGIN, backup/restore, Resend domain, hosted A/B, native signing, Razorpay live, monitoring/deploy/rollback** | Runbooks below. None marked complete. |
 | Intentionally disabled | **6** | `POST /api/seats/hold`, `GET /api/seats/locks`, `POST /api/seats/release`, `POST /api/movies/bookings/:id/cancel`, `GET /api/movies/my-bookings`, `GET /api/movies/inventory` — gateway 404 `API_ROUTE_NOT_FOUND`. |
 
@@ -1367,3 +1516,265 @@ inspection, Edge registration/dispatch inspection, migration/RLS/grant review
 for provider registration and listing ownership, and existing route-test
 inventory review. No source, migration, grant, route-count or hosted state was
 changed. Production remains **NO-GO** and hosted verified remains **0**.
+
+### Autonomous remediation verification — 2026-12-17
+
+Local verification completed without repeating the migration audits:
+
+| Check | Result | Evidence |
+|---|---|---|
+| Lint and repository safety guard | **PASS** | `npm run lint` |
+| Production build | **PASS** | `npm run build`; only non-blocking chunk-size warnings |
+| Focused migration, Services and auth/authorization contracts | **PASS** | 42 tests passed, 0 failed |
+| Hosted migration | **BLOCKED / NOT RUN** | R-3 approval and recovery evidence unavailable |
+| Disposable restore | **BLOCKED / NOT RUN** | No approved PostgreSQL 17 target; Docker unavailable |
+
+No new source defect was confirmed, so no unrelated code was changed. Detailed
+evidence is in `docs/release/BOOKOURSPACE_AUTONOMOUS_REMEDIATION_REPORT.md`.
+Overall status remains **NO-GO** because hosted recovery, migration authorization
+and other external release gates are not verified.
+
+### Targeted blocker-closure pass — 2026-12-17
+
+| Area | Status | Evidence / exact requirement |
+|---|---|---|
+| Physical backup inventory | **VERIFIED AVAILABLE** | `bash supabase/recovery/list_physical_backups.sh`; 8 completed WAL-G physical backups, newest `2026-12-17T02:38:54.683Z`, project `obkfgxjzlscungkhbyvq`, PITR disabled by scope; inventory is not restore-integrity evidence. |
+| Native PostgreSQL runtime | **PREPARED / TARGET BLOCKED** | Homebrew PostgreSQL 17.11 binaries are installed. Host limits report `kern.sysv.shmmni=32`, `kern.sysv.shmseg=8`; the restore harness now requests isolated `shared_memory_type=mmap` and `dynamic_shared_memory_type=mmap`, but no authorized restore target exists. |
+| Disposable restore validation | **PREPARED / NOT RUN** | Added `supabase/recovery/validate_disposable_restore.sh`; loopback-only, PostgreSQL-17-only, read-only catalog/integrity checks. It fails closed without `BOS_RESTORE_DISPOSABLE=1` and an owner approval reference. |
+| Hosted migration ledger | **BLOCKED / NOT RECONCILED** | `supabase migration list --project-ref obkfgxjzlscungkhbyvq` reached CLI login initialization but did not complete in the available session; no hosted write was attempted. |
+| R-3 authorization | **BLOCKED** | Owner approval reference, named verifier/cleanup owner, approved target and execution window remain missing. |
+
+The baseline remains **104 local / 98 hosted / 5 local-only / 7 pending / 15
+hosted-package files**. No classifications changed. Production remains **NO-GO**.
+
+Native-path investigation conclusion: the safe local mitigation is per-cluster
+`mmap` configuration in `logical_restore_rehearsal.sh`; changing host SysV limits
+or production settings is out of scope. The harness still requires the owner
+approval reference and a valid approved backup before it can create a cluster.
+
+### Consolidated recovery/readiness closure — 2026-12-17
+
+Created `docs/release/BOOKOURSPACE_COMPLETE_RECOVERY_AND_PRODUCTION_READINESS_REPORT.md`.
+The eight physical backups are available as metadata candidates only; none is
+approved. The R-3 record remains `PREPARED — NOT APPROVED`, and its stale backup
+evidence was corrected to the current inventory range without selecting a backup.
+The 15-file package validator passes locally, Services remains excluded, and the
+104/98/5/7/15 baseline is unchanged. Hosted ledger reconciliation remains
+blocked because the supported read-only CLI session did not complete login
+initialization. Production remains **NO-GO**.
+
+### Targeted blocker-closure update — 2026-12-17
+
+| Action | Status | Evidence / blocker |
+|---|---|---|
+| Owner backup/R-3 package | **PREPARED** | `BOOKOURSPACE_OWNER_R3_BACKUP_SELECTION_PACKAGE.md`; eight candidates listed, none approved. |
+| Hosted migration approval package | **PREPARED** | `BOOKOURSPACE_HOSTED_MIGRATION_APPROVAL_PACKAGE.md`; 15-file scope preserved, Services excluded. |
+| Supabase project authentication | **READ-ONLY API VERIFIED** | `supabase projects list` returned `obkfgxjzlscungkhbyvq`, ACTIVE_HEALTHY, PostgreSQL 17.11. |
+| Hosted migration ledger | **BLOCKED** | `supabase migration list` requires database authentication and did not complete through the available CLI session; no credential was exposed or supplied. |
+| R-3 restore | **BLOCKED** | Approval record remains PREPARED; no restore executed. |
+| Edge/Pages, payment, Android and smoke approvals | **OWNER-DEPENDENT** | External approval register remains authoritative; no deployment or payment action taken. |
+
+No production write, hosted migration, credential rotation, deployment, commit or
+push occurred. Baseline remains **104 / 98 / 5 / 7 / 15**.
+
+### Zero-additional-cost recovery update — 2026-12-17
+
+Created `docs/release/BOOKOURSPACE_ZERO_ADDITIONAL_BACKUP_COST_RECOVERY_REPORT.md`.
+Existing Pro-accessible physical backup inventory, Management API identity, local
+PostgreSQL 17.11 tooling and the disposable restore harness are available without
+additional spend. No backup was selected automatically, no restore was executed,
+and no paid capability was enabled. Backup checksums/integrity are not exposed by
+the inventory command, so recovery remains blocked pending owner selection,
+R-3 approval, actual isolated restore and independent verification. Baseline and
+Services exclusion remain unchanged; production is **NO-GO**.
+
+### Final blocker closure — 2026-12-17
+
+Created `docs/release/BOOKOURSPACE_FINAL_BLOCKER_CLOSURE_REPORT.md`.
+Management API identity is verified, but hosted database ledger access remains
+blocked because the CLI requires an authorized database credential path. Backup
+selection, R-3 approval, restore execution, independent verification, hosted
+migration approval and release-owner approvals remain open. No automatic backup
+selection or approval was made. Baseline and Services exclusion are unchanged.
+Production remains **NO-GO**.
+
+### Controlled production launch policy — 2026-12-17
+
+Recorded in `docs/release/BOOKOURSPACE_CONTROLLED_LAUNCH_DECISION.md`.
+The revised scope permits owner registration and listing management only after
+hosted Auth/RLS/Storage/API, migration-ledger, deployment and rollback gates pass.
+Bookings, inventory holds, payments and refunds remain disabled until separately
+verified. Historical sample-data restoration may be deferred, but an approved
+recovery strategy is mandatory before accepting real customer data. This policy
+does not close any hosted gate; production remains **NO-GO**.
+
+### Final blocker closure delta — 2026-12-17
+
+Delta report: `docs/release/BOOKOURSPACE_FINAL_BLOCKER_CLOSURE_DELTA.md`.
+No completed audit was repeated. Restore was not executed. Hosted SQL was not
+run. No commit or push.
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Eight backup candidates | **PREPARED — NONE SELECTED** | Inventory 2026-12-17T07:32:19Z; 8/8 COMPLETED physical; only `2026-12-17T02:38:54.683Z` is within R-5 24 h (4.9 h); comparison table in `BOOKOURSPACE_OWNER_R3_BACKUP_SELECTION_PACKAGE.md` |
+| R-3 restore | **GATED** | Fields 1–9 blank; fake `PGDMP` + disposable flag still needs `BOS_RESTORE_APPROVAL_REF`; unit tests 3 pass / 1 skip |
+| Read-only DB auth | **INVESTIGATED — NOT CONNECTED** | MCP 401; PATH CLI 2.117.0 forbidden; Homebrew 3.4 `--read-only` and GET `database/migrations` prepared, not executed; `migration list --remote` still needs `database_write`; `bos_recovery_readonly` unprovisioned; JIT token access not enabled |
+| Hosted ledger | **PREPARED / BLOCKED** | `run_hosted_ledger_reconciliation.sh` fail-closed without `BOS_LEDGER_READONLY_APPROVED=obkfgxjzlscungkhbyvq`; methods json-file / recovery-psql / cli-readonly-query / **mgmt-migrations** |
+| Edge / Pages | **LOCAL ONLY** | 281 locally-verified, 0 deployment-ready, 0 hosted-verified; functions `[]`; wrangler absent |
+| Payments | **LOCAL FAIL-CLOSED** | Razorpay `NOT_CONFIGURED`; listings PG `:55440` down |
+| Android / smoke | **LOCAL FAIL-CLOSED** | Native origin empty exit 2; release-readiness 12 PASS / 1 CI BLOCKED; Play requires service account; local AAB self-signed, not Play identity; smoke dry-run `safeToRun: false` |
+| Hosted migrations | **BLOCKED** | 15-file validator PASS; Services SHA `056a0f18a8d15093e6e532de9cbbbfa4ae60ce3378219da9f42b42f77f3755c4` excluded; `R-6-migration-approvals.json` absent |
+
+Baseline remains **104 local / 98 hosted / 5 local-only / 7 pending / 15 hosted-package**. PostgreSQL 17.11. PITR excluded. Production **NO-GO**.
+
+### R-3 actual restore readiness — 2026-12-17
+
+Created `docs/release/BOOKOURSPACE_R3_ACTUAL_RESTORE_VERIFICATION_REPORT.md`.
+The eight physical candidates remain provider metadata only; no local physical
+artifacts or provider checksums are exposed. Existing 2026-11-12 development
+dumps were hashed and rejected as production recovery substitutes. PostgreSQL
+17.11 tools, disk capacity and both restore harnesses are prepared. Actual
+restore and independent verification were not executed because R-3 approval,
+backup selection, named operators, target and window remain blank. Baseline and
+Services exclusion remain unchanged.
+
+### R-3 provider-response validation — 2026-12-17
+
+Created `docs/release/BOOKOURSPACE_R3_PROVIDER_RESPONSE_VALIDATION_RUNBOOK.md`
+and `supabase/recovery/validate_provider_backup_evidence.py`. The validator is
+offline and fail-closed: it rejects metadata-only responses, incomplete WAL
+evidence, missing checksums, mismatched artifacts, non-PostgreSQL-17.11 backups,
+and any chargeable-operation statement. No provider response or artifact has been
+consumed; restore remains unexecuted and production remains **NO-GO**.
+
+### R-3 external dependency resolution — 2026-12-17
+
+Created `docs/release/BOOKOURSPACE_R3_EXTERNAL_DEPENDENCY_RESOLUTION_REPORT.md`.
+Official Supabase documentation confirms the available list operation exposes
+backup metadata but not artifact URLs, checksums or WAL manifests. The documented
+backup-download API requires write scope and was not used; new-project physical
+restore can incur compute/disk cost and was not initiated. The owner package now
+has explicit artifact, checksum and WAL-dependency fields. R-3 remains fail-closed
+and production remains **NO-GO**.
+
+### Controlled production readiness — 2026-12-17
+
+Report: `docs/release/BOOKOURSPACE_CONTROLLED_PRODUCTION_READINESS_REPORT.md`.
+Policy: `BOOKOURSPACE_CONTROLLED_LAUNCH_DECISION.md`. Hosted SQL writes,
+migrations, deployments and credential changes were not performed.
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Hosted ledger | **VERIFIED** (baseline marker `00000000000000` only) | Homebrew 3.4 `--read-only`; 98 rows; head `20261213090000`; 13/15 package applied; 7 pending = 2 package + 5 local-only |
+| 15-file package | **VERIFIED** checksums / **OWNER ACTION** apply-or-defer last two | Validator PASS; Services SHA `056a0f18…` excluded; `R-6-migration-approvals.json` absent |
+| Auth/RLS/Storage | **PARTIAL hosted** / launch **BLOCKED** | 94/94 public RLS; buckets `public=false`; anon listings `[]`; `cli_login_postgres` still in `postgres`; 0 listings so isolation unproven |
+| Registration/listing smoke | **BLOCKED** | Functions `[]`; smoke `safeToRun: false`; hosted writes unauthorized |
+| Sample records | **OWNER ACTION REQUIRED** | 1 media test `bos-media-test-20261105`; 2 storage objects; 8 Auth users; 0 listings |
+| Deploy / rollback | **BLOCKED** | Wrangler absent; A28 unsigned; native origin empty |
+| Recovery before customer data | **OWNER ACTION REQUIRED** | WAL-G 8/8; R-3 blank; historical restore not a launch gate |
+| Bookings/payments disabled | **BLOCKED** | Hosted `allow_online_booking=true` for hotels/pg/function_hall/services |
+
+Hosted-verified Edge routes remain **0**. Baseline **104 / 98 / 5 / 7 / 15**. Production **NO-GO**.
+
+### Controlled launch blocker remediation — 2026-12-17
+
+Report: `docs/release/BOOKOURSPACE_CONTROLLED_LAUNCH_BLOCKER_REMEDIATION_REPORT.md`.
+Read-only hosted inspection only (Homebrew 3.4). No role change, flag write,
+migration, deploy, R-6, PITR, commit, or push.
+
+| Item | Status | Evidence |
+|---|---|---|
+| LOGIN `cli_login_postgres` | **VERIFIED** / cleanup **OWNER ACTION** | oid 20321; NOLOGIN; expired; **password present**; member of `postgres` SET=true; 0 sessions/grants. Plan: `supabase/recovery/cli_login_postgres_cleanup_plan.sql` (`REVOKE postgres FROM cli_login_postgres`). R-4 field 8 blank |
+| Four booking flags | **VERIFIED** / apply **OWNER ACTION** | Live true: `function_hall`, `hotels`, `pg`, `services`. SQL prepared, not executed |
+| `20261214120000` / `20261214130000` | **VERIFIED — DEFER** | Booking lifecycle RPC (EXECUTE to authenticated) and legacy payment ledger. Listing-only policy. 15 checksums + Services SHA `056a0f18…` unchanged. No R-6 |
+| Edge/Pages listing | **VERIFIED** local / **BLOCKED** hosted | `functions list` `[]` because never deployed; min routes already in `api-gateway`; wrangler absent |
+| Owner A vs B tests | **FIXED** local | `tests/owner-listing-media-isolation.test.mjs`; media finalize 404 for other owner. Hosted listings still 0 |
+| Env isolation / deploy | **VERIFIED** risk / **BLOCKED** release | Keep local Mac PG; no second project; A28 unsigned; smoke `safeToRun: false` |
+| Sample records | **VERIFIED** / guards **FIXED** unapplied | 8 Auth users; media `1739b44f-…` / `bos-media-test-20261105`; 2 Storage objects. Do not delete. `sample_record_protection.sql` inert |
+
+Production **NO-GO**.
+
+### Controlled launch execution priorities — 2026-12-17
+
+| Priority | Status | Required evidence / owner action |
+|---:|---|---|
+| 1 | **OWNER ACTION REQUIRED** | Explicit approval for `cli_login_postgres` cleanup and R-4 field 8 |
+| 2 | **OWNER ACTION REQUIRED** | Separate approval to disable the four online-booking flags |
+| 3 | **PREPARED / NOT APPLIED** | Apply and verify sample-data deletion safeguards without touching customer records |
+| 4 | **BLOCKED EXTERNALLY** | Listing-only Edge/Pages deployment authorization and environment evidence |
+| 5 | **BLOCKED EXTERNALLY** | Hosted owner-isolation, deployment, rollback and smoke tests |
+| 6 | **PREPARED / OWNER ACTION REQUIRED** | Recovery plan approval before accepting real customer data |
+
+Registration and listing management remain gated on mandatory hosted checks.
+Bookings, inventory holds, payments and refunds remain disabled. Migrations
+`20261214120000` and `20261214130000` remain deferred; the 15-file package and
+Services exclusion are preserved. No unapproved hosted write, deployment or
+chargeable operation occurred. Production remains **NO-GO**.
+
+### Authorized hosted operation attempt — 2026-12-17
+
+Approval references received: `R4-LOGIN-CLEANUP-OWNER-APPROVAL` and
+`BOS-BOOKING-FLAGS-OWNER-APPROVAL`. LOGIN cleanup stopped at the prepared
+transaction because the connected `postgres` role lacks `ADMIN OPTION` on the
+`postgres` role (`42501` on `REVOKE postgres FROM cli_login_postgres`). The
+transaction rolled back; read-only verification confirms NOLOGIN/expired role,
+membership still present with `admin_option=false`, and zero sessions. Per the
+stop rule, booking flags were not changed. Provider/`supabase_admin` authority is
+required. Production remains **NO-GO**.
+
+### Controlled production blocker closure — 2026-12-17
+
+Created `docs/release/BOOKOURSPACE_CONTROLLED_PRODUCTION_BLOCKER_CLOSURE_REPORT.md`.
+The focused local pass confirms 30/30 targeted tests and finds no additional safe
+local code defect. Remaining work is hosted/owner-controlled: LOGIN cleanup,
+booking-flag write, sample-protection apply, listing-only deployment, hosted
+owner-isolation/smoke evidence, recovery-plan approval and migration deferral or
+R-6 approval. No hosted operation was performed; production remains **NO-GO**.
+
+### Focused local implementation and fail-closed pass — 2026-12-17
+
+Created `docs/release/BOOKOURSPACE_DEFERRED_CHANGE_SQL_AND_LISTING_DEPLOYMENT_PLAN.md`.
+The two deferred-change SQL procedures now have a consolidated execution and
+rollback reference. The targeted local suite passed **30/30** for booking,
+listing-owner isolation, media ownership and payment fail-closed behavior.
+Listing-only deployment artifacts and required evidence are prepared, but hosted
+deployment remains blocked. No SQL write, deployment, migration, credential
+change or chargeable operation occurred. Production remains **NO-GO**.
+
+### `cli_login_postgres` retain-but-disable decision — 2026-12-17
+
+Read-only evidence: `docs/release/evidence/hosted-readonly/20261217-cli-login-retain-state.md`.
+The role is retained, NOLOGIN and expired; no role or membership change was made.
+The `postgres` membership remains with `SET=true`, `INHERIT=false`,
+`ADMIN=false`; sessions, owned objects and dependency rows are zero. Residual
+delegated-role risk remains, so LOGIN is **OWNER ACTION REQUIRED / RESIDUAL RISK
+ACCEPTANCE REQUIRED**, not closed. Provider membership removal is optional
+hardening, not executed. Status vocabulary is defined in the blocker closure
+report. Production remains **NO-GO**.
+
+### `cli_login_postgres` owner decision package — 2026-12-17
+
+Prepared `docs/release/BOOKOURSPACE_CLI_LOGIN_OWNER_DECISION_RECORD.md`.
+Options A (documented residual-risk acceptance) and B (provider removal of the
+`postgres` membership while retaining the disabled role) are compared. Option B
+is recommended. The provider request and independent post-change SQL are ready;
+no membership change was attempted. LOGIN remains **OPEN** and production
+remains **NO-GO**.
+
+### `cli_login_postgres` membership alternatives — 2026-12-17
+
+Created `docs/release/BOOKOURSPACE_CLI_LOGIN_MEMBERSHIP_ALTERNATIVES_REPORT.md`.
+Read-only semantics analysis confirms `NOINHERIT` blocks automatic inheritance,
+but `SET=true` preserves a possible `SET ROLE postgres` path if a session is ever
+established. Option B—provider removal of only the membership while retaining the
+disabled role—is recommended. LOGIN remains **OPEN**; no hosted privilege change
+was made.
+
+### Provider-assisted LOGIN risk closure — 2026-12-17
+
+The provider request is finalized in
+`docs/release/BOOKOURSPACE_CLI_LOGIN_OWNER_DECISION_RECORD.md`; no support
+reference has been supplied yet. It requests removal of only the `postgres`
+membership and explicitly forbids role drop/recreate, LOGIN/password changes and
+all unrelated production operations. Until provider evidence arrives, LOGIN is
+**OPEN / BLOCKED EXTERNALLY** and only read-only checks are permitted.

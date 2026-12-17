@@ -1,6 +1,76 @@
 # BookOurSpace Complete Production Readiness Report
 
-**Assessment date:** 2026-12-14 (Asia/Kolkata)  
+## Phase 4 complete — 2026-12-15 (current)
+
+**Repository:** `/Users/aa/Downloads/bookourspace-react`  
+**Branch:** `feat/universal-gps-tracking`  
+**HEAD:** `94e0cf63ff6071b0b275577e09b0a2004d128f8b`  
+**Mode:** local verification and safe frontend/config/iOS-scheme fixes only. No commit, push, hosted apply, Edge deploy, DNS change, credential rotation, or live payment.
+
+### Verdict
+
+**NO-GO — not production-ready.**
+
+Local typecheck, production Vite build, full disposable-PostgreSQL unit suite, Deno gateway tests, Chromium smoke, Android static tests, and iOS scheme listing all pass. Hosted verification is **0**. Recovery, migration apply, Edge Functions, Cloudflare Pages, and Razorpay live configuration remain owner-blocked. Passing local tests are not substituted for hosted evidence.
+
+### Specialist evidence
+
+| Workstream | File | Result |
+|---|---|---|
+| DBA | `docs/release/evidence/phase4-complete/dba-evidence.md` | Local validators PASS. `--apply` exit 2. A30/A31 hashes match register. Hosted apply BLOCKED. |
+| Security | `docs/release/evidence/phase4-complete/security-evidence.md` | Credential + bundle scans PASS. 30 security tests PASS. Pages fail-closed. `cli_login_postgres` NO_CONNECT. |
+| DevOps | `docs/release/evidence/phase4-complete/devops-evidence.md` | Pages files present. Wrangler **BLOCKED**. Android 15+7 PASS. iOS `xcodebuild -list` now includes shared scheme **App**. |
+| Payments | `docs/release/evidence/phase4-complete/payments-evidence.md` | Razorpay **NOT_CONFIGURED**. Screenshot/UTR never paid. Stay intent GET is implemented on Edge. |
+| QA | `docs/release/evidence/phase4-complete/qa-evidence.md` | tsc 0; Vite 3.70s; unit **1122 pass / 0 fail / 1 skip**; Chromium 3; Deno 52. Firefox/WebKit **BLOCKED**. |
+| Recovery | `docs/release/evidence/phase4-complete/recovery-evidence.md` | PITR off (R-5 daily RPO). `bos_recovery_readonly` unprovisioned. No current-window GPG dump. |
+
+### Local checks (this window)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | PASS (re-run after frontend mapping; exit 0) |
+| `npm run build` | PASS (QA: 3137 modules, 3.70s) |
+| `node tests/run-unit-suite.mjs` | PASS — 1123 tests, 1122 pass, 1 hard-coded skip |
+| Playwright Chromium | PASS — 3 tests |
+| Playwright Firefox / WebKit | **BLOCKED** — binaries missing |
+| `deno check` + `deno test` gateway | PASS — 52/52 |
+| Android static tests | PASS — 15 and 7 |
+| iOS `xcodebuild -list` | PASS — schemes include **App** |
+| Hosted MCP / Edge / Pages / Razorpay live | **BLOCKED** |
+
+Edge coverage remains **137 implemented / 144 pending / 6 Movies V1 disabled / 0 hosted verified**.
+
+### Exact remaining blockers
+
+1. **A30** checksum-tied owner/DBA approval for `20261214120000_service_booking_transition_rpc.sql` (`be0f409403a07ef0b5e6cbb1b10cf7bd8eb44f47a997f9e50d78c40b93a359b1`).
+2. **A31** checksum-tied approval for `20261214130000_legacy_payment_ledger_rpc.sql` (`029eb0839ca8cc13ed1c792256a84a0fe4051dc242441efd29a6cd2a288e07bb`).
+3. **A32** Finance decision on legacy JSON payment-record backfill.
+4. **A33** backend/Finance cutover of payment endpoints to reviewed ledger RPCs.
+5. **Skip-backup forbidden.** Fresh `*.gpg` outside the repo plus WAL-G `COMPLETED` point within R-5 24 h for the same window.
+6. **PITR addon off.** Daily WAL-G RPO is the accepted risk through 2027-03-06; provider physical restore unrehearsed.
+7. **`bos_recovery_readonly` unprovisioned** for this window; never connect as `postgres` or `cli_login_postgres`.
+8. **`cli_login_postgres` incident open** (contained historically; not independently re-queried; MCP `auth_required`).
+9. **Edge Functions deployed: 0.** Owner approval + deploy credentials required.
+10. **Cloudflare Pages.** `wrangler` absent; `BOOKOURSPACE_API_ORIGIN` unset; public `/api/health` not a live API.
+11. **Razorpay live** keys, webhook URL/secret, dashboard registration, finance test accounts missing (A5).
+12. **Native store bake.** Production `VITE_NATIVE_API_ORIGIN` and Play/App Store signing remain owner-controlled.
+13. **Product gaps on Edge** (documented, not inflated this pass): stay-host mutations, stay requests/self-check/QR/receipt, `POST /api/services/bookings` (needs reviewed atomic RPC), `GET /api/provider/listings`, ads/login-branding schema grants.
+
+### Safe local work completed this pass
+
+- Parallel DBA, Security, DevOps, Payments, QA, Recovery evidence packs under `docs/release/evidence/phase4-complete/`.
+- Frontend Edge error mapping on remaining venue/PG/business surfaces.
+- Production env template comments for native and Pages API origin placeholders.
+- Shared iOS `App` scheme so `xcodebuild -list` can target App.
+
+No hosted operation was executed. Git was not committed or pushed.
+
+**Final verdict: NO-GO.**
+
+---
+
+# Prior assessment — 2026-12-14 (Asia/Kolkata)
+
 **Repository:** `/Users/aa/Downloads/bookourspace-react`  
 **Branch:** `feat/universal-gps-tracking`  
 **Scope:** repository inspection, local automated validation, existing release evidence, and production-gate assessment. No deployment, production migration, or real financial transaction was performed.
@@ -338,3 +408,26 @@ This section supersedes the earlier blocker wording where it conflicts; the over
 ## Final verdict
 
 **NOT READY.** The unprotected-GitHub and production-host-guard defects are fixed; the remaining production enablement requires owner-controlled hosting, secrets, migration approval/application, a second reviewer, provider credentials and physical-device/privileged-action evidence. No deployment, hosted migration, credential change, real payment, Git push or commit was performed.
+
+## Phase 6 disposition — 2026-12-15
+
+The Phase 4 specialist evidence pack remains the current local baseline. No new
+authorized hosted evidence or operation supersedes it. No additional local
+source defect was identified that could be safely fixed without reopening
+completed work or inventing production behavior.
+
+Remaining items are external gates or explicit product-scope decisions:
+
+- A30/A31 migration approval and A32/A33 financial decisions.
+- Fresh recovery evidence and authorized recovery identity.
+- Final `cli_login_postgres` removal by `supabase_admin`.
+- Supabase Edge and Pages deployment/origin configuration.
+- Razorpay production configuration and live verification.
+- DNS/SSL and native release authorization.
+- Deferred Edge capabilities including stay-host mutations, stay requests/QR/
+  receipts, atomic service booking creation, provider listings, ads and
+  login-branding schema work.
+
+No hosted verification, migration, role removal, credential change, deployment,
+DNS change, live payment, commit or push was performed. The release decision
+remains **NO-GO**; hosted verification remains **0**.

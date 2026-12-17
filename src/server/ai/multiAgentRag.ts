@@ -1,5 +1,16 @@
 import crypto from 'node:crypto';
 import { classifyIntent, intentNeedsListingRetrieval, validatePlan, type Intent, type SupervisorPlan } from './supervisor.ts';
+import { planNotificationChannels, type NotificationPolicy, type NotificationPlan } from '../notificationService';
+
+/**
+ * Booking communications may use RAG for context, but channel authorization
+ * remains deterministic and outside the model. This adapter is intentionally
+ * small so future booking-event retrieval can feed context without granting
+ * the agent delivery authority.
+ */
+export function planAgentBookingNotification(policy: NotificationPolicy): NotificationPlan {
+  return planNotificationChannels(policy);
+}
 
 export type AgentName =
   | 'orchestrator'

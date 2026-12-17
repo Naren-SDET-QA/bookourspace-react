@@ -4,6 +4,8 @@ import test from 'node:test';
 
 const source = fs.readFileSync(new URL('../supabase/migrations/20261214120000_service_booking_transition_rpc.sql', import.meta.url), 'utf8');
 const handler = fs.readFileSync(new URL('../supabase/functions/api-gateway/handler.ts', import.meta.url), 'utf8');
+const repository = fs.readFileSync(new URL('../src/server/serviceBookingRepository.ts', import.meta.url), 'utf8');
+const serviceApi = fs.readFileSync(new URL('../src/server/serviceBookingApi.ts', import.meta.url), 'utf8');
 
 test('service transition migration is explicitly owner-approval-gated and actor-bound', () => {
   assert.match(source, /OWNER APPROVAL REQUIRED/);
@@ -49,4 +51,20 @@ test('gateway actions route sends only action/reason/schedule and never client a
   assert.match(handler, /service_booking_transition_for_actor\(\$1::uuid,\$2,\$3,\$4::date,\$5\)/);
   assert.match(handler, /Only action\/reason\/reschedule fields cross the boundary/);
   assert.doesNotMatch(handler, /service_booking_transition_for_actor[^`]*actorId|p_actor[^`]*service_booking_transition/);
+});
+
+test('Express ServiceBookingRepository delegates transitions to the same actor-bound RPC', () => {
+  assert.match(
+    repository,
+    /select public\.service_booking_transition_for_actor\(\$1::uuid, \$2, \$3, \$4::date, \$5\) as result/,
+  );
+  const start = repository.indexOf('async transition(');
+  const end = repository.indexOf('async confirmDelivery(');
+  assert.ok(start > 0 && end > start, 'transition method boundaries not found');
+  const transitionBody = repository.slice(start, end);
+  assert.doesNotMatch(transitionBody, /update public\.service_bookings/i);
+  assert.doesNotMatch(transitionBody, /appendEvent\(/);
+  assert.doesNotMatch(transitionBody, /for update/i);
+  assert.match(transitionBody, /await this\.requireActiveProfile\(client, actor\)/);
+  assert.match(serviceApi, /repository\.transition\(actor, String\(request\.params\.id \|\| ''\), action, request\.body \|\| \{\}\)/);
 });
